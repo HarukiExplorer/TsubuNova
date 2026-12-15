@@ -1,7 +1,9 @@
 .env.example
 .gitattributes
+.github/dependabot.yml
 .github/workflows/ci.yml
 .gitignore
+AGENTS.md
 CONTRIBUTING.md
 LICENSE
 README.md

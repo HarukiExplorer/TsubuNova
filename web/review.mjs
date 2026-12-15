@@ -182,8 +182,10 @@ export async function review({project,target,reference,goal=tr('review.goal'),cu
 // Use only the selected local blob. Decoding to a fresh canvas strips metadata,
 // drops audio and bounds the upload independently of source file size.
 export async function referenceSheet(file) {
+  if(!(file instanceof Blob)||!/^(image|video)\//.test(file.type)) throw Error(tr('review.media'));
   const video=file.type.startsWith('video/');
-  const source=document.createElement(video?'video':'img');
+  // Only use native, non-executable media elements for local object URLs.
+  const source=video?document.createElement('video'):document.createElement('img');
   const url=URL.createObjectURL(file);
   const canvas=document.createElement('canvas');
   const columns=video?3:1,frames=columns*columns;

@@ -2,6 +2,12 @@
 
 Start with the [editor](README.md) and the [authoring guide](docs/authoring.md). A checkout contains everything needed to run the editor and the stdio server with Node.js 22.15 or later. A normal editing session requires no package installation.
 
+## Pull requests
+
+Create a topic branch from the latest `main` and open a pull request for every change. Keep the branch up to date, resolve review conversations and wait for the Linux and Windows checks plus **Dependency review** before merging. GitHub removes the merged topic branch automatically. Use a new branch for the next change.
+
+Dependabot checks npm and GitHub Actions weekly. Keep actions pinned to a verified full commit SHA with a release comment. The editor ships a bundled MCP server. If an npm update changes its contents, run `npm ci --ignore-scripts` and `npm run build:mcp`, then include the updated `mcp/sdk.mjs` and `mcp/THIRD-PARTY.txt` in the same PR. CI checks both generated files against the lockfile.
+
 ## Development setup
 
 From the repository root, install the locked development tools and run the offline tests. Provider tests use simulated responses. Do not put real API keys in fixtures, screenshots or bug reports.
