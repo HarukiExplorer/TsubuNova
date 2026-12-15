@@ -26,7 +26,7 @@ return vec4(red*g+0.13*thread,green*g+0.38*vein,blue*g+0.5*thread,0);`;
 
 const library=[
   part('silk-bloom','light',218,1.15,layer('Silk petals','shader','#ff7492','#ffce75',
-    {shader:blossom,surface:'petals',depth:.91,radius:98,turns:.5,glow:1.2,life:6})),
+    {shader:blossom,surface:'petals',depth:.91,radius:98,turns:1,glow:1.2,life:6})),
   part('solar-trails','motion',292,.78,...fromPreset('Solar Vortex',0,2)),
   part('cyan-fountain','motion',268,.85,...fromPreset('Spirit Bloom',0,2)),
   part('violet-rings','light',253,1.3,...fromPreset('Void Gate',0,1,2)),

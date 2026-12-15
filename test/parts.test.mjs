@@ -8,6 +8,7 @@ import {presets} from '../web/presets.mjs';
 import {hasSurface,parseProject,serializeProject} from '../web/project.mjs';
 import {timeline} from '../web/timing.mjs';
 import {entries} from '../lib/export.mjs';
+import {inspect} from '../lib/quality.mjs';
 
 test('All local parts have unique editable data, translations, rendered tiles and 3D surface defaults',()=>{
   assert.equal(parts.length,144);
@@ -54,6 +55,16 @@ test('Each recipe can be rebuilt from its independently editable parts',()=>{
       readFileSync(new URL('../examples/MoonGarden.tsubunova.json',import.meta.url),'utf8')));
     recipe[0].id='changed';
     assert.deepEqual(composeParts(listParts().find(p=>p.id===id).recipe,{name}),grouped);
+  }
+});
+
+test('Moon Garden loops cleanly in both the download and the first tutorial edit',async()=>{
+  const {recipe}=listParts().find(p=>p.id==='moon-garden');
+  const alternate=recipe.map(part=>part.id==='stardust'?{...part,start:.8,intensity:.4}:part);
+  for(const items of [recipe,alternate]) {
+    const {meta}=await inspect(composeParts(items),{width:144});
+    assert.ok(!meta.warnings.some(w=>w.code==='loop'));
+    assert.ok(meta.summary.loopDelta<=.025);
   }
 });
 

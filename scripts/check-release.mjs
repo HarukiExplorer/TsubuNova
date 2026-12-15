@@ -92,6 +92,9 @@ export function checkRelease() {
       }
     }
   }
+  const sheet=files.get('docs/media/combinations.png');
+  assert.equal(sheet.readUInt32BE(16),1024);
+  assert.equal(sheet.readUInt32BE(20),1536);
   const views=files.get('docs/media/astral-views.png');
   assert.equal(views.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   assert.equal(views.readUInt32BE(16),1156);

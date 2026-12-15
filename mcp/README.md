@@ -8,7 +8,24 @@ The model in your MCP client designs the effect and calls TsubuNova's local tool
 
 Keep the entire project together. Node.js 22.15 or later runs the included `mcp/server.mjs` and `mcp/sdk.mjs`. Start with the project root as your working directory. Choose the command for your client.
 
-### Codex
+### Windows portable download
+
+From the extracted Windows folder, resolve the bundled executable and entry point in PowerShell. Run the first two lines, then choose one of the two client commands. The browser launcher is separate from the stdio server.
+
+```powershell
+$node = (Resolve-Path -LiteralPath '.\runtime\node.exe').Path
+$entry = (Resolve-Path -LiteralPath '.\app\mcp\server.mjs').Path
+
+# Codex
+codex mcp add tsubunova -- $node $entry
+
+# Claude Code
+claude mcp add --transport stdio --scope user tsubunova -- $node $entry
+```
+
+For Claude Desktop, use the same absolute paths for `command` and the single item in `args`. The default shared workspace in this download is `app\output\mcp`.
+
+### Codex from the Node ZIP or source checkout
 
 ```powershell
 $node = (Get-Command node.exe).Source
@@ -17,7 +34,7 @@ codex mcp add tsubunova -- $node $entry
 codex mcp get tsubunova
 ```
 
-### Claude Code
+### Claude Code from the Node ZIP or source checkout
 
 ```powershell
 $node = (Get-Command node.exe).Source
