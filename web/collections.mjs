@@ -40,12 +40,13 @@ const nova=(palette,count,size,radius,opts={})=>
 const chip=(palette,count,size,radius,height,opts={})=>
   l('Shards','debris',palette,{count,size,radius,height,life:2.1,gravity:-540,turns:1.3,offset:4,glow:2,...opts});
 const spire=(palette,count,size,radius,height,opts={})=>
-  l('Spire','ice',palette,{count,size,radius,height,offset:-Math.round(height/2.4),life:2.6,...opts});
+  l('Spire','ice',palette,{count,size,radius,height,shape:'shard',offset:-Math.round(height/2.4),life:2.6,...opts});
 const mist={shape:'mist',glow:.075,trail:0};
 const petals={surface:'petals',depth:.85};
 const flatRing={shape:'star',depth:.43};
 const star={shape:'star',trail:0};
 const shard={shape:'shard',trail:0};
+const leaf={shape:'petal',trail:0};
 
 export const collection=[];
 function pack(group) {
@@ -170,7 +171,7 @@ air('slipstream',303,1.05,l('Flow','surge','a5f4ff 428ef8',{count:105,radius:113
   l('Glimmer','arc','e6ffff a3daf3',{count:52,radius:124,height:101,offset:-66,life:2.34,trail:.56,spread:.46,size:1.33}));
 air('updraft',261,.79,drift('baf6dd 6cc6b6',216,1.5,91,196,{trail:.38,turns:.17,life:1.75,spread:.22}),
   drift('93ffe0 459bca',37,24,83,177,{...mist,life:1.75}));
-air('spiral-leaves',264,1.03,curl('ffd764 a6441c',189,5.2,85,176,1.34,{...shard,spread:.68,life:3.25}),
+air('spiral-leaves',264,1.03,curl('ffd764 a6441c',189,5.2,85,176,1.34,{...leaf,spread:.68,life:3.25}),
   curl('aacc58 e7ad46',113,2,71,184,1.37,{trail:.21,spread:.19,life:3.25}));
 air('barrier-rings',269,.81,orbit('d8ffee 47e9cb',106,1,77,2.2,{offset:39,trail:.42}),
   orbit('7cffda 42a8ff',114,-1,83,1.9,{offset:0,trail:.35}),
@@ -211,7 +212,7 @@ weather('powder-snow',265,1.46,rain('ffffff 9ac7fa',652,1.9,105,211,{life:5,turn
 weather('heavy-rain',303,.92,rain('d6eeff 4677a8',694,1.3,112,241,{life:1.15,trail:.094,glow:.77}),
   rain('b0e2ff 5c94de',422,2.8,116,200,{glow:1.5,life:1.15}),
   burst('72a1d9 93c8fa',212,114,7,1.15,{offset:-83,trail:0,size:2.4,delay:.21}));
-weather('autumn-shower',287,1.06,rain('ffe09c ce4b13',208,6,116,203,{...shard,turns:.59,life:4,spread:.93}),
+weather('autumn-shower',287,1.06,rain('ffe09c ce4b13',208,6,116,203,{...leaf,turns:.59,life:4,spread:.93}),
   rain('f2962e ffbd48',124,2.5,112,198,{life:2,turns:-.17,trail:.048}));
 weather('aurora-drape',281,1.36,glow('aurora','46ffb4 53c8ff',124,1.22,{turns:0}),
   glow('aurora','7e9cff b163ff',117,.77,{shape:'shard',offset:29,turns:-.12}),
@@ -242,7 +243,7 @@ earth('jade-moss',166,1.8,stone('spots','78db35 d8fb80',59,{glow:1.23,spread:.75
 earth('layered-sandstone',147,1.15,stone('strata','ebad62 df773d',55,{spread:.52,turns:.36}));
 earth('rift-crystal',180,1.3,stone('fault','ff2e9c bd6aff',63,{glow:2.62}),
   orbit('ce69ff f663a1',68,1,114,3.2,{height:36,life:5,spread:.53,trail:.32}));
-earth('quartz-garden',247,1.38,spire('b590fe ebdbff',45,16,96,155,{spread:.77}),
+earth('quartz-garden',270,1.38,spire('8053ef c1aeff',27,12,87,130,{spread:.77}),
   spire('6c7ec8 7644d5',26,21,118,67,{offset:-53}),
   drift('efc1ff fdf3ff',124,2.1,103,173,{...star,life:2.6}));
 earth('rising-boulder',216,1.33,stone('strata','ff9858 c36935',46,{height:-93,offset:47,turns:.61,life:2.6,glow:1.63}),
@@ -267,9 +268,9 @@ flora('dandelion',230,1.21,nova('fffde6 f9efa1',224,3.8,88,{...star,spread:.16,l
 flora('spore-cloud',225,1.25,drift('ceff74 1fce69',501,2.3,84,162,{turns:.29,life:5,spread:.97}),
   drift('8ed655 5ecab6',96,17,78,135,{...mist,glow:.12,life:5}));
 flora('willow-dance',270,.93,curl('a5e95b f5f18b',109,3.9,91,-187,1.39,{spread:.28,life:4.6,trail:.22}),
-  rain('bfdf85 688d36',84,4.4,85,163,{...shard,turns:-.06,life:4.6}));
+  rain('bfdf85 688d36',84,4.4,85,163,{...leaf,turns:-.06,life:4.6}));
 flora('cherry-spiral',265,1.3,glow('spiral','f55999 fdb7da',86,.66,{...petals,turns:-.73}),
-  curl('fff1ef ff597f',235,4.8,92,171,1.44,{...shard,spread:.77,life:4}));
+  curl('fff1ef ff597f',235,4.8,92,171,1.44,{...leaf,spread:.77,life:4}));
 flora('forest-lights',254,1.1,drift('f2ff76 3ecdc1',295,3.5,97,184,{...star,turns:.33,life:4.2}),
   orbit('99eb62 58b469',74,.34,91,22,{...mist,height:46,offset:-32,spread:.78,life:4.2}));
 flora('rose-window',236,1.09,glow('lace','ff4581 e36ac3',102,1.13,{...petals,depth:1.07}),
@@ -280,7 +281,7 @@ flora('seed-whorl',250,.97,l('Spiral','surge','f9eb8a 7be164',{count:294,shape:'
 const impact=pack('impact');
 impact('flash-burst',275,.37,glow('flare','fff599 ffbc43',91,1.86,{life:.52}),
   nova('fff9d4 e89c54',312,2.4,114,{trail:.15,life:1.2,spread:.43}));
-impact('ice-crash',297,.71,spire('cdf8ff 2499ed',31,20,101,142,{life:1.7,offset:-65}),
+impact('ice-crash',297,.71,spire('68ceff 285ed8',23,15,88,135,{life:1.7,offset:-65}),
   burst('b8edff 376bea',256,114,98,1.55,{...shard,size:4.7,delay:.2,gravity:-164,offset:8}));
 impact('dust-kick',225,.65,cloud('dust','ebdbbd ad8766',27,.97,{offset:-40,life:1.85}),
   burst('f9e9bd b88653',281,95,62,1.43,{offset:-31,trail:.06,gravity:-82,size:2.4}));

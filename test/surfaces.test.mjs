@@ -177,3 +177,66 @@ test('The combined maximum surface and ribbon allocation is bounded and maintain
     assert.equal(frame[22*surfaceQuads*40+9],4);
   }
 });
+
+// A camera turn must change the projection, never rebuild the subject to
+// face the viewer. Lighting is allowed to respond to the view direction.
+function positions(frame) {
+  const xyz=[];
+  for(let i=0;i<frame.length;i+=10) xyz.push(frame[i],frame[i+1],frame[i+2]);
+  return xyz;
+}
+test('Petals tumble in world space and cannot alias a ribbon or a shader slot',()=>{
+  const petal=makeLayer('Blossom','rain','#ffc5d3','#ee3856',{shape:'petal',count:81,life:4});
+  for(const extra of [{trail:.01},{motion:'burst'},{motion:'ice'},{motion:'volume'},{motion:'shader',shader:starter,count:1}])
+    assert.throws(()=>clip({...petal,...extra}),/Petals/);
+  const p=clip(petal);sim.set(p);
+  const sample=(yaw,pitch,time)=>sim.frame(p.seed,time,view(p,{yaw,pitch})).slice();
+  const a=sample(0,0,1.17),b=sample(70,40,1.17),c=sample(0,0,1.49);
+  assert.deepEqual(a,b);
+  assert.equal(a[9],15);
+  assert.equal(a.length,40*petal.count);
+  assert.notEqual(a[22]-a[2],c[22]-c[2]);
+  assert.ok(directions.every(d=>capture(p,1.17,d).energy>0));
+});
+
+test('Cut ice allocates eight quads per crystal even outside its time window',()=>{
+  const ice=makeLayer('Quartz','ice','#69daff','#5695ff',{shape:'shard',count:13,size:12,height:106,offset:-47,delay:.2,life:2});
+  const p=clip(ice);
+  const render=(dir,t)=>sim.frame(p.seed,t,view(p,dir)).slice();
+  assert.equal(quadCount(ice),8*ice.count);
+  assert.equal(quadCount({...ice,shape:'spark'}),ice.count);
+  assert.equal(quadCount({...ice,trail:.3}),8*ice.count);
+  sim.set(p);
+  const front=render(directions[0],.9),side=render({yaw:61,pitch:33},.9);
+  assert.equal(front.length,40*quadCount(ice));
+  assert.deepEqual(positions(front),positions(side));
+  assert.notDeepEqual(front,side);
+  for(let j=0;j<front.length;j+=10) assert.equal(front[j+9],15.25);
+  for(const t of [0,2.3]) {
+    const blank=render({},t);
+    assert.equal(blank.length,front.length);
+    assert.ok(blank.every(x=>x===0));
+  }
+  assert.ok(directions.every(d=>capture(p,.9,d).energy>0));
+  const max=clip({...ice,count:4096},{...ice,count:4096});
+  sim.set(max);
+  const full=sim.frame(max.seed,.8,view(max,{}));
+  assert.equal(full.length,40*8*8192);
+  assert.ok(full.every(Number.isFinite));
+});
+
+test('Bolt shape and intensity remain continuous across former step boundaries',()=>{
+  const bolt=makeLayer('Fork','bolt','#bb96ff','#60baff',{count:7,height:180,offset:-90,life:1,trail:.3,spread:.8});
+  const p=clip(bolt);sim.set(p);
+  const render=t=>sim.frame(p.seed,t,view(p,{yaw:33,pitch:27})).slice();
+  for(const x of [1/9,3/9,6/9,1/20,7/20,11/20,18/20]) {
+    const a=render(x-.00001),b=render(x+.00001);
+    let shift=0,brightness=0;
+    for(let i=0;i<a.length;i+=10) {
+      for(let c=0;c<3;c++) shift=Math.max(shift,Math.abs(a[i+c]-b[i+c]));
+      brightness=Math.max(brightness,Math.abs(a[i+8]-b[i+8]));
+    }
+    assert.ok(shift<.1&&brightness<.003,'Jump around '+x);
+  }
+  assert.notDeepEqual(positions(render(.24)),positions(render(.44)));
+});

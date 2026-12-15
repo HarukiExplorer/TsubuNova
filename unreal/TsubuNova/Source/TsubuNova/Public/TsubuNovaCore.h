@@ -56,7 +56,7 @@ struct Vec {
 };
 enum class Motion : int { Vortex, Orbit, Burst, Fountain, Rain, Drift, Infall, Horizon, Wave, Nova,
                           Fireball, Ground, Ice, Bolt, Arc, Surge, Shader, Rock, Volume, Debris };
-enum class Shape : int { Spark, Star, Mist, Shard, Dust };
+enum class Shape : int { Spark, Star, Mist, Shard, Dust, Petal };
 struct Key { int Channel; float At,Value; int Smooth; };
 struct Layer {
     Motion Path;
@@ -165,7 +165,7 @@ struct Vertex {
             u=0.946f*x-0.324f*y;
             v=0.324f*x+0.946f*y;
         }
-        return {position,u,v,tint,energy*0.5f,style};
+        return Vertex{position,u,v,tint,energy*0.5f,style};
     }
 
     template<class Sink> inline void SurfaceMesh(Vec center,Vec axisX,Vec axisY,Vec axisZ,Vec tint,float energy,float style,
@@ -187,6 +187,80 @@ struct Vertex {
                 }
             }
         }
+    }
+
+    // Four tapered faces and four cut tips use the same eight-quad
+    // allocation as a trail. The mesh is independent of the camera.
+    template<class Sink> inline void IceCrystal(Vec basePoint,Vec rise,Vec axis,float width,float phase,Vec tint,float energy,Vec right,Vec up,Sink& Emit) {
+        Vec across=Vec{-axis.Y,axis.X,0.0f};
+        float length=Root(rise.Dot(rise)+0.000001f);
+        float tilt=rise.Dot(axis)/length;
+        Vec along=Vec{axis.X*rise.Z/length,axis.Y*rise.Z/length,-tilt};
+        float twist=Tau*phase;
+        float shoulder=0.52f+0.16f*Sin(11.0f*phase);
+        Vec tip=basePoint+rise*2.0f;
+        Vec neck=basePoint+rise*(1.0f+shoulder);
+        Vec source=Vec{-0.46f,0.41f,0.79f};
+        for(int i=0;i<4;++i) {
+            float a=twist+Tau*0.25f*i;
+            Vec p=across*Cos(a)+along*Sin(a);
+            Vec q=along*Cos(a)-across*Sin(a);
+            Vec normal=(p+q)*0.70710678f;
+            float incidence=normal.Dot(source);
+            float viewX=normal.Dot(right),viewY=normal.Dot(up);
+            float grazing=Fade(2.3f*(viewX*viewX+viewY*viewY-0.55f));
+            float light=energy*(0.48f+0.31f*incidence+0.28f*grazing);
+            Vec bottomA=basePoint+p*(0.58f*width),bottomB=basePoint+q*(0.58f*width);
+            Vec topA=neck+p*width,topB=neck+q*width;
+            Vertex v0=Vertex{bottomA,-1.0f,-1.0f,tint,light,15.25f};
+            Vertex v1=Vertex{bottomB,1.0f,-1.0f,tint,light,15.25f};
+            Vertex v2=Vertex{topB,1.0f,shoulder,tint,light,15.25f};
+            Vertex v3=Vertex{topA,-1.0f,shoulder,tint,light,15.25f};
+            Emit(v0,v1,v2,v3);
+            float flash=energy*(0.87f-0.33f*incidence+0.26f*grazing);
+            v0=Vertex{topA,-1.0f,shoulder,tint,flash,15.25f};
+            v1=Vertex{topB,1.0f,shoulder,tint,flash,15.25f};
+            v2=Vertex{tip,0.0f,1.0f,tint,flash,15.25f};
+            v3=v2;
+            Emit(v0,v1,v2,v3);
+        }
+    }
+
+    // Use a common trunk, then separate toward persistent 3D fork endpoints.
+    // All movement is continuous in time, even during a bright return stroke.
+    inline Vec BoltPoint(float t,float clock,float radius,float height,float offset,float spread,
+                       float phase,float heading,float reach,float noise) {
+        float drift=0.49f*Sin(5.6f*clock)+0.11f*Sin(14.7f*clock);
+        float bend=t*(1.0f-t);
+        float fork=Fade((t-0.09f-0.32f*phase)*1.95f);
+        float arc=Tau*heading+0.12f*Sin(7.1f*clock+phase*Tau);
+        float branch=spread*(0.22f+0.68f*reach)*fork;
+        float jag=fork*(0.025f+0.093f*spread)*Sin(41.0f*t+17.0f*phase+drift);
+        float x=bend*(0.64f*Sin(10.7f*t+drift)+0.27f*Sin(29.6f*t-drift));
+        float y=bend*(0.54f*Cos(12.5f*t-drift)+0.25f*Sin(23.8f*t+drift));
+        float z=offset+height*t*(1.0f-0.43f*spread*fork*(noise+1.0f));
+        return Vec{radius*(x+branch*Cos(arc)+jag),radius*(y+branch*Sin(arc)-0.58f*jag),z};
+    }
+    inline float BoltLight(float clock,float phase) {
+        float flare=0.5f+0.5f*Cos(27.0f*clock+0.9f*phase+0.6f*Sin(13.0f*clock));
+        float residual=0.31f+0.13f*Sin(12.0f*clock+Tau*phase);
+        return Fade(clock*45.0f)*Fade((1.0f-clock)*2.6f)*(residual+0.67f*flare*flare);
+    }
+
+    // A petal slips sideways as it rolls. Its two local axes are perpendicular
+    // even when viewed edge on, independently of the observer's camera.
+    inline Vec PetalSlip(float age,float phase,float noise,float size,float spread) {
+        float sway=Tau*(age*(1.7f+0.42f*noise)+phase);
+        float a=Tau*phase+0.37f*Sin(0.72f*sway);
+        float slip=size*spread*(2.45f*Sin(sway)+0.63f*Sin(2.1f*sway));
+        return Vec{slip*Cos(a),slip*Sin(a),size*spread*0.48f*Cos(2.0f*sway)};
+    }
+    inline Vec PetalAxis(float age,float phase,float noise,float heading,float width,bool across) {
+        float flutter=Tau*(phase+age*(1.55f+0.52f*noise));
+        float yaw=Tau*heading+1.76f*age*noise+0.54f*Sin(flutter);
+        float tilt=0.71f+0.87f*Sin(flutter+0.53f)+0.28f*Sin(2.63f*flutter);
+        if(across) return Vec{-Sin(yaw)*width,Cos(yaw)*width,0.0f};
+        return Vec{Cos(yaw)*Cos(tilt)*width,Sin(yaw)*Cos(tilt)*width,Sin(tilt)*width};
     }
     // END GENERATED SURFACES
 
@@ -260,15 +334,8 @@ struct Particle {
         case Motion::Ground:
         case Motion::Ice:
             break; // Sampled separately.
-        case Motion::Bolt: {
-            const float B=Clamp01((T-.04f-.32f*Phase)*1.63f);
-            const float J=float(int(Clock*9.f));
-            const float Fork=L.Radius*S*Noise*B;
-            const float Jitter=L.Radius*T*(1.17f-T);
-            const float Jag=L.Radius*(.16f*S+.014f)*Sin(81.f*T+Direction*17.f+J*3.f)*Fade(T*4.f);
-            return {Fork+Jitter*(.74f*Sin(9.f*T+J)+.38f*Sin(37.f*T+J))+Jag,
-                    Fork*Cos(Direction*Tau)+.29f*Jitter*Cos(19.f*T-J),L.Offset+L.Height*T*(1.f-S*Radial*.85f)+.65f*Jag};
-        }
+        case Motion::Bolt:
+            return BoltPoint(T,Clock,L.Radius,L.Height,L.Offset,S,Phase,Direction,Radial,Noise);
         case Motion::Arc:
             return {L.Radius*(T-1.f),L.Radius*S*Noise*.17f,
                     L.Offset+4.f*T*(1.f-T)*L.Height*(1.f+.26f*Noise*S)};
@@ -304,7 +371,8 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
     const bool Horizon = L.Path == Motion::Horizon;
     const bool Wave = L.Path == Motion::Wave;
     const bool Curved = (Custom || Wave) && L.Profile != 2;
-    const int Quads = Curved && L.Count>0 ? SurfaceQuads : L.Count*(Ribbon?TrailSteps:1);
+    const bool Crystal = L.Path==Motion::Ice && L.Sprite==Shape::Shard;
+    const int Quads = Curved && L.Count>0 ? SurfaceQuads : L.Count*((Ribbon||Crystal)?TrailSteps:1);
     if (!Quads) return;
     const bool Ground=L.Path==Motion::Ground, Fire=L.Path==Motion::Fireball, Ice=L.Path==Motion::Ice;
     const bool Bolt=L.Path==Motion::Bolt, Flight=L.Path==Motion::Arc || L.Path==Motion::Surge;
@@ -361,6 +429,11 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
             const Vec Y=Ice?Rise:Camera.Up*(Width*Root(Growth)*(.87f+.64f*T));
             const float E=L.Glow*(.65f+.55f*P.Bright);
             const Vec RGB=(L.Start*(1.f-T)+L.End*T)*(.78f+.22f*P.Bright);
+            if (Crystal) {
+                const float growth=Growth*Fade((1.f-T)*5.f);
+                IceCrystal(C-Rise,Rise,Axis,Width*Root(growth),P.Phase,RGB,E*growth,Camera.Right,Camera.Up,Emit);
+                continue;
+            }
             const float Style=(Fire?10.f:12.f)+T*.875f;
             Emit(Vertex{C-X-Y,-1,-1,RGB,E,Style},Vertex{C+X-Y,1,-1,RGB,E,Style},
                  Vertex{C+X+Y,1,1,RGB,E,Style},Vertex{C-X+Y,-1,1,RGB,E,Style});
@@ -372,18 +445,23 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
                          : Flight ? Clamp01((Clock-P.Phase*L.Spread*.46f)/(1.f-L.Spread*.46f))
                          : Infall ? Fract(P.Phase+Clock*(1.3f+.46f*P.Radial)+.7f*Clock*Clock*Clock*Clock)
                                   : Fract(Local/L.Life + P.Phase);
-        const float Envelope = Bolt ? Fade(Clock*100.f)*Fade((1.f-Clock)*2.2f)*(.27f+.73f*Random(Id+unsigned(Clock*20.f))) :
+        const float Envelope = Bolt ? BoltLight(Clock,P.Phase) :
             Fade(Age*(Burst ? 80.f : 9.f))*Fade((1.f-Age)*(Infall||Flight ? 14.f:4.f))
             * (Infall ? Fade(Mass*3.f) : 1.f);
         const float Width = (Bolt ? L.Size+6.f : L.Size) * (.55f+.75f*P.Bright) * (.65f+.35f*Envelope)*(Infall?Root(Mass):1.f);
         const float Energy = L.Glow * Envelope * (.35f+.85f*P.Bright);
         const Vec RGB = L.Start*(1.f-Age) + L.End*Age;
         const auto At=[&](float T){return P.At(L,T,Camera,Mass,Clock);};
-        const Vec Head = At(Age);
+        Vec Head = At(Age);
         if (!Ribbon) {
-            const Vec X = Camera.Right*Width;
-            const Vec Y = Camera.Up*Width;
-            const float Style = static_cast<float>(L.Sprite);
+            Vec X = Camera.Right*Width, Y = Camera.Up*Width;
+            float Style = static_cast<float>(L.Sprite);
+            if (L.Sprite==Shape::Petal) {
+                Head=Head+PetalSlip(Age,P.Phase,P.Noise,L.Size,L.Spread);
+                X=PetalAxis(Age,P.Phase,P.Noise,P.Direction,Width,true);
+                Y=PetalAxis(Age,P.Phase,P.Noise,P.Direction,Width,false);
+                Style=15.f;
+            }
             Emit(Vertex{Head-X-Y,-1,-1,RGB,Energy,Style}, Vertex{Head+X-Y,1,-1,RGB,Energy,Style},
                  Vertex{Head+X+Y,1,1,RGB,Energy,Style}, Vertex{Head-X+Y,-1,1,RGB,Energy,Style});
             continue;

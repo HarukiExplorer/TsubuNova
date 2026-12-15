@@ -145,6 +145,34 @@ float4 fxSurface(float u,float v,float kind,float energy,float red,float green,f
         float e=energy*fall*(.09f+.52f*a*n+2.08f*cracks);
         return float4(red*e,green*e,blue*e,0.0f);
     }
+    if(kind>=15.2f) {
+        float h=.5f+.5f*v;
+        float rim=1.0f-fxS(.0f,.11f,1.0f-abs(u));
+        float deep=fxNoise(2.1f*u,5.2f*v+blue*12.0f);
+        float seam=abs(u*.39f+v*2.2f+deep*.72f);
+        float vein=.24f/(1.0f+fxSq(38.0f*(frac(seam)-.52f)));
+        float grain=fxNoise(11.0f*u+5.2f*v,14.0f*v-1.2f*u);
+        float gleam=fxS(.69f,.93f,grain)*fxS(.43f,.72f,deep);
+        float body=.16f+.23f*h+.24f*deep+.31f*h*h*h;
+        float cut=rim*.61f+vein+.46f*gleam;
+        float e=energy*fxS(.0f,.2f,h);
+        float opacity=.49f*fxS(.0f,.68f,e);
+        return float4(e*(red*body+.62f*cut),e*(green*body+.88f*cut),
+                      e*(blue*(body+.13f)+cut),opacity);
+    }
+    if(kind>=15.0f) {
+        // Curved teardrop with a cleft rim, folded edge and branching veins.
+        float x=u-.16f*(1.0f-v*v);
+        float y=v+.18f*fxS(.35f,.79f,v)/(1.0f+fxSq(9.0f*x));
+        float side=x/(.62f+.21f*y);
+        float edge=side*side+fxSq(y*1.14f);
+        float mask=1.0f-fxS(.68f,1.0f,edge);
+        float mid=1.0f/(1.0f+fxSq(26.0f*x));
+        float vein=fxSq(cos(15.0f*(y-.56f*abs(x))));
+        float rim=fxS(.25f,.84f,edge);
+        float e=energy*mask*(.56f+.27f*y+.33f*rim+.13f*mid+.11f*vein);
+        return float4(e*red,e*green*(.82f+.42f*rim),e*blue*(.96f+.16f*mid),0.0f);
+    }
     if(kind>=14.0f) {
         // Sheared shock front. Sample in elliptical coordinates so its filaments
         // follow the expanding shell without a seam at the angular origin.

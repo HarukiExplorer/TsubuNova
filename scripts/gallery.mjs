@@ -21,20 +21,20 @@ const ffmpeg=process.env.FFMPEG_PATH||'ffmpeg';
 const directory=new URL('../docs/media/',import.meta.url);
 mkdirSync(directory,{recursive:true});
 const core=await kernel(readFileSync(new URL('../web/tsubunova.wasm',import.meta.url)));
-const width=320,height=224;
+const width=400,height=280;
 for(const {id,project,seconds,pitch,zoom,freeze,orbit} of clips) {
   if(requested.length&&!requested.includes(id)) continue;
   core.set(project);
   // GIF timing is in centiseconds. Use the complete layer cycle, with no
   // duplicated endpoint. Freeze the mesh and orbit it once for the turntable.
-  const count=Math.round(seconds*50/3);
+  const count=Math.round(seconds*20);
   const frames=[];
   for(let i=0;i<count;i++) {
-    const frame=await expose(core,width,height,2,offset=>{
+    const frame=await expose(core,width,height,3,offset=>{
       const phase=(i+.5+offset*.65)/count;
       const angle=2*Math.PI*phase;
       // Pass exactly through both side views while the flower animates.
-      const yaw=orbit?angle:.46+(freeze===undefined?0:angle);
+      const yaw=orbit?angle:.46+(freeze===undefined?.48*Math.sin(angle):angle);
       const cam=camera({yaw,pitch:orbit?.42*Math.sin(2*angle):pitch,zoom},project,width,height);
       return {cam,frame:core.frame(project.seed,freeze??(seconds*phase),cam)};
     });
@@ -42,8 +42,8 @@ for(const {id,project,seconds,pitch,zoom,freeze,orbit} of clips) {
   }
   const file=fileURLToPath(new URL(id+'.gif',directory));
   const result=spawnSync(ffmpeg,[
-    '-v','error','-f','rawvideo','-pix_fmt','rgba','-s',width+'x'+height,'-r','50/3','-i','pipe:0',
-    '-filter_complex','[0:v]split[v][p];[p]palettegen=stats_mode=diff:max_colors=112[pal];[v][pal]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle',
+    '-v','error','-f','rawvideo','-pix_fmt','rgba','-s',width+'x'+height,'-r','20','-i','pipe:0',
+    '-filter_complex','[0:v]split[v][p];[p]palettegen=stats_mode=diff:max_colors=164[pal];[v][pal]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
     '-loop','0','-f','gif','pipe:1'
   ],{input:Buffer.concat(frames),maxBuffer:32*1024*1024,windowsHide:true});
   if(result.error?.code==='ENOENT') throw Error('Install FFmpeg or set FFMPEG_PATH to the FFmpeg executable.');

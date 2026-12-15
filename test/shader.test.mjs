@@ -32,7 +32,9 @@ test('Shader parser rejects invalid syntax, external source and unbounded work w
 });
 test('Custom layers survive a JSON round trip and cap their shader budget',()=>{
   assert.equal(requireShader(bloom,true),bloom);
-  assert.throws(()=>requireShader(presets[0],true),/shader/);
+  const simple={...presets[0],layers:presets[0].layers.filter(l=>!l.shader)};
+  assert.ok(simple.layers.length);
+  assert.throws(()=>requireShader(simple,true),/shader/);
   assert.match(handoff('月',null,true),/at least one original/);
   const p=structuredClone(bloom);
   p.layers[0].trail=.1;assert.throws(()=>validate(p),/trail/);
