@@ -179,50 +179,89 @@ export async function review({project,target,reference,goal=tr('review.goal'),cu
   });
 }
 
-// Use only the selected local blob. Decoding to a fresh canvas strips metadata,
-// drops audio and bounds the upload independently of source file size.
+// Decode selected files in dedicated media decoders. Only the canvas JPEG
+// reaches the provider. It contains no original file metadata or audio.
+async function referenceType(file) {
+  if(!(file instanceof Blob)) return;
+  const bytes=new Uint8Array(await file.slice(0,12).arrayBuffer());
+  const at=(start,...signature)=>signature.every((n,i)=>bytes[start+i]===n);
+  const tag=String.fromCharCode(...bytes);
+  switch(file.type) {
+    case 'image/png': if(at(0,137,80,78,71,13,10,26,10)) return 'image/png';break;
+    case 'image/jpeg': if(at(0,255,216,255)) return 'image/jpeg';break;
+    case 'image/webp': if(tag.startsWith('RIFF')&&tag.slice(8)==='WEBP') return 'image/webp';break;
+    case 'video/webm': if(at(0,26,69,223,163)) return 'video/webm';break;
+    case 'video/mp4':
+    case 'video/quicktime':
+      if(['ftyp','moov','mdat','wide','free','skip'].includes(tag.slice(4,8)))
+        return file.type==='video/mp4'?'video/mp4':'video/quicktime';
+  }
+}
+
+function waitForMedia(video,event) {
+  return new Promise((resolve,reject)=>{
+    const done=()=>{
+      clearTimeout(timer);
+      video.removeEventListener(event,ok);
+      video.removeEventListener('error',fail);
+    };
+    const ok=()=>{done();resolve();},fail=()=>{done();reject(Error(tr('review.media')));};
+    const timer=setTimeout(fail,12000);
+    video.addEventListener(event,ok);
+    video.addEventListener('error',fail);
+  });
+}
+
+async function drawVideo(blob,draw) {
+  const video=document.createElement('video');
+  video.muted=true;
+  video.preload='auto';
+  const url=URL.createObjectURL(blob);
+  try {
+    // Only use a browser-issued media URL from this page's own origin.
+    const local=new URL(url);
+    if(local.protocol!=='blob:'||local.origin!==(globalThis.location?.origin??'null'))
+      throw Error(tr('review.media'));
+    const ready=waitForMedia(video,'loadeddata');
+    video.src=local.href;
+    await ready;
+    if(!Number.isFinite(video.duration)||video.duration<=0) throw Error(tr('review.duration'));
+    for(let i=0;i<9;i++) {
+      const seeked=waitForMedia(video,'seeked');
+      video.currentTime=(i+.5)/9*video.duration;
+      await seeked;
+      draw(video,video.videoWidth,video.videoHeight,i);
+    }
+  } finally {
+    video.removeAttribute('src');
+    video.load();
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function referenceSheet(file) {
-  const formats=['image/png','image/jpeg','image/webp','video/mp4','video/webm','video/quicktime'];
-  const type=file instanceof Blob&&formats.find(mime=>mime===file.type);
+  const type=await referenceType(file);
   if(!type) throw Error(tr('review.media'));
+  const blob=file.slice(0,file.size,type);
   const video=type.startsWith('video/');
-  const source=video?document.createElement('video'):document.createElement('img');
-  // Use a native media decoder with a known content type. Do not navigate to
-  // the input or preserve an arbitrary caller-provided document MIME type.
-  const url=URL.createObjectURL(file.slice(0,file.size,type));
   const canvas=document.createElement('canvas');
-  const columns=video?3:1,frames=columns*columns;
+  const columns=video?3:1;
   const tw=video?480:1024,th=video?270:768;
   canvas.width=columns*tw;canvas.height=columns*th;
   const ctx=canvas.getContext('2d');
-  function wait(event) {
-    return new Promise((resolve,reject)=>{
-      const done=()=>{
-        clearTimeout(t);source.removeEventListener(event,ok);source.removeEventListener('error',fail);
-      };
-      const ok=()=>{done();resolve();},fail=()=>{done();reject(Error(tr('review.media')));};
-      const t=setTimeout(fail,12000);
-      source.addEventListener(event,ok);source.addEventListener('error',fail);
-    });
-  }
-  try {
-    const ready=wait(video?'loadeddata':'load');
-    if(video) {source.muted=true;source.preload='auto';}
-    source.src=url;await ready;
-    if(video&&(!Number.isFinite(source.duration)||source.duration<=0)) throw Error(tr('review.duration'));
-    const w=video?source.videoWidth:source.naturalWidth,h=video?source.videoHeight:source.naturalHeight;
+  ctx.fillStyle='#090a0f';ctx.fillRect(0,0,canvas.width,canvas.height);
+  function draw(source,w,h,i) {
+    if(!w||!h) throw Error(tr('review.media'));
     const k=Math.min(tw/w,th/h);
-    ctx.fillStyle='#090a0f';ctx.fillRect(0,0,canvas.width,canvas.height);
-    for(let i=0;i<frames;i++) {
-      if(video) {
-        const ready=wait('seeked');source.currentTime=(i+.5)/frames*source.duration;await ready;
-      }
-      ctx.drawImage(source,tw*(i%columns)+(tw-w*k)/2,th*Math.floor(i/columns)+(th-h*k)/2,w*k,h*k);
-    }
-    const data=canvas.toDataURL('image/jpeg',.84).split(',')[1];
-    if(!data||data.length>1200000) throw Error(tr('review.size'));
-    return data;
-  } finally {
-    source.removeAttribute('src');if(video) source.load();URL.revokeObjectURL(url);
+    ctx.drawImage(source,tw*(i%columns)+(tw-w*k)/2,th*Math.floor(i/columns)+(th-h*k)/2,w*k,h*k);
   }
+  if(video) await drawVideo(blob,draw);
+  else {
+    const image=await createImageBitmap(blob).catch(()=>{throw Error(tr('review.media'));});
+    try {draw(image,image.width,image.height,0);}
+    finally {image.close();}
+  }
+  const data=canvas.toDataURL('image/jpeg',.84).split(',')[1];
+  if(!data||data.length>1200000) throw Error(tr('review.size'));
+  return data;
 }
