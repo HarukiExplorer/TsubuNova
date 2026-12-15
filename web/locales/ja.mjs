@@ -329,6 +329,7 @@ export default {
   "project.missingShader": "有効な独自シェーダーがありません。シェーダーレイヤーを含めて再生成してください。",
   "curve.flat": "一定",
   "curve.in": "フェードイン",
+  "curve.fade": "フェードイン・アウト",
   "curve.out": "減衰",
   "curve.flash": "閃光",
   "curve.pulse": "脈動",

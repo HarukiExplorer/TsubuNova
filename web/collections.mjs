@@ -1,6 +1,7 @@
 import {makeLayer} from './presets.mjs';
 import {patterns,stonePatterns} from './patterns.mjs';
 import {rockStarter} from './shader.mjs';
+import {fadeShape,smoothKeys} from './timing.mjs';
 
 // A collection uses the same centred, local timeline as parts.mjs. These
 // helpers expand the authored palettes and settings into editable layers.
@@ -8,9 +9,10 @@ const l=(name,motion,palette,opts={})=>{
   const [a,b]=palette.split(' ');
   return makeLayer(name,motion,'#'+a,'#'+(b||a),{height:0,radius:0,life:3,...opts});
 };
+const fade=()=>smoothKeys('glow',...fadeShape);
 const glow=(pattern,palette,radius,glow,opts={})=>
   l(pattern[0].toUpperCase()+pattern.slice(1),'shader',palette,
-    {shader:patterns[pattern],radius,glow,depth:.87,turns:.5,life:4,...opts});
+    {shader:patterns[pattern],radius,glow,depth:.87,turns:.5,life:4,keys:fade(),...opts});
 const cloud=(shape,palette,size,glow,opts={})=>
   l('Volume','volume',palette,{shape,size,glow,count:560,life:2.5,spread:.55,...opts});
 const stone=(pattern,palette,size,opts={})=>
@@ -105,7 +107,8 @@ electric('fuse-sparks',242,.45,burst('fffed1 ff6611',275,112,87,.98,{size:1.25,t
   bolt('ffe5a7 ffbb59',7,1.5,54,97,{offset:-82,life:.85}));
 electric('field-lines',245,1.42,glow('helix','94e1ff c9f2ff',88,1.12,{turns:1.6,depth:1.15}),
   glow('helix','e63d73 fc654f',101,.73,{turns:-1.6,shape:'shard'}));
-electric('volt-ring',284,.32,orbit('c1edff 9b61ff',102,1,120,2.6,{life:1.5,trail:.6,height:14}),
+electric('volt-ring',284,.32,orbit('c1edff 9b61ff',102,1,120,2.6,{life:1.5,trail:.6,height:14,
+    keys:smoothKeys('glow',[0,0],[.13,1],[.76,1],[1,0])}),
   bolt('ecffff 8a46ff',13,.8,125,123,{spread:1,life:1.5,offset:-54}));
 
 const fire=pack('fire');
@@ -113,7 +116,7 @@ fire('torch-flame',187,.94,gas('ffec95 ff3c0a',11,45,22,103,{offset:-42,life:2.5
   drift('ffd667 ff4919',93,1.6,43,158,{trail:.065,turns:.45,offset:-45,life:2.5}));
 fire('ghost-fire',190,.96,glow('flames','22d4ff a453ff',79,1.4,petals),
   cloud('spark','a8f9ff 5f4ccf',22,.72,{height:37,offset:-29,life:4}));
-fire('ember-whirl',275,1.24,curl('ffee74 ec2400',182,3.3,79,184,1.45,{trail:.4,spread:.2}),
+fire('ember-whirl',275,1.24,curl('ffee74 ec2400',182,3.3,79,184,1.45,{trail:.4,spread:.2,keys:fade()}),
   cloud('shard','ffb538 811900',38,.86,{offset:-62,turns:2.3,spread:.84,life:3}));
 fire('coal-bed',188,.74,stone('fault','ff881b ff2f00',49,{turns:.16,glow:3}),
   drift('ffd367 ff491d',236,2.5,59,78,{offset:-26,glow:1.9,turns:.28}));
@@ -173,9 +176,9 @@ air('updraft',261,.79,drift('baf6dd 6cc6b6',216,1.5,91,196,{trail:.38,turns:.17,
   drift('93ffe0 459bca',37,24,83,177,{...mist,life:1.75}));
 air('spiral-leaves',264,1.03,curl('ffd764 a6441c',189,5.2,85,176,1.34,{...leaf,spread:.68,life:3.25}),
   curl('aacc58 e7ad46',113,2,71,184,1.37,{trail:.21,spread:.19,life:3.25}));
-air('barrier-rings',269,.81,orbit('d8ffee 47e9cb',106,1,77,2.2,{offset:39,trail:.42}),
-  orbit('7cffda 42a8ff',114,-1,83,1.9,{offset:0,trail:.35}),
-  orbit('83dcff 9960ed',106,1,95,1.7,{offset:-39,trail:.24}));
+air('barrier-rings',269,.81,orbit('d8ffee 47e9cb',106,1,77,2.2,{offset:39,trail:.42,life:3.85,keys:fade()}),
+  orbit('7cffda 42a8ff',114,-1,83,1.9,{offset:0,trail:.35,life:3.85,keys:fade()}),
+  orbit('83dcff 9960ed',106,1,95,1.7,{offset:-39,trail:.24,life:3.85,keys:fade()}));
 air('cloud-wisp',226,1.35,glow('smoke','9eabcb 89c0f7',91,.89,{turns:-.18,...petals}),
   drift('d4edff 779fcd',86,19,63,98,{...mist,turns:.58}));
 
@@ -199,7 +202,7 @@ space('eclipse-halo',231,1.4,stone('spots','461850 151328',66,{glow:.2,spread:.0
   glow('penumbra','f66344 ffd075',108,1.3,{turns:.25}),orbit('ff954e fbce7c',89,-.54,188,2.2,{height:33,trail:.22}));
 space('star-nursery',216,1.67,cloud('mist','bf87ed 3b589f',43,.94,{turns:.71,spread:.87,life:3}),
   drift('fff5eb c1acff',255,4.2,76,146,{...star,spread:.77,glow:1.6}));
-space('blue-pulsar',285,.73,glow('pulse','bde5ff 4563ff',56,1.18),
+space('blue-pulsar',285,.73,glow('pulse','bde5ff 4563ff',56,1.18,{life:3.25}),
   drift('ebfcff 56a6ff',78,1.3,16,128,{trail:.42,offset:0,life:1.12}),
   drift('ebfcff 56a6ff',78,1.3,16,-128,{trail:.42,offset:0,life:1.12}));
 space('orbital-map',255,2.18,glow('starfield','fff0bb e2e5ff',96,1.32),
@@ -246,8 +249,10 @@ earth('rift-crystal',180,1.3,stone('fault','ff2e9c bd6aff',63,{glow:2.62}),
 earth('quartz-garden',270,1.38,spire('8053ef c1aeff',27,12,87,130,{spread:.77}),
   spire('6c7ec8 7644d5',26,21,118,67,{offset:-53}),
   drift('efc1ff fdf3ff',124,2.1,103,173,{...star,life:2.6}));
-earth('rising-boulder',216,1.33,stone('strata','ff9858 c36935',46,{height:-93,offset:47,turns:.61,life:2.6,glow:1.63}),
-  cloud('dust','e9cbb7 8b6037',26,.81,{offset:-53,life:1.83}));
+// A gravity arc with equal endpoints carries the stone back into the dust.
+earth('rising-boulder',256,1.33,stone('magma','ff9858 c36935',46,{offset:-46,gravity:-106,turns:.61,life:2.65,glow:1.63,
+  keys:[...smoothKeys('scale',[0,.06],[.24,1],[.72,1],[1,.06]),...smoothKeys('progress',[0,0],[1,1])]}),
+  cloud('dust','e9cbb7 8b6037',13,.81,{offset:-45,life:1.83}));
 earth('fracture-seam',196,.97,stone('fault','8ed4ff 98ffe4',65,{glow:2.95,spread:.8,turns:.13,life:2.8}),
   bolt('d5f9ff 55ffbd',11,.8,84,143,{life:1.14,delay:.47}),
   orbit('ccfdff 81ffd1',72,.68,107,2.3,{trail:.38,life:2.8,height:24,spread:.41}));
@@ -282,9 +287,9 @@ const impact=pack('impact');
 impact('flash-burst',275,.37,glow('flare','fff599 ffbc43',91,1.86,{life:.52}),
   nova('fff9d4 e89c54',312,2.4,114,{trail:.15,life:1.2,spread:.43}));
 impact('ice-crash',297,.71,spire('68ceff 285ed8',23,15,88,135,{life:1.7,offset:-65}),
-  burst('b8edff 376bea',256,114,98,1.55,{...shard,size:4.7,delay:.2,gravity:-164,offset:8}));
-impact('dust-kick',225,.65,cloud('dust','ebdbbd ad8766',27,.97,{offset:-40,life:1.85}),
-  burst('f9e9bd b88653',281,95,62,1.43,{offset:-31,trail:.06,gravity:-82,size:2.4}));
+  burst('b8edff 376bea',256,114,98,1.55,{...shard,size:4.7,delay:.2,gravity:-125,offset:8}));
+impact('dust-kick',250,.65,cloud('dust','ebdbbd ad8766',13,.97,{offset:-33,life:1.85}),
+  burst('f9e9bd b88653',281,95,54,1.16,{offset:-31,trail:.06,gravity:-43,size:2.4}));
 impact('thunderclap',314,.56,bolt('fcffff 8e9dff',16,1.1,71,-193,{life:.72}),
   wave('94dfff 456aff',128,.62,{delay:.15,life:1.45,offset:-42}),
   burst('b7b9ff 4777ee',242,85,75,1.1,{delay:.24,offset:-30}));

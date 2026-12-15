@@ -299,6 +299,20 @@ return vec4(red*g+gilt,green*g+0.77*gilt,blue*g+0.39*gilt,0);`,
 };
 
 export const stonePatterns={
+  // Keep both fracture fields attached to the rock. Only their heat changes.
+  magma:`float ridge=fbm(6*x-3*y+2*z,5*y-4*z);
+float grain=fbm(24*x+15*y-4*z,18*z-11*y+ridge);
+float q=0.35*(ridge-0.5)+0.075*(grain-0.5);
+float u=fbm(1.4*x-2*y+q,2*z+0.65*x);
+float v=fbm(1.8*x+1.1*z,2*y-z+q);
+float vein=abs(u-0.5+q);
+float split=abs(v-0.5-0.56*q);
+float d=min(vein,split+0.16*abs(u-0.5));
+float heat=glow*(0.32+1.2*pow(sin(pi*t),2))*(0.44+0.86*ridge);
+float rim=heat*(0.39*exp(-23*d)+1.16*exp(-106*d));
+float core=heat*exp(-177*d);
+float stone=light*(0.05+0.28*grain*grain+0.17*ridge)*smoothstep(0,0.04,d);
+return vec4(stone+red*rim+0.45*core,0.9*stone+0.68*green*rim+0.6*core,0.93*stone+0.39*blue*rim+0.24*core,1);`,
   strata:`float n=fbm(6*x+2*z,4*y-z);
 float line=abs(sin(z*15+n*6+y*2));
 float rim=glow*exp(-17*line);

@@ -329,6 +329,7 @@ export default {
   "project.missingShader": "활성 사용자 지정 셰이더가 없습니다. 셰이더 레이어를 포함하여 다시 생성하세요.",
   "curve.flat": "일정",
   "curve.in": "페이드 인",
+  "curve.fade": "페이드 인·아웃",
   "curve.out": "감쇠",
   "curve.flash": "섬광",
   "curve.pulse": "맥동",

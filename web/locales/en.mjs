@@ -329,6 +329,7 @@ export default {
   "project.missingShader": "No active custom shader was found. Generate again with a shader layer.",
   "curve.flat": "Constant",
   "curve.in": "Fade in",
+  "curve.fade": "Fade in & out",
   "curve.out": "Decay",
   "curve.flash": "Flash",
   "curve.pulse": "Pulse",

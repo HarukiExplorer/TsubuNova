@@ -34,7 +34,7 @@ export const recipes=[
   recipe('storm-engine',.78,
     use('blue-geode',{scale:.75}),use('plasma-cage',{intensity:.7}),
     use('storm-pillar',{start:.25,scale:.8,intensity:.6}),
-    use('volt-ring',{start:.4,scale:1.05,intensity:.75})),
+    use('volt-ring',{start:.5,scale:1.05,intensity:.75})),
   recipe('frost-prison',1.05,
     use('shock-shell',{scale:.85,lift:-35,intensity:.55}),
     use('ice-crash',{start:.25,scale:.95,intensity:.9}),use('frost-shock',{start:.6,scale:.7,lift:13,intensity:.65})),

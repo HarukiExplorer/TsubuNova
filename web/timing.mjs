@@ -9,6 +9,10 @@ export const unitRange=c=>c==='progress'||c==='color';
 export const keyArgs=k=>[Object.keys(channels).indexOf(k.channel),k.at,k.value,k.ease==='smooth'?1:0];
 export const follows=l=>l.trigger>=0&&l.event==='follow';
 
+// The editor and library use the same normalized, editable envelope.
+export const fadeShape=[[0,0],[.1,1],[.84,1],[1,0]];
+export const smoothKeys=(channel,...points)=>points.map(([at,value])=>({channel,at,value,ease:'smooth'}));
+
 // The first animation timestamp can precede synchronous initialization.
 // Never rewind the playhead or jump across a long background-tab stall.
 export function previewStep(now,previous=now) {

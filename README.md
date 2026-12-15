@@ -39,7 +39,7 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 4. Press Space to pause. Open **Check quality** to compare six moments and six angles. You can try a 3D surface if a flat pattern vanishes from the side.
 5. **Save** downloads an editable `.tsubunova.json` file. Save a copy before switching projects. **Open** also accepts older `.flux.json` files.
 
-If a loop jumps, check the start time, lifetime and number of turns. For a continuous effect, try starting at 0 s and completing a full turn before playback restarts.
+Want the petals to appear gradually? Select their layer, open **Timing & curves → Glow / density** and choose **Fade in & out**. Drag the two middle points to change how long the petals stay bright. This replaces the selected curve. Use **Undo** to go back.
 
 **Try a camera move.** In Moon Garden, press **V** → **Load sample views** → **Play camera move**. Press **1**, **2** or **3** to pause at each shot. Already have saved views? Use **Open** with [MoonGarden.views.json](examples/MoonGarden.views.json) to replace them. Views are shared across projects in this browser. [Render the move to MP4](docs/authoring.md#save-and-replay-camera-views) with FFmpeg. Your game keeps its own camera.
 
@@ -49,7 +49,7 @@ If a loop jumps, check the start time, lifetime and number of turns. For a conti
 | --- | --- |
 | Create a spell or shield | Pick from 120 parts in 14 categories, or start with one of 24 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
 | Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |
-| Add atmosphere to a scene | Mix drifting petals, rain or glowing embers. Combine a 3D rock with moving smoke and inspect the smoke as it moves. |
+| Add atmosphere to a scene | Layer rain and drifting petals, or try **Fault Line**. Orbit the rock as its cracks light up and it settles back into the dust. |
 | Check how an effect looks in play | Pause at the moment of impact, orbit the effect and compare six views. Spot a pattern that disappears when seen from the side. |
 | Revisit a shot after an edit | Pause and press **Shift + 1**. Change the glow, orbit, then press **1** to compare at the same angle, zoom and time. |
 | Check the timing by ear | In **Parts**, enable **SE**, choose **Storm Engine** and adjust when the lightning strikes. Play it again to hear the change. |

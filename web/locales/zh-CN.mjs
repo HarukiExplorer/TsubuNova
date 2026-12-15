@@ -329,6 +329,7 @@ export default {
   "project.missingShader": "没有启用的自定义着色器。请重新生成并包含着色器图层。",
   "curve.flat": "恒定",
   "curve.in": "淡入",
+  "curve.fade": "淡入淡出",
   "curve.out": "衰减",
   "curve.flash": "闪光",
   "curve.pulse": "脉动",

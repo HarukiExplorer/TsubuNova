@@ -71,9 +71,14 @@ Distances use centimeters, time uses seconds, and Z points up. **View size** set
 Use **Timing & curves** to link a layer to another layer's start or end. The child's delay is relative to that event. For example, link a light pulse to the end of a rising ribbon, then delay a second pulse by 0.08 seconds. A disabled parent can still supply timing. Removing a parent keeps the child's resolved timing and detaches it.
 
 - **Glow / density**, **Scale** and **Heat** multiply the original value. Heat applies to volume layers.
+- **Fade in & out** replaces the selected Glow / density, Scale or Heat curve with four smooth keys. The multiplier rises from 0 to 1 over the first 10% of the layer's life, holds through 84%, then falls to 0. Drag the middle points to shape the hold. Use **Undo** to restore the previous curve.
 - **Color blend** moves from the start color at 0 to the end color at 1.
 - **Motion progress** runs from 0 to 1 without moving backward.
 - Click the graph to add a key. Drag to edit or use the numeric inputs. Each layer supports up to 32 keys including inherited progress.
+
+In **First Light**, select the aurora layer and scrub across the last second. The aurora fades while the snow continues. For a solid object, try the **Scale** track on the first layer in **Fault Line**. The rock lifts out of the dust and returns to its starting height. A glow curve changes the light a mesh emits, while its scale changes the silhouette.
+
+For a repeating motion, match the layer's cycles to the project duration and account for its start time. In **Storm Engine**, the electric ring starts at 0.5 s and plays three 1.5 s cycles before the 5 s loop restarts. Use **Check quality** to look for sudden changes near layer boundaries and at the loop point.
 
 A project has 1–24 layers and a total particle budget of 8,192, including hidden layers. Keep the serialized project within 64 KiB. [The project schema](../web/project.mjs) defines limits for individual settings.
 
