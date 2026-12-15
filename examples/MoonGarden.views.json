@@ -1,0 +1,27 @@
+{
+  "format": "tsubunova.views",
+  "version": 1,
+  "slots": [
+    {
+      "yaw": 0.46,
+      "pitch": 0.27,
+      "zoom": 0.96,
+      "ortho": false,
+      "time": 0.15
+    },
+    {
+      "yaw": -1.118,
+      "pitch": 0.59,
+      "zoom": 1.055,
+      "ortho": false,
+      "time": 2.45
+    },
+    {
+      "yaw": -2.84,
+      "pitch": 0.14,
+      "zoom": 0.92,
+      "ortho": false,
+      "time": 5.65
+    }
+  ]
+}
