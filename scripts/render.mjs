@@ -1,22 +1,36 @@
 // Render without launching a browser or either game engine. FFmpeg is optional
 // for the rest of the app and only receives raw RGBA frames on stdin.
 import {spawn} from 'node:child_process';
-import {readFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,mkdirSync,statSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {camera,kernel,expose} from '../web/renderer.mjs';
+import {cameraMove,parseViewFile,maxViewBytes,viewAt} from '../web/views.mjs';
+import {tr} from '../web/i18n.mjs';
 import {gpuRenderer} from '../lib/gpu.mjs';
 import {parseProject,lookDefaults} from '../web/project.mjs';
 import {portableField,volumetric} from '../web/volume.mjs';
 
 const rad=Math.PI/180;
+function loadMove(options,duration) {
+  if(options.views===undefined) return null;
+  for(const key of ['yaw','pitch','zoom','orbit','start','duration','freeze'])
+    if(options[key]!==undefined) throw Error('Choose either --views or --'+key+'.');
+  const info=statSync(options.views);
+  if(!info.isFile()||info.size>maxViewBytes) throw Error(tr('views.invalid'));
+  const slots=parseViewFile(readFileSync(options.views,'utf8'));
+  const {keys,reason}=cameraMove(slots,duration);
+  if(!keys) throw Error(tr(reason));
+  return keys;
+}
+
 export async function render(argv,dawn) {
   const options={gpu:{type:'boolean'},overwrite:{type:'boolean'},...Object.fromEntries(
-    ['fps','height','samples','yaw','pitch','zoom','orbit','freeze','duration','start','quality','shutter'].map(key=>[key,{type:'string'}]))};
+    ['fps','height','samples','yaw','pitch','zoom','orbit','freeze','duration','start','quality','shutter','views'].map(key=>[key,{type:'string'}]))};
   const {values:v,positionals}=parseArgs({args:argv,allowPositionals:true,options});
   if(positionals.length!==2||!/\.mp4$/i.test(positionals[1])) throw Error(
-    'node scripts/render.mjs input.tsubunova.json output.mp4 [--gpu] [--quality high] [--height 1080] [--fps 60] [--samples 2] [--orbit 360 --freeze 2.2]');
+    'node scripts/render.mjs input.tsubunova.json output.mp4 [--gpu] [--quality high] [--height 1080] [--fps 60] [--samples 2] [--orbit 360 --freeze 2.2 | --views move.views.json]');
   const p=parseProject(readFileSync(positionals[0],'utf8'));
   function value(key,fallback,lo,hi,integer=false) {
     const x=v[key]===undefined?fallback:Number(v[key]);
@@ -28,9 +42,10 @@ export async function render(argv,dawn) {
   const samples=value('samples',1,1,8,true),shutter=value('shutter',.5,0,1);
   const yaw=value('yaw',26.36,-720,720),pitch=value('pitch',15.47,-90,90);
   const orbit=value('orbit',0,-1080,1080),zoom=value('zoom',1,.1,10);
-  const start=value('start',0,0,p.duration);
+  const move=loadMove(v,p.duration);
+  const start=move?move[0].time:value('start',0,0,p.duration);
   const freeze=v.freeze===undefined?undefined:value('freeze',0,0,p.duration);
-  const length=value('duration',freeze===undefined?p.duration-start:4,.001,60);
+  const length=move?move.at(-1).time-start:value('duration',freeze===undefined?p.duration-start:4,.001,60);
   if(freeze===undefined&&start+length>p.duration+.000001) throw Error('The time range exceeds the project duration.');
   const count=Math.ceil(length*fps-1e-8);
   if(v.quality!==undefined) {
@@ -66,7 +81,7 @@ export async function render(argv,dawn) {
       const pixels=await expose(core,w,h,samples,offset=>{
         const f=(i+.5+offset*shutter)/count;
         const time=freeze??(start+f*length);
-        const cam=camera({yaw:(yaw+orbit*f)*rad,pitch:pitch*rad,zoom},p,w,h);
+        const cam=camera(move?viewAt(move,time):{yaw:(yaw+orbit*f)*rad,pitch:pitch*rad,zoom},p,w,h);
         const frame=core.frame(p.seed,time,cam);
         if(freeze!==undefined&&volumetric(cam)) {
           if(!gpu) fixed??=portableField(cam,core);

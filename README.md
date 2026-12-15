@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 120 parts and 24 combinations work offline, with no coding, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v2.1.0** · The six redesigned presets now open with prebuilt thumbnails. Select **Frost Nova**, turn on **SE** and press Home to hear the ice crack as it forms. Sound starts muted and plays only in the editor. Project files and exports contain visuals only.
+**New in v2.1.0** · Press **V** to save a shot or play a camera move. All six redesigned presets now have prebuilt thumbnails. Select **Frost Nova**, turn on **SE** and press Home to hear the ice crack as it forms. Sound starts muted and plays only in the editor. Project files and exports contain visuals only.
 
 ## Start the editor
 
@@ -29,7 +29,7 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 
 ## Make your first effect
 
-![Combining three parts, orbiting the effect and opening Export in the browser](docs/media/studio.gif)
+![Building Moon Garden from three parts, playing a saved camera move and choosing an export format](docs/media/studio.gif)
 
 *Three parts become five editable layers. [Get the Moon Garden project](examples/MoonGarden.tsubunova.json).*
 
@@ -41,6 +41,8 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 
 If a loop jumps, check the start time, lifetime and number of turns. For a continuous effect, try starting at 0 s and completing a full turn before playback restarts.
 
+**Try a camera move.** In Moon Garden, press **V** → **Load sample views** → **Play camera move**. Press **1**, **2** or **3** to pause at each shot. Already have saved views? Use **Open** with [MoonGarden.views.json](examples/MoonGarden.views.json) to replace them. Views are shared across projects in this browser. [Render the move to MP4](docs/authoring.md#save-and-replay-camera-views) with FFmpeg. Your game keeps its own camera.
+
 ## What you can do
 
 | I want to… | Try this |
@@ -49,6 +51,7 @@ If a loop jumps, check the start time, lifetime and number of turns. For a conti
 | Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |
 | Add atmosphere to a scene | Mix drifting petals, rain or glowing embers. Combine a 3D rock with moving smoke and inspect the smoke as it moves. |
 | Check how an effect looks in play | Pause at the moment of impact, orbit the effect and compare six views. Spot a pattern that disappears when seen from the side. |
+| Revisit a shot after an edit | Pause and press **Shift + 1**. Change the glow, orbit, then press **1** to compare at the same angle, zoom and time. |
 | Check the timing by ear | In **Parts**, enable **SE**, choose **Storm Engine** and adjust when the lightning strikes. Play it again to hear the change. |
 | Ask AI for a variation | Describe the change in your own words. Use Codex or Claude via MCP to preview and compare versions, then finish the details yourself. |
 

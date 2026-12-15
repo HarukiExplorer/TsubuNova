@@ -38,6 +38,32 @@ Open **Playback and camera** using the gear beside the playback speed. Set a fou
 
 The view controls affect the preview and fixed-camera captures. Engine exports use the camera in the receiving scene. The editor grid and controls are excluded from rendered output.
 
+## Save and replay camera views
+
+Pause an effect and press **Shift + 1** to save its angle, zoom, projection and time. Rotate the camera, save another view with **Shift + 2** and use **1** and **2** to compare the same instant. The picture changes with your edits. Saving a view stores five camera and timing values, with no scene data or screenshots.
+
+**V** or the bookmark button opens the three slots. Click an empty slot to save, or a filled slot to pause there. Use the disk to replace a view and the trash can to remove one. **Undo** inside the panel restores the previous set of views, independently of project undo. The timeline diamonds mark saved times.
+
+**Play camera move** uses all occupied slots in time order, once, at the selected playback speed. Set the same projection throughout and leave at least 0.05 seconds between views. Each move follows the shorter rotation, easing into each stop. Press Space to pause and resume. Drag, zoom, scrub or choose an angle to take over. If you switch to a shorter effect, recalling a late view pauses at the end. Replace or remove any late views before playing a move.
+
+The browser shares these slots across projects at the same local address. Use **Download views** in the panel to keep a separate `.views.json` file. **Open** or drop it on the editor to replace the three slots while keeping the project. Keep the `.views.json` ending. If local storage is unavailable, download your views before leaving the page.
+
+Open [Moon Garden](../examples/MoonGarden.tsubunova.json), press **V**, choose **Load sample views**, then **Play camera move**. The sample button appears only when all slots are empty. It fits the motion to the current duration. For the exact original times, open [its camera file](../examples/MoonGarden.views.json). The Windows ZIP keeps both files under `app/examples/`. The other downloads of the editor use `examples/`.
+
+To render the same 5.5-second move as a silent MP4, install FFmpeg with libx264 and run this from the project root or the Node.js download.
+
+```sh
+node scripts/render.mjs examples/MoonGarden.tsubunova.json output/Garden.mp4 --views examples/MoonGarden.views.json --height 720 --fps 30 --samples 2
+```
+
+In the Windows ZIP, run this from the folder containing `TsubuNova.cmd`.
+
+```powershell
+.\runtime\node.exe .\app\scripts\render.mjs .\app\examples\MoonGarden.tsubunova.json .\output\Garden.mp4 --views .\app\examples\MoonGarden.views.json --height 720 --fps 30 --samples 2
+```
+
+The renderer reads angles in radians and time in seconds. It samples the same path between the first and last view at normal speed in a 16:9 frame. Choose either `--views` or explicit camera and interval flags (`--yaw`, `--pitch`, `--zoom`, `--orbit`, `--freeze`, `--start`, `--duration`). Flipbooks use the current still view. The game engine controls its own camera.
+
 ## Time layers and animate parameters
 
 Distances use centimeters, time uses seconds, and Z points up. **View size** sets the vertical span and **Focus height** sets the camera's target height. A seed reproduces the particle layout for the same layer order. Hiding a layer keeps the other layers' seed positions.

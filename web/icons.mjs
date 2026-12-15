@@ -25,6 +25,7 @@ const paths = {
   restart:'M6 5v14m13-14L9 12l10 7z',
   loop:'m16 2 4 4-4 4M4 11V9a3 3 0 0 1 3-3h13M8 22l-4-4 4-4m12-1v2a3 3 0 0 1-3 3H4',
   down:'m6 9 6 6 6-6', plane:'M2 8h20l-1 12H3ZM8 8l-1 12m9-12 1 12M3 14h18',
+  bookmark:'M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4.5L5 21zM9 8h6',
   frame:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
   expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
   compress:'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3',

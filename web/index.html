@@ -68,10 +68,12 @@
         <div class="glass"><button id="orbit-view" type="button" aria-label="Orbit camera automatically" data-i18n-aria-label="ui.autoOrbit" title="Orbit camera automatically" data-i18n-title="ui.autoOrbit" aria-pressed="false" data-icon="orbit"></button></div>
       </div>
       <div class="hud top-right glass">
+        <button id="views" data-icon="bookmark" title="Saved views (V)" data-i18n-title="ui.views" aria-label="Saved views (V)" data-i18n-aria-label="ui.views" aria-controls="view-panel" aria-expanded="false"></button>
         <button id="grid" data-icon="plane" title="Grid (G)" data-i18n-title="ui.grid" aria-pressed="true"></button>
         <button id="reset" data-icon="frame" title="Reset camera (F)" data-i18n-title="ui.reset"></button>
         <button id="fullscreen" data-icon="expand" title="Expand viewport (Tab)" data-i18n-title="ui.expand"></button>
       </div>
+      <div id="view-panel" role="group" aria-label="Saved views" data-i18n-aria-label="views.name" hidden></div>
       <div class="hud stats"><i></i><span id="fps">— FPS</span><b></b><span id="count"></span><span id="backend"></span></div>
       <canvas id="axis" width="160" height="160" aria-hidden="true"></canvas>
       <div id="status" role="status" hidden></div>
@@ -87,7 +89,7 @@
         <label class="select speed"><select id="speed" aria-label="Playback speed" data-i18n-aria-label="ui.speed"><option>0.25×</option><option>0.5×</option><option selected>1.0×</option><option>1.5×</option><option>2.0×</option></select></label>
         <button id="settings" title="Duration, seed and view size" data-i18n-title="ui.settings" data-icon="settings"></button>
       </div>
-      <div class="ruler"><div id="ticks"></div><div id="layer-window"></div><div id="progress"><i></i></div><input type="range" min="0" max="6" step="0.001" id="scrub" aria-label="Playhead position" data-i18n-aria-label="ui.scrub"></div>
+      <div class="ruler"><div id="ticks"></div><div id="layer-window"></div><div id="view-marks" aria-hidden="true"></div><div id="progress"><i></i></div><input type="range" min="0" max="6" step="0.001" id="scrub" aria-label="Playhead position" data-i18n-aria-label="ui.scrub"></div>
     </div>
   </article>
   <aside class="right">
