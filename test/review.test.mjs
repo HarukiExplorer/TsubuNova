@@ -20,34 +20,62 @@ test('Reference previews require a local image or video blob before touching the
   for(const source of ['https://example.invalid/ref.png',{type:'image/png'},new Blob([],{type:'text/plain'}),new Blob([],{type:'image/svg+xml'}),new Blob([],{type:'video/unknown'}),new Blob([],{type:'application/json'})])
     await assert.rejects(referenceSheet(source),/Could not read the reference/);
 });
-test('Local reference decoding centers an image and packs nine video frames independently of the quality report',async t=>{
-  const previous=Object.getOwnPropertyDescriptor(globalThis,'document');
-  t.after(()=>{if(previous) Object.defineProperty(globalThis,'document',previous);else delete globalThis.document;});
+const validPNG=()=>new Blob([Uint8Array.of(137,80,78,71,13,10,26,10)],{type:'image/png'});
+const validMovie=()=>new Blob([Uint8Array.of(0,0,0,24),'ftypisom'],{type:'video/mp4'});
+test('File signatures must agree with supported image and video types',async()=>{
+  for(const type of ['image/png','image/jpeg','image/webp','video/mp4','video/webm','video/quicktime']) {
+    await assert.rejects(referenceSheet(new Blob(['Not media'],{type})),/Could not read the reference/);
+  }
+  await assert.rejects(referenceSheet(new Blob([validPNG()],{type:'video/mp4'})),/Could not read the reference/);
+});
+
+test('Local images decode without a URL, videos seek nine times and both release resources',async t=>{
+  for(const key of ['document','createImageBitmap']) {
+    const previous=Object.getOwnPropertyDescriptor(globalThis,key);
+    t.after(()=>{if(previous) Object.defineProperty(globalThis,key,previous);else delete globalThis[key];});
+  }
   const positions=[],seeks=[];
   const canvas={
     getContext:()=>({fillRect(){},drawImage:(_, ...args)=>positions.push(args)}),
     toDataURL:()=> 'data:image/jpeg;base64,/9j/AA=='
   };
-  class Media extends EventTarget {
-    naturalWidth=512;naturalHeight=512;videoWidth=1280;videoHeight=720;duration=9;
-    constructor(tag) {super();this.tag=tag;}
+  let closed=0,reset=0;
+  class Video extends EventTarget {
+    videoWidth=1280;videoHeight=720;duration=9;
     set src(url) {
-      assert.ok(this.tag==='video'||this.tag==='img');
       assert.ok(url.startsWith('blob:'));
-      this.dispatchEvent(new Event(this.tag==='video'?'loadeddata':'load'));
+      this.dispatchEvent(new Event('loadeddata'));
     }
     set currentTime(t) {seeks.push(t);this.dispatchEvent(new Event('seeked'));}
-    removeAttribute() {}
-    load() {}
+    removeAttribute(key) {assert.equal(key,'src');}
+    load() {reset++;}
   }
-  globalThis.document={createElement:tag=>tag==='canvas'?canvas:new Media(tag)};
-  assert.equal(await referenceSheet(new Blob([],{type:'image/png'})),'/9j/AA==');
+  globalThis.document={createElement:tag=>{
+    if(tag==='canvas') return canvas;
+    assert.equal(tag,'video');
+    return new Video();
+  }};
+  globalThis.createImageBitmap=async blob=>{
+    assert.equal(blob.type,'image/png');
+    return {width:512,height:512,close(){closed++;}};
+  };
+  const make=t.mock.method(URL,'createObjectURL');
+  const revoke=t.mock.method(URL,'revokeObjectURL');
+  assert.equal(await referenceSheet(validPNG()),'/9j/AA==');
+  assert.equal(closed,1);
+  assert.equal(make.mock.callCount(),0);
   assert.deepEqual([canvas.width,canvas.height],[1024,768]);
   assert.deepEqual(positions.splice(0),[[128,0,768,768]]);
-  await referenceSheet(new Blob([],{type:'video/mp4'}));
+  await referenceSheet(validMovie());
+  assert.equal(reset,1);
+  assert.equal(revoke.mock.calls[0].arguments[0],make.mock.calls[0].result);
   assert.deepEqual([canvas.width,canvas.height],[1440,810]);
   assert.deepEqual(seeks,Array.from({length:9},(_,i)=>i+.5));
   assert.deepEqual(positions,Array.from({length:9},(_,i)=>[i%3*480,Math.floor(i/3)*270,480,270]));
+  make.mock.mockImplementation(()=>'blob:https://unrelated.invalid/ref');
+  await assert.rejects(referenceSheet(validMovie()),/Could not read the reference/);
+  assert.equal(revoke.mock.callCount(),2);
+  assert.equal(seeks.length,9);
 });
 for(const [id,[model,key,response]] of Object.entries(models)) {
   test(id+' review submits a local PNG, optional reference and metrics and validates the proposal',async()=>{
