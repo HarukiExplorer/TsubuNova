@@ -16,6 +16,10 @@ const models={
   claude:['claude-sonnet-5-5','sk-ant-review-fake',{content:[{type:'text',text}]}],
   gemini:['gemini-4-neon','AIza-review-fake',{steps:[{type:'model_output',content:[{type:'text',text}]}]}]
 };
+test('Reference previews require a local image or video blob before touching the DOM',async()=>{
+  for(const source of ['https://example.invalid/ref.png',{type:'image/png'},new Blob([],{type:'text/plain'}),new Blob([],{type:'application/json'})])
+    await assert.rejects(referenceSheet(source),/Could not read the reference/);
+});
 test('Local reference decoding centers an image and packs nine video frames independently of the quality report',async t=>{
   const previous=Object.getOwnPropertyDescriptor(globalThis,'document');
   t.after(()=>{if(previous) Object.defineProperty(globalThis,'document',previous);else delete globalThis.document;});
@@ -27,7 +31,11 @@ test('Local reference decoding centers an image and packs nine video frames inde
   class Media extends EventTarget {
     naturalWidth=512;naturalHeight=512;videoWidth=1280;videoHeight=720;duration=9;
     constructor(tag) {super();this.tag=tag;}
-    set src(_) {this.dispatchEvent(new Event(this.tag==='video'?'loadeddata':'load'));}
+    set src(url) {
+      assert.ok(this.tag==='video'||this.tag==='img');
+      assert.ok(url.startsWith('blob:'));
+      this.dispatchEvent(new Event(this.tag==='video'?'loadeddata':'load'));
+    }
     set currentTime(t) {seeks.push(t);this.dispatchEvent(new Event('seeked'));}
     removeAttribute() {}
     load() {}

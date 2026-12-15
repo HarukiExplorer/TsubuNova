@@ -17,4 +17,4 @@ Review JSON projects, names, rendered frames and shader source before sharing th
 
 ## Report a problem
 
-If the repository offers private vulnerability reporting, use that channel to contact the maintainers. Avoid posting secrets, personal paths, private projects or exploit details in public issues. Include the affected version, operating system and a minimal reproduction with synthetic inputs.
+[Report a vulnerability privately on GitHub](https://github.com/HarukiExplorer/tsubunova/security/advisories/new). Avoid posting secrets, personal paths, private projects or exploit details in public issues. Include the affected version, operating system and a minimal reproduction with synthetic inputs.
