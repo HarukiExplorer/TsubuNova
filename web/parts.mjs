@@ -1,0 +1,131 @@
+import {collection} from './collections.mjs';
+// Each part is a small, self-contained group of ordinary project layers.
+// Heights are relative to the group's focus. References use local indices.
+import {tr} from './i18n.mjs';
+import {makeLayer,presets} from './presets.mjs';
+import {rockStarter,starter} from './shader.mjs';
+import {lookDefaults,limits,validate} from './project.mjs';
+import {continuous,timeline} from './timing.mjs';
+
+function fromPreset(name,...indices) {
+  const effect=presets.find(p=>p.name===name);
+  return indices.map(i=>({...effect.layers[i],offset:effect.layers[i].offset-effect.focus}));
+}
+const layer=(name,motion,color,endColor,params)=>makeLayer(name,motion,color,endColor,
+  {height:0,radius:0,life:3,...params});
+const part=(id,group,span,at,...layers)=>({id,group,span,at,layers});
+const blossom=`float spin = tau*t;
+float curl = 0.07*sin(6*a+spin+z);
+float d = r-0.59-0.23*cos(5*a+z*3)-curl;
+float vein = exp(-60*abs(d));
+float thread = 0.48*exp(-88*abs(d+0.052));
+float petal = exp(-7*abs(d)) * (0.4+0.6*fbm(7*x+z,6*y+cos(spin)));
+float g = (vein+thread+petal)*smoothstep(1,0.81,r);
+return vec4(red*g+0.13*thread,green*g+0.38*vein,blue*g+0.5*thread,0);`;
+
+const library=[
+  part('silk-bloom','light',218,1.15,layer('Silk petals','shader','#ff7492','#ffce75',
+    {shader:blossom,surface:'petals',depth:.91,radius:98,turns:.5,glow:1.2,life:6})),
+  part('solar-trails','motion',292,.78,...fromPreset('Solar Vortex',0,2)),
+  part('cyan-fountain','motion',268,.85,...fromPreset('Spirit Bloom',0,2)),
+  part('violet-rings','light',253,1.3,...fromPreset('Void Gate',0,1,2)),
+  part('fireflies','nature',258,.85,...fromPreset('Spirit Bloom',1)),
+  part('ion-shell','light',215,1.12,layer('Ion shell','shader','#42bcff','#ab64fc',
+    {shader:starter,radius:82,depth:.96,glow:.67,turns:.6,life:6})),
+  part('frost-rays','motion',253,.76,...fromPreset('Frost Nova',0,2)),
+  part('crystal-core','matter',147,1.1,layer('Crystal core','rock','#8afcff','#4863ff',
+    {count:1,shader:rockStarter,size:54,turns:.46,spread:.67,glow:1.56,life:6})),
+  part('petal-rain','nature',249,1.4,...fromPreset('Sakura Drift',0,2)),
+  part('shock-shell','light',211,.86,layer('Sonic shell','wave','#8affff','#4864ff',
+    {count:1,radius:139,surface:'shell',depth:.85,glow:2.5,life:1.65})),
+  part('embers','nature',315,1.18,...fromPreset('Ember Fall',0,1)),
+  part('ember-cloud','matter',164,.84,layer('Ember cloud','volume','#ffdd75','#be321c',
+    {shape:'spark',size:26,count:740,turns:.5,spread:.53,height:38,offset:-20,life:2.2})),
+  part('gilded-dust','nature',286,.74,...fromPreset('Solar Vortex',1,4)),
+  part('arc-pulse','motion',238,1.44,
+    layer('Arcing light','arc','#b19eff','#78fcff',{count:36,trail:.38,spread:.25,radius:112,height:94,offset:-25,size:2.3,life:1}),
+    layer('Arrival','burst','#cefbff','#7754ff',{count:184,trigger:0,event:'end',size:2,radius:75,height:68,offset:-25,trail:.18,life:1.2})),
+  part('ice-spires','matter',243,.79,layer('Ice spires','ice','#aaf6ff','#2d6ef7',
+    {count:26,radius:95,size:19,height:143,offset:-62,spread:.59,life:2.4})),
+  part('stardust','nature',251,.62,...fromPreset('Void Gate',3)),
+  part('spark-burst','motion',272,.73,...fromPreset('Frost Nova',1)),
+  part('afterglow','light',211,.57,layer('Afterglow','nova','#fff39b','#fc5c27',
+    {count:148,size:6,glow:1.6,life:1.8,radius:110,height:110,trail:.15,spread:.48})),
+  part('shatter','matter',222,1.1,layer('Fragments','debris','#ffb066','#5f2318',
+    {count:54,size:13,glow:3.2,radius:147,height:113,offset:-50,turns:1.75,spread:.82,gravity:-520,life:2.65})),
+  part('mist-trail','matter',169,1.32,
+    layer('Drifting stone','rock','#a3deff','#8c51ee',{count:1,shader:rockStarter,size:37,glow:2.3,radius:0,height:-65,offset:30,spread:.62,turns:.45,life:2.4}),
+    layer('Trailing mist','volume','#aac7ff','#8344d3',{count:495,size:28,shape:'mist',linger:.52,trigger:0,event:'follow',glow:1.23,life:2.4}),
+    layer('Veil','orbit','#7db4ff','#c7afff',{count:89,radius:48,turns:1,spread:.53,height:36,life:2.4,size:2.1,trail:.22})),
+  ...collection
+];
+
+export const partControls={
+  scale:{min:.5,max:1.5,step:.05,initial:1,unit:'×'},
+  start:{min:0,max:12,step:.05,initial:0,unit:'s'},
+  lift:{min:-150,max:150,step:1,initial:0,unit:'cm'},
+  intensity:{min:.25,max:2,step:.05,initial:1,unit:'×'}
+};
+function endTime(layers) {
+  return Math.max(...timeline(layers).map(l=>(l.delay??0)+l.life+(l.linger??0)));
+}
+// Some fountains already approach the maximum vertical travel. Limit the
+// whole part's scale before changing its trajectory or clipping the apex.
+function maxScale(layers) {
+  let max=partControls.scale.max;
+  for(const layer of layers) {
+    for(const key of ['size','height','radius','gravity']) {
+      const value=layer[key];
+      if(value) max=Math.min(max,limits[key][value<0?1:2]/value);
+    }
+  }
+  return Math.floor(max*20)/20;
+}
+export const parts=library.map(({id,group,layers,at,span})=>({
+  id,group,at,span,color:layers[0].color,duration:endTime(layers),maxScale:maxScale(layers),
+  layers:layers.length,particles:layers.reduce((n,l)=>n+l.count,0),
+  motions:[...new Set(layers.map(l=>l.motion))]
+}));
+export const listParts=()=>parts.map(({id,group,layers,particles,motions,duration,maxScale})=>
+  ({id,name:tr('part.'+id),group,layers,particles,motions:[...motions],duration,maxScale}));
+
+// Work on a copy so a budget/validation error leaves the original project
+// untouched. Only roots get a delay. The event graph supplies child delays.
+export function composeParts(items,{base,name}={}) {
+  if(!Array.isArray(items)||!items.length||items.length>24) throw Error(tr('parts.count'));
+  const p=base?structuredClone(validate(base)):{
+    version:1,name:'New composition',seed:6401,duration:.5,loop:true,focus:80,span:60,layers:[]
+  };
+  if(name!==undefined) p.name=name;
+  for(const item of items) {
+    const source=library.find(part=>part.id===item?.id);
+    if(!source||Object.keys(item).some(k=>k!=='id'&&!Object.hasOwn(partControls,k))) throw Error(tr('parts.invalid'));
+    const options={};
+    for(const [key,{initial,min,max}] of Object.entries(partControls)) {
+      const value=Object.hasOwn(item,key)?item[key]:initial;
+      if(!Number.isFinite(value)||value<min||value>max||key==='lift'&&!Number.isInteger(value))
+        throw Error(tr('parts.range',{key:tr('parts.'+key),min,max}));
+      options[key]=value;
+    }
+    const {scale,start,lift,intensity}=options;
+    const max=maxScale(source.layers);
+    if(scale>max) throw Error(tr('parts.range',{key:tr('parts.scale'),min:partControls.scale.min,max}));
+    const first=p.layers.length;
+    if(first+source.layers.length>24) throw Error(tr('parts.layersLimit'));
+    for(const l of structuredClone(source.layers)) {
+      if(l.trigger>=0) l.trigger+=first;
+      else l.delay=+((l.delay??0)+start).toFixed(5);
+      for(const key of ['radius','height','gravity']) l[key]=Math.round(l[key]*scale);
+      l.offset=Math.round(p.focus+lift+l.offset*scale);
+      l.size=+(l.size*scale).toFixed(4);
+      l.glow=Math.min(limits.glow[2],+(l.glow*intensity).toFixed(4));
+      p.layers.push(l);
+    }
+    const added=p.layers.slice(first);
+    if(!base) p.span=Math.max(p.span,Math.ceil(source.span*scale+2*Math.abs(lift)));
+    if(!base||added.some(l=>!continuous(l))) p.duration=Math.max(p.duration,+(start+endTime(source.layers)).toFixed(5));
+    else if(start>=p.duration) p.duration=+(start+endTime(source.layers)).toFixed(5);
+    if(!p.look&&added.some(l=>l.motion==='volume')) p.look={...lookDefaults};
+  }
+  return validate(p);
+}

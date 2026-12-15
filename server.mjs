@@ -13,8 +13,8 @@ import { createSettings,profileId } from './lib/settings.mjs';
 
 const requestLanguage=new AsyncLocalStorage();
 useLanguageResolver(()=>requestLanguage.getStore());
-const assets=new Set(['i18n.mjs',...Object.keys(catalogs).map(code=>'locales/'+code+'.mjs'),'index.html','mark.svg','studio.css','main.mjs','dialogs.mjs','renderer.mjs','timing.mjs','curves.mjs','review.mjs','volume.mjs','march.mjs','gas.wgsl','icons.mjs','optics.mjs','shader.mjs','mesh.mjs','presets.mjs','project.mjs','tsubunova.wasm']);
-const types={svg:'image/svg+xml',wgsl:'text/plain; charset=utf-8',html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',wasm:'application/wasm'};
+const assets=new Set(['i18n.mjs',...Object.keys(catalogs).map(code=>'locales/'+code+'.mjs'),'index.html','mark.svg','studio.css','main.mjs','dialogs.mjs','renderer.mjs','timing.mjs','curves.mjs','review.mjs','volume.mjs','march.mjs','gas.wgsl','icons.mjs','parts.mjs','collections.mjs','patterns.mjs','parts-editor.mjs','parts.png','optics.mjs','shader.mjs','mesh.mjs','presets.mjs','project.mjs','tsubunova.wasm']);
+const types={png:'image/png',svg:'image/svg+xml',wgsl:'text/plain; charset=utf-8',html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',wasm:'application/wasm'};
 function exportJob(input,signal) {
   const {engine,project,options}=Object.hasOwn(input,'project')?input:{project:input};
   return new Promise((resolve,reject)=>{

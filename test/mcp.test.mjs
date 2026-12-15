@@ -10,6 +10,7 @@ import {join} from 'node:path';
 import {inflateSync} from 'node:zlib';
 import {workspace} from '../lib/workspace.mjs';
 import {archive} from '../lib/export.mjs';
+import {composeParts} from '../web/parts.mjs';
 import {presets} from '../web/presets.mjs';
 import {server} from '../server.mjs';
 
@@ -72,7 +73,7 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   const {rpc,call}=await connect(t,temp());
   assert.deepEqual(await rpc('ping'),{});
   const {tools}=await rpc('tools/list');
-  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_compare','tsubunova_create','tsubunova_edit','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate']);
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
   const resources=await rpc('resources/list');
   assert.equal(resources.resources.length,2);
@@ -80,6 +81,25 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   assert.equal(JSON.parse(schema.contents[0].text).properties.layers.maxItems,24);
   assert.equal((await call('list')).presets.length,6);
   assert.deepEqual((await call('get',{id:'solar-vortex'})).project,presets[0]);
+});
+test('MCP browses and assembles local parts without an AI provider',async t=>{
+  const {call}=await connect(t,temp());
+  const all=await call('list_parts',{});
+  assert.equal(all.parts.length,120);
+  const water=await call('list_parts',{group:'water'});
+  assert.ok(water.parts.length>0&&water.parts.every(part=>part.group==='water'));
+  const selected=[{id:'silk-bloom',scale:.8},{id:'violet-rings',start:.2},{id:'stardust',lift:15}];
+  const made=await call('compose',{name:'Moon Garden',parts:selected});
+  const p=(await call('get',{id:made.id})).project;
+  assert.deepEqual(p,composeParts(selected,{name:'Moon Garden'}));
+  assert.ok(made.viewCheck.retention>0);
+  const updated=await call('compose',{baseId:made.id,parts:[{id:'arc-pulse'}]});
+  assert.notEqual(updated.id,made.id);
+  const q=(await call('get',{id:updated.id})).project;
+  assert.equal(q.layers.at(-1).trigger,p.layers.length);
+  assert.deepEqual((await call('get',{id:made.id})).project,p);
+  const file=await call('export_godot',{ids:[updated.id]});
+  assert.deepEqual(readFileSync(file.path),archive([q],'godot'));
 });
 test('MCP creates, edits, previews and exports shader layers without a provider key',async t=>{
   const {call,raw}=await connect(t,temp());

@@ -53,5 +53,8 @@ jobs:
           git diff --exit-code --stat -- mcp/sdk.mjs mcp/THIRD-PARTY.txt
       - run: npm test
       - run: npm run test:mcp
+      - name: Check part visibility from six directions
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: npm run verify:parts
       - run: npm run check:release
       - run: npm run package

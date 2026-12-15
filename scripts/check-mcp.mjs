@@ -11,7 +11,7 @@ const transport=new StdioClientTransport({
 try {
   await client.connect(transport);
   const {tools}=await client.listTools();
-  assert.equal(tools.length,15);
+  assert.equal(tools.length,17);
   const frame=await client.callTool({name:'tsubunova_preview',arguments:{id:'solar-vortex',size:256}});
   assert.equal(frame.content[1].mimeType,'image/png');
   console.log('TsubuNova MCP connected:',tools.map(t=>t.name).join(', '));
