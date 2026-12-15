@@ -4,6 +4,12 @@
 
 TsubuNova 是一款在本地运行的 3D 特效编辑器。你可以在浏览器中制作特效，从任意角度预览，并导出为 Unreal Engine C++ 插件、Unity C# 资源、Godot .NET 3D 场景或透明 PNG 序列图集。创作和预览无需启动游戏引擎或 Blender。
 
+![在浏览器中组合三个部件、旋转视角并打开导出窗口](media/studio.gif)
+
+打开录屏中的五层作品 [Moon Garden](../examples/MoonGarden.tsubunova.json)。手动组合时，将「星尘」的亮度调到 **0.6 倍** 即可重现预览效果。
+
+## 示例特效
+
 | **[Astral Bloom](../examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |
 | ![相机环绕蓝金色的动态花瓣](media/astral-bloom.gif) | ![金色光带在橙色火花间盘旋上升](media/solar-vortex.gif) |

@@ -45,6 +45,7 @@ The MCP test launches a local stdio server with the official client, enumerates 
 - `npm run build` needs Clang with the WebAssembly linker. Set `CXX` to a suitable `clang++` executable if automatic discovery fails. The build synchronizes spatial, [surface](core/surface.inc) and animation sources, derives GLSL and Unreal shader fragments from the Unity includes, and compiles both Wasm kernels.
 - `npm run build:mcp` uses esbuild to regenerate the SDK bundle and [third-party notices](mcp/THIRD-PARTY.txt) from the locked dependencies.
 - `npm run docs:gallery` uses the local renderer and FFmpeg to rebuild the [README](README.md) animations and downloadable preset snapshots. Set `FFMPEG_PATH` if needed. To rebuild a single clip, run `node scripts/gallery.mjs solar-vortex`. Keep the same image paths in all languages.
+- [The editor walkthrough](docs/media/studio.gif) is a separate browser capture. Use a clean local session with English labels, combine Silk Bloom, Violet Rings and Stardust at 0.6× brightness for the last part, apply, orbit, then open Export. Check the recording for personal data. Keep [Moon Garden](examples/MoonGarden.tsubunova.json) in sync.
 
 Include generated files when their source changes. If you change the surface tessellation, update the quad budget in `web/project.mjs` and run [the multiview tests](test/surfaces.test.mjs). Avoid hand-editing generated shader or SDK code.
 

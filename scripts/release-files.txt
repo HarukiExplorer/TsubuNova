@@ -27,8 +27,10 @@ docs/media/solar-vortex.gif
 docs/media/solar-vortex.tsubunova.json
 docs/media/spirit-bloom.gif
 docs/media/spirit-bloom.tsubunova.json
+docs/media/studio.gif
 examples/AstralBloom.tsubunova.json
 examples/AzureHelix.tsubunova.json
+examples/MoonGarden.tsubunova.json
 examples/Stone.tsubunova.json
 godot/INSTALL.txt
 godot/Preview.cs
