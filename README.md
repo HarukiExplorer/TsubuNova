@@ -2,11 +2,44 @@
 
 **English** · [日本語](docs/README.ja.md) · [简体中文](docs/README.zh-CN.md) · [한국어](docs/README.ko.md)
 
-TsubuNova lets you create 3D visual effects for your game in a browser on your computer. Wrap a crystal in lightning, make a flower bloom inside a ring of light, or turn a splash into a sprite animation.
-
-**You can build, preview and export offline.** No coding, API key, game engine or Blender is required to create effects. Bring the result into Unreal Engine, Unity or Godot, or use a transparent PNG sprite sheet.
+**Create 3D game effects in your browser.** Combine sparks, smoke and animated shaders, orbit your effect, then export it to Unreal Engine, Unity, Godot or a transparent PNG sprite sheet.
 
 **[Download for Windows x64](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS and Linux (Node.js)](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [All downloads](https://github.com/HarukiExplorer/tsubunova/releases/latest)
+
+![An orbit around a black hole, a lightning strike in ice, a crimson flower, two luminous koi and a phoenix](docs/media/showcase.gif)
+
+*Five custom effects made in TsubuNova with shaders and particles. Scroll to [Examples you can edit](#examples-you-can-edit) for downloadable projects.*
+
+TsubuNova runs locally. All 120 parts and 24 combinations work offline, with no coding, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
+
+**New in v2.1.0** · The six redesigned presets now open with prebuilt thumbnails. Select **Frost Nova**, turn on **SE** and press Home to hear the ice crack as it forms. Sound starts muted and plays only in the editor. Project files and exports contain visuals only.
+
+## Start the editor
+
+- **Windows x64** — Extract the entire ZIP to a local folder. Double-click `TsubuNova.cmd`. The browser opens automatically.
+- **macOS, Linux or a source checkout** — Use Node.js 22.15 or later. Run `node server.mjs` in the extracted folder and open [the local editor](http://127.0.0.1:4317/).
+
+Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+C to stop the server. The language menu switches between English, 日本語, 简体中文 and 한국어.
+
+**Already running the editor?** Open a sample on this computer and drag to orbit.
+
+[Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
+
+**Just want the assets?** Both downloads include all parts and combinations. You can also browse [all 24 examples](docs/media/combinations.png), download [144 editable projects](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) and open `index.html`, or get [24 ready-to-use PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
+
+## Make your first effect
+
+![Combining three parts, orbiting the effect and opening Export in the browser](docs/media/studio.gif)
+
+*Three parts become five editable layers. [Get the Moon Garden project](examples/MoonGarden.tsubunova.json).*
+
+1. Open **Parts** and choose **New effect**. Change **All** to **Combinations** and select **Moon Garden**.
+2. Turn on **SE** and drag the preview to see the petals curl around the glowing center. For a quieter trail of sparks, choose **Stardust**, set **Start** to **0.8 s** and **Brightness** to **0.4×**.
+3. Select **Apply**. The three parts become five editable layers. Pick the petals and change their colors. Use **Timing & curves** to animate a value.
+4. Press Space to pause. Open **Check quality** to compare six moments and six angles. You can try a 3D surface if a flat pattern vanishes from the side.
+5. **Save** downloads an editable `.tsubunova.json` file. Save a copy before switching projects. **Open** also accepts older `.flux.json` files.
+
+If a loop jumps, check the start time, lifetime and number of turns. For a continuous effect, try starting at 0 s and completing a full turn before playback restarts.
 
 ## What you can do
 
@@ -16,30 +49,8 @@ TsubuNova lets you create 3D visual effects for your game in a browser on your c
 | Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |
 | Add atmosphere to a scene | Mix drifting petals, rain or glowing embers. Combine a 3D rock with moving smoke and inspect the smoke as it moves. |
 | Check how an effect looks in play | Pause at the moment of impact, orbit the effect and compare six views. Spot a pattern that disappears when seen from the side. |
+| Check the timing by ear | In **Parts**, enable **SE**, choose **Storm Engine** and adjust when the lightning strikes. Play it again to hear the change. |
 | Ask AI for a variation | Describe the change in your own words. Use Codex or Claude via MCP to preview and compare versions, then finish the details yourself. |
-
-![Combining three parts, orbiting the effect and opening Export in the browser](docs/media/studio.gif)
-
-*In the editor, combine three parts, adjust the stardust, then rotate the camera around [Moon Garden](examples/MoonGarden.tsubunova.json).*
-
-## Start the editor
-
-- **Windows x64** — Extract the entire ZIP to a local folder. Double-click `TsubuNova.cmd`. The browser opens automatically.
-- **macOS, Linux or a source checkout** — Use Node.js 22.15 or later. Run `node server.mjs` in the extracted folder and open [the local editor](http://127.0.0.1:4317/).
-
-Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+C to stop the server. The language menu switches between English, 日本語, 简体中文 and 한국어.
-
-Both downloads include all parts and combinations. You can also browse [all 24 examples](docs/media/combinations.png), download [144 editable projects](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) and open `index.html`, or get [24 ready-to-use PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
-
-## Make your first effect
-
-1. Open **Parts** and choose **New effect**. Change **All** to **Combinations** and select **Moon Garden**.
-2. Choose **Stardust** in the list. Set **Start** to **0.8 s** and **Brightness** to **0.4×**. Drag the preview to see the flower through the sparks from different angles.
-3. Select **Apply**. The three parts become five editable layers. Pick the petals and change their colors. Use **Timing & curves** to animate a value.
-4. Press Space to pause. Open **Check quality** to compare six moments and six angles. You can try a 3D surface if a flat pattern vanishes from the side.
-5. **Save** downloads an editable `.tsubunova.json` file. Save a copy before switching projects. **Open** also accepts older `.flux.json` files.
-
-If a loop jumps, check the start time, lifetime and number of turns. For a continuous effect, try starting at 0 s and completing a full turn before playback restarts.
 
 ## Use the effect in your game
 
@@ -60,9 +71,7 @@ Choose **Export**. For a moving game camera, use an engine package to keep the e
 | **[Crystal Vein](examples/Stone.tsubunova.json)** | **[Spirit Bloom](docs/media/spirit-bloom.tsubunova.json)** |
 | ![A rotating view of blue crystal veins on basalt](docs/media/crystal-vein.gif) | ![Turquoise particles arcing out of a fountain](docs/media/spirit-bloom.gif) |
 
-Select a title, download the raw JSON and drag it into the editor. In **Astral Bloom**, the flower opens as the camera moves. **Crystal Vein** keeps the rock still so you can see how the surface changes with the viewing angle.
-
-[Open Astral Bloom in the running editor](http://127.0.0.1:4317/#shader)
+Choose a title in this table, download the raw JSON and drag it into the editor. In **Astral Bloom**, the petals open as you orbit. In **Crystal Vein**, the rock stays still while the glints shift across its surface.
 
 <details>
 <summary>See Astral Bloom from six angles at the same instant</summary>
@@ -87,8 +96,12 @@ Try this request in an MCP client, or use the editor’s AI panel to generate an
 
 Direct generation sends the prompt and selected inputs to the provider. AI review also sends rendered frames and can incur additional charges. You can edit, run local checks and export offline without a key.
 
+## Show us what you made
+
+Made a spell, a weather effect or something unexpected? Share a short clip with **#TsubuNova**. To contribute a reusable effect, include the editable JSON, a preview and the camera angle in your [pull request](CONTRIBUTING.md).
+
 ## Project resources
 
 - [Authoring, shaders and rendering](docs/authoring.md) · [Azure Helix example](examples/AzureHelix.tsubunova.json)
 - [MCP setup and tool reference](mcp/README.md) · [Development and testing](CONTRIBUTING.md)
-- [MIT license](LICENSE) · [Bundled dependency notices](mcp/THIRD-PARTY.txt)
+- [MIT license](LICENSE) · [Bundled dependency notices](mcp/THIRD-PARTY.txt) · [Editor sound credits](web/SOUND-CREDITS.md)

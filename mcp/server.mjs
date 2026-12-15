@@ -1,3 +1,4 @@
+import {version as appVersion} from '../lib/version.mjs';
 import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
 import {schema,validate,instructions,lookDefaults} from '../web/project.mjs';
 import {removeLayers,timeline} from '../web/timing.mjs';
@@ -83,7 +84,7 @@ function result(data,image) {
 }
 function buildServer() {
   const store=workspace();
-  const server=new McpServer({name:'tsubunova',title:'TsubuNova',version:'2.0.0'},{instructions:guide});
+  const server=new McpServer({name:'tsubunova',title:'TsubuNova',version:appVersion},{instructions:guide});
   function tool(name,title,description,inputSchema,readOnly,handler) {
     server.registerTool('tsubunova_'+name,{
       title,description,inputSchema:fromJsonSchema(inputSchema),

@@ -1,3 +1,4 @@
+import {version} from './lib/version.mjs';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {tr,catalogs,language,normalizeLanguage,useLanguageResolver} from './web/i18n.mjs';
 import { createServer } from 'node:http';
@@ -14,8 +15,8 @@ import { createSettings,profileId } from './lib/settings.mjs';
 
 const requestLanguage=new AsyncLocalStorage();
 useLanguageResolver(()=>requestLanguage.getStore());
-const assets=new Set(['i18n.mjs',...Object.keys(catalogs).map(code=>'locales/'+code+'.mjs'),'index.html','mark.svg','studio.css','main.mjs','dialogs.mjs','renderer.mjs','timing.mjs','curves.mjs','review.mjs','volume.mjs','march.mjs','gas.wgsl','icons.mjs','parts.mjs','recipes.mjs','collections.mjs','patterns.mjs','parts-editor.mjs','parts.png','optics.mjs','shader.mjs','mesh.mjs','presets.mjs','project.mjs','tsubunova.wasm']);
-const types={png:'image/png',svg:'image/svg+xml',wgsl:'text/plain; charset=utf-8',html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',wasm:'application/wasm'};
+const assets=new Set(['i18n.mjs',...Object.keys(catalogs).map(code=>'locales/'+code+'.mjs'),'index.html','mark.svg','studio.css','main.mjs','sound.mjs','preview-se.mp3','dialogs.mjs','renderer.mjs','timing.mjs','curves.mjs','review.mjs','volume.mjs','march.mjs','gas.wgsl','icons.mjs','parts.mjs','recipes.mjs','collections.mjs','patterns.mjs','parts-editor.mjs','parts.png','optics.mjs','shader.mjs','mesh.mjs','presets.mjs','presets.png','project.mjs','tsubunova.wasm']);
+const types={mp3:'audio/mpeg',png:'image/png',svg:'image/svg+xml',wgsl:'text/plain; charset=utf-8',html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',wasm:'application/wasm'};
 function exportJob(input,signal) {
   const {engine,project,options}=Object.hasOwn(input,'project')?input:{project:input};
   return new Promise((resolve,reject)=>{
@@ -49,7 +50,7 @@ export function server(store=workspace(),ai=createSettings()) {
       return send(403,{error:'Invalid origin'});
     try {
       if(req.method==='GET') {
-        if(req.url==='/api/config') return send(200,{...ai.status(),profileId,app:'tsubunova',version:'2.0.0'});
+        if(req.url==='/api/config') return send(200,{...ai.status(),profileId,app:'tsubunova',version});
         const list=req.url.match(/^\/api\/mcp(?:\?offset=(\d{1,7}))?$/);
         if(list) {
           const {saved,totalSaved,nextOffset}=store.list(Number(list[1]||0),12);
@@ -57,7 +58,7 @@ export function server(store=workspace(),ai=createSettings()) {
         }
         const item=req.url.match(/^\/api\/mcp\/(fx-[0-9a-f]{20})$/);
         if(item) return send(200,store.read(item[1]));
-        if(['/examples/Stone.tsubunova.json','/examples/AstralBloom.tsubunova.json','/examples/AzureHelix.tsubunova.json'].includes(req.url))
+        if(['/examples/Stone.tsubunova.json','/examples/AstralBloom.tsubunova.json','/examples/AzureHelix.tsubunova.json','/examples/MoonGarden.tsubunova.json'].includes(req.url))
           return send(200,await readFile(new URL('.'+req.url,import.meta.url)));
         const name=req.url==='/'?'index.html':req.url.slice(1);
         if(!assets.has(name)) return send(404,{error:'Not found'});

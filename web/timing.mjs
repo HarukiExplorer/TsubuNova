@@ -9,6 +9,12 @@ export const unitRange=c=>c==='progress'||c==='color';
 export const keyArgs=k=>[Object.keys(channels).indexOf(k.channel),k.at,k.value,k.ease==='smooth'?1:0];
 export const follows=l=>l.trigger>=0&&l.event==='follow';
 
+// The first animation timestamp can precede synchronous initialization.
+// Never rewind the playhead or jump across a long background-tab stall.
+export function previewStep(now,previous=now) {
+  return Math.max(0,Math.min(.1,(now-previous)/1000));
+}
+
 function checkTrack(l,i) {
   const last=new Map();
   for(const k of l.keys??[]) {

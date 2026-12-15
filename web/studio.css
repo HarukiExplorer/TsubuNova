@@ -53,8 +53,8 @@ textarea{display:block;width:100%;resize:vertical;line-height:1.8;outline:none!i
 .library{padding-bottom:15px}
 #cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 .card{display:block;position:relative;border-radius:8px;isolation:isolate;overflow:hidden;border:1px solid #37383f;background:#0b0c10;aspect-ratio:1.08;height:auto;padding:0;color:#eee;text-align:left}
-.card img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
-.card:hover img{transform:scale(1.12)}
+.card-preview{position:absolute;top:50%;width:100%;aspect-ratio:1.08;background:url("presets.png") top/100% auto no-repeat;transform:translateY(-50%);transition:transform .3s}
+.card:hover .card-preview{transform:translateY(-50%) scale(1.12)}
 .card:hover{border-color:#7d7f86}
 .card.active{border-color:#ff8843;box-shadow:0 0 0 1px #ff8843}
 .card span{position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(transparent,#08090cd6 70%);padding:19px 8px 7px;font-size:12px;line-height:1.2;letter-spacing:.01em;white-space:normal}
@@ -471,7 +471,15 @@ dialog:has(#parts-editor)>.heading{margin:0;padding:0 20px 0 23px;height:51px;bo
 .parts-playback{position:absolute;inset:auto 0 0;gap:9px;background:linear-gradient(transparent,#050508c9);padding:16px 9px 3px;pointer-events:none}
 .parts-playback>*{pointer-events:auto}
 .parts-playback button{color:#eee;padding:0 5px}
-.parts-playback input{flex:1}
+.parts-playback input{flex:1;min-width:32px}
+.playback .se-button,.parts-playback .se-button{width:48px;gap:4px;flex-shrink:0;padding:0;font:700 10px var(--mono)}
+.se-button[aria-pressed=true]{color:var(--accent);background:#ff8a391a}
+.se-button[aria-busy=true]{cursor:progress}
+@media(max-width:1100px) and (min-width:881px),(max-width:410px){
+  .playback .se-button{width:30px}
+  .playback .se-button span{display:none}
+}
+@media(max-width:355px){.time #end{display:none}}
 .parts-playback output{font:11px var(--mono);width:47px;color:#c6c9d4}
 .parts-caption{font-size:12px;font-weight:600;gap:8px}
 .parts-caption small{font-size:11px}
@@ -492,6 +500,8 @@ dialog:has(#parts-editor)>.heading{margin:0;padding:0 20px 0 23px;height:51px;bo
 .parts-foot>div{flex:1}
 #parts-status{font-size:12px;font-weight:600}
 #parts-tip{color:#a6aab5;font-size:12px}
+#parts-sound-error{font-size:12px}
+.parts-foot:has(#parts-sound-error:not(:empty)) #parts-tip{display:none}
 @media(max-width:1050px){
   #parts-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
   .parts-gallery,.parts-work{padding:14px}

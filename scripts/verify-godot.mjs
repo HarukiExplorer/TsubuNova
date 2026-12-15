@@ -8,7 +8,7 @@ import {makeLayer,presets} from '../web/presets.mjs';
 
 const engine=process.env.GODOT_DOTNET||'godot';
 const render=process.argv.includes('--render');
-const examples=['AstralBloom','Stone','AzureHelix'].map(name=>
+const examples=['AstralBloom','Stone','AzureHelix','MoonGarden'].map(name=>
   parseProject(readFileSync(new URL('../examples/'+name+'.tsubunova.json',import.meta.url),'utf8')));
 const gas={...examples[2],name:'Gas',duration:1,focus:15,span:145,look:lookDefaults,
   layers:[makeLayer('Cloud','volume','#ffef9b','#d54b18',{count:600,life:1,shape:'spark',radius:0,height:20,size:26})]};

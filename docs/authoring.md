@@ -2,6 +2,14 @@
 
 [Start the editor](../README.md) · [MCP tools](../mcp/README.md) · [Development](../CONTRIBUTING.md)
 
+## Listen while editing
+
+Start a preview and select **SE** beside the playback controls. In **Frost Nova**, press Home to replay the crack as the ice appears. In **Parts**, try **Storm Engine**. Change the lightning start time and replay the combination to hear the difference.
+
+The editor starts muted on every page load. The two buttons share a setting. The first click loads the [local recordings](../web/SOUND-CREDITS.md) and starts playback at the playhead. Select **SE** again to mute. Pause or scrub to stop the sound. Playback speed also changes pitch. Hiding the tab stops the sound until you return.
+
+Enabled layers determine the mix. The editor uses their motions, shapes, colors and resolved trigger times to choose up to three sound types. Simultaneous sounds of the same type can share a cue. These sounds help you judge timing in the editor. Saved projects, engine packages and PNG sheets contain visuals only.
+
 ## Build from parts
 
 Open **Parts**. Choose **Add to project** to keep the current layers, or **New effect** to start a separate composition. Changes stay in the preview until **Apply**. Search for a motion, name or category in any of the four interface languages. Use the star to keep favorites in this browser.

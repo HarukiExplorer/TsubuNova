@@ -15,21 +15,28 @@ function fromPreset(name,...indices) {
 const layer=(name,motion,color,endColor,params)=>makeLayer(name,motion,color,endColor,
   {height:0,radius:0,life:3,...params});
 const part=(id,group,span,at,...layers)=>({id,group,span,at,layers});
-const blossom=`float spin = tau*t;
-float curl = 0.07*sin(6*a+spin+z);
-float d = r-0.59-0.23*cos(5*a+z*3)-curl;
-float vein = exp(-91*abs(d));
-float thread = 0.53*exp(-98*abs(d+0.052));
-float silk = fbm(5*x+z+sin(spin),6*y+cos(spin));
-float ribs = 0.5+0.5*sin(112*d+9*silk);
-float petal = exp(-8*abs(d))*(0.21+0.5*silk+0.48*ribs);
-float lace = exp(-68*abs(d+0.09*sin(4*a+spin)*r));
-float g = (vein+thread+petal+0.27*lace)*smoothstep(1,0.81,r);
-return vec4(red*g+0.13*thread,green*g+0.38*vein,blue*g+0.5*thread,0);`;
+const blossom=`float p = t*tau;
+float b = 6*a+2*p+3*r+pi+0.36*sin(6*r+p);
+float curl = 1.55*z+0.24*sin(b-3*r+p);
+float h = r-0.49-0.33*cos(b+curl)-0.023*sin(2*b+p);
+float n = fbm(5*x+z+sin(p),6*y+cos(p));
+float g = smoothstep(0.015,0.17,r)*smoothstep(1,0.84,r);
+float border = exp(-97*abs(h))+0.45*exp(-107*abs(h+0.045));
+float ripples = 0.5+0.5*sin(125*h+10*n-4*z);
+float gauze = exp(-9*abs(h+0.015))*(0.27+0.42*n+0.54*ripples);
+float fold = exp(-72*abs(h+0.09*sin(b+p)*r));
+float stem = exp(-29*abs(h+0.23));
+float dust = pow(0.5+0.5*sin(8*b+2*p),13)*exp(-9*abs(r-0.21));
+float twist = r*(0.42+sin(3*a+p+1.5*r)) + 0.8*z;
+float band = exp(-48*abs(twist+0.2*sin(8*a+2*p)-0.11));
+float halo = exp(-24*abs(r-0.45+0.15*sin(3*a+p-0.3*r+1.5*z)));
+float glow = (0.13*band + 0.25*halo + border+gauze+0.34*fold+0.21*stem+0.18*dust)*g;
+float core = exp(-14*r)+0.13*exp(-9*r);
+return vec4(red*glow+core,green*glow+0.22*border*g+0.42*core,blue*glow+0.15*gauze*g+0.15*core,0);`;
 
 const library=[
   part('silk-bloom','light',218,1.15,layer('Silk petals','shader','#ff7492','#ffce75',
-    {shader:blossom,surface:'petals',depth:1.09,radius:103,turns:1,glow:1.42,life:6})),
+    {shader:blossom,surface:'petals',depth:.72,radius:103,turns:1,glow:1.48,life:6})),
   part('solar-trails','motion',292,.78,...fromPreset('Solar Vortex',0,2)),
   part('cyan-fountain','motion',268,.85,...fromPreset('Spirit Bloom',0,2)),
   part('violet-rings','light',267,1.3,...fromPreset('Void Gate',0,1),

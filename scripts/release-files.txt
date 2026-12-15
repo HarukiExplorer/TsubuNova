@@ -24,6 +24,7 @@ docs/media/astral-bloom.gif
 docs/media/astral-views.png
 docs/media/combinations.png
 docs/media/crystal-vein.gif
+docs/media/showcase.gif
 docs/media/solar-vortex.gif
 docs/media/solar-vortex.tsubunova.json
 docs/media/spirit-bloom.gif
@@ -49,6 +50,7 @@ lib/flipbook.mjs
 lib/gpu.mjs
 lib/quality.mjs
 lib/settings.mjs
+lib/version.mjs
 lib/workspace.mjs
 mcp/README.md
 mcp/THIRD-PARTY.txt
@@ -95,6 +97,7 @@ test/parts.test.mjs
 test/providers.test.mjs
 test/review.test.mjs
 test/shader.test.mjs
+test/sound.test.mjs
 test/spatial.test.mjs
 test/studio.test.mjs
 test/surfaces.test.mjs
@@ -121,6 +124,7 @@ unreal/TsubuNova/Source/TsubuNovaEditor/Private/TsubuNovaOptics.inl
 unreal/TsubuNova/Source/TsubuNovaEditor/Private/TsubuNovaSlice.inl
 unreal/TsubuNova/Source/TsubuNovaEditor/TsubuNovaEditor.Build.cs
 unreal/TsubuNova/TsubuNova.uplugin
+web/SOUND-CREDITS.md
 web/collections.mjs
 web/curves.mjs
 web/dialogs.mjs
@@ -142,12 +146,15 @@ web/parts.mjs
 web/parts.png
 web/patterns.mjs
 web/presets.mjs
+web/presets.png
+web/preview-se.mp3
 web/project.mjs
 web/rays.wgsl
 web/recipes.mjs
 web/renderer.mjs
 web/review.mjs
 web/shader.mjs
+web/sound.mjs
 web/studio.css
 web/timing.mjs
 web/tsubunova-hd.wasm

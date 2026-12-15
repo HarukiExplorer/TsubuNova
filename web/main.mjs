@@ -1,7 +1,8 @@
 import {language,languageKey,setLanguage,tr,translatePage} from './i18n.mjs';
 import {review,referenceSheet} from './review.mjs';
 import {curves} from './curves.mjs';
-import {timeline,removeLayers,follows,continuous} from './timing.mjs';
+import {timeline,removeLayers,follows,continuous,previewStep} from './timing.mjs';
+import {createAudition} from './sound.mjs';
 import {bindParts} from './parts-editor.mjs';
 import {bindDialogs} from './dialogs.mjs';
 import {icon,decorate} from './icons.mjs';
@@ -44,7 +45,7 @@ try {
   throw e;
 }
 const demo=location.hash.slice(1);
-const examples={stone:'Stone',shader:'AstralBloom',helix:'AzureHelix'};
+const examples={stone:'Stone',shader:'AstralBloom',helix:'AzureHelix',garden:'MoonGarden'};
 const example=Object.hasOwn(examples,demo)
   ? validate(await (await fetch('/examples/'+examples[demo]+'.tsubunova.json')).json())
   : null;
@@ -63,7 +64,7 @@ $('language').onchange=()=>{
   if(document.body.classList.contains('wide')) $('fullscreen').title=tr('main.collapse');
   if($('generate').hasAttribute('aria-busy')) $('generate').textContent=tr('main.generating');
   $('status').hidden=true;
-  renderCount();renderLayers();inspector();updatePlay();scheduleAngleCheck();
+  renderCount();renderLayers();inspector();updatePlay();showSound();scheduleAngleCheck();
   document.dispatchEvent(new Event('tsubunova:language'));
 };
 const cards=presets;
@@ -81,14 +82,10 @@ const initialCamera=()=>({yaw:.46,pitch:.27,zoom:1,ortho:false});
 let view=initialCamera();
 function thumbnails() {
   $('preset-count').textContent=String(cards.length).padStart(2,'0');
-  for(const p of cards) {
-    core.set(p);
-    const cam=camera({...initialCamera(),zoom:1.1,pitch:p.name==='Void Gate'?.55:.28},p,300,275);
-    draw(core.frame(p.seed,(p.name==='Frost Nova'?1.04:.61),cam),cam,300,275,false);
+  for(const [index,p] of cards.entries()) {
     const item=button('',()=>replace(structuredClone(p)),'card');
-    const img=el('img');
-    img.src=canvas.toDataURL();
-    img.alt='';
+    const img=el('div','card-preview');
+    img.style.backgroundPositionY=index*100/Math.max(1,cards.length-1)+'%';
     const check=el('i');
     check.innerHTML=icon('check',12);
     item.append(img,el('span','',presetTitle(p)),check);
@@ -447,6 +444,35 @@ function inspector() {
 $('name').onchange=()=>{project.name=cleanName($('name').value,project.name);$('name').value=project.name;record();};
 $('name').onkeydown=e=>{if(e.key==='Enter')$('name').blur();};
 
+const audition=createAudition({changed:showSound,failed:()=>{
+  const error=$('parts-sound-error');
+  if(error&&dialog.open) error.textContent=tr('sound.error');
+  else notice(tr('sound.error'));
+}});
+function showSound() {
+  const {enabled,pending}=audition;
+  const error=$('parts-sound-error');
+  if(error&&pending) error.textContent='';
+  for(const b of document.querySelectorAll('.se-button')) {
+    b.setAttribute('aria-label',tr('sound.preview'));
+    b.setAttribute('aria-pressed',enabled);
+    b.setAttribute('aria-busy',pending);
+    b.title=tr(pending?'sound.loading':enabled?'sound.off':'sound.on');
+    b.innerHTML=icon(enabled?'speaker':'muted',16)+'<span>SE</span>';
+  }
+}
+function bindSound(b,start) {
+  b.onclick=async()=>{
+    if(await audition.toggle()&&b.isConnected) start();
+  };
+  showSound();
+}
+bindSound($('sound'),()=>{
+  if(time>=project.duration) time=0;
+  playing=true;dirty=true;updatePlay();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden) audition.stop();});
+window.addEventListener('pagehide',()=>audition.mute());
 function updatePlay() {
   $('play').innerHTML=icon(playing?'pause':'play',16);
   $('play').setAttribute('aria-label',playing?tr('main.pause'):tr('main.play'));
@@ -535,24 +561,27 @@ function axes(cam) {
   ctx.fillStyle='#c0c4cf';ctx.beginPath();ctx.arc(80,80,5,0,Math.PI*2);ctx.fill();
 }
 new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
-let last=performance.now(),fpsStart=last,frames=0;
+let last,fpsStart,frames=0;
 async function animate(now) {
+  fpsStart??=now;
   if($('dialog').open&&$('parts-editor')) {
     last=fpsStart=now;frames=0;
     requestAnimationFrame(animate);return;
   }
+  const step=previewStep(now,last);
   if(playing) {
-    time+=Math.min(.1,(now-last)/1000)*parseFloat($('speed').value);
+    time+=step*parseFloat($('speed').value);
     if(time>=project.duration) {
       if(project.loop||repeatPreview) time%=project.duration;
-      else {time=project.duration;playing=false;updatePlay();}
+      else {time=project.duration;playing=false;dirty=true;updatePlay();}
     }
   }
   if(spinning) {
-    view.yaw+=Math.min(.08,(now-last)/1000)*.52;
+    view.yaw+=Math.min(.08,step)*.52;
     $('angle').value='custom';dirty=true;
   }
   last=now;
+  if(audition.enabled) audition.sync(project,revision,time,parseFloat($('speed').value),playing&&!document.hidden&&!dialog.open);
   if(playing||dirty) {
     const ratio=Math.min(Math.max(devicePixelRatio,1.5),2,Math.sqrt(2073600/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
     const w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));
@@ -581,11 +610,12 @@ requestAnimationFrame(animate);
 
 const dialog=$('dialog'), body=$('body');
 function modal(title,markup='') {
+  audition.stop();
   $('dialog-title').textContent=title;
   body.innerHTML=markup;
   if(!dialog.open) dialog.showModal();
 }
-bindParts({bytes,modal,button,el,current:()=>project,notice,apply(p,index) {
+bindParts({bytes,audition,bindSound,modal,button,el,current:()=>project,notice,apply(p,index) {
   validate(p);draw.prepare(p);
   const added=index>0;
   if(!added) resetCamera();
@@ -701,7 +731,7 @@ async function editShader(index) {
   function paint(now) {
     if(!active()) return;
     if(valid&&(!(gas||rock)||now-last>65)&&(running||position!==lastTime)) {
-      if(running) position=((now-start)/1000/path.life)%1;
+      if(running) position=(Math.max(0,now-start)/1000/path.life)%1;
       last=now;lastTime=position;
       seek.value=position;
       const seconds=Math.min(.99999,position)*path.life+(gas?path.delay??0:0);
@@ -751,13 +781,15 @@ $('settings').onclick=()=>{
 $('help').onclick=()=>modal(tr('help.title'),`
   <p>${tr('help.start')}</p>
   <p>${tr('help.camera')}</p>
+  <p>${tr('help.sound')}</p>
   <p><kbd>Space</kbd> ${tr('help.play')}　<kbd>Home</kbd> ${tr('help.home')}　<kbd>G</kbd> ${tr('help.grid')}<br>
   <kbd>F</kbd> ${tr('help.reset')}　<kbd>Tab</kbd> ${tr('help.expand')}<br>
   <kbd>Ctrl Z / Y</kbd> ${tr('help.undo')}　<kbd>Ctrl S</kbd> ${tr('ui.save')}</p>
   <p>${tr('help.shaders')}</p>
   <p><a class="accent" href="/#shader" target="_blank" rel="noopener">${tr('help.flower')}</a> ·
     <a class="accent" href="/#stone" target="_blank" rel="noopener">${tr('help.rock')}</a> ·
-    <a class="accent" href="/#helix" target="_blank" rel="noopener">${tr('help.helix')}</a></p>
+    <a class="accent" href="/#helix" target="_blank" rel="noopener">${tr('help.helix')}</a> ·
+    <a class="accent" href="/#garden" target="_blank" rel="noopener">${tr('help.garden')}</a></p>
   <p>${tr('help.curves')}</p>
   <p>${tr('help.quality')}</p>
   <p>${tr('help.files')}</p>
