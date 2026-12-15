@@ -6,6 +6,8 @@ Start with the [editor](README.md) and the [authoring guide](docs/authoring.md).
 
 Create a topic branch from the latest `main` and open a pull request for every change. Keep the branch up to date, resolve review conversations and wait for the Linux and Windows checks plus **Dependency review** before merging. GitHub removes the merged topic branch automatically. Use a new branch for the next change.
 
+The repository owner can merge their own pull requests once the checks pass. Every other author, including Dependabot, needs a GitHub **Approve** review from @HarukiExplorer on the latest commit. A comment or an approval of an older commit does not count. The **Owner approval** check runs again when a review is submitted or dismissed.
+
 Dependabot checks npm and GitHub Actions weekly. Keep actions pinned to a verified full commit SHA with a release comment. The editor ships a bundled MCP server. If an npm update changes its contents, run `npm ci --ignore-scripts` and `npm run build:mcp`, then include the updated `mcp/sdk.mjs` and `mcp/THIRD-PARTY.txt` in the same PR. CI checks both generated files against the lockfile.
 
 ## Development setup

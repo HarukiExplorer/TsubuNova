@@ -17,7 +17,7 @@ const models={
   gemini:['gemini-4-neon','AIza-review-fake',{steps:[{type:'model_output',content:[{type:'text',text}]}]}]
 };
 test('Reference previews require a local image or video blob before touching the DOM',async()=>{
-  for(const source of ['https://example.invalid/ref.png',{type:'image/png'},new Blob([],{type:'text/plain'}),new Blob([],{type:'application/json'})])
+  for(const source of ['https://example.invalid/ref.png',{type:'image/png'},new Blob([],{type:'text/plain'}),new Blob([],{type:'image/svg+xml'}),new Blob([],{type:'video/unknown'}),new Blob([],{type:'application/json'})])
     await assert.rejects(referenceSheet(source),/Could not read the reference/);
 });
 test('Local reference decoding centers an image and packs nine video frames independently of the quality report',async t=>{

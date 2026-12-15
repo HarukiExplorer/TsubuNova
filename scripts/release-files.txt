@@ -1,7 +1,9 @@
 .env.example
 .gitattributes
+.github/CODEOWNERS
 .github/dependabot.yml
 .github/workflows/ci.yml
+.github/workflows/owner-review.yml
 .gitignore
 AGENTS.md
 CONTRIBUTING.md
@@ -48,6 +50,7 @@ package.json
 scripts/build-mcp.mjs
 scripts/build.mjs
 scripts/check-mcp.mjs
+scripts/check-owner-review.mjs
 scripts/check-release.mjs
 scripts/check-views.mjs
 scripts/export.mjs
@@ -67,6 +70,7 @@ test/fixtures.mjs
 test/i18n.test.mjs
 test/mcp.test.mjs
 test/optics.test.mjs
+test/owner-review.test.mjs
 test/providers.test.mjs
 test/review.test.mjs
 test/shader.test.mjs

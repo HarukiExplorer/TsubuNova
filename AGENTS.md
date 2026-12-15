@@ -2,8 +2,9 @@
 
 ## Changes
 
-- Start a topic branch from the current `main`. Open a pull request for every change. Never push directly to `main` or bypass its protections.
+- Start a topic branch from the current `main`. Open a pull request for every change. Never push directly to `main`. All changes require CI.
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md). Review the final diff and wait for the required checks and resolved conversations before merging. The repository removes merged branches automatically.
+- Only merge owner-authored PRs without a separate human review. The owner-only PR exception to the code owner rule applies to those PRs. For any other author (including bots), verify that @HarukiExplorer personally approved the current head on GitHub before merging. Never approve on the owner's behalf or bypass checks.
 - Keep local credentials, caches, exports and personal projects out of commits. Check the public inventory with `npm run check:release`.
 
 ## Defensive reviews
