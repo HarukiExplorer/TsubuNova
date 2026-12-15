@@ -1,3 +1,4 @@
+import {recipes} from './recipes.mjs';
 import {collection} from './collections.mjs';
 // Each part is a small, self-contained group of ordinary project layers.
 // Heights are relative to the group's focus. References use local indices.
@@ -81,13 +82,22 @@ function maxScale(layers) {
   }
   return Math.floor(max*20)/20;
 }
-export const parts=library.map(({id,group,layers,at,span})=>({
+// Resolve the source stack once, with local offsets and trigger indices.
+// The normal transform path can now move and delay a whole arrangement.
+for(const {id,items,at} of recipes) {
+  const {layers,span,focus}=composeParts(items);
+  for(const layer of layers) layer.offset-=focus;
+  library.push({...part(id,'recipes',span,at,...layers),items});
+}
+export const parts=library.map(({id,group,layers,at,span,items})=>({
+  ...(items?{recipe:items}:{}),
   id,group,at,span,color:layers[0].color,duration:endTime(layers),maxScale:maxScale(layers),
   layers:layers.length,particles:layers.reduce((n,l)=>n+l.count,0),
   motions:[...new Set(layers.map(l=>l.motion))]
 }));
-export const listParts=()=>parts.map(({id,group,layers,particles,motions,duration,maxScale})=>
-  ({id,name:tr('part.'+id),group,layers,particles,motions:[...motions],duration,maxScale}));
+export const listParts=()=>parts.map(({id,group,layers,particles,motions,duration,maxScale,recipe})=>
+  ({id,name:tr('part.'+id),group,layers,particles,motions:[...motions],duration,maxScale,
+    ...(recipe?{recipe:structuredClone(recipe)}:{})}));
 
 // Work on a copy so a budget/validation error leaves the original project
 // untouched. Only roots get a delay. The event graph supplies child delays.
@@ -117,8 +127,8 @@ export function composeParts(items,{base,name}={}) {
       else l.delay=+((l.delay??0)+start).toFixed(5);
       for(const key of ['radius','height','gravity']) l[key]=Math.round(l[key]*scale);
       l.offset=Math.round(p.focus+lift+l.offset*scale);
-      l.size=+(l.size*scale).toFixed(4);
-      l.glow=Math.min(limits.glow[2],+(l.glow*intensity).toFixed(4));
+      l.size=Math.max(limits.size[1],+(l.size*scale).toFixed(4));
+      l.glow=Math.max(limits.glow[1],Math.min(limits.glow[2],+(l.glow*intensity).toFixed(4)));
       p.layers.push(l);
     }
     const added=p.layers.slice(first);
