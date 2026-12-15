@@ -4,6 +4,12 @@
 
 TsubuNova is a local 3D visual effects editor. Build an effect in the browser, inspect it from any angle, and export it as an Unreal Engine C++ plugin, Unity C# assets, a Godot .NET scene, or a transparent PNG flipbook. The editor runs without a game engine or Blender.
 
+![Combining three parts, orbiting the effect and opening Export in the browser](docs/media/studio.gif)
+
+Try [Moon Garden](examples/MoonGarden.tsubunova.json), the five-layer effect in this recording. Set **Stardust** brightness to **0.6×** to match the preview.
+
+## Sample effects
+
 | **[Astral Bloom](examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](docs/media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |
 | ![Animated blue and gold petals viewed from a moving camera](docs/media/astral-bloom.gif) | ![Golden ribbons rising through orange sparks](docs/media/solar-vortex.gif) |

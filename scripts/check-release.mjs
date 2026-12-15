@@ -96,7 +96,8 @@ export function checkRelease() {
   assert.equal(views.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   assert.equal(views.readUInt32BE(16),1156);
   assert.equal(views.readUInt32BE(20),434);
-  assert.equal(images.size,4);
+  assert.ok(images.get('docs/media/studio.gif')>=60,'Missing editor walkthrough');
+  assert.equal(images.size,5);
   for(const code of Object.keys(catalogs)) {
     const doc=code==='en'?'README.md':'docs/README.'+code+'.md';
     const markup=text(doc);

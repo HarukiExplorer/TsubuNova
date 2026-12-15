@@ -4,6 +4,12 @@
 
 TsubuNova はブラウザで動作するローカルの3Dエフェクトエディタです。好きな角度から動きを確認し、Unreal Engine 向けの C++ プラグイン、Unity 向けの C# アセット、Godot .NET 向けの 3D シーン、透過 PNG のフリップブックに書き出せます。作成やプレビューにゲームエンジンや Blender は必要ありません。
 
+![ブラウザで素材を3つ組み合わせ、視点を回して書き出し画面を開く様子](media/studio.gif)
+
+動画で作成した5層の作品 [Moon Garden](../examples/MoonGarden.tsubunova.json) を試せます。同じ見た目にするには「星屑」の明るさを **0.6倍** に設定します。
+
+## サンプル
+
 | **[Astral Bloom](../examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |
 | ![青と金の花びらの周りをカメラが一周する様子](media/astral-bloom.gif) | ![金色の光の筋と火花が渦を巻いて上昇する様子](media/solar-vortex.gif) |

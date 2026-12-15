@@ -4,6 +4,12 @@
 
 TsubuNova는 브라우저에서 실행하는 로컬 3D 시각 효과 편집기입니다. 원하는 각도에서 효과를 확인하고 Unreal Engine C++ 플러그인, Unity C# 에셋, Godot .NET 3D 씬 또는 투명 PNG 플립북으로 내보낼 수 있습니다. 제작과 미리보기에는 게임 엔진이나 Blender가 필요하지 않습니다.
 
+![브라우저에서 파츠 세 개를 합치고 시점을 돌린 뒤 내보내기 창을 여는 모습](media/studio.gif)
+
+영상에 나온 다섯 레이어의 작품 [Moon Garden](../examples/MoonGarden.tsubunova.json)을 열어 보세요. 직접 조합할 때는 별가루 밝기를 **0.6배**로 설정하면 같은 모습을 볼 수 있습니다.
+
+## 예제 효과
+
 | **[Astral Bloom](../examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |
 | ![파란빛과 금빛으로 움직이는 꽃잎 주위를 도는 카메라](media/astral-bloom.gif) | ![주황색 불티 사이로 회전하며 솟는 황금빛 띠](media/solar-vortex.gif) |
