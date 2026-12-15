@@ -65,11 +65,13 @@ scripts/check-views.mjs
 scripts/export.mjs
 scripts/gallery.mjs
 scripts/package.mjs
+scripts/parts-gallery.mjs
 scripts/release-files.txt
 scripts/render.mjs
 scripts/spatial.mjs
 scripts/verify-godot.mjs
 scripts/verify-gpu.mjs
+scripts/verify-parts.mjs
 scripts/verify-shaders.mjs
 scripts/verify.mjs
 server.mjs
@@ -82,6 +84,7 @@ test/i18n.test.mjs
 test/mcp.test.mjs
 test/optics.test.mjs
 test/owner-review.test.mjs
+test/parts.test.mjs
 test/providers.test.mjs
 test/review.test.mjs
 test/shader.test.mjs
@@ -111,6 +114,7 @@ unreal/TsubuNova/Source/TsubuNovaEditor/Private/TsubuNovaOptics.inl
 unreal/TsubuNova/Source/TsubuNovaEditor/Private/TsubuNovaSlice.inl
 unreal/TsubuNova/Source/TsubuNovaEditor/TsubuNovaEditor.Build.cs
 unreal/TsubuNova/TsubuNova.uplugin
+web/collections.mjs
 web/curves.mjs
 web/dialogs.mjs
 web/gas.wgsl
@@ -126,6 +130,10 @@ web/march.mjs
 web/mark.svg
 web/mesh.mjs
 web/optics.mjs
+web/parts-editor.mjs
+web/parts.mjs
+web/parts.png
+web/patterns.mjs
 web/presets.mjs
 web/project.mjs
 web/rays.wgsl

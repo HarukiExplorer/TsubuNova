@@ -2,6 +2,7 @@ import {language,languageKey,setLanguage,tr,translatePage} from './i18n.mjs';
 import {review,referenceSheet} from './review.mjs';
 import {curves} from './curves.mjs';
 import {timeline,removeLayers,follows} from './timing.mjs';
+import {bindParts} from './parts-editor.mjs';
 import {bindDialogs} from './dialogs.mjs';
 import {icon,decorate} from './icons.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
@@ -528,6 +529,10 @@ function axes(cam) {
 new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
 let last=performance.now(),fpsStart=last,frames=0;
 async function animate(now) {
+  if($('dialog').open&&$('parts-editor')) {
+    last=fpsStart=now;frames=0;
+    requestAnimationFrame(animate);return;
+  }
   if(playing) {
     time+=Math.min(.1,(now-last)/1000)*parseFloat($('speed').value);
     if(time>=project.duration) {
@@ -572,6 +577,17 @@ function modal(title,markup='') {
   body.innerHTML=markup;
   if(!dialog.open) dialog.showModal();
 }
+bindParts({bytes,modal,button,el,current:()=>project,notice,apply(p,index) {
+  validate(p);draw.prepare(p);
+  const added=index>0;
+  if(!added) resetCamera();
+  const start=timeline(p.layers)[index].delay??0;
+  project=p;selected=index;time=Math.min(start+.05,p.duration);
+  playing=true;repeatPreview=false;
+  record();update();
+  $('layers').children[index]?.scrollIntoView({block:'nearest'});
+  notice(tr('parts.applied'));
+}});
 let previewCore,previewDraw,previewCanvas;
 async function editShader(index) {
   const adding=index===undefined;

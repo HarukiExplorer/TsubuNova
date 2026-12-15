@@ -63,6 +63,23 @@ A direct `tsubunova_edit` request for the variation can use the following argume
 
 Layer indices are zero-based and refer to the source revision. Use the returned ID for follow-up calls. Times are seconds, distances are centimeters, angles are degrees, and Z is up. The two MCP resources are `tsubunova://studio/guide` and `tsubunova://studio/schema`.
 
+## Combine local parts
+
+Call `tsubunova_list_parts` with `{}` or a category such as `{"group":"magic"}`. Each row gives the stable part ID, maximum scale, layer count and particle cost. Pass an ordered list to `tsubunova_compose`.
+
+```json
+{
+  "name": "Moon Garden",
+  "parts": [
+    {"id": "silk-bloom", "scale": 0.9},
+    {"id": "violet-rings", "lift": -20, "start": 0.2},
+    {"id": "stardust", "intensity": 0.6}
+  ]
+}
+```
+
+Set `baseId` to append to a preset or revision. Without it, the parts form a separate project. The result includes a new immutable revision ID and the same six-direction check as `tsubunova_create`. Use that ID for preview, edits and export. Both tools run locally and need no provider key.
+
 ## Inspect depth
 
 `tsubunova_create` and `tsubunova_edit` return a local `viewCheck` alongside the revision ID. Inspect `warnings` for angles where the main effect may disappear. `retention` is the ratio of the weakest to the strongest contrast energy across six directions. If the local rendering budget is exceeded, `viewCheck.error` accompanies the saved revision. These checks use no AI provider.
@@ -77,6 +94,8 @@ To check another instant, call `tsubunova_preview_multiview` with the returned `
 
 | Tool | Inputs and result |
 | --- | --- |
+| `tsubunova_list_parts` | Lists 120 offline parts. Optional `group` filters by category. |
+| `tsubunova_compose` | Combines `parts` with optional `name` and `baseId`. Each item takes `id` and optional `start` in seconds, `lift` in cm, `scale` and `intensity`. |
 | `tsubunova_list` | Lists presets and shared revisions. Use `offset` and `limit` to page. |
 | `tsubunova_get` | Returns the full project and layer order for an `id`. |
 | `tsubunova_create` | Takes a `name` and either `preset` or `layers`. A new layer needs a name and motion, plus shader code for a shader layer. |

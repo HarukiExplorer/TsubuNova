@@ -19,6 +19,8 @@
     "verify:gpu": "node scripts/verify-gpu.mjs",
     "render": "node scripts/render.mjs",
     "export": "node scripts/export.mjs",
+    "docs:parts": "node scripts/parts-gallery.mjs",
+    "verify:parts": "node scripts/verify-parts.mjs",
     "docs:gallery": "node scripts/gallery.mjs",
     "package": "node scripts/package.mjs",
     "check:release": "node scripts/check-release.mjs"

@@ -1,6 +1,7 @@
 import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
 import {schema,validate,instructions,lookDefaults} from '../web/project.mjs';
 import {removeLayers,timeline} from '../web/timing.mjs';
+import {parts,listParts,composeParts} from '../web/parts.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {workspace,presetIds,summary} from '../lib/workspace.mjs';
 import {sheet,sequence,multiviewSheet,checkAngles,inspect,compare,tune} from '../lib/quality.mjs';
@@ -18,7 +19,7 @@ const newLayer=object(layerFields,['name','motion']);
 const design=instructions.slice(instructions.indexOf('Design for a camera'),instructions.indexOf('Follow the user'))+
   instructions.slice(instructions.indexOf('Centimeters'),instructions.indexOf('Include every key.'));
 const guide=`Design VFX directly with TsubuNova tools. No API key or external generation call is needed.
-For a layered effect, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_get to inspect layer indices.
+For local parts, browse tsubunova_list_parts and use tsubunova_compose with a list of part ids and transforms. For a layered preset, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_get to inspect layer indices.
 Use tsubunova_create with custom layers or tsubunova_edit on any existing id. Both return an immutable local revision with a preliminary local viewCheck. Review warnings before export.
 Inspect new effects using tsubunova_analyze_quality. Its 3-column, 4-row image shows six times, then front, right, back, left, top and bottom at a detected problem time or the strongest sampled moment. The viewCheck.planes array lists active planar shader and wave indices at a warning. Unless flatness is intentional, try tsubunova_edit with surface shell or petals on those layers and compare at the same time. Keep the main form visible from every angle unless a flat asset is requested. For more context use tsubunova_preview_multiview or tsubunova_render_sequence. Evaluate silhouette, timing and depth yourself; warnings are heuristics. Improve via tsubunova_edit, compare with tsubunova_compare and keep the best revision. Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++, tsubunova_export_unity for Unity C# or tsubunova_export_godot for a Godot 4.8 .NET scene. For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.
 `+design;
@@ -99,6 +100,21 @@ function buildServer() {
   tool('list','List projects and presets','List built-in effects and newest saved revisions shared with TsubuNova. Use returned ids for other tools.',
     object({offset:{type:'integer',minimum:0,maximum:1000000},limit:{type:'integer',minimum:1,maximum:100}}),
     true,({offset,limit})=>store.list(offset,limit));
+  tool('list_parts','List local VFX parts',
+    'Browse the offline parts library. Optionally filter by group. Each entry includes the identifier, motions, layer and particle cost and scale limit for compose.',
+    object({group:{type:'string',enum:[...new Set(parts.map(p=>p.group))]}}),true,
+    ({group})=>({parts:listParts().filter(p=>!group||p.group===group)}));
+  const component=object({
+    id:{type:'string',enum:parts.map(p=>p.id),description:'Part id from tsubunova_list_parts.'},
+    scale:number(.5,1.5,'Uniform multiplier, up to maxScale for this part. Default 1.'),
+    start:number(0,12,'Start time in seconds. Default 0.'),
+    lift:{type:'integer',minimum:-150,maximum:150,description:'Vertical shift in cm relative to project focus.'},
+    intensity:number(.25,2,'Brightness multiplier. Default 1.')
+  },['id']);
+  tool('compose','Combine local VFX parts',
+    'Create a new editable 3D effect by combining local parts in order, or append them to an optional baseId. No external generation. Up to 24 total layers, 8192 particles, 6 spatial layers and 8 shaders. Returns an immutable revision and a six-angle check.',
+    object({name:globals.name,baseId:id,parts:list(component)},['parts']),false,
+    ({name,baseId,parts:items})=>saveWithCheck(store,composeParts(items,{name,base:baseId?store.read(baseId):undefined})));
   tool('get','Get project','Get complete project JSON and zero-based layer order for a preset or saved effect.',
     object({id},['id']),true,({id})=>({id,project:store.read(id)}));
   tool('create','Create effect',

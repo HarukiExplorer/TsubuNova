@@ -36,6 +36,10 @@ The MCP test launches a local stdio server with the official client, enumerates 
 | MCP and revision storage | [mcp/server.mjs](mcp/server.mjs), [lib/workspace.mjs](lib/workspace.mjs) |
 | Game packages and flipbooks | [lib/export.mjs](lib/export.mjs), [lib/flipbook.mjs](lib/flipbook.mjs), [Unreal](unreal/INSTALL.txt), [Unity](unity/INSTALL.txt), [Godot](godot/INSTALL.txt) |
 
+### Local parts
+
+[The library](web/parts.mjs) composes ordinary project layers from presets and [the collections](web/collections.mjs). Author new curved materials in [patterns.mjs](web/patterns.mjs). Add labels in all four catalogs. Run `npm run docs:parts` to regenerate the tile atlas and `npm run verify:parts` to check each item at its catalog time from six directions and at the editor's sampled times. The detailed measurements are saved to `.build/part-views.json`.
+
 ### Generated files
 
 - `npm run build` needs Clang with the WebAssembly linker. Set `CXX` to a suitable `clang++` executable if automatic discovery fails. The build synchronizes spatial, [surface](core/surface.inc) and animation sources, derives GLSL and Unreal shader fragments from the Unity includes, and compiles both Wasm kernels.

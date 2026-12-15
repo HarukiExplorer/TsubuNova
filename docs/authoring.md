@@ -2,6 +2,16 @@
 
 [Start the editor](../README.md) · [MCP tools](../mcp/README.md) · [Development](../CONTRIBUTING.md)
 
+## Build from parts
+
+Open **Parts**. Choose **Add to project** to keep the current layers, or **New effect** to start a separate composition. Changes stay in the preview until **Apply**. Search for a motion, name or category in any of the four interface languages. Use the star to keep favorites in this browser.
+
+1. Add **Silk Bloom** and **Violet Rings**. Select the rings in the list, set **Height** to −20 cm and **Start** to 0.2 s.
+2. Add **Stardust**. Reduce **Brightness** to 0.6× to keep the filaments visible. Drag the preview and scrub the timeline. Use the arrows to reorder groups or × to remove a group.
+3. Choose **Apply**. Each part expands into regular layers. **Undo** restores the entire previous project in one step. Edit colors, timing links or shaders in the inspector. Save the resulting JSON to reuse or share it.
+
+The library contains 120 parts. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
+
 ## Make a loop
 
 Start with **Solar Vortex** or drop [Azure Helix](../examples/AzureHelix.tsubunova.json) into the viewport. Pause the preview, select the first layer and adjust the start and end colors. Increase **Trail** a little to turn points into ribbons. If the center turns white, reduce **Glow** before adding particles.

@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {inflateSync} from 'node:zlib';
+import {catalogs} from '../web/i18n.mjs';
+import {parts,listParts,composeParts} from '../web/parts.mjs';
+import {presets} from '../web/presets.mjs';
+import {hasSurface,parseProject,serializeProject} from '../web/project.mjs';
+import {timeline} from '../web/timing.mjs';
+import {entries} from '../lib/export.mjs';
+
+test('All local parts have unique editable data, translations, rendered tiles and 3D surface defaults',()=>{
+  assert.equal(parts.length,120);
+  assert.equal(new Set(parts.map(p=>p.id)).size,parts.length);
+  assert.equal(new Set(parts.map(p=>p.group)).size,14);
+  const unique=new Set();
+  const png=readFileSync(new URL('../web/parts.png',import.meta.url));
+  assert.equal(png.readUInt32BE(16),224*4);
+  assert.equal(png.readUInt32BE(20),144*Math.ceil(parts.length/4));
+  const size=png.readUInt32BE(33),stride=1+224*4*3;
+  const pixels=inflateSync(png.subarray(41,41+size));
+  for(const [i,part] of parts.entries()) {
+    const {id,group,at}=part;
+    assert.match(id,/^[a-z0-9-]+$/);
+    for(const catalog of Object.values(catalogs)) {
+      assert.ok(catalog['part.'+id],id);assert.ok(catalog['parts.'+group],group);
+    }
+    const p=composeParts([{id}]);
+    assert.equal(p.layers.length,part.layers);
+    assert.ok(at>0&&at<p.duration,id);
+    assert.deepEqual(parseProject(serializeProject(p)),p);
+    assert.ok(p.layers.filter(hasSurface).every(l=>l.surface==='shell'||l.surface==='petals'));
+    unique.add(JSON.stringify(p.layers.map(({name,...layer})=>layer)));
+    let peak=0;
+    for(let y=0;y<144;y++) {
+      const start=(Math.floor(i/4)*144+y)*stride+1+224*3*(i%4);
+      for(let x=0;x<224*3;x++) peak=Math.max(peak,pixels[start+x]);
+    }
+    assert.ok(peak>40,'Missing thumbnail for '+id);
+  }
+  assert.equal(unique.size,parts.length);
+  assert.equal(listParts().length,parts.length);
+});
+
+test('Every component can be added to a preset and transformed without editing the catalog',()=>{
+  const base=presets[0],before=serializeProject(base);
+  for(const {id,maxScale,layers} of parts) {
+    const p=composeParts([{id,start:12,scale:maxScale,intensity:2,lift:150}],{base});
+    assert.equal(p.layers.length,base.layers.length+layers);
+    assert.ok(p.duration>12);
+    assert.deepEqual(p.layers.slice(0,base.layers.length),base.layers);
+    const q=composeParts([{id,scale:.5,intensity:.25,lift:-150}]);
+    assert.equal(q.layers.length,layers);
+    assert.deepEqual(p.layers.filter(l=>l.trigger>=0).map(l=>l.trigger),
+      q.layers.filter(l=>l.trigger>=0).map(l=>l.trigger+base.layers.length));
+    const original=composeParts([{id}]);
+    const again=composeParts([{id}]);
+    original.layers[0].name='Changed';
+    assert.notDeepEqual(original.layers,again.layers);
+  }
+  assert.equal(serializeProject(base),before);
+});
+
+test('Delays affect roots once and the new timeline respects start, end and follow links',()=>{
+  const p=composeParts([{id:'crystal-core'},{id:'spark-finale',start:1.25},{id:'mist-trail',start:3.5,lift:44}]);
+  const track=timeline(p.layers);
+  assert.deepEqual(track.map(l=>l.delay??0),[0,1.25,2.05,2.21,3.5,3.5,3.5]);
+  assert.equal(track[4].offset,track[5].offset);
+  assert.equal(track[5].obstacle,track[4].size);
+  assert.ok(p.duration>=Math.max(...track.map(l=>(l.delay??0)+l.life+(l.linger??0))));
+  assert.equal(p.look.quality,'medium');
+  const single=composeParts([{id:'arc-pulse',start:2}],{name:'New arc'});
+  assert.equal(single.name,'New arc');
+  assert.equal(single.duration,4.2);
+  const data=entries([single],'godot');
+  assert.deepEqual(parseProject(data.get('Projects/0.tsubunova.json').toString()),single);
+});
+
+test('Composition rejects invalid IDs, transforms and combined budgets while keeping the original intact',()=>{
+  const base=presets[0];
+  const before=serializeProject(base);
+  for(const items of [[],null,[{}],[{id:'constructor'}],[{id:'broken'}],[{id:'stardust',start:NaN}],
+    [{id:'stardust',scale:Infinity}],[{id:'stardust',lift:.7}],[{id:'stardust',extra:true}],
+    [{id:'stardust',intensity:2.1}],[{id:'stardust',start:-2}],[{id:'geyser',scale:1.5}],
+    Array(20).fill({id:'silk-bloom'}),Array(8).fill({id:'stardust'}),Array(7).fill({id:'crystal-core'})]) {
+    assert.throws(()=>composeParts(items,{base}));
+    assert.equal(serializeProject(base),before);
+  }
+});
