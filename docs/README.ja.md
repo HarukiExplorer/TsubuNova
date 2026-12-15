@@ -2,7 +2,7 @@
 
 [English](../README.md) · **日本語** · [简体中文](README.zh-CN.md) · [한국어](README.ko.md)
 
-TsubuNova はブラウザで動作するローカルの3Dエフェクトエディタです。好きな角度から動きを確認し、Unreal Engine 向けの C++ プラグイン、Unity 向けの C# アセット、透過 PNG のフリップブックに書き出せます。作成やプレビューにゲームエンジンや Blender は必要ありません。
+TsubuNova はブラウザで動作するローカルの3Dエフェクトエディタです。好きな角度から動きを確認し、Unreal Engine 向けの C++ プラグイン、Unity 向けの C# アセット、Godot .NET 向けの 3D シーン、透過 PNG のフリップブックに書き出せます。作成やプレビューにゲームエンジンや Blender は必要ありません。
 
 | **[Astral Bloom](../examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |
@@ -48,6 +48,7 @@ node server.mjs
 | --- | --- | --- |
 | Unreal Engine 5.8 | C++ プラグインとマテリアルの導入コード | [Unreal 向けガイド](../unreal/INSTALL.txt) |
 | Unity 6 | Built-in Render Pipeline 向け C# コンポーネントとシェーダー | [Unity 向けガイド](../unity/INSTALL.txt) |
+| Godot 4.8 .NET | 再利用できる 3D シーン、空間シェーダー、回転プレビュー（.NET 10 SDK） | [Godot 向けガイド](../godot/INSTALL.txt) |
 | フリップブック | 視点を固定した透過 PNG シートと再生情報の JSON | [制作ガイド](authoring.md) |
 
 ## AI と制作する

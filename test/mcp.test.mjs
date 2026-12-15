@@ -72,7 +72,7 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   const {rpc,call}=await connect(t,temp());
   assert.deepEqual(await rpc('ping'),{});
   const {tools}=await rpc('tools/list');
-  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_compare','tsubunova_create','tsubunova_edit','tsubunova_export_flipbook','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_compare','tsubunova_create','tsubunova_edit','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate']);
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
   const resources=await rpc('resources/list');
   assert.equal(resources.resources.length,2);
@@ -138,6 +138,9 @@ test('Two separate clients share immutable revisions and preserve original layer
   assert.notEqual(page.saved[0].id,second.saved[0].id);
   const zip=await b.call('export_ue',{ids:[z.id,x.id,'solar-vortex']});
   assert.deepEqual(readFileSync(zip.path),archive([project,azure,presets[0]]));
+  const godot=await b.call('export_godot',{ids:[x.id,z.id]});
+  assert.match(godot.path,/TsubuNova-Godot-[a-f0-9]{20}\.zip$/);
+  assert.deepEqual(readFileSync(godot.path),archive([azure,project],'godot'));
   const unity=await b.call('export_unity',{ids:[x.id]});
   assert.deepEqual(readFileSync(unity.path),archive([azure],'unity'));
   assert.deepEqual(zip.effects.map(e=>e.name),['Emerald',azure.name,'Solar Vortex']);

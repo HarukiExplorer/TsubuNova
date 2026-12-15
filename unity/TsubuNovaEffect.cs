@@ -94,39 +94,6 @@ namespace TsubuNova
             var a=transform.InverseTransformDirection(world);
             return new V(a.x,-a.z,a.y);
         }
-        // Interleave adjacent meshes and gas by signed camera depth. The
-        // vertex order changes while the triangle index buffer stays stable.
-        private void OrderSurfaces(V right,V up)
-        {
-            V eye=new V(up.Y*right.Z-up.Z*right.Y,up.Z*right.X-up.X*right.Z,up.X*right.Y-up.Y*right.X);
-            if(cache!=null) {
-                for(int j=0;j<order.Length;j++) {
-                    int k=4*j;order[j]=k;
-                    depth[j]=(frame[k].Position+frame[k+1].Position+frame[k+2].Position+frame[k+3].Position).Dot(eye);
-                }
-                System.Array.Sort(depth,order);
-                return;
-            }
-            int start=0,q=0;
-            for(int k=0;k<=clip.Layers.Length;k++){
-                if(k<clip.Layers.Length&&(clip.Layers[k].Path==17||clip.Layers[k].Path==18||clip.Layers[k].Path==19)){
-                    Layer l=clip.Layers[k];
-                    int end=q+l.QuadCount;
-                    for(;q<end;q++){
-                        int j=4*q;
-                        order[q]=j;
-                        depth[q]=(frame[j].Position+frame[j+1].Position+frame[j+2].Position+frame[j+3].Position).Dot(eye);
-                    }
-                } else {
-                    if(q>start) System.Array.Sort(depth,order,start,q-start);
-                    if(k==clip.Layers.Length) break;
-                    Layer l=clip.Layers[k];
-                    int end=q+l.QuadCount;
-                    for(;q<end;q++) order[q]=4*q;
-                    start=end;
-                }
-            }
-        }
         private void LateUpdate()
         {
             var next=Library.Clips[Mathf.Clamp(effectIndex,0,Library.Clips.Length-1)];
@@ -151,7 +118,7 @@ namespace TsubuNova
                 int step=volumeLodDistance>0f&&distance>volumeLodDistance?2:1;
                 cache.Slices(right,up,elapsed,clip.Turbulence,step,frame,clip.VertexCount);
             } else if(cache!=null) System.Array.Clear(frame,clip.VertexCount,cache.N*8);
-            OrderSurfaces(right,up);
+            Simulation.OrderSurfaces(clip,frame,right,up,order,depth,cache!=null);
             for(int i=0;i<frame.Length;i++) {
                 var v=frame[order[i/4]+(i%4)];var p=v.Position;
                 positions[i]=new Vector3(p.X,p.Z,-p.Y)*.01f;

@@ -30,6 +30,14 @@ docs/media/spirit-bloom.tsubunova.json
 examples/AstralBloom.tsubunova.json
 examples/AzureHelix.tsubunova.json
 examples/Stone.tsubunova.json
+godot/INSTALL.txt
+godot/Preview.cs
+godot/Preview.tscn
+godot/TsubuNova.gdshader.in
+godot/TsubuNovaEffect.cs
+godot/TsubuNovaEffect.tscn
+godot/TsubuNovaPreview.csproj.in
+godot/project.godot.in
 lib/ai.mjs
 lib/bake.mjs
 lib/export-worker.mjs
@@ -47,6 +55,7 @@ mcp/sdk.mjs
 mcp/server.mjs
 package-lock.json
 package.json
+scripts/GodotProbe.cs
 scripts/build-mcp.mjs
 scripts/build.mjs
 scripts/check-mcp.mjs
@@ -59,6 +68,7 @@ scripts/package.mjs
 scripts/release-files.txt
 scripts/render.mjs
 scripts/spatial.mjs
+scripts/verify-godot.mjs
 scripts/verify-gpu.mjs
 scripts/verify-shaders.mjs
 scripts/verify.mjs
@@ -67,6 +77,7 @@ test/animation.test.mjs
 test/compare.cpp
 test/compare.cs
 test/fixtures.mjs
+test/godot.test.mjs
 test/i18n.test.mjs
 test/mcp.test.mjs
 test/optics.test.mjs

@@ -15,6 +15,7 @@
     "test:mcp": "node scripts/check-mcp.mjs",
     "verify": "node scripts/verify.mjs",
     "verify:shaders": "node scripts/verify-shaders.mjs",
+    "verify:godot": "node scripts/verify-godot.mjs",
     "verify:gpu": "node scripts/verify-gpu.mjs",
     "render": "node scripts/render.mjs",
     "export": "node scripts/export.mjs",
@@ -27,6 +28,6 @@
     "@modelcontextprotocol/server": "2.5.0",
     "esbuild": "0.28.2"
   },
-  "description": "A local 3D VFX editor with MCP tools and Unreal Engine, Unity and flipbook exports.",
+  "description": "A local 3D VFX editor with MCP tools and Unreal Engine, Unity, Godot and flipbook exports.",
   "license": "MIT"
 }

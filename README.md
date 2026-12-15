@@ -2,7 +2,7 @@
 
 **English** · [日本語](docs/README.ja.md) · [简体中文](docs/README.zh-CN.md) · [한국어](docs/README.ko.md)
 
-TsubuNova is a local 3D visual effects editor. Build an effect in the browser, inspect it from any angle, and export it as an Unreal Engine C++ plugin, Unity C# assets, or a transparent PNG flipbook. The editor runs without a game engine or Blender.
+TsubuNova is a local 3D visual effects editor. Build an effect in the browser, inspect it from any angle, and export it as an Unreal Engine C++ plugin, Unity C# assets, a Godot .NET scene, or a transparent PNG flipbook. The editor runs without a game engine or Blender.
 
 | **[Astral Bloom](examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](docs/media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |
@@ -48,6 +48,7 @@ English is the default. The language menu in the header also offers 日本語, �
 | --- | --- | --- |
 | Unreal Engine 5.8 | C++ plugin and material installer | [Unreal guide](unreal/INSTALL.txt) |
 | Unity 6 | C# component and shaders for the Built-in Render Pipeline | [Unity guide](unity/INSTALL.txt) |
+| Godot 4.8 .NET | Reusable 3D scene, spatial shader and orbit preview (.NET 10 SDK) | [Godot guide](godot/INSTALL.txt) |
 | Flipbook | Fixed-view RGBA PNG atlas with JSON frame timing | [Authoring guide](docs/authoring.md) |
 
 ## Work with AI

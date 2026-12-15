@@ -211,7 +211,7 @@ export default {
   "help.curves": "在“联动与曲线”中让烟雾跟随网格，或在另一图层结束时开始。在“渲染”中调整烟雾分辨率和阴影。",
   "help.quality": "质量检查可对比多个时间和视角。点击帧即可跳转。AI 优化会将项目和预览发送给服务商，本地调整无需密钥。",
   "help.files": "浏览器会自动保存最近的项目。切换前可保存 JSON 副本。点击“打开”或拖放文件继续编辑。",
-  "help.export": "在 API 设置中选择服务商和模型。可导出到 Unreal Engine、Unity 或透明 PNG 序列图集。",
+  "help.export": "在 API 设置中选择服务商和模型。可导出到 Unreal Engine、Unity、Godot 或透明 PNG 序列图集。",
   "preset.solar-vortex": "烈焰漩涡",
   "preset.frost-nova": "冰霜新星",
   "preset.sakura-drift": "樱花飞舞",
@@ -469,7 +469,7 @@ export default {
   "render.noGpu": "无法获取 WebGPU 适配器。",
   "render.projects": "每次可导出 1 至 64 个项目。",
   "render.visible": "请至少启用一个图层。",
-  "render.engine": "目标引擎请选择 unreal 或 unity。",
+  "render.engine": "目标引擎请选择 unreal、unity 或 godot。",
   "render.options": "序列图集设置无效。",
   "render.tile": "帧数或图块大小无效。",
   "render.camera": "请检查相机设置的范围。",
@@ -545,5 +545,6 @@ export default {
   "surface.checked": "已在本地检查 6 个视角。最弱方向的对比能量为最强方向的 {ratio}%。点击查看图像。",
   "surface.failed": "无法完成本地六视角检查。{error}",
   "review.tryShell": "将 {n} 个平面图层转为立体曲面并对比",
-  "review.shellVersion": "立体方案 {n}"
+  "review.shellVersion": "立体方案 {n}",
+  "export.godot": "C# 3D 场景、空间着色器与可交互预览"
 };

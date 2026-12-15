@@ -24,13 +24,13 @@ test('Optional start times preserve legacy projects, and supplied values are val
     assert.throws(()=>validate(legacy),/delay/);
   }
 });
-test('Both engine archives preserve wave timing and include the optics shader',()=>{
+test('All engine archives preserve wave timing and include the optics shader',()=>{
   assert.deepEqual(presetIds, ['solar-vortex','frost-nova','sakura-drift','void-gate','ember-fall','spirit-bloom']);
   assert.ok(p.layers.some(l=>l.motion==='wave'&&l.shape==='mist'&&l.delay>3));
-  for(const engine of ['unreal','unity']) {
+  for(const engine of ['unreal','unity','godot']) {
     const zip=entries([p],engine);
     assert.deepEqual(parseProject(zip.get('Projects/0.tsubunova.json').toString()),p);
-    const src=[...zip].find(([path])=>/TsubuNovaOptics\.(inl|cginc)$/.test(path))[1].toString();
+    const src=[...zip].find(([path])=>/TsubuNova(Optics\.(inl|cginc)|\.gdshader)$/.test(path))[1].toString();
     assert.match(src,/fxBand/);
     assert.match(src,/kind>=14/);
   }

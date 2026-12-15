@@ -179,6 +179,8 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
           <span><strong>Unreal Engine 5.8</strong><small>${tr('export.unreal')}</small></span></button>
         <button class="target" value="unity"><span class="engine-icon">C#</span>
           <span><strong>Unity 6</strong><small>${tr('export.unity')}</small></span></button>
+        <button class="target" value="godot"><span class="engine-icon">3D</span>
+          <span><strong>Godot 4.8 .NET</strong><small>${tr('export.godot')}</small></span></button>
         <button class="target" value="flipbook" aria-expanded="false" aria-controls="flip-options"><span class="engine-icon">PNG</span>
           <span><strong>${tr('export.flipbook')}</strong><small>${tr('export.atlas')}</small></span></button>
       </div>
@@ -212,7 +214,7 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
     }
     sheet.oninput=detail;
     detail();
-    const names={unreal:'Unreal Engine',unity:'Unity',flipbook:tr('export.png')},suffix={unreal:'-UE5.zip',unity:'-Unity.zip',flipbook:'-Flipbook.zip'};
+    const names={unreal:'Unreal Engine',unity:'Unity',godot:'Godot',flipbook:tr('export.png')},suffix={unreal:'-UE5.zip',unity:'-Unity.zip',godot:'-Godot.zip',flipbook:'-Flipbook.zip'};
     let request;
     const abort=()=>request?.abort();
     dialog.addEventListener('close',abort,{once:true});

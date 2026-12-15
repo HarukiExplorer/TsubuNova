@@ -211,7 +211,7 @@ export default {
   "help.curves": "煙の「連動・カーブ」で岩石の軌道を追従させたり、別のレイヤーの終了時に発生させたりできます。「描画」で煙の解像度や陰影を調整します。",
   "help.quality": "「品質チェック」で時刻・角度を比較し、コマを選ぶとその場面に移動できます。AI 調整は作品と検査画像を外部に送ります。ローカル調整は API キー不要です。",
   "help.files": "最後の作品はブラウザに自動保存されます。切り替える前に「保存」で JSON を残せます。「開く」またはドロップで読み込めます。",
-  "help.export": "「API 設定」でサービスとモデルを選べます。「書き出し」から Unreal Engine、Unity、透過 PNG フリップブックのいずれかを選べます。",
+  "help.export": "「API 設定」でサービスとモデルを選べます。「書き出し」では Unreal Engine、Unity、Godot、透過 PNG フリップブックを選択できます。",
   "preset.solar-vortex": "炎の螺旋",
   "preset.frost-nova": "氷の放射",
   "preset.sakura-drift": "桜吹雪",
@@ -469,7 +469,7 @@ export default {
   "render.noGpu": "WebGPU アダプターを取得できません",
   "render.projects": "書き出しは1〜64作品です",
   "render.visible": "表示中のレイヤーが必要です",
-  "render.engine": "対象エンジンは unreal または unity を指定してください",
+  "render.engine": "対象エンジンは unreal、unity、godot から選んでください",
   "render.options": "フリップブックの設定が不正です",
   "render.tile": "コマ数またはタイルサイズが不正です",
   "render.camera": "カメラ設定の範囲を確認してください",
@@ -545,5 +545,6 @@ export default {
   "surface.checked": "6方向をローカルで検査済み。最弱方向のコントラストの強さは最強方向の{ratio}%です。クリックで画像を確認できます。",
   "surface.failed": "6方向の自動検査を完了できませんでした。{error}",
   "review.tryShell": "平面レイヤー{n}個を立体化して比較",
-  "review.shellVersion": "立体化案 {n}"
+  "review.shellVersion": "立体化案 {n}",
+  "export.godot": "C# の 3D シーン・空間シェーダー・操作可能なプレビュー"
 };

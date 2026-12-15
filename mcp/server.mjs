@@ -20,7 +20,7 @@ const design=instructions.slice(instructions.indexOf('Design for a camera'),inst
 const guide=`Design VFX directly with TsubuNova tools. No API key or external generation call is needed.
 For a layered effect, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_get to inspect layer indices.
 Use tsubunova_create with custom layers or tsubunova_edit on any existing id. Both return an immutable local revision with a preliminary local viewCheck. Review warnings before export.
-Inspect new effects using tsubunova_analyze_quality. Its 3-column, 4-row image shows six times, then front, right, back, left, top and bottom at a detected problem time or the strongest sampled moment. The viewCheck.planes array lists active planar shader and wave indices at a warning. Unless flatness is intentional, try tsubunova_edit with surface shell or petals on those layers and compare at the same time. Keep the main form visible from every angle unless a flat asset is requested. For more context use tsubunova_preview_multiview or tsubunova_render_sequence. Evaluate silhouette, timing and depth yourself; warnings are heuristics. Improve via tsubunova_edit, compare with tsubunova_compare and keep the best revision. Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++ or tsubunova_export_unity for a Unity C# ZIP. For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.
+Inspect new effects using tsubunova_analyze_quality. Its 3-column, 4-row image shows six times, then front, right, back, left, top and bottom at a detected problem time or the strongest sampled moment. The viewCheck.planes array lists active planar shader and wave indices at a warning. Unless flatness is intentional, try tsubunova_edit with surface shell or petals on those layers and compare at the same time. Keep the main form visible from every angle unless a flat asset is requested. For more context use tsubunova_preview_multiview or tsubunova_render_sequence. Evaluate silhouette, timing and depth yourself; warnings are heuristics. Improve via tsubunova_edit, compare with tsubunova_compare and keep the best revision. Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++, tsubunova_export_unity for Unity C# or tsubunova_export_godot for a Godot 4.8 .NET scene. For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.
 `+design;
 function complete(l,{duration=6,focus=75}) {
   if(l.motion==='shader') {
@@ -104,7 +104,7 @@ function buildServer() {
   tool('create','Create effect',
     'Save a new version by supplying a name and either preset or layers. Accepts a full TsubuNova JSON project too. '+
     'For procedural effects set motion to shader, rock or volume and provide a scalar shader body per layer. See the shader guide in server instructions. Shader and wave default to a 3D shell, count 1. A shader defaults to the project focus height and remaining duration (max 20 s). Use petals to fold from the center, plane only for intentionally flat marks. Other new layers only require name and motion. Defaults: spark, warm orange, count 100, size 3 cm, glow 1, life 3 s, radius 80 cm, height 150 cm, spread 0.5, turns/trail/gravity/offset/delay 0. Max 8192 particles total. '+
-    'Returns id and a six-axis viewCheck for preview, editing and UE or Unity export. Z up. For trail effects use 0.05–0.35 seconds.',
+    'Returns id and a six-axis viewCheck for preview, editing and UE, Unity or Godot export. Z up. For trail effects use 0.05–0.35 seconds.',
     object({...globals,version,preset:{type:'string',enum:presetIds},layers:list(newLayer)},['name']),
     false,args=>create(store,args));
   tool('edit','Edit effect',
@@ -168,6 +168,9 @@ function buildServer() {
   tool('export_ue','Export Unreal Engine plugin',
     'Export one or more effects as one local Unreal Engine 5.8 C++ plugin ZIP, including editable JSON and installation notes. ids order sets EffectIndex. Returns path and SHA-256. Does not launch Unreal.',
     object({ids:{...list(id,64),uniqueItems:true}},['ids']),false,({ids})=>store.exportUE(ids));
+  tool('export_godot','Export Godot 3D scene',
+    'Write a local Godot 4.8 .NET project ZIP with a playable orbit preview, reusable C# MeshInstance3D, spatial shader, editable JSON and setup guide. ids order sets EffectIndex. Returns path and SHA-256.',
+    object({ids:{...list(id,64),uniqueItems:true}},['ids']),false,({ids})=>store.exportGodot(ids));
   tool('export_unity','Export Unity assets',
     'Write a local Unity 6 Built-in pipeline ZIP with C# runtime, additive shader, editable JSON and instructions. ids order sets effectIndex. Returns path and SHA-256.',
     object({ids:{...list(id,64),uniqueItems:true}},['ids']),false,({ids})=>store.exportUnity(ids));

@@ -1,0 +1,78 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, blend_premul_alpha, fog_disabled;
+
+uniform float disk_slope;
+uniform sampler2D volume_map : filter_linear, repeat_disable;
+#ifdef TSUBUNOVA_REFRACTION
+uniform sampler2D scene_map : hint_screen_texture, filter_linear, repeat_disable;
+#endif
+varying vec3 tsubu_tint;
+
+// GENERATED SURFACES
+
+// Two bilinear lookups interpolate neighboring Z slices of the linear atlas.
+vec4 fxSlice(vec3 q, vec3 settings, float seconds) {
+    if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, vec3(1.0)))) return vec4(0.0);
+    float n = settings.x > 0.5 ? 64.0 : 32.0;
+    vec3 f = q * 27.0 + vec3(0.13, -0.73, -2.25) * seconds;
+    float m = fxNoise(f.x + 0.71*f.z, f.y + 0.52*f.z) - 0.5;
+    float b = fxNoise(2.39*(f.y + 0.43*f.x) + m, 2.39*(f.z - 0.75*f.x) + m) - 0.5;
+    float c = fxNoise(5.73*(f.z + 0.55*f.y) + b, 5.73*(f.x - 0.57*f.y) + b) - 0.5;
+    float r = (1.26*m + 1.12*b + 0.64*c) * settings.z * 2.0;
+    q = clamp(q + vec3(m+b, b-c, c+m)*settings.z*0.029, 0.5/n, 1.0-0.5/n);
+    float z = q.z * n - 0.5;
+    vec2 a = vec2(q.x, (q.y + floor(z))/n);
+    vec2 d = vec2(q.x, (q.y + min(n-1.0, floor(z)+1.0))/n);
+    vec4 g = mix(textureLod(volume_map,a,0.0), textureLod(volume_map,d,0.0), fract(z));
+    float density = clamp(0.85 + 1.38*r, 0.0, 2.3);
+    float alpha = 1.0 - pow(max(0.00001, 1.0-g.a*g.a), 2.0*settings.y*density);
+    float heat = smoothstep(0.24, 0.66, g.r);
+    vec3 rgb = 4.0*g.rgb*g.rgb*clamp(1.0+r*(0.82+heat*0.45), 0.1, 2.35);
+    rgb.gb *= max(0.1, 1.0+heat*0.54*r);
+    return vec4(rgb*alpha, alpha);
+}
+
+float fxParticle(vec2 coord, float shape) {
+    vec2 q = abs(coord);
+    float style = mod(shape, 4.0);
+    bool streak = shape > 3.5;
+    float r = streak ? q.x : length(q);
+    float e;
+    if (style > 2.5) e = 1.0 - smoothstep(0.55, 0.95, 1.6*q.x + q.y);
+    else if (style > 1.5) e = exp2(-5.0*r*r)*(1.0-smoothstep(0.65,1.0,r));
+    else if (style > 0.5) e = exp2(-42.0*r*r) + 0.6*exp2(-62.0*min(q.x,q.y))*(1.0-smoothstep(0.0,1.0,length(q)));
+    else {
+        float width = min(1.0, length(vec2(dFdx(coord.x), dFdy(coord.x))));
+        float inv = inversesqrt(1.0 + 2.56*width*width);
+        float rr = r*r*inv*inv;
+        e = (exp2(-9.0*rr) + 0.7*exp2(-55.0*rr))*(streak ? inv : inv*inv);
+    }
+    if (streak) e *= (1.0-q.y)*smoothstep(0.0, 0.055, q.y);
+    return e;
+}
+
+void vertex() {
+    tsubu_tint = CUSTOM0.rgb;
+}
+
+void fragment() {
+    vec4 pixel;
+    if (UV2.y >= 62.0) {
+        pixel = fxSlice(vec3(UV, UV2.x), tsubu_tint, (UV2.y-62.0)*(30.0/0.875));
+    } else if (UV2.y >= 8.0) {
+        pixel = fxSurface(UV.x, UV.y, UV2.y, UV2.x, tsubu_tint.r, tsubu_tint.g, tsubu_tint.b, disk_slope);
+#ifdef TSUBUNOVA_REFRACTION
+        if (UV2.y < 9.0) {
+            float d = length(UV);
+            float k = (1.0-smoothstep(0.33,1.0,d))*smoothstep(0.20,0.26,d);
+            vec2 offset = vec2(-UV.x, UV.y)*0.056*k/max(0.25,d);
+            pixel.rgb += textureLod(scene_map, SCREEN_UV+offset, 0.0).rgb*k*(1.0-pixel.a);
+            pixel.a += k*(1.0-pixel.a);
+        }
+#endif
+    } else {
+        pixel = vec4(tsubu_tint * fxParticle(UV, UV2.y) * UV2.x, 0.0);
+    }
+    ALBEDO = pixel.rgb;
+    ALPHA = pixel.a;
+}

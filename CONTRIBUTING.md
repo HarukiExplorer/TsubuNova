@@ -34,7 +34,7 @@ The MCP test launches a local stdio server with the official client, enumerates 
 | Image and volume rendering | [web/renderer.mjs](web/renderer.mjs), [web/volume.mjs](web/volume.mjs), [WebGPU kernels](web/gas.wgsl) |
 | Editor server and provider adapters | [server.mjs](server.mjs), [lib/ai.mjs](lib/ai.mjs), [lib/settings.mjs](lib/settings.mjs) |
 | MCP and revision storage | [mcp/server.mjs](mcp/server.mjs), [lib/workspace.mjs](lib/workspace.mjs) |
-| Game packages and flipbooks | [lib/export.mjs](lib/export.mjs), [lib/flipbook.mjs](lib/flipbook.mjs), [Unreal](unreal/INSTALL.txt), [Unity](unity/INSTALL.txt) |
+| Game packages and flipbooks | [lib/export.mjs](lib/export.mjs), [lib/flipbook.mjs](lib/flipbook.mjs), [Unreal](unreal/INSTALL.txt), [Unity](unity/INSTALL.txt), [Godot](godot/INSTALL.txt) |
 
 ### Generated files
 
@@ -52,6 +52,8 @@ npm run verify:shaders
 ```
 
 The first command compares native C++ and WebAssembly simulation output and checks baked volume playback. On Windows it also checks C# using the .NET Framework compiler. The second command uses DirectX Shader Compiler. Set `DXC` to its executable if necessary. These checks do not launch Unreal Engine or Unity. When testing in an engine, report the version, render pipeline and any differences in exposure or bloom.
+
+For a Godot smoke test, set `GODOT_DOTNET` to a Godot 4.8 .NET executable and install the .NET 10 SDK. Run `npm run verify:godot` to build a temporary project, boot its preview and check the mesh and baked volume data from three directions. Add `-- --render` on a machine with a display to save and check rendered frames in the printed directory.
 
 For an optional WebGPU comparison, install the test backend locally and run the hardware check.
 

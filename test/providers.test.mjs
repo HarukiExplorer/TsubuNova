@@ -113,7 +113,7 @@ test('Keys cannot leak via errors, malformed JSON, mismatched providers or proje
   assert.ok(!(await (await fetch(origin+'/api/config')).text()).includes(secret));
   assert.throws(()=>settings.apply({provider:'gemini',key:secret,model:'gemini-4-neon'}),/does not match/);
   assert.throws(()=>settings.apply({provider:'__proto__',model:'gpt-5',key:secret}));
-  for(const engine of ['unity','unreal']) {
+  for(const engine of ['unity','unreal','godot']) {
     const result=await post('export',JSON.stringify({project:sample,engine}));
     const bytes=Buffer.from(await result.arrayBuffer());
     assert.equal(result.status,200);
