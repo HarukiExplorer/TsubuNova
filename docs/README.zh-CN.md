@@ -2,13 +2,57 @@
 
 [English](../README.md) · [日本語](README.ja.md) · **简体中文** · [한국어](README.ko.md)
 
-TsubuNova 是一款在本地运行的 3D 特效编辑器。你可以在浏览器中制作特效，从任意角度预览，并导出为 Unreal Engine C++ 插件、Unity C# 资源、Godot .NET 3D 场景或透明 PNG 序列图集。创作和预览无需启动游戏引擎或 Blender。
+用 TsubuNova，你可以在本机浏览器里制作游戏用的 3D 特效。让闪电环绕水晶，让花朵在光环中绽放，或把水花做成 2D 精灵动画。
+
+**制作、预览和导出都可以离线完成。** 无需编写代码、配置 API 密钥或安装游戏引擎和 Blender。作品可用于 Unreal Engine、Unity 和 Godot，也可以导出为背景透明的 PNG 序列图集。
+
+**[下载 Windows x64 版](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 和 Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [全部下载](https://github.com/HarukiExplorer/tsubunova/releases/latest)
+
+## 可以做什么？
+
+| 想实现的效果 | 可以这样做 |
+| --- | --- |
+| 制作法术或护盾 | 自由组合 14 个类别中的 120 种部件，或改编 24 个组合示例。试试“雷暴核心”，让水晶先出现，再引出闪电。 |
+| 增强打击感 | 让冲击波在护盾破碎的瞬间扩散，闪光结束后再溅出火花。用曲线控制光芒的衰减。 |
+| 让场景更生动 | 叠加飘落的花瓣、雨滴或余烬。给立体岩石加上流动的烟雾，从各个角度观察效果。 |
+| 检查不同视角下的表现 | 暂停在击中的一刻，旋转视角并对比六个方向，找出从侧面看会消失的图案。 |
+| 借助 AI 尝试不同方案 | 通过 MCP 用自然语言让 Codex 或 Claude 修改特效。比较多个版本后，再自己微调颜色和动作。 |
 
 ![在浏览器中组合三个部件、旋转视角并打开导出窗口](media/studio.gif)
 
-打开录屏中的五层作品 [Moon Garden](../examples/MoonGarden.tsubunova.json)。手动组合时，将「星尘」的亮度调到 **0.6 倍** 即可重现预览效果。
+在编辑器里叠加光之花瓣、紫色光环和星尘，调节亮度，再旋转视角查看效果。[打开《月之庭》项目](../examples/MoonGarden.tsubunova.json)
 
-## 示例特效
+## 开始使用
+
+- **Windows x64** — 完整解压 ZIP，双击 `TsubuNova.cmd`，浏览器会自动打开。
+- **macOS、Linux 或源码** — 使用 Node.js 22.15 或更高版本，在解压目录中运行 `node server.mjs`，然后[打开本地编辑器](http://127.0.0.1:4317/)。
+
+请使用支持 WebGL 2 的浏览器。默认界面为英文。点击顶部的 **English** 可切换到简体中文、日本語或 한국어。编辑时保持终端开启，按 Ctrl+C 停止服务。
+
+两个版本都内置了全部部件和组合示例。你还可以[预览全部 24 个示例](media/combinations.png)，下载[144 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)并打开 `index.zh-CN.html` 挑选作品，或直接使用[24 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
+
+## 制作第一个特效
+
+1. 打开 **部件**，选择 **新建特效**。将类别从“全部”改为“组合示例”，选择“月之庭”。
+2. 选中右侧的“星尘”，将 **开始时间** 设为 **0.8 秒**，把 **亮度** 调到 **0.4 倍**。拖动预览画面，从不同角度观察光点之间的花朵。
+3. 点击 **应用**，三个部件会展开成五个可单独编辑的图层。试着改变花瓣的颜色，或使用 **联动与曲线** 让参数随时间变化。
+4. 按空格键暂停。打开 **质量检查**，比较六个时刻和六个视角。如果平面图案从侧面看不清，可以尝试改用立体曲面。
+5. 点击 **保存** 下载可编辑的 `.tsubunova.json` 文件。切换作品前请先保存。**打开** 也支持旧版 `.flux.json` 文件。
+
+如果循环衔接处有跳动，请检查开始时间、寿命和旋转圈数。持续旋转的图案可以从第 0 秒开始，在每轮播放结束前正好转完一圈。
+
+## 把作品用到游戏里
+
+点击 **导出** 选择目标。如果游戏镜头会围绕特效移动，选择对应引擎的 3D 包。制作 2D 游戏或界面动画时，可以选择序列图集，把固定视角下的各帧排在一张透明 PNG 中。每个 ZIP 都包含项目文件，方便日后修改并导出其他格式。
+
+| 目标 | 导出内容 | 使用说明 |
+| --- | --- | --- |
+| Unreal Engine 5.8 | C++ 插件及材质安装程序 | [Unreal 指南](../unreal/INSTALL.txt) |
+| Unity 6 | 内置渲染管线的 C# 组件及着色器 | [Unity 指南](../unity/INSTALL.txt) |
+| Godot 4.8 .NET | 可复用的 3D 场景、空间着色器和环绕预览（.NET 10 SDK） | [Godot 指南](../godot/INSTALL.txt) |
+| 序列图集 | 固定视角的透明 PNG 图集和 JSON 帧时间信息 | [制作指南](authoring.md) |
+
+## 可以直接编辑的示例
 
 | **[Astral Bloom](../examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |
@@ -16,10 +60,12 @@ TsubuNova 是一款在本地运行的 3D 特效编辑器。你可以在浏览器
 | **[Crystal Vein](../examples/Stone.tsubunova.json)** | **[Spirit Bloom](media/spirit-bloom.tsubunova.json)** |
 | ![相机环绕带有蓝色晶脉的玄武岩](media/crystal-vein.gif) | ![青绿色粒子如喷泉般划出弧线](media/spirit-bloom.gif) |
 
-以上动画均由 TsubuNova 渲染。点击标题，下载原始 JSON 文件并拖入编辑器即可编辑。Astral Bloom 展示相机围绕动态花瓣旋转一周的效果，Crystal Vein 展示相机环绕静止网格的效果。
+点击标题，下载原始 JSON 文件并拖入编辑器。**Astral Bloom** 展示了镜头环绕时花朵绽放的样子。**Crystal Vein** 中的岩石保持静止，方便观察不同角度下的表面细节。
+
+[在已启动的编辑器中打开 Astral Bloom](http://127.0.0.1:4317/#shader)
 
 <details>
-<summary>从六个方向查看同一时刻的花朵</summary>
+<summary>从六个方向查看 Astral Bloom 的同一瞬间</summary>
 
 画面定格在 1.2 秒。上排为正面、右侧、背面，下排为左侧、俯视、仰视。
 
@@ -29,39 +75,11 @@ TsubuNova 是一款在本地运行的 3D 特效编辑器。你可以在浏览器
 
 </details>
 
-## 启动编辑器
+## 用 AI 辅助创作（可选）
 
-请使用 Node.js 22.15 或更高版本以及支持 WebGL 2 的浏览器。仓库内含编译好的 WebAssembly 内核和 MCP 运行时，克隆仓库或解压 ZIP 后即可运行。
+> 让一颗蓝色水晶出现，半秒后在它周围放出紫色闪电。保持水晶清晰可见，别让火花挡住它。给我看正面和俯视效果。
 
-```sh
-node server.mjs
-```
-
-打开 [127.0.0.1:4317](http://127.0.0.1:4317/)。在 Windows 上也可以双击 [TsubuNova.cmd](../TsubuNova.cmd) 启动服务器并打开浏览器。按 Ctrl+C 停止服务器。
-
-默认界面语言为英语。通过顶部的 **English** 菜单可切换到简体中文、日本語或 한국어。浏览器会记住你的选择。
-
-## 编辑特效
-
-打开**部件**，无需 API 密钥即可组合 14 个类别中的 120 种内置素材。选择**新建特效**，依次添加「光之花瓣」「紫色光环」和「星尘」，拖动预览以旋转视角。点击**应用**后，即可分别编辑生成的 5 个图层。
-
-在类别菜单中选择**组合示例**，即可从 24 个成品中选择一个，并单独调整每个部件。
-
-1. 启动服务器后，打开 [Astral Bloom](http://127.0.0.1:4317/#shader) 或从六种预设中任选一种。拖动旋转视角，滚轮缩放，按空格键暂停。
-2. 选择图层并调整颜色或编辑着色器。使用 **联动与曲线** 关联图层并让参数随时间变化。
-3. 着色器和冲击波图层默认绘制在三维曲面上。可在 **绘制表面** 中选择 **球壳（3D）** 或 **花瓣（3D）**，并调整 **纵深**。平面图案可选 **平面（2D）**。
-4. **质量检查** 展示六个时刻和同一瞬间的六个视角，点击任意一帧即可跳到对应时间和视角。如果平面着色器或冲击波在某些视角消失，可以创建立体方案并与原版对比。
-5. 点击 **保存** 下载 `.tsubunova.json` 项目文件。浏览器会自动保存最近编辑的项目，切换项目前请保存副本。**打开** 也兼容旧版 `.flux.json` 文件。
-6. 点击 **导出** 并选择目标。每个 ZIP 都附有可编辑的项目 JSON，方便日后重新打开并导出其他格式。
-
-| 目标 | 导出内容 | 使用说明 |
-| --- | --- | --- |
-| Unreal Engine 5.8 | C++ 插件及材质安装程序 | [Unreal 指南](../unreal/INSTALL.txt) |
-| Unity 6 | 内置渲染管线的 C# 组件及着色器 | [Unity 指南](../unity/INSTALL.txt) |
-| Godot 4.8 .NET | 可复用的 3D 场景、空间着色器和环绕预览（.NET 10 SDK） | [Godot 指南](../godot/INSTALL.txt) |
-| 序列图集 | 固定视角的透明 PNG 图集和 JSON 帧时间信息 | [制作指南](authoring.md) |
-
-## 使用 AI 创作
+在连接了 MCP 的客户端里试试这段描述。也可以用编辑器的 AI 面板生成特效。勾选 **生成自定义着色器**，让 AI 设计新的动态表面图案。
 
 - **通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude** — 客户端中的模型可直接调用本地工具创建、预览、对比和导出项目。TsubuNova 无需额外的 API 密钥。使用编辑器顶部的 **MCP** 与同一台电脑上的客户端共享项目版本。
 - **外部聊天** — 复制生成的指令到聊天工具，再将返回的 JSON 粘贴到 TsubuNova 中。

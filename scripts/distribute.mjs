@@ -1,0 +1,127 @@
+// Build the four public downloads from checked sources. The runtime is
+// fetched only by the release command and is never loaded by this process.
+import {createHash} from 'node:crypto';
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {zip} from '../lib/export.mjs';
+import {checkRelease} from './check-release.mjs';
+import {partFiles,sheetFiles} from './catalog.mjs';
+
+const nodeVersion='v24.24.0';
+const runtime=[
+  ['node.exe','https://nodejs.org/dist/'+nodeVersion+'/win-x64/node.exe',
+    '48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e'],
+  ['LICENSE','https://raw.githubusercontent.com/nodejs/node/'+nodeVersion+'/LICENSE',
+    '0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b']
+];
+const sha=body=>createHash('sha256').update(body).digest('hex');
+
+export function checkRuntime(name,body) {
+  if(!body||sha(body)!==runtime.find(row=>row[0]===name)?.[2])
+    throw Error('Unexpected SHA-256 for Node.js '+nodeVersion+' '+name);
+}
+async function loadRuntime() {
+  const dir=new URL('../.build/node-'+nodeVersion+'-win-x64/',import.meta.url);
+  mkdirSync(dir,{recursive:true});
+  const files=new Map();
+  for(const [name,url] of runtime) {
+    const path=new URL(name,dir);
+    let body;
+    if(existsSync(path)) body=readFileSync(path);
+    else {
+      const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(180000)});
+      if(!r.ok) throw Error('Cannot download '+name+' (HTTP '+r.status+')');
+      body=Buffer.from(await r.arrayBuffer());
+      checkRuntime(name,body);
+      writeFileSync(path,body,{flag:'wx'});
+    }
+    checkRuntime(name,body);
+    files.set(name,body);
+  }
+  return files;
+}
+
+const start=(version,win)=>{
+  const parts=win?['TsubuNova.cmd','runtime\\node.exe','app\\mcp\\server.mjs','app\\output\\mcp']:['node server.mjs','node','mcp/server.mjs','output/mcp'];
+  const [launch,command,entry,output]=parts;
+  const guide='https://github.com/HarukiExplorer/tsubunova/tree/v'+version;
+  return Buffer.from(`TsubuNova ${version}  |  ${win?'Windows x64 / Node.js '+nodeVersion+' included':'Requires Node.js 22.15+'}
+
+${win?'Extract the whole ZIP and double-click':'Extract the ZIP, open a terminal here and run'} ${launch}
+Open http://127.0.0.1:4317/ in a WebGL 2 browser. Keep the terminal open.
+Choose Parts > New effect > Combinations. Select an effect, then Apply.
+Save your project as JSON before closing. Press Ctrl+C to stop the server.
+Local editing and MCP need no separate generation API key.
+
+日本語
+ZIP をすべて展開して ${launch} を実行します。ブラウザ上部で日本語に切り替えられます。
+「パーツ」→「新規作成」→「組み合わせ作例」で作品を選び、「適用」を押します。
+終了前に作品を保存し、ターミナルで Ctrl+C を押します。
+
+简体中文
+解压整个 ZIP 文件并运行 ${launch}。在浏览器顶部切换语言。
+在“部件”中选择“新建特效”，从“组合示例”中选择作品并点击“应用”。
+保存作品后，在终端中按 Ctrl+C 停止服务。
+
+한국어
+ZIP 파일을 모두 풀고 ${launch} 명령을 실행하세요. 브라우저 상단에서 언어를 바꿀 수 있습니다.
+파츠에서 새 효과를 선택한 뒤 조합 예제에서 작품을 고르고 적용을 누르세요.
+작품을 저장한 다음 터미널에서 Ctrl+C를 눌러 종료하세요.
+
+MCP (optional)
+Use absolute paths to ${command} and ${entry} as command and argument.
+Local revisions and exports are stored in ${output} by default.
+For an upgrade, extract to a fresh folder and keep copies of your projects.
+Never redistribute your working directory with saved settings or revisions.
+
+${guide}
+${guide}/mcp
+`.replaceAll('\n',win?'\r\n':'\n'));
+};
+
+export function editorFiles({files,version},windowsRuntime) {
+  const win=!!windowsRuntime;
+  const data=new Map([['START.txt',start(version,win)]]);
+  for(const [name,body] of files) {
+    if(/^(?:web|lib|examples|unreal|unity|godot)\//.test(name)||
+       ['server.mjs','LICENSE','mcp/preview.mjs','mcp/sdk.mjs','mcp/server.mjs','mcp/THIRD-PARTY.txt',
+        'scripts/render.mjs','scripts/export.mjs'].includes(name))
+      data.set((win?'app/':'')+name,body);
+  }
+  if(win) {
+    for(const [name] of runtime) {
+      const body=windowsRuntime.get(name);
+      checkRuntime(name,body);
+      data.set('runtime/'+(name==='LICENSE'?'LICENSE.txt':name),body);
+    }
+    data.set('TsubuNova.cmd',files.get('scripts/portable.cmd'));
+  }
+  return data;
+}
+
+export function bundle(files,folder) {
+  const entries=Array.from(files,([file,bytes])=>[folder+'/'+file,bytes]);
+  return zip(entries,{compress:true});
+}
+
+async function distribute() {
+  const release=checkRelease();
+  const output=new URL('../output/release/',import.meta.url);
+  mkdirSync(output,{recursive:true});
+  const checksums=[];
+  function save(kind,files) {
+    const name='TsubuNova-'+kind+'.zip';
+    const body=bundle(files,'TsubuNova-'+release.version+'-'+kind);
+    writeFileSync(new URL(name,output),body);
+    checksums.push(sha(body)+'  '+name);
+    console.log(name,body.length,'bytes');
+  }
+  save('Node',editorFiles(release));
+  save('Parts',partFiles(release));
+  save('Windows-x64',editorFiles(release,await loadRuntime()));
+  save('Flipbooks',await sheetFiles(release));
+  writeFileSync(new URL('SHA256SUMS.txt',output),checksums.join('\n')+'\n');
+  console.log(fileURLToPath(output));
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) await distribute();

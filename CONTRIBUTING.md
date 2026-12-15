@@ -71,6 +71,16 @@ npm run verify:gpu
 
 Edit [English](web/locales/en.mjs), [Japanese](web/locales/ja.mjs), [Simplified Chinese](web/locales/zh-CN.mjs) and [Korean](web/locales/ko.mjs) together. Keep message keys and named placeholders consistent. Use `tr` when a message is displayed, especially in long-lived panels. Never translate project data, shader source or MCP identifiers in place. Check the language menu, labels and tooltips, and confirm a typed prompt survives a switch.
 
+## Prepare downloads for GitHub Releases
+
+Run `npm run package:release` from the reviewed commit. It writes four ZIPs and `SHA256SUMS.txt` under `output/release/`. The command renders 24 flipbooks locally, which can take several minutes. Only the Windows bundle needs external files. The release script downloads the official Node.js executable and its license on first use, verifies their pinned SHA-256 values and rechecks cached files on every build. An offline build can prepopulate `.build/node-v24.24.0-win-x64/` with `node.exe` and `LICENSE`.
+
+When upgrading Node.js, update the version and both hashes in [the build script](scripts/distribute.mjs). Compare the Windows x64 binary against [Node.js checksums](https://nodejs.org/dist/v24.24.0/SHASUMS256.txt) for the chosen version. On Windows verify the OpenJS Foundation signature with `Get-AuthenticodeSignature`. Include the matching [Node.js license](https://github.com/nodejs/node/blob/v24.24.0/LICENSE).
+
+1. Extract to empty folders. Start the Windows download with `TsubuNova.cmd` and the Node download with `node server.mjs`. Confirm Parts, MCP and each export work without installing dependencies. Set `TSUBUNOVA_NO_OPEN=1` to keep the Windows launcher from opening a browser during a smoke test.
+2. Open the parts catalog, load a JSON file and check the flipbook timing, transparency and grid against the included manifests. The flipbook ZIP includes a contact sheet in `Preview.png`. When the combinations change, copy the regenerated sheet to [docs/media/combinations.png](docs/media/combinations.png) and review it before merging.
+3. After PR checks and merge, target the verified commit on `main` in a draft release named `v<version>`. Upload the four ZIPs and checksum file, verify the digests and publish. Keep asset filenames stable for the README download links. Never upload a used installation or a local settings folder.
+
 ## Prepare a source ZIP
 
 ```sh

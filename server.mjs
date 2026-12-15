@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkAngles,inspect,tune } from './lib/quality.mjs';
 import { validate,serializeProject } from './web/project.mjs';
@@ -122,7 +123,11 @@ if(process.argv[1]===fileURLToPath(import.meta.url)) {
   const open=process.platform==='win32'&&process.argv.includes('--open');
   function show(url) {
     console.log('TsubuNova   '+url);
-    if(open) spawn('rundll32.exe',['url.dll,FileProtocolHandler',url],{windowsHide:true,stdio:'ignore'}).unref();
+    if(open) {
+      const system=join(process.env.SystemRoot,'System32');
+      spawn(join(system,'rundll32.exe'),[join(system,'url.dll')+',FileProtocolHandler',url],
+        {windowsHide:true,stdio:'ignore'}).on('error',()=>console.warn('Open the address above in your browser.')).unref();
+    }
   }
   app.on('error',async error=>{
     if(open && error.code==='EADDRINUSE') {

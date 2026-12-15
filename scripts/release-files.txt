@@ -22,6 +22,7 @@ docs/README.zh-CN.md
 docs/authoring.md
 docs/media/astral-bloom.gif
 docs/media/astral-views.png
+docs/media/combinations.png
 docs/media/crystal-vein.gif
 docs/media/solar-vortex.gif
 docs/media/solar-vortex.tsubunova.json
@@ -60,14 +61,17 @@ package.json
 scripts/GodotProbe.cs
 scripts/build-mcp.mjs
 scripts/build.mjs
+scripts/catalog.mjs
 scripts/check-mcp.mjs
 scripts/check-owner-review.mjs
 scripts/check-release.mjs
 scripts/check-views.mjs
+scripts/distribute.mjs
 scripts/export.mjs
 scripts/gallery.mjs
 scripts/package.mjs
 scripts/parts-gallery.mjs
+scripts/portable.cmd
 scripts/release-files.txt
 scripts/render.mjs
 scripts/spatial.mjs
@@ -80,6 +84,7 @@ server.mjs
 test/animation.test.mjs
 test/compare.cpp
 test/compare.cs
+test/distribute.test.mjs
 test/fixtures.mjs
 test/godot.test.mjs
 test/i18n.test.mjs

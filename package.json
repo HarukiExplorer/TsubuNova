@@ -23,6 +23,7 @@
     "verify:parts": "node scripts/verify-parts.mjs",
     "docs:gallery": "node scripts/gallery.mjs",
     "package": "node scripts/package.mjs",
+    "package:release": "node scripts/distribute.mjs",
     "check:release": "node scripts/check-release.mjs"
   },
   "devDependencies": {
