@@ -41,7 +41,7 @@ The MCP test launches a local stdio server with the official client, enumerates 
 
 ### Local parts
 
-[The library](web/parts.mjs) composes ordinary project layers from presets and [the collections](web/collections.mjs). Author new curved materials in [patterns.mjs](web/patterns.mjs). Use [recipes](web/recipes.mjs) to combine existing parts with independent transforms. Only use base parts in a recipe. Add labels in all four catalogs. Run `npm run docs:parts` after changing presets or parts to regenerate both the preset strip and the parts atlas and `npm run verify:parts` to check each item at its catalog time from six directions and at the editor's sampled times. The detailed measurements are saved to `.build/part-views.json`.
+[The library](web/parts.mjs) composes ordinary project layers from presets and [the collections](web/collections.mjs). Author new curved materials in [patterns.mjs](web/patterns.mjs). Use [recipes](web/recipes.mjs) to combine existing parts with independent transforms. Only use base parts in a recipe. Add labels in all four catalogs. Run `npm run docs:parts` after changing presets or parts to regenerate both the preset strip and the parts atlas and `npm run verify:parts` to check each item at its catalog time from six directions and at the editor's sampled times. The same command checks all 24 combinations for jumps, loop seams and cropping with the editor's quality checks. The detailed measurements are saved to `.build/part-views.json`.
 
 ### Generated files
 

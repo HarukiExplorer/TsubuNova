@@ -1,4 +1,5 @@
 import {patterns} from './patterns.mjs';
+import {smoothKeys as curve} from './timing.mjs';
 import {depthOf,hasSurface,lookDefaults,validate} from './project.mjs';
 
 export const makeLayer = (name, motion, color, endColor, settings) => ({
@@ -12,7 +13,6 @@ const project = (name,focus,span,layers,duration=6,seed=6401) =>
 const l=makeLayer;
 const skin=(name,shader,color,radius,offset,depth,glow,options={})=>
   l(name,'shader',color,color,{shader,radius,offset,depth,glow,shape:'star',life:6,height:0,...options});
-const curve=(channel,...keys)=>keys.map(([at,value])=>({channel,at,value,ease:'smooth'}));
 
 export const presets = [
   project('Solar Vortex',99,304,[

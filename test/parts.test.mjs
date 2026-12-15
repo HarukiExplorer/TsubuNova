@@ -6,7 +6,7 @@ import {catalogs} from '../web/i18n.mjs';
 import {parts,listParts,composeParts} from '../web/parts.mjs';
 import {presets} from '../web/presets.mjs';
 import {hasSurface,parseProject,serializeProject} from '../web/project.mjs';
-import {timeline} from '../web/timing.mjs';
+import {curve,fadeShape,smoothKeys,phase,timeline} from '../web/timing.mjs';
 import {entries} from '../lib/export.mjs';
 import {inspect} from '../lib/quality.mjs';
 
@@ -42,6 +42,7 @@ test('All local parts have unique editable data, translations, rendered tiles an
     }
     const p=composeParts([{id}]);
     assert.equal(p.layers.length,part.layers);
+    assert.equal(p.duration,part.duration,id);
     assert.ok(at>0&&at<p.duration,id);
     assert.deepEqual(parseProject(serializeProject(p)),p);
     assert.ok(p.layers.filter(hasSurface).every(l=>l.surface==='shell'||l.surface==='petals'));
@@ -79,6 +80,41 @@ test('Moon Garden loops cleanly in both the download and the first tutorial edit
     const {meta}=await inspect(composeParts(items),{width:144});
     assert.ok(!meta.warnings.some(w=>w.code==='loop'));
     assert.ok(meta.summary.loopDelta<=.025);
+  }
+});
+
+test('Fade in and out keeps its plateau and gives each layer independent keys',()=>{
+  for(const channel of ['glow','scale','heat']) {
+    const keys=smoothKeys(channel,...fadeShape);
+    assert.equal(keys.length,4);
+    for(const [at,value] of [[0,0],[.05,.5],[.1,1],[.54,1],[.84,1],[.92,.5],[1,0]])
+      assert.ok(Math.abs(curve(keys,channel,at)-value)<1e-8,channel+' at '+at);
+  }
+  const {layers}=composeParts([{id:'aurora-drape'}]);
+  assert.deepEqual(layers[0].keys,smoothKeys('glow',...fadeShape));
+  layers[0].keys[0].value=2;
+  assert.equal(layers[1].keys[0].value,0);
+  assert.equal(composeParts([{id:'aurora-drape'}]).layers[0].keys[0].value,0);
+});
+
+test('Fault Line carries the stone up and down without losing the final frame',()=>{
+  const p=composeParts([{id:'fault-line'}]);
+  const stone=p.layers.find(l=>l.motion==='rock');
+  assert.equal(stone.life,p.duration);
+  assert.equal(stone.height,0);
+  assert.ok(stone.gravity<0);
+  const scale=t=>curve(stone.keys,'scale',t);
+  assert.equal(scale(0),scale(1));
+  assert.ok(scale(.5)>scale(.95)&&scale(.95)>scale(1)&&scale(1)>0);
+  assert.equal(phase(stone,p.duration*.5),.5);
+  assert.ok(phase(stone,p.duration*.1)<.1);
+  assert.ok(phase(stone,p.duration*.9)>.9);
+});
+
+test('Combined layers enter and leave without a visible cut in the quality check',async()=>{
+  for(const id of ['first-light','sun-crown','storm-engine','sky-temple','fault-line']) {
+    const {meta}=await inspect(composeParts([{id}]),{width:144});
+    assert.deepEqual(meta.warnings.map(w=>w.code),[],id);
   }
 });
 

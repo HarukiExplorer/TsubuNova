@@ -1,10 +1,11 @@
 import {tr} from './i18n.mjs';
-import {channels,events,curve,unitRange,continuous,spatial,follows,timeline,detach} from './timing.mjs';
+import {channels,events,curve,unitRange,continuous,spatial,follows,timeline,detach,fadeShape} from './timing.mjs';
 import {validate} from './project.mjs';
 
 const presets={
   flat:['curve.flat',[[0,1],[1,1]]],
   in:['curve.in',[[0,0],[.35,1],[1,1]]],
+  fade:['curve.fade',fadeShape],
   out:['curve.out',[[0,1],[.36,.74],[1,0]]],
   flash:['curve.flash',[[0,0],[.055,2.6],[.23,.88],[1,0]]],
   pulse:['curve.pulse',[[0,.45],[.23,1.3],[.46,.54],[.72,1.25],[1,.45]]],
@@ -130,7 +131,7 @@ export function curves(root,p,i,{sync,record,notice,seek,current,render}) {
     channel=select.value;top=unitRange(channel)?1:4;
     track=(l.keys??[]).filter(k=>k.channel===channel).map(k=>({...k}));
     index=0;preset.options.length=1;
-    for(const name of unitRange(channel)?['linear','slow','fast','smooth']:['flat','in','out','flash','pulse'])
+    for(const name of unitRange(channel)?['linear','slow','fast','smooth']:['flat','in','fade','out','flash','pulse'])
       preset.add(new Option(tr(presets[name][0]),name));
     $('curve-help').textContent=[tr('curve.help'),
       tr(isTime()?'curve.locked':channel==='color'?'curve.color':'curve.scale'),
