@@ -1,0 +1,41 @@
+name: Owner review
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: owner-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  owner:
+    name: Owner approval
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      OWNER_PR: ${{ github.event.repository.owner.type == 'User' && github.event.pull_request.user.type == 'User' && github.event.repository.owner.id > 0 && github.event.pull_request.user.id == github.event.repository.owner.id }}
+    steps:
+      - name: Identify owner-authored changes
+        if: env.OWNER_PR == 'true'
+        run: echo "The repository owner opened this pull request. All other checks still apply."
+      # Never run the proposed branch's scripts to decide whether it is approved.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.OWNER_PR != 'true'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/check-owner-review.mjs
+          sparse-checkout-cone-mode: false
+      - name: Require a current owner review
+        if: env.OWNER_PR != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-owner-review.mjs
