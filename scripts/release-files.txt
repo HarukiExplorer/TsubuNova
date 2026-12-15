@@ -139,6 +139,7 @@ web/patterns.mjs
 web/presets.mjs
 web/project.mjs
 web/rays.wgsl
+web/recipes.mjs
 web/renderer.mjs
 web/review.mjs
 web/shader.mjs

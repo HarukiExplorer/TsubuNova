@@ -45,6 +45,8 @@ English is the default. The language menu in the header also offers 日本語, �
 
 Open **Parts** to combine 120 built-in effects across 14 categories, without an API key. Choose **New effect**, add **Silk Bloom**, **Violet Rings** and **Stardust**, then drag the preview to orbit. Select **Apply** to edit the five resulting layers.
 
+For a finished effect, choose **Combinations** in the category menu. Each of the 24 examples loads its parts with separate controls.
+
 1. Open [Astral Bloom](http://127.0.0.1:4317/#shader) with the server running, or choose one of six presets. Drag to orbit, scroll to zoom, and press Space to pause.
 2. Select a layer. Change its colors, edit a shader, or use **Timing & curves** to link layers and animate values.
 3. Shader and shockwave layers use 3D surfaces by default. In **Surface**, choose **Shell (3D)** or **Petals (3D)** and adjust **Depth**. Use **Plane (2D)** for a flat mark.

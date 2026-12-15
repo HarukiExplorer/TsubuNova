@@ -101,7 +101,7 @@ function buildServer() {
     object({offset:{type:'integer',minimum:0,maximum:1000000},limit:{type:'integer',minimum:1,maximum:100}}),
     true,({offset,limit})=>store.list(offset,limit));
   tool('list_parts','List local VFX parts',
-    'Browse the offline parts library. Optionally filter by group. Each entry includes the identifier, motions, layer and particle cost and scale limit for compose.',
+    'Browse the offline parts library. Optionally filter by group. Each entry includes the identifier, motions, layer and particle cost and scale limit for compose. The recipes group includes reusable arrangements. Pass the arrangement id or its recipe array to compose.',
     object({group:{type:'string',enum:[...new Set(parts.map(p=>p.group))]}}),true,
     ({group})=>({parts:listParts().filter(p=>!group||p.group===group)}));
   const component=object({

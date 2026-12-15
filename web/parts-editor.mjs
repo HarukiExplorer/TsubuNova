@@ -172,6 +172,7 @@ export function bindParts({bytes,modal,button,el,current,apply,notice}) {
       for(const tile of gallery.children) {
         const part=metadata(tile.dataset.part);
         const terms=[part.id,part.id.replaceAll('-',' '),...part.motions,...Object.values(catalogs).flatMap(c=>[
+          ...(part.recipe??[]).map(i=>c['part.'+i.id]),
           c['part.'+part.id],c['parts.'+part.group],...part.motions.map(k=>c['motion.'+k])])];
         tile.hidden=(onlySaved&&!favorites.has(part.id))||(group!=='all'&&part.group!==group)||!terms.some(x=>x?.toLowerCase().includes(needle));
         if(!tile.hidden) count++;
@@ -180,7 +181,7 @@ export function bindParts({bytes,modal,button,el,current,apply,notice}) {
       $('parts-no-match').hidden=count>0;
       $('parts-no-match').textContent=tr(onlySaved&&!favorites.size?'parts.noneSaved':'parts.empty');
     }
-    for(const key of ['all',...new Set(parts.map(part=>part.group))]) {
+    for(const key of new Set(['all','recipes',...parts.map(part=>part.group)])) {
       const n=key==='all'?parts.length:parts.filter(p=>p.group===key).length;
       const opt=el('option','',tr('parts.'+key)+'  ('+n+')');
       opt.value=key;filters.append(opt);
@@ -193,14 +194,18 @@ export function bindParts({bytes,modal,button,el,current,apply,notice}) {
     };
     search.oninput=filter;
     for(const [i,{id}] of parts.entries()) {
+      const {recipe,at:previewTime}=metadata(id);
       const add=button('',()=>{
-        if(stack.length===24) {status.textContent=tr('parts.layersLimit');return;}
-        stack.push({id});
-        selected=stack.length-1;
-        showSelection();update(true);
+        const items=recipe??[{id}];
+        if(stack.length+items.length>24) {status.textContent=tr('parts.layersLimit');return;}
+        selected=stack.length;
+        stack.push(...structuredClone(items));
+        at=previewTime;
+        showSelection();update();
       },'part-tile');
       const tile=el('div','part-card');tile.dataset.part=id;
       add.setAttribute('aria-label',tr('parts.add',{part:label(id)}));
+      if(recipe) add.title=recipe.map(item=>label(item.id)).join(' + ');
       const art=el('span','part-art');
       const rows=Math.ceil(parts.length/4);
       art.style.backgroundSize='400% '+(rows*100)+'%';

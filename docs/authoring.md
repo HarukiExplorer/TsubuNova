@@ -10,7 +10,7 @@ Open **Parts**. Choose **Add to project** to keep the current layers, or **New e
 2. Add **Stardust**. Reduce **Brightness** to 0.6× to keep the filaments visible. Drag the preview and scrub the timeline. Use the arrows to reorder groups or × to remove a group.
 3. Choose **Apply**. Each part expands into regular layers. **Undo** restores the entire previous project in one step. Edit colors, timing links or shaders in the inspector. Save the resulting JSON to reuse or share it.
 
-The library contains 120 parts. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
+The library contains 120 parts and 24 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
 
 ## Make a loop
 

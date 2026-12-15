@@ -67,12 +67,14 @@ Layer indices are zero-based and refer to the source revision. Use the returned 
 
 Call `tsubunova_list_parts` with `{}` or a category such as `{"group":"magic"}`. Each row gives the stable part ID, maximum scale, layer count and particle cost. Pass an ordered list to `tsubunova_compose`.
 
+Use `{"group":"recipes"}` for the 24 combinations. Send `{"parts":[{"id":"storm-engine","scale":0.85}]}` to transform the entire effect. For separate control, copy the entry’s `recipe` array into `parts` and change individual values.
+
 ```json
 {
   "name": "Moon Garden",
   "parts": [
-    {"id": "silk-bloom", "scale": 0.9},
-    {"id": "violet-rings", "lift": -20, "start": 0.2},
+    {"id": "silk-bloom"},
+    {"id": "violet-rings"},
     {"id": "stardust", "intensity": 0.6}
   ]
 }
@@ -94,7 +96,7 @@ To check another instant, call `tsubunova_preview_multiview` with the returned `
 
 | Tool | Inputs and result |
 | --- | --- |
-| `tsubunova_list_parts` | Lists 120 offline parts. Optional `group` filters by category. |
+| `tsubunova_list_parts` | Lists 120 offline parts and 24 combinations. Optional `group` filters by category. |
 | `tsubunova_compose` | Combines `parts` with optional `name` and `baseId`. Each item takes `id` and optional `start` in seconds, `lift` in cm, `scale` and `intensity`. |
 | `tsubunova_list` | Lists presets and shared revisions. Use `offset` and `limit` to page. |
 | `tsubunova_get` | Returns the full project and layer order for an `id`. |

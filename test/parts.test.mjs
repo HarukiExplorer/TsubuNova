@@ -10,9 +10,9 @@ import {timeline} from '../web/timing.mjs';
 import {entries} from '../lib/export.mjs';
 
 test('All local parts have unique editable data, translations, rendered tiles and 3D surface defaults',()=>{
-  assert.equal(parts.length,120);
+  assert.equal(parts.length,144);
   assert.equal(new Set(parts.map(p=>p.id)).size,parts.length);
-  assert.equal(new Set(parts.map(p=>p.group)).size,14);
+  assert.equal(new Set(parts.map(p=>p.group)).size,15);
   const unique=new Set();
   const png=readFileSync(new URL('../web/parts.png',import.meta.url));
   assert.equal(png.readUInt32BE(16),224*4);
@@ -40,6 +40,21 @@ test('All local parts have unique editable data, translations, rendered tiles an
   }
   assert.equal(unique.size,parts.length);
   assert.equal(listParts().length,parts.length);
+});
+
+test('Each recipe can be rebuilt from its independently editable parts',()=>{
+  const catalog=listParts();
+  const recipes=catalog.filter(p=>p.group==='recipes');
+  assert.equal(recipes.length,24);
+  for(const {id,recipe,name} of recipes) {
+    assert.ok(recipe.length>=3&&recipe.every(item=>catalog.some(p=>p.id===item.id&&!p.recipe)));
+    const grouped=composeParts([{id}],{name});
+    assert.deepEqual(grouped,composeParts(recipe,{name}));
+    if(id==='moon-garden') assert.deepEqual(grouped,parseProject(
+      readFileSync(new URL('../examples/MoonGarden.tsubunova.json',import.meta.url),'utf8')));
+    recipe[0].id='changed';
+    assert.deepEqual(composeParts(listParts().find(p=>p.id===id).recipe,{name}),grouped);
+  }
 });
 
 test('Every component can be added to a preset and transformed without editing the catalog',()=>{
