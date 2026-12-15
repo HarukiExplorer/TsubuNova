@@ -1,4 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 36 36">
-  <defs><linearGradient id="orange" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#ffcc73"/><stop offset=".58" stop-color="#ff853d"/><stop offset="1" stop-color="#ff5422"/></linearGradient></defs>
-  <g fill="url(#orange)"><path d="M2 27 13 5h9L11 27zM13 31 24 9h9L22 31z"/><path d="M25 31 31 19l3 12Z"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 432 432">
+  <defs>
+    <linearGradient id="stem" x1=".8" y1="0" x2=".3" y2="1">
+      <stop stop-color="#ffac40"/>
+      <stop offset=".3" stop-color="#ffcd70"/>
+      <stop offset="1" stop-color="#ffbe56"/>
+    </linearGradient>
+    <linearGradient id="sweep" x1=".9" y1="0" x2=".15" y2="1">
+      <stop stop-color="#ff9112"/>
+      <stop offset="1" stop-color="#ff7210"/>
+    </linearGradient>
+    <linearGradient id="particle" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#ff6632"/>
+      <stop offset="1" stop-color="#ff4926"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#stem)" d="M202 162C163 200 116 275 111 318c-4 34 14 53 44 51 42-3 58-38 68-85 15-68 26-113 73-144Z"/>
+  <path fill="url(#sweep)" d="M61 265C12 257-20 199 54 151c69-45 212-63 265-48 28 8 18 26-23 39C217 166 28 207 61 265Z"/>
+  <path fill="url(#particle)" d="M357 105c4-13 26-39 42-40 19-2 28 15 19 29-10 16-33 22-49 22-10 0-15-4-12-11Z"/>
 </svg>

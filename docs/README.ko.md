@@ -1,4 +1,4 @@
-# TsubuNova
+# <img src="../web/mark.svg" alt="" width="32" height="32" align="absmiddle"> TsubuNova
 
 [English](../README.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · **한국어**
 
