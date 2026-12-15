@@ -16,16 +16,24 @@ export function buildSpatial() {
       .replace('ANIMATE_SIGNATURE',cs?'public Layer Animated(ref float time)':'Layer Animated(float& time) const')
       .replace('SELF',cs?'this':'*this').replace('PATH_VALUE',cs?'Path':'static_cast<int>(Path)');
     const args='V center,V axisX,V axisY,V axisZ,V tint,float energy,float style,\n            int profile,float depth,float phase,float spin,bool shader,';
+    const spike='V basePoint,V rise,V axis,float width,float phase,V tint,float energy,V right,V up,';
     let surface=readFileSync('core/surface.inc','utf8').replaceAll('\r','').trimEnd()
       .replaceAll('SURFACE_CONSTANT',cs?'internal const':'constexpr')
       .replace('SURFACE_SIGNATURE',cs?
         'static void SurfaceMesh('+args+'Vertex[] vertices,ref int n)':
         'template<class Sink> inline void SurfaceMesh('+args+'Sink& Emit)')
+      .replace('CRYSTAL_SIGNATURE',cs?
+        'static void IceCrystal('+spike+'Vertex[] vertices,ref int n)':
+        'template<class Sink> inline void IceCrystal('+spike+'Sink& Emit)')
+      .replaceAll('EMIT_CRYSTAL',cs?
+        'vertices[n++]=v0;vertices[n++]=v1;vertices[n++]=v2;vertices[n++]=v3;':'Emit(v0,v1,v2,v3);')
       .replace('EMIT_SURFACE',cs?
         'vertices[n++]=a;vertices[n++]=b;vertices[n++]=c;vertices[n++]=d;':'Emit(a,b,c,d);');
-    if(cs) surface=surface.replace('MAKE_VERTEX','new Vertex');
+    if(cs) surface=surface.replaceAll('MAKE_VERTEX','new Vertex').replaceAll('VECTOR(','new V(');
     else surface=surface.replace(/\bV\b/g,'Vec').replace('static Vertex SurfacePoint','inline Vertex SurfacePoint')
-      .replace(/return MAKE_VERTEX\((.*)\);/,'return {$1};');
+      .replace(/VECTOR\((.*)\);/g,'Vec{$1};')
+      .replace(/static (Vec|float) /g,'inline $1 ')
+      .replace(/MAKE_VERTEX\((.*)\);/g,'Vertex{$1};');
     const existing=readFileSync(target,'utf8');
     const updated=existing.replace(/\/\/ BEGIN GENERATED SURFACES[\s\S]*?\/\/ END GENERATED SURFACES/,
       '// BEGIN GENERATED SURFACES\n'+surface+'\n    // END GENERATED SURFACES').replace(/\/\/ BEGIN GENERATED ANIMATION[\s\S]*?\/\/ END GENERATED ANIMATION/,

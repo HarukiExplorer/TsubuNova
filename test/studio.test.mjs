@@ -4,7 +4,7 @@ import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
 import {crc32} from 'node:zlib';
 import {presets} from '../web/presets.mjs';
-import {validate,parseProject,handoff,generationSchema as schema} from '../web/project.mjs';
+import {validate,parseProject,quadCount,handoff,generationSchema as schema} from '../web/project.mjs';
 import {kernel} from '../web/renderer.mjs';
 import {generate} from '../lib/ai.mjs';
 import {library,entries,archive} from '../lib/export.mjs';
@@ -36,7 +36,7 @@ test('All motion paths are deterministic, finite and fit the expected buffer',as
   const core=await kernel(wasm);
   for(const p of presets) {
     core.set(p);
-    const expected=p.layers.reduce((n,l)=>n+l.count*(l.trail?8:1)*40,0);
+    const expected=p.layers.reduce((n,l)=>n+quadCount(l)*40,0);
     const first=core.frame(p.seed,.67,cam).slice();
     assert.equal(first.length,expected);
     assert.ok(first.every(Number.isFinite));

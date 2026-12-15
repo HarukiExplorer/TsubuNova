@@ -51,6 +51,12 @@ Add a volume and choose a source such as fire, smoke, jet or dust. **Follow path
 
 **Look** controls exposure, bloom, contrast, firelight, shadows and turbulence. WebGPU supports smoke grids of 32³, 64³ and 128³. The browser uses a 32³ fallback when WebGPU is unavailable. The game runtimes play cached light and density, using 32³ at low and medium quality or 64³ at high quality. A particle-only look skips this cache. The engine's camera, exposure and bloom also influence the result.
 
+## Shape petals, ice and lightning
+
+- **Sakura Drift** uses the Petal shape. Try changing its spread while orbiting the preview. Each petal tips and turns around its own axes as it travels. Petals work on Vortex, Orbit, Fountain, Rain and Drift layers with trail set to zero.
+- **Frost Nova** uses the Crystal shape on an Ice layer. Each spire has four sides and a tapered tip, with eight quads reserved throughout its lifetime. The other shapes retain the earlier flat ice profile. Use `motion: "ice"` and `shape: "shard"` in a project to request the faceted geometry.
+- **Storm Engine** in the Combinations library shows branching lightning. The forks keep their endpoints as the current changes brightness. Adjust spread to change how far apart the branches travel.
+
 ## Check a design from all sides
 
 Open [Astral Bloom](../examples/AstralBloom.tsubunova.json), pause at 1.2 seconds and switch between the six camera directions. The petals bend in depth. The smaller inner tier turns about a different axis. The sphere at the center and the pollen remain separate layers. Hide the last four layers to inspect the outer petals and threads on their own.

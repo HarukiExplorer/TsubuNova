@@ -6,6 +6,117 @@ function light(body) {
 }
 
 export const patterns={
+  // Three heated filaments wrap a closed, vertical shell. Drive noise along
+  // the filaments, keeping the longitude seam and both poles continuous.
+  corona:`float spin = tau*t;
+float u = a-2*spin-3.9*z+0.36*sin(4*z-spin);
+float v = cos(u)*3+z;
+float w = sin(u)*3-z;
+float n = fbm(v+2*sin(spin),w+z*4+cos(spin));
+float thread = 3*u+2.3*n+0.22*sin(5*u-2*z+spin);
+float pinch = 0.5+0.5*cos(6.4*z+2*spin+3*n);
+float line = abs(sin(0.5*thread));
+float veil = exp(-3.2*line)*(0.6+0.4*pinch);
+float core = exp(-34*line)+0.46*exp(-17*abs(line-0.3*pinch));
+float grain = noise(14*cos(u)+5*z,14*sin(u)-3*n+z);
+float braid = 0.5+0.5*cos(thread*12+8*n+2*grain);
+float gain = smoothstep(0.35,0.92,r)*(0.29+0.84*n);
+float fire = gain*(core*(0.7+1.2*grain)+veil*(0.48*braid+0.47*n));
+return vec4(red*fire+0.19*gain*veil,green*fire+0.24*core*gain,blue*fire+0.11*core*gain,0);`,
+  photosphere:`float phase = tau*t;
+float n = fbm(3.2*x+2*z+sin(phase),3.2*y+z+cos(phase));
+float f = fbm(8*x-4*z+1.4*n,8*y+2*z-1.4*n);
+float seam = abs(n+0.32*f-0.68);
+float lace = exp(-80*seam)+0.33*exp(-20*seam);
+float heat = 0.08+0.7*n*f+0.49*lace;
+float rim = exp(-29*abs(z));
+return vec4(red*heat+0.64*rim,green*heat+0.45*lace,blue*heat+0.13*lace,0);`,
+  // The six ridges bifurcate near the tips. A delayed second ring catches
+  // the light through the receding spray of ice.
+  frostStar:`float turn = tau*t;
+float u = a+0.11*sin(turn+3*z);
+float tooth = abs(sin(3*u));
+float d = r*(0.075+tooth);
+float branch = abs(fract((r-tooth*0.48)*6.0+0.2)-0.5);
+float ribs = exp(-12*branch)*smoothstep(0.43,0.04,tooth);
+float tips = smoothstep(1,0.46,r+0.28*tooth);
+float shaft = exp(-49*tooth)+0.7*exp(-130*abs(d-0.074));
+float halo = exp(-48*abs(r-0.66-0.045*cos(6*u)));
+float grit = noise(19*x+3*z,19*y-0.25*turn);
+float line = tips*(shaft+0.95*ribs)*(0.43+0.87*grit);
+float g = line+0.25*halo+0.42*exp(-9*d)*tips;
+return vec4(red*g+0.3*line,green*g+0.38*line,blue*g+0.46*halo,0);`,
+  // A loose stream of silk follows the petals, with irregular gold edges.
+  silk:`float phase = tau*t;
+float u = a+2.4*z-phase;
+float n = fbm(cos(u)*2.5+z,sin(u)*2.5+0.46*sin(phase));
+float f = z-0.36*sin(2*u+1.23*n)-0.11*sin(4*u+phase);
+float d = abs(f);
+float tail = 0.5+0.5*cos(u+2*n);
+float thread = exp(-175*d)+0.48*exp(-108*abs(f+0.073*tail));
+float g = smoothstep(0.15,0.68,r)*(0.17+0.83*tail)*n;
+float light1 = g*(1.36*thread+0.38*exp(-10*d)+0.18*exp(-31*abs(f-0.13*n)));
+return vec4(light1*red+0.21*thread*g,light1*green+0.16*thread*g,light1*blue,0);`,
+  seal:`float phase = tau*t;
+float angle = a+phase;
+float u = 0.5+0.5*cos(9*angle);
+float wave = 0.63+0.123*cos(5*angle+2*z);
+float star = abs(r-wave);
+float inner = abs(r-0.43-0.085*cos(9*angle+phase));
+float concentric = exp(-151*abs(r-0.81))+0.45*exp(-174*abs(r-0.93));
+float glyph = abs(fract(18*angle/pi)-0.5);
+float height1 = abs(r-0.87);
+float ticks = smoothstep(0.03+0.024*u,0.009,height1)*exp(-19*glyph);
+float diamond = exp(-116*abs(height1+0.052*glyph-0.021))*u;
+float net = exp(-118*star)+0.68*exp(-111*inner);
+float glow1 = 0.23*exp(-16*star)+0.13*exp(-27*abs(r-0.84));
+float g = net+0.71*concentric+ticks+0.65*diamond+glow1;
+return vec4(red*g+0.55*ticks,green*g+0.3*net+0.66*ticks,blue*g+0.42*net,0);`,
+  fold:`float phase = tau*t;
+float u = a+phase+0.62*z;
+float noise1 = fbm(3*x-2*z+sin(phase),3*y+cos(phase));
+float v = z-0.4*sin(3*u+noise1+phase);
+float seam = abs(v);
+float knots = 0.5+0.5*cos(12*u-4*noise1);
+float twin = abs(z+0.43*sin(3*u+noise1+phase-0.43));
+float ribbon = exp(-72*seam)+0.55*exp(-111*twin);
+float filaments = 0.5+0.5*cos(105*v+6*noise1);
+float dust = smoothstep(0.82,0.99,noise(52*x+17*z,52*y+9*z));
+float mist = (0.38*filaments+0.46*knots+0.24)*noise1*exp(-6*seam);
+float edge = 0.28*exp(-49*abs(z))+0.24*dust;
+float g = (ribbon*(0.44+0.75*knots)+mist+edge)*smoothstep(0.38,0.85,r);
+return vec4(red*g+0.14*ribbon,green*g+0.27*ribbon*knots,blue*g+0.31*mist,0);`,
+  clinker:`float phase = tau*t;
+float grain = fbm(2*x+sin(phase)*0.14,2*y+0.13*cos(phase));
+float base = fbm(4*x+grain,4*y-grain);
+float ash = noise(24*x+0.6*base,24*y-0.5*grain);
+float crack = abs(base+0.084*ash-0.52);
+float heat = smoothstep(0.94,0.3,r)*(0.46+0.31*sin(phase*2+4*x+3*y)+0.58*grain);
+float glow1 = heat*(exp(-129*crack)+0.26*exp(-23*crack)+0.093*grain);
+float cell = glow1*(0.48+0.86*ash);
+return vec4(red*cell,green*cell*(0.45+0.8*glow1),blue*cell,0);`,
+  drape:`float phase = tau*t;
+float u = cos(2*a+1.1*z-phase);
+float v = sin(2*a+1.1*z-phase);
+float n = fbm(1.7*u+z+sin(phase),1.7*v-2*z+cos(phase));
+float curl = fbm(3*u-2.6*n+z,3*v+1.9*n-4*z);
+float g = smoothstep(0.12,0.9,r)*smoothstep(0.38,0.86,n);
+float streak = exp(-25*abs(curl-0.49));
+float e = g*(0.7*curl+0.21*streak+0.14*n);
+return vec4(red*e,green*e,blue*e,0);`,
+  calyx:`float phase = tau*t;
+float u = a+0.55*z+0.07*sin(5*r-phase);
+float lobe = 0.5+0.5*cos(7*u+phase);
+float blade = 0.22+0.66*pow(lobe,0.63);
+float d = r-blade;
+float f = fbm(3*x+z+cos(phase),3*y+z+sin(phase));
+float ribs = 0.5+0.5*cos(82*d+11*f-2*phase);
+float line = exp(-103*abs(d));
+float gilt = exp(-139*abs(d+0.045))*(0.38+0.62*ribs);
+float body = smoothstep(0.07,-0.31,d)*(0.2+0.38*ribs+0.45*f);
+float vein = exp(-92*abs(sin(3.5*u+0.5*phase)))*smoothstep(0.85,0.52,r);
+float g = (0.98*line+0.31*body+0.24*vein+0.25*exp(-20*abs(d)))*smoothstep(0.09,0.33,r)*smoothstep(1,0.88,r);
+return vec4(red*g+gilt,green*g+0.77*gilt,blue*g+0.39*gilt,0);`,
   compass:light(`
     float u = a+phase;
     float star = max(abs(sin(u*4)),0.05);

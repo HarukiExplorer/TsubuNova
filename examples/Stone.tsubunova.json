@@ -3,11 +3,11 @@
   "focus": 0,
   "layers": [
     {
-      "color": "#53e2ff",
+      "color": "#20cdff",
       "count": 1,
       "enabled": true,
-      "endColor": "#459bff",
-      "glow": 1.4,
+      "endColor": "#4d6bff",
+      "glow": 1.82,
       "gravity": 0,
       "height": 0,
       "keys": [],
@@ -16,7 +16,7 @@
       "name": "Basalt and blue veins",
       "offset": 0,
       "radius": 0,
-      "shader": "float n = fbm(2.7*x+1.2*z, 2.7*y-z);\nfloat c = fbm(8*x-4*y+n, 8*z+3*y-n);\nfloat grain = fbm(24*y+19*x+c,24*z-17*x);\nfloat ridge = abs(n-0.5+(c-0.5)*0.27+(grain-0.5)*0.07);\nfloat vein = glow * (1.4*exp(-208*ridge)+0.39*exp(-34*ridge));\nfloat crust = light * (0.035 + 0.31*c*grain);\nreturn vec4(crust+red*vein, crust+green*vein, 1.12*crust+blue*vein, 1);",
+      "shader": "float zone = fbm(2.7*x+1.2*z,2.7*y-z);\nfloat bed = fbm(8*x-4*y+zone,8*z+3*y-zone);\nfloat chip = noise(38*x-18*z+bed,36*y+11*z);\nfloat grain = fbm(24*y+19*x+bed,24*z-17*x);\nfloat fault = zone-0.5+(bed-0.5)*0.275+(grain-0.5)*0.077;\nfloat ridge = abs(fault);\nfloat branch = abs(fault+0.184*(bed-0.58)+0.043*(chip-0.5));\nfloat line = exp(-220*ridge)+0.36*exp(-301*branch);\nfloat lip = exp(-105*abs(ridge-0.041))*(0.2+grain);\nfloat luminous = line*(0.58+0.8*grain)+0.37*exp(-39*ridge);\nfloat fleck = smoothstep(0.81,0.97,chip)*smoothstep(0.4,0.8,bed);\nfloat vein = glow*luminous*(0.84+0.3*sin(t*tau+5*bed+4*z));\nfloat crust = light*(0.054+0.27*bed*grain+0.077*chip+0.102*lip);\nreturn vec4(crust*0.76+red*vein+0.8*fleck,crust+green*vein+0.52*fleck,crust*1.25+blue*vein+0.1*lip,1);",
       "shape": "spark",
       "size": 48,
       "spread": 0.78,
@@ -25,8 +25,8 @@
     }
   ],
   "look": {
-    "bloom": 0.8,
-    "contrast": 1.06,
+    "bloom": 1.02,
+    "contrast": 1.14,
     "exposure": 0,
     "light": 1,
     "quality": "medium",

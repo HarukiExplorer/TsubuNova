@@ -7,11 +7,15 @@ import {join} from 'node:path';
 import {server} from '../server.mjs';
 import {createSettings} from '../lib/settings.mjs';
 import {listModels,generate} from '../lib/ai.mjs';
-import {presets} from '../web/presets.mjs';
+import {makeLayer} from '../web/presets.mjs';
 import {archive,entries,unityLibrary} from '../lib/export.mjs';
 
 const fresh=()=>mkdtempSync(join(tmpdir(),'tsubunova-ai-'));
-const sample=presets[1];
+// Keep provider response fixtures independent of the editor's art direction.
+const sample={version:1,name:'Frost',duration:2,focus:20,span:330,seed:6401,loop:true,layers:[
+  makeLayer('Rays','burst','#67d9ff','#2778ff',{count:226,life:2,trail:.28}),
+  makeLayer('Mist','burst','#287fff','#2545ff',{count:70,life:2,shape:'mist'})
+]};
 const text=JSON.stringify(sample);
 const vendors={
   openai:{model:'gpt-6.3-astra',key:'sk-test-do-not-send',url:'https://api.openai.com/v1/responses',
@@ -127,7 +131,9 @@ test('Keys cannot leak via errors, malformed JSON, mismatched providers or proje
 test('Claude and Gemini still enforce local bounds after schema adaptation',async()=>{
   for(const id of ['claude','gemini']) {
     const v=vendors[id];
-    const bad=JSON.parse(JSON.stringify(v.output).replace('226','99999'));
+    const invalid=structuredClone(sample);
+    invalid.layers[0].count=99999;
+    const bad=JSON.parse(JSON.stringify(v.output,(_,s)=>s===text?JSON.stringify(invalid):s));
     await assert.rejects(generate({prompt:'x'},v.key,async()=>Response.json(bad),id,v.model),/count/);
   }
 });

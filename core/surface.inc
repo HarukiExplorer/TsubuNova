@@ -61,3 +61,77 @@
             }
         }
     }
+
+    // Four tapered faces and four cut tips use the same eight-quad
+    // allocation as a trail. The mesh is independent of the camera.
+    CRYSTAL_SIGNATURE {
+        V across=VECTOR(-axis.Y,axis.X,0.0f);
+        float length=Root(rise.Dot(rise)+0.000001f);
+        float tilt=rise.Dot(axis)/length;
+        V along=VECTOR(axis.X*rise.Z/length,axis.Y*rise.Z/length,-tilt);
+        float twist=Tau*phase;
+        float shoulder=0.52f+0.16f*Sin(11.0f*phase);
+        V tip=basePoint+rise*2.0f;
+        V neck=basePoint+rise*(1.0f+shoulder);
+        V source=VECTOR(-0.46f,0.41f,0.79f);
+        for(int i=0;i<4;++i) {
+            float a=twist+Tau*0.25f*i;
+            V p=across*Cos(a)+along*Sin(a);
+            V q=along*Cos(a)-across*Sin(a);
+            V normal=(p+q)*0.70710678f;
+            float incidence=normal.Dot(source);
+            float viewX=normal.Dot(right),viewY=normal.Dot(up);
+            float grazing=Fade(2.3f*(viewX*viewX+viewY*viewY-0.55f));
+            float light=energy*(0.48f+0.31f*incidence+0.28f*grazing);
+            V bottomA=basePoint+p*(0.58f*width),bottomB=basePoint+q*(0.58f*width);
+            V topA=neck+p*width,topB=neck+q*width;
+            Vertex v0=MAKE_VERTEX(bottomA,-1.0f,-1.0f,tint,light,15.25f);
+            Vertex v1=MAKE_VERTEX(bottomB,1.0f,-1.0f,tint,light,15.25f);
+            Vertex v2=MAKE_VERTEX(topB,1.0f,shoulder,tint,light,15.25f);
+            Vertex v3=MAKE_VERTEX(topA,-1.0f,shoulder,tint,light,15.25f);
+            EMIT_CRYSTAL
+            float flash=energy*(0.87f-0.33f*incidence+0.26f*grazing);
+            v0=MAKE_VERTEX(topA,-1.0f,shoulder,tint,flash,15.25f);
+            v1=MAKE_VERTEX(topB,1.0f,shoulder,tint,flash,15.25f);
+            v2=MAKE_VERTEX(tip,0.0f,1.0f,tint,flash,15.25f);
+            v3=v2;
+            EMIT_CRYSTAL
+        }
+    }
+
+    // Use a common trunk, then separate toward persistent 3D fork endpoints.
+    // All movement is continuous in time, even during a bright return stroke.
+    static V BoltPoint(float t,float clock,float radius,float height,float offset,float spread,
+                       float phase,float heading,float reach,float noise) {
+        float drift=0.49f*Sin(5.6f*clock)+0.11f*Sin(14.7f*clock);
+        float bend=t*(1.0f-t);
+        float fork=Fade((t-0.09f-0.32f*phase)*1.95f);
+        float arc=Tau*heading+0.12f*Sin(7.1f*clock+phase*Tau);
+        float branch=spread*(0.22f+0.68f*reach)*fork;
+        float jag=fork*(0.025f+0.093f*spread)*Sin(41.0f*t+17.0f*phase+drift);
+        float x=bend*(0.64f*Sin(10.7f*t+drift)+0.27f*Sin(29.6f*t-drift));
+        float y=bend*(0.54f*Cos(12.5f*t-drift)+0.25f*Sin(23.8f*t+drift));
+        float z=offset+height*t*(1.0f-0.43f*spread*fork*(noise+1.0f));
+        return VECTOR(radius*(x+branch*Cos(arc)+jag),radius*(y+branch*Sin(arc)-0.58f*jag),z);
+    }
+    static float BoltLight(float clock,float phase) {
+        float flare=0.5f+0.5f*Cos(27.0f*clock+0.9f*phase+0.6f*Sin(13.0f*clock));
+        float residual=0.31f+0.13f*Sin(12.0f*clock+Tau*phase);
+        return Fade(clock*45.0f)*Fade((1.0f-clock)*2.6f)*(residual+0.67f*flare*flare);
+    }
+
+    // A petal slips sideways as it rolls. Its two local axes are perpendicular
+    // even when viewed edge on, independently of the observer's camera.
+    static V PetalSlip(float age,float phase,float noise,float size,float spread) {
+        float sway=Tau*(age*(1.7f+0.42f*noise)+phase);
+        float a=Tau*phase+0.37f*Sin(0.72f*sway);
+        float slip=size*spread*(2.45f*Sin(sway)+0.63f*Sin(2.1f*sway));
+        return VECTOR(slip*Cos(a),slip*Sin(a),size*spread*0.48f*Cos(2.0f*sway));
+    }
+    static V PetalAxis(float age,float phase,float noise,float heading,float width,bool across) {
+        float flutter=Tau*(phase+age*(1.55f+0.52f*noise));
+        float yaw=Tau*heading+1.76f*age*noise+0.54f*Sin(flutter);
+        float tilt=0.71f+0.87f*Sin(flutter+0.53f)+0.28f*Sin(2.63f*flutter);
+        if(across) return VECTOR(-Sin(yaw)*width,Cos(yaw)*width,0.0f);
+        return VECTOR(Cos(yaw)*Cos(tilt)*width,Sin(yaw)*Cos(tilt)*width,Sin(tilt)*width);
+    }

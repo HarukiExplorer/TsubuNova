@@ -147,7 +147,8 @@ test('Two separate clients share immutable revisions and preserve original layer
   const [x,y]=await Promise.all([a.call('create',azure),b.call('create',azure)]);
   assert.equal(x.id,y.id);
   assert.deepEqual(JSON.parse(readFileSync(x.path,'utf8')),azure);
-  const z=await b.call('edit',{id:x.id,settings:{name:'Emerald',duration:8},remove:[0],
+  const z=await b.call('edit',{id:x.id,settings:{name:'Emerald',duration:8},
+    remove:azure.layers.map((_,i)=>i).filter(i=>i!==1),
     changes:[{index:1,color:'#59ff90',count:101}],addLayers:[{name:'ring',motion:'orbit',height:1}]});
   assert.notEqual(z.id,x.id);
   assert.equal(z.particles,201);
@@ -188,12 +189,13 @@ test('MCP produces a deterministic in-chat PNG from Wasm at the requested time',
 });
 test('Invalid input, oversized projects and paths cannot read or replace a file',async t=>{
   const dir=temp(),{raw,call}=await connect(t,dir);
+  const gate=presets.find(p=>p.name==='Void Gate');
   for(const [method,args] of [['get',{id:'../.env'}],['export_ue',{ids:['../TsubuNova']}],
     ['create',{name:'extra',layers:[{motion:'orbit',name:'a',unknown:1}]}],
     ['create',{name:'oversize',layers:Array(3).fill({motion:'burst',name:'a',count:4096})}],
-    ['edit',{id:'void-gate',settings:{version:4}}],['edit',{id:'void-gate',changes:[{index:10,size:2}]}],
+    ['edit',{id:'void-gate',settings:{version:4}}],['edit',{id:'void-gate',changes:[{index:gate.layers.length,size:2}]}],
     ['edit',{id:'void-gate',changes:[{index:0,size:2}],remove:[0]}],
-    ['edit',{id:'void-gate',remove:[0,1,2,3]}],['preview',{id:'frost-nova',time:3}],
+    ['edit',{id:'void-gate',remove:gate.layers.map((_,index)=>index)}],['preview',{id:'frost-nova',time:3}],
     ['preview',{id:'frost-nova',size:4000}],['create',{name:'blank'}]]) {
     const res=await raw(method,args);assert.equal(res.isError,true,JSON.stringify(args));
   }

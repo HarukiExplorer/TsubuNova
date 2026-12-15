@@ -30,7 +30,7 @@ namespace TsubuNova
             get {
                 if(Count==0) return 0;
                 if((Path==16||Path==8)&&Profile!=2) return Simulation.SurfaceQuads;
-                return Count*(Path==17?1536:Path==19||Trail>0?Simulation.Steps:1);
+                return Count*(Path==17?1536:Path==19||(Path==12&&Sprite==3)||Trail>0?Simulation.Steps:1);
             }
         }
         public Key[] Keys;
@@ -160,13 +160,8 @@ namespace TsubuNova
                         r*=1f-(1f-t)*(1f-t)*(1f-t);
                         z=l.Height*Noise*(2f*t-t*t);
                         break;
-                    case 13: {
-                        float branch=Clamp((t-.04f-.32f*Phase)*1.63f),j=(int)(clock*9f);
-                        float fork=l.Radius*s*Noise*branch,jitter=l.Radius*t*(1.17f-t);
-                        float jag=l.Radius*(.16f*s+.014f)*Sin(81f*t+Direction*17f+j*3f)*Fade(t*4f);
-                        return new V(fork+jitter*(.74f*Sin(9f*t+j)+.38f*Sin(37f*t+j))+jag,
-                            fork*Cos(Direction*Tau)+.29f*jitter*Cos(19f*t-j),l.Offset+l.Height*t*(1f-s*Radial*.85f)+.65f*jag);
-                    }
+                    case 13:
+                        return BoltPoint(t,clock,l.Radius,l.Height,l.Offset,s,Phase,Direction,Radial,Noise);
                     case 14:return new V(l.Radius*(t-1f),l.Radius*s*Noise*.17f,l.Offset+4f*t*(1f-t)*l.Height*(1f+.26f*Noise*s));
                     case 15:
                         a=Tau*(Band+.08f*s*Noise+t*l.Turns);
@@ -313,6 +308,80 @@ namespace TsubuNova
             }
         }
     }
+
+    // Four tapered faces and four cut tips use the same eight-quad
+    // allocation as a trail. The mesh is independent of the camera.
+    static void IceCrystal(V basePoint,V rise,V axis,float width,float phase,V tint,float energy,V right,V up,Vertex[] vertices,ref int n) {
+        V across=new V(-axis.Y,axis.X,0.0f);
+        float length=Root(rise.Dot(rise)+0.000001f);
+        float tilt=rise.Dot(axis)/length;
+        V along=new V(axis.X*rise.Z/length,axis.Y*rise.Z/length,-tilt);
+        float twist=Tau*phase;
+        float shoulder=0.52f+0.16f*Sin(11.0f*phase);
+        V tip=basePoint+rise*2.0f;
+        V neck=basePoint+rise*(1.0f+shoulder);
+        V source=new V(-0.46f,0.41f,0.79f);
+        for(int i=0;i<4;++i) {
+            float a=twist+Tau*0.25f*i;
+            V p=across*Cos(a)+along*Sin(a);
+            V q=along*Cos(a)-across*Sin(a);
+            V normal=(p+q)*0.70710678f;
+            float incidence=normal.Dot(source);
+            float viewX=normal.Dot(right),viewY=normal.Dot(up);
+            float grazing=Fade(2.3f*(viewX*viewX+viewY*viewY-0.55f));
+            float light=energy*(0.48f+0.31f*incidence+0.28f*grazing);
+            V bottomA=basePoint+p*(0.58f*width),bottomB=basePoint+q*(0.58f*width);
+            V topA=neck+p*width,topB=neck+q*width;
+            Vertex v0=new Vertex(bottomA,-1.0f,-1.0f,tint,light,15.25f);
+            Vertex v1=new Vertex(bottomB,1.0f,-1.0f,tint,light,15.25f);
+            Vertex v2=new Vertex(topB,1.0f,shoulder,tint,light,15.25f);
+            Vertex v3=new Vertex(topA,-1.0f,shoulder,tint,light,15.25f);
+            vertices[n++]=v0;vertices[n++]=v1;vertices[n++]=v2;vertices[n++]=v3;
+            float flash=energy*(0.87f-0.33f*incidence+0.26f*grazing);
+            v0=new Vertex(topA,-1.0f,shoulder,tint,flash,15.25f);
+            v1=new Vertex(topB,1.0f,shoulder,tint,flash,15.25f);
+            v2=new Vertex(tip,0.0f,1.0f,tint,flash,15.25f);
+            v3=v2;
+            vertices[n++]=v0;vertices[n++]=v1;vertices[n++]=v2;vertices[n++]=v3;
+        }
+    }
+
+    // Use a common trunk, then separate toward persistent 3D fork endpoints.
+    // All movement is continuous in time, even during a bright return stroke.
+    static V BoltPoint(float t,float clock,float radius,float height,float offset,float spread,
+                       float phase,float heading,float reach,float noise) {
+        float drift=0.49f*Sin(5.6f*clock)+0.11f*Sin(14.7f*clock);
+        float bend=t*(1.0f-t);
+        float fork=Fade((t-0.09f-0.32f*phase)*1.95f);
+        float arc=Tau*heading+0.12f*Sin(7.1f*clock+phase*Tau);
+        float branch=spread*(0.22f+0.68f*reach)*fork;
+        float jag=fork*(0.025f+0.093f*spread)*Sin(41.0f*t+17.0f*phase+drift);
+        float x=bend*(0.64f*Sin(10.7f*t+drift)+0.27f*Sin(29.6f*t-drift));
+        float y=bend*(0.54f*Cos(12.5f*t-drift)+0.25f*Sin(23.8f*t+drift));
+        float z=offset+height*t*(1.0f-0.43f*spread*fork*(noise+1.0f));
+        return new V(radius*(x+branch*Cos(arc)+jag),radius*(y+branch*Sin(arc)-0.58f*jag),z);
+    }
+    static float BoltLight(float clock,float phase) {
+        float flare=0.5f+0.5f*Cos(27.0f*clock+0.9f*phase+0.6f*Sin(13.0f*clock));
+        float residual=0.31f+0.13f*Sin(12.0f*clock+Tau*phase);
+        return Fade(clock*45.0f)*Fade((1.0f-clock)*2.6f)*(residual+0.67f*flare*flare);
+    }
+
+    // A petal slips sideways as it rolls. Its two local axes are perpendicular
+    // even when viewed edge on, independently of the observer's camera.
+    static V PetalSlip(float age,float phase,float noise,float size,float spread) {
+        float sway=Tau*(age*(1.7f+0.42f*noise)+phase);
+        float a=Tau*phase+0.37f*Sin(0.72f*sway);
+        float slip=size*spread*(2.45f*Sin(sway)+0.63f*Sin(2.1f*sway));
+        return new V(slip*Cos(a),slip*Sin(a),size*spread*0.48f*Cos(2.0f*sway));
+    }
+    static V PetalAxis(float age,float phase,float noise,float heading,float width,bool across) {
+        float flutter=Tau*(phase+age*(1.55f+0.52f*noise));
+        float yaw=Tau*heading+1.76f*age*noise+0.54f*Sin(flutter);
+        float tilt=0.71f+0.87f*Sin(flutter+0.53f)+0.28f*Sin(2.63f*flutter);
+        if(across) return new V(-Sin(yaw)*width,Cos(yaw)*width,0.0f);
+        return new V(Cos(yaw)*Cos(tilt)*width,Sin(yaw)*Cos(tilt)*width,Sin(tilt)*width);
+    }
     // END GENERATED SURFACES
 
         public static void Sample(Clip clip,float time,V right,V up,Vertex[] vertices,Spatial[] states=null,bool baked=false)
@@ -389,6 +458,11 @@ namespace TsubuNova
                         V y=ice?rise:up*(w*Root(growth)*(.87f+.64f*t));
                         float energy=l.Glow*(.65f+.55f*p.Bright);
                         V tint=(l.Start*(1f-t)+l.End*t)*(.78f+.22f*p.Bright);
+                        if(ice&&l.Sprite==3) {
+                            float scale=growth*Fade((1f-t)*5f);
+                            IceCrystal(c-rise,rise,axis,w*Root(scale),p.Phase,tint,energy*scale,right,up,vertices,ref n);
+                            continue;
+                        }
                         float kind=(fire?10f:12f)+t*.875f;
                         vertices[n++]=new Vertex(c-x-y,-1,-1,tint,energy,kind);
                         vertices[n++]=new Vertex(c+x-y,1,-1,tint,energy,kind);
@@ -399,7 +473,7 @@ namespace TsubuNova
                     }
                     float age=infall?p.Phase+clock*(1.3f+.46f*p.Radial)+.7f*clock*clock*clock*clock:local/l.Life+p.Phase;
                     age=bolt?1f:flight?Clamp((clock-p.Phase*l.Spread*.46f)/(1f-l.Spread*.46f)):burst?Clamp(local/l.Life-.085f*p.Phase*l.Spread):age-(int)age;
-                    float fade=bolt?Fade(clock*100f)*Fade((1f-clock)*2.2f)*(.27f+.73f*Random(seed+(uint)i*13u+(uint)(clock*20f))):
+                    float fade=bolt?BoltLight(clock,p.Phase):
                         Fade(age*(burst?80f:9f))*Fade((1f-age)*(infall||flight?14f:4f))*(infall?Fade(mass*3f):1f);
                     float width=(bolt?l.Size+6f:l.Size)*(.55f+.75f*p.Bright)*(.65f+.35f*fade)*(infall?Root(mass):1f);
                     float e=l.Glow*fade*(.35f+.85f*p.Bright);
@@ -408,10 +482,17 @@ namespace TsubuNova
                     if(l.Trail<=0)
                     {
                         V x=right*width,y=up*width;
-                        vertices[n++]=new Vertex(start-x-y,-1,-1,rgb,e,l.Sprite);
-                        vertices[n++]=new Vertex(start+x-y,1,-1,rgb,e,l.Sprite);
-                        vertices[n++]=new Vertex(start+x+y,1,1,rgb,e,l.Sprite);
-                        vertices[n++]=new Vertex(start-x+y,-1,1,rgb,e,l.Sprite);
+                        float kind=l.Sprite;
+                        if(l.Sprite==5) {
+                            start=start+PetalSlip(age,p.Phase,p.Noise,l.Size,l.Spread);
+                            x=PetalAxis(age,p.Phase,p.Noise,p.Direction,width,true);
+                            y=PetalAxis(age,p.Phase,p.Noise,p.Direction,width,false);
+                            kind=15f;
+                        }
+                        vertices[n++]=new Vertex(start-x-y,-1,-1,rgb,e,kind);
+                        vertices[n++]=new Vertex(start+x-y,1,-1,rgb,e,kind);
+                        vertices[n++]=new Vertex(start+x+y,1,1,rgb,e,kind);
+                        vertices[n++]=new Vertex(start-x+y,-1,1,rgb,e,kind);
                         continue;
                     }
                     float length=bolt?1f:Math.Min(age,l.Trail/l.Life),style=bolt?13f+.86f*p.Direction:4+l.Sprite;

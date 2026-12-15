@@ -1,7 +1,7 @@
 import {language,languageKey,setLanguage,tr,translatePage} from './i18n.mjs';
 import {review,referenceSheet} from './review.mjs';
 import {curves} from './curves.mjs';
-import {timeline,removeLayers,follows} from './timing.mjs';
+import {timeline,removeLayers,follows,continuous} from './timing.mjs';
 import {bindParts} from './parts-editor.mjs';
 import {bindDialogs} from './dialogs.mjs';
 import {icon,decorate} from './icons.mjs';
@@ -343,13 +343,21 @@ function inspector() {
     if(key==='shape'&&['rock','debris'].includes(layer.motion)) continue;
     const choices=key==='shape'&&layer.motion==='shader'?{spark:tr('main.xz'),star:tr('main.xy'),shard:tr('main.yz'),...(layer.surface==='plane'?{mist:tr('main.billboard')}:{})}:key==='shape'&&layer.motion==='volume'?{spark:tr('main.fire'),star:tr('main.explosion'),mist:tr('main.smoke'),shard:tr('main.jet'),dust:tr('shape.dust')}:opts;
     const select=el('select');
-    for(const [v,t] of Object.entries(choices)) if(v!=='dust'||layer.motion==='volume') select.add(new Option(choices===opts?tr(t):t,v));
+    for(const [v,t] of Object.entries(choices)) {
+      if(v==='dust'&&layer.motion!=='volume'||v==='petal'&&!continuous(layer)) continue;
+      select.add(new Option(choices===opts?tr(t):t,v));
+    }
     const current=key==='surface'?layer.surface??'shell':layer[key];
     const value=Object.hasOwn(choices,current)?current:'spark';
     select.value=value;
     select.onchange=()=>{
       const replacement={...layer,[key]:select.value};
+      if(replacement.shape==='petal') {
+        if(continuous(replacement)) replacement.trail=0;
+        else replacement.shape='spark';
+      }
       if(key==='motion') {
+        if(replacement.motion==='ice') {replacement.shape='shard';replacement.trail=0;}
         if(['wave','horizon','ground','shader'].includes(replacement.motion)) {replacement.trail=0;replacement.count=1;}
         if(['rock','volume'].includes(replacement.motion)) {
           const stone=replacement.motion==='rock';
@@ -413,7 +421,7 @@ function inspector() {
   for(const key of ['delay','life',...Object.keys(limits).filter(k=>k!=='delay'&&k!=='life')]) {
     if(follows(layer)&&['life','height','radius','offset','gravity'].includes(key)) continue;
     if(single&&!(curved&&key==='turns')&&!['delay','life','radius','glow','offset'].includes(key)) continue;
-    if((stone||gas||layer.motion==='debris')&&key==='trail'||stone&&key==='count') continue;
+    if((stone||gas||layer.motion==='debris'||layer.shape==='petal')&&key==='trail'||stone&&key==='count') continue;
     const spec=limits[key];
     const range=[tr(spec[0]),...spec.slice(1)];
     if(stone||gas) {

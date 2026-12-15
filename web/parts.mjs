@@ -18,18 +18,22 @@ const part=(id,group,span,at,...layers)=>({id,group,span,at,layers});
 const blossom=`float spin = tau*t;
 float curl = 0.07*sin(6*a+spin+z);
 float d = r-0.59-0.23*cos(5*a+z*3)-curl;
-float vein = exp(-60*abs(d));
-float thread = 0.48*exp(-88*abs(d+0.052));
-float petal = exp(-7*abs(d)) * (0.4+0.6*fbm(7*x+z,6*y+cos(spin)));
-float g = (vein+thread+petal)*smoothstep(1,0.81,r);
+float vein = exp(-91*abs(d));
+float thread = 0.53*exp(-98*abs(d+0.052));
+float silk = fbm(5*x+z+sin(spin),6*y+cos(spin));
+float ribs = 0.5+0.5*sin(112*d+9*silk);
+float petal = exp(-8*abs(d))*(0.21+0.5*silk+0.48*ribs);
+float lace = exp(-68*abs(d+0.09*sin(4*a+spin)*r));
+float g = (vein+thread+petal+0.27*lace)*smoothstep(1,0.81,r);
 return vec4(red*g+0.13*thread,green*g+0.38*vein,blue*g+0.5*thread,0);`;
 
 const library=[
   part('silk-bloom','light',218,1.15,layer('Silk petals','shader','#ff7492','#ffce75',
-    {shader:blossom,surface:'petals',depth:.91,radius:98,turns:1,glow:1.2,life:6})),
+    {shader:blossom,surface:'petals',depth:1.09,radius:103,turns:1,glow:1.42,life:6})),
   part('solar-trails','motion',292,.78,...fromPreset('Solar Vortex',0,2)),
   part('cyan-fountain','motion',268,.85,...fromPreset('Spirit Bloom',0,2)),
-  part('violet-rings','light',253,1.3,...fromPreset('Void Gate',0,1,2)),
+  part('violet-rings','light',267,1.3,...fromPreset('Void Gate',0,1),
+    {...fromPreset('Void Gate',7)[0],name:'Violet seal',color:'#9a4fff',endColor:'#9a4fff',glow:.82,offset:-53}),
   part('fireflies','nature',258,.85,...fromPreset('Spirit Bloom',1)),
   part('ion-shell','light',215,1.12,layer('Ion shell','shader','#42bcff','#ab64fc',
     {shader:starter,radius:82,depth:.96,glow:.67,turns:.6,life:6})),
@@ -47,8 +51,8 @@ const library=[
     layer('Arcing light','arc','#b19eff','#78fcff',{count:36,trail:.38,spread:.25,radius:112,height:94,offset:-25,size:2.3,life:1}),
     layer('Arrival','burst','#cefbff','#7754ff',{count:184,trigger:0,event:'end',size:2,radius:75,height:68,offset:-25,trail:.18,life:1.2})),
   part('ice-spires','matter',243,.79,layer('Ice spires','ice','#aaf6ff','#2d6ef7',
-    {count:26,radius:95,size:19,height:143,offset:-62,spread:.59,life:2.4})),
-  part('stardust','nature',251,.62,...fromPreset('Void Gate',3)),
+    {shape:'shard',count:21,radius:81,size:15,height:143,offset:-62,spread:.59,life:2.4})),
+  part('stardust','nature',265,.62,...fromPreset('Void Gate',3)),
   part('spark-burst','motion',272,.73,...fromPreset('Frost Nova',1)),
   part('afterglow','light',211,.57,layer('Afterglow','nova','#fff39b','#fc5c27',
     {count:148,size:6,glow:1.6,life:1.8,radius:110,height:110,trail:.15,spread:.48})),
@@ -104,7 +108,7 @@ export const listParts=()=>parts.map(({id,group,layers,particles,motions,duratio
 export function composeParts(items,{base,name}={}) {
   if(!Array.isArray(items)||!items.length||items.length>24) throw Error(tr('parts.count'));
   const p=base?structuredClone(validate(base)):{
-    version:1,name:'New composition',seed:6401,duration:.5,loop:true,focus:80,span:60,layers:[]
+    version:1,name:'New composition',seed:6401,duration:.5,loop:true,focus:80,span:60,look:{...lookDefaults},layers:[]
   };
   if(name!==undefined) p.name=name;
   for(const item of items) {
