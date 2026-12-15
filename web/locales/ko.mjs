@@ -211,7 +211,7 @@ export default {
   "help.curves": "연동 및 곡선에서 연기가 메시를 따라가거나 다른 레이어가 끝날 때 시작하도록 설정하세요. 렌더링에서 연기 해상도와 음영을 조정하세요.",
   "help.quality": "품질 검사에서 시간과 시점을 비교하고 프레임을 눌러 이동하세요. AI 개선은 프로젝트와 미리보기를 제공업체에 전송합니다. 로컬 조정은 키 없이 사용할 수 있습니다.",
   "help.files": "브라우저가 마지막 프로젝트를 자동 저장합니다. 전환 전에 JSON 사본을 저장하세요. 열기를 누르거나 파일을 끌어 놓아 다시 편집하세요.",
-  "help.export": "API 설정에서 제공업체와 모델을 선택하세요. Unreal Engine, Unity 또는 투명 PNG 플립북으로 내보낼 수 있습니다.",
+  "help.export": "API 설정에서 제공업체와 모델을 선택하세요. Unreal Engine, Unity, Godot 또는 투명 PNG 플립북으로 내보낼 수 있습니다.",
   "preset.solar-vortex": "태양 소용돌이",
   "preset.frost-nova": "서리 폭발",
   "preset.sakura-drift": "흩날리는 벚꽃",
@@ -469,7 +469,7 @@ export default {
   "render.noGpu": "WebGPU 어댑터를 가져올 수 없습니다.",
   "render.projects": "한 번에 프로젝트 1~64개를 내보낼 수 있습니다.",
   "render.visible": "레이어를 하나 이상 활성화하세요.",
-  "render.engine": "대상 엔진으로 unreal 또는 unity를 선택하세요.",
+  "render.engine": "대상 엔진으로 unreal, unity 또는 godot을 선택하세요.",
   "render.options": "플립북 설정이 잘못되었습니다.",
   "render.tile": "프레임 수 또는 타일 크기가 잘못되었습니다.",
   "render.camera": "카메라 설정 범위를 확인하세요.",
@@ -545,5 +545,6 @@ export default {
   "surface.checked": "로컬에서 6개 방향을 검사했습니다. 가장 약한 방향의 대비 에너지는 가장 강한 방향의 {ratio}%입니다. 클릭하면 이미지를 볼 수 있습니다.",
   "surface.failed": "로컬에서 6개 방향 검사를 완료하지 못했습니다. {error}",
   "review.tryShell": "평면 레이어 {n}개를 입체 곡면으로 바꿔 비교",
-  "review.shellVersion": "입체 시안 {n}"
+  "review.shellVersion": "입체 시안 {n}",
+  "export.godot": "C# 3D 씬, 공간 셰이더 및 인터랙티브 미리 보기"
 };

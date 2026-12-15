@@ -1,0 +1,28 @@
+TsubuNova for Godot 4.8 .NET
+
+Run this ZIP
+1. Extract the complete folder. Install Godot 4.8 .NET and the .NET 10 SDK.
+2. In this folder run "dotnet build". Import project.godot in Godot .NET.
+3. Press F5. Drag to orbit, scroll to zoom, press A for auto-orbit, Space to
+   pause and R to restart. Left and Right switch between exported effects.
+
+Use the scene in your own game
+1. Copy addons/tsubunova to res://addons/tsubunova in a Godot .NET project.
+   Keep this path. Build the C# project and instance TsubuNovaEffect.tscn
+   under a Node3D. The demo camera and its controls are optional.
+2. Select Effect Index in the Inspector (zero based). A running scene with
+   a current Camera3D is required. Specify Target Camera for a custom view.
+   Move, rotate or uniformly scale the node. One unit equals one metre.
+3. Adjust Play Rate, Paused and Free On Finish. From C# use Restart(),
+   Seek(seconds) and the Finished signal. Each instance owns its own mesh
+   and shader material. Looping follows the authored clip. The preview
+   also restarts one-shots so you can watch them repeatedly.
+4. For baked gas, add "addons/tsubunova/*.bytes" to the export preset's
+   filters for non-resource files. A missing cache, or turning off Use
+   Volume Cache, selects live particles. Volume Lod Distance is in metres.
+   The shader refracts the opaque scene only when an active layer needs it.
+
+The files under Projects are editable in TsubuNova. Meshes contains extra OBJ
+files for rock layers. The preview uses its own camera and clear color. Scene
+lighting, bloom, tone mapping and transparency can vary with the renderer.
+Use a PNG flipbook when you need a flat animation or cannot run C#.

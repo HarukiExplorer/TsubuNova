@@ -11,7 +11,7 @@ const p=spatialFixture();
 delete p.look;
 const wasm=readFileSync(new URL('../web/tsubunova.wasm',import.meta.url));
 const cam=(scene,yaw=0,pitch=.1)=>camera({yaw,pitch,zoom:1,ortho:false},scene,192,192);
-test('Rock is a closed, consistently wound manifold shared by both archives',async()=>{
+test('Rock is a closed, consistently wound manifold shared by all three engine archives',async()=>{
   const obj=rockOBJ(await kernel(wasm),p,1);
   const points=obj.split('\n').filter(x=>x.startsWith('v '));
   const faces=obj.split('\n').filter(x=>x.startsWith('f '));
@@ -31,7 +31,7 @@ test('Rock is a closed, consistently wound manifold shared by both archives',asy
     }
   }
   for(const edge of edges) assert.ok(edges.has(edge.split('/').reverse().join('/')));
-  for(const engine of ['unreal','unity']) {
+  for(const engine of ['unreal','unity','godot']) {
     const zip=entries([p],engine);
     assert.equal(zip.get('Meshes/0-Rock-1.obj').toString(),obj);
     assert.ok([...zip.keys()].some(k=>/TsubuNovaSpatial\.(cs|h)$/.test(k)));

@@ -118,14 +118,17 @@ Each row describes one 160 × 160 frame. `coverage` measures the fraction of pix
 
 ## Export and render
 
-Use **Export** to choose [Unreal Engine 5.8](../unreal/INSTALL.txt), [Unity 6 Built-in](../unity/INSTALL.txt) or a **Flipbook**. The engine packages contain source and generated libraries. Keep each package's files together. To combine effects in one engine library, pass the files in the desired Effect Index order.
+Use **Export** to choose [Unreal Engine 5.8](../unreal/INSTALL.txt), [Unity 6 Built-in](../unity/INSTALL.txt), [Godot 4.8 .NET](../godot/INSTALL.txt) or a **Flipbook**. The engine packages contain source and generated libraries. Keep each package's files together. To combine effects in one engine library, pass the files in the desired Effect Index order.
 
 ```sh
 node scripts/export.mjs examples/AstralBloom.tsubunova.json examples/Stone.tsubunova.json
 node scripts/export.mjs --engine unity examples/AzureHelix.tsubunova.json
+node scripts/export.mjs --engine godot examples/AstralBloom.tsubunova.json examples/Stone.tsubunova.json
 ```
 
 Without project arguments the command packages all six presets. The ZIPs are written to `output/`.
+
+For **Godot**, extract the ZIP, build it with the .NET 10 SDK and open `project.godot` with Godot 4.8 .NET. Press F5 and drag to orbit. Use the arrow keys to switch effects. You can copy just `addons/tsubunova` into an existing .NET project and instance `TsubuNovaEffect.tscn`. Include `addons/tsubunova/*.bytes` in the non-resource export filters for baked volume data. The editor itself does not need Godot or .NET.
 
 For a **Flipbook**, select an interval, 16, 36 or 64 frames, and a tile width of 128, 256 or 512 pixels. Use `Atlas.png` with straight alpha. `Atlas.json` lists frame times and UV rectangles in row-major order from the top left. Its rectangles exclude the two-pixel gutter. Disable mipmaps if neighboring cells bleed. Reopen `Project.tsubunova.json` to render a different angle.
 

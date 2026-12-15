@@ -2,7 +2,7 @@
 
 [English](../README.md) · [日本語](README.ja.md) · **简体中文** · [한국어](README.ko.md)
 
-TsubuNova 是一款在本地运行的 3D 特效编辑器。你可以在浏览器中制作特效，从任意角度预览，并导出为 Unreal Engine C++ 插件、Unity C# 资源或透明 PNG 序列图集。创作和预览无需启动游戏引擎或 Blender。
+TsubuNova 是一款在本地运行的 3D 特效编辑器。你可以在浏览器中制作特效，从任意角度预览，并导出为 Unreal Engine C++ 插件、Unity C# 资源、Godot .NET 3D 场景或透明 PNG 序列图集。创作和预览无需启动游戏引擎或 Blender。
 
 | **[Astral Bloom](../examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |
@@ -48,6 +48,7 @@ node server.mjs
 | --- | --- | --- |
 | Unreal Engine 5.8 | C++ 插件及材质安装程序 | [Unreal 指南](../unreal/INSTALL.txt) |
 | Unity 6 | 内置渲染管线的 C# 组件及着色器 | [Unity 指南](../unity/INSTALL.txt) |
+| Godot 4.8 .NET | 可复用的 3D 场景、空间着色器和环绕预览（.NET 10 SDK） | [Godot 指南](../godot/INSTALL.txt) |
 | 序列图集 | 固定视角的透明 PNG 图集和 JSON 帧时间信息 | [制作指南](authoring.md) |
 
 ## 使用 AI 创作

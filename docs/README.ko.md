@@ -2,7 +2,7 @@
 
 [English](../README.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · **한국어**
 
-TsubuNova는 브라우저에서 실행하는 로컬 3D 시각 효과 편집기입니다. 원하는 각도에서 효과를 확인하고 Unreal Engine C++ 플러그인, Unity C# 에셋 또는 투명 PNG 플립북으로 내보낼 수 있습니다. 제작과 미리보기에는 게임 엔진이나 Blender가 필요하지 않습니다.
+TsubuNova는 브라우저에서 실행하는 로컬 3D 시각 효과 편집기입니다. 원하는 각도에서 효과를 확인하고 Unreal Engine C++ 플러그인, Unity C# 에셋, Godot .NET 3D 씬 또는 투명 PNG 플립북으로 내보낼 수 있습니다. 제작과 미리보기에는 게임 엔진이나 Blender가 필요하지 않습니다.
 
 | **[Astral Bloom](../examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |
@@ -48,6 +48,7 @@ node server.mjs
 | --- | --- | --- |
 | Unreal Engine 5.8 | C++ 플러그인 및 머티리얼 설치 코드 | [Unreal 안내](../unreal/INSTALL.txt) |
 | Unity 6 | 빌트인 렌더 파이프라인용 C# 컴포넌트 및 셰이더 | [Unity 안내](../unity/INSTALL.txt) |
+| Godot 4.8 .NET | 재사용 가능한 3D 씬, 공간 셰이더 및 회전 미리 보기(.NET 10 SDK) | [Godot 안내](../godot/INSTALL.txt) |
 | 플립북 | 고정 시점의 투명 PNG 시트와 프레임 시간 정보가 담긴 JSON | [제작 가이드](authoring.md) |
 
 ## AI와 함께 제작하기

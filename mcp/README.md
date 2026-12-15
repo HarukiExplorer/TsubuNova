@@ -69,7 +69,7 @@ Layer indices are zero-based and refer to the source revision. Use the returned 
 
 The first check is at the strongest sampled instant. In clips with flat surfaces or ground marks, up to two other stages are checked when there is less 3D support. The first angle warning takes priority. `viewCheck.time` identifies the selected instant, `checkedTimes` lists the instants tested, and `planes` lists the active flat shader and shockwave layer indices at a warning. If the planes are unintentional, pass the indices and `surface: "shell"` or `"petals"` to `tsubunova_edit`. Compare the revisions at the same `time` using `tsubunova_analyze_quality`.
 
-Use `surface: "shell"` (default) or `surface: "petals"` on a shader or shockwave. Adjust `depth` between 0.1 and 1.5. A shader can read signed depth as `z`. Reserve `surface: "plane"` for intentionally flat layers. For a rotating in-game camera, export an Unreal or Unity runtime. A flipbook records one angle.
+Use `surface: "shell"` (default) or `surface: "petals"` on a shader or shockwave. Adjust `depth` between 0.1 and 1.5. A shader can read signed depth as `z`. Reserve `surface: "plane"` for intentionally flat layers. For a rotating in-game camera, export an Unreal, Unity or Godot runtime. A flipbook records one angle.
 
 To check another instant, call `tsubunova_preview_multiview` with the returned `id` and `time` in seconds. Omitting `angles` yields front, right, back, left, top and bottom. Omitting `time` chooses the strongest sampled moment. To see a detected problem, supply `viewCheck.time`. For oblique views supply, for example, `"angles": [{"yaw": 45, "pitch": 30}, {"yaw": -135, "pitch": -30}]`.
 
@@ -90,6 +90,7 @@ To check another instant, call `tsubunova_preview_multiview` with the returned `
 | `tsubunova_optimize` | Tunes framing, brightness and timing. Optional `maxParticles` sets a budget. Inspect the result before using it. |
 | `tsubunova_export_flipbook` | Bakes one `id` to a transparent PNG atlas. Set `frames` to 16, 36 or 64 and `tile` to 128, 256 or 512. Optional `start` and `end` select a range. |
 | `tsubunova_export_ue` | Packs 1–64 unique `ids` into one Unreal Engine C++ plugin ZIP, in Effect Index order. |
+| `tsubunova_export_godot` | Exports 1–64 unique `ids` in order as a [Godot 4.8 .NET project](../godot/INSTALL.txt) with C# code, reusable scene, spatial shader and orbit preview. |
 | `tsubunova_export_unity` | Packs 1–64 unique `ids` into one Unity Built-in Render Pipeline ZIP in the same order. |
 
 Preset IDs are `solar-vortex`, `frost-nova`, `sakura-drift`, `void-gate`, `ember-fall` and `spirit-bloom`. Tool arguments use IDs, never input file paths. For a single preview, sizes 256, 384, 512 and 768 are square. Sizes 720 and 1080 select 16:9 output. Local CPU rendering can differ slightly from the WebGL preview.

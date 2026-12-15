@@ -211,7 +211,7 @@ export default {
   "help.curves": "Use Timing & curves to make smoke follow a mesh or start when another layer ends. Adjust smoke resolution and shading in Look.",
   "help.quality": "Check quality compares times and views. Select a frame to jump to it. AI refinement sends your project and previews to the provider. Local tuning needs no key.",
   "help.files": "The browser autosaves the latest project. Save a JSON copy before switching. Use Open or drop the file here to resume.",
-  "help.export": "Choose a provider and model in API settings. Export offers Unreal Engine, Unity and transparent PNG flipbooks.",
+  "help.export": "Choose a provider and model in API settings. Export supports Unreal Engine, Unity, Godot and transparent PNG flipbooks.",
   "preset.solar-vortex": "Solar Vortex",
   "preset.frost-nova": "Frost Nova",
   "preset.sakura-drift": "Sakura Drift",
@@ -469,7 +469,7 @@ export default {
   "render.noGpu": "Could not acquire a WebGPU adapter.",
   "render.projects": "Export between 1 and 64 projects.",
   "render.visible": "Enable at least one layer.",
-  "render.engine": "Choose unreal or unity as the target engine.",
+  "render.engine": "Choose unreal, unity or godot as the target engine.",
   "render.options": "Invalid flipbook settings.",
   "render.tile": "Invalid frame count or tile size.",
   "render.camera": "Check the camera settings.",
@@ -545,5 +545,6 @@ export default {
   "surface.checked": "Six views checked locally. The weakest view retains {ratio}% of the strongest view’s contrast energy. Click to see the images.",
   "surface.failed": "The local six-view check could not finish. {error}",
   "review.tryShell": "Try 3D shells ({n})",
-  "review.shellVersion": "3D variation {n}"
+  "review.shellVersion": "3D variation {n}",
+  "export.godot": "C# scene, spatial shader and interactive 3D preview"
 };

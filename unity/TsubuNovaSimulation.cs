@@ -205,6 +205,40 @@ namespace TsubuNova
             }
         }
         static readonly V DiskAxis=new V(-.2471f,-.1224f,.9612f);
+        // Interleave adjacent meshes and gas by signed camera depth. The
+        // vertex order changes while the triangle index buffer stays stable.
+        public static void OrderSurfaces(Clip clip, Vertex[] frame, V right, V up,
+                                         int[] order, float[] depth, bool hasCache)
+        {
+            V eye=new V(up.Y*right.Z-up.Z*right.Y,up.Z*right.X-up.X*right.Z,up.X*right.Y-up.Y*right.X);
+            if(hasCache) {
+                for(int j=0;j<order.Length;j++) {
+                    int k=4*j;order[j]=k;
+                    depth[j]=(frame[k].Position+frame[k+1].Position+frame[k+2].Position+frame[k+3].Position).Dot(eye);
+                }
+                System.Array.Sort(depth,order);
+                return;
+            }
+            int start=0,q=0;
+            for(int k=0;k<=clip.Layers.Length;k++){
+                if(k<clip.Layers.Length&&(clip.Layers[k].Path==17||clip.Layers[k].Path==18||clip.Layers[k].Path==19)){
+                    Layer l=clip.Layers[k];
+                    int end=q+l.QuadCount;
+                    for(;q<end;q++){
+                        int j=4*q;
+                        order[q]=j;
+                        depth[q]=(frame[j].Position+frame[j+1].Position+frame[j+2].Position+frame[j+3].Position).Dot(eye);
+                    }
+                } else {
+                    if(q>start) System.Array.Sort(depth,order,start,q-start);
+                    if(k==clip.Layers.Length) break;
+                    Layer l=clip.Layers[k];
+                    int end=q+l.QuadCount;
+                    for(;q<end;q++) order[q]=4*q;
+                    start=end;
+                }
+            }
+        }
         public static float DiskSlope(V right,V up) {
             float x=right.Dot(DiskAxis),y=up.Dot(DiskAxis);
             return Root(Clamp(1f-x*x-y*y));

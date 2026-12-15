@@ -1,0 +1,52 @@
+// Optional integration test. GODOT_DOTNET points to the .NET Godot executable.
+import {spawnSync} from 'node:child_process';
+import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
+import {dirname,join,resolve} from 'node:path';
+import {entries} from '../lib/export.mjs';
+import {lookDefaults,parseProject} from '../web/project.mjs';
+import {makeLayer,presets} from '../web/presets.mjs';
+
+const engine=process.env.GODOT_DOTNET||'godot';
+const render=process.argv.includes('--render');
+const examples=['AstralBloom','Stone','AzureHelix'].map(name=>
+  parseProject(readFileSync(new URL('../examples/'+name+'.tsubunova.json',import.meta.url),'utf8')));
+const gas={...examples[2],name:'Gas',duration:1,focus:15,span:145,look:lookDefaults,
+  layers:[makeLayer('Cloud','volume','#ffef9b','#d54b18',{count:600,life:1,shape:'spark',radius:0,height:20,size:26})]};
+const lens={...gas,name:'Glass',layers:[makeLayer('Lens','horizon','#ff9236','#7a48ef',
+  {count:1,life:1,radius:40,size:48,height:0,offset:15})]};
+mkdirSync('.build',{recursive:true});
+const dir=mkdtempSync(resolve('.build/godot-test-'));
+console.log('Godot test directory',dir);
+const clips=[...examples,gas,lens,...presets];
+for(const [file,bytes] of entries(clips,'godot')) {
+  const target=join(dir,file);
+  mkdirSync(dirname(target),{recursive:true});
+  writeFileSync(target,bytes);
+}
+copyFileSync(new URL('./GodotProbe.cs',import.meta.url),join(dir,'GodotProbe.cs'));
+writeFileSync(join(dir,'Probe.tscn'),`[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://GodotProbe.cs" id="1"]
+
+[node name="Probe" type="Node3D"]
+script = ExtResource("1")
+`);
+// An official standalone .NET distribution includes all required Godot packages.
+const packages=join(dirname(resolve(engine)),'GodotSharp','Tools','nupkgs');
+if(existsSync(packages)) {
+  const source=packages.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
+  writeFileSync(join(dir,'NuGet.Config'),'<configuration><packageSources><clear/><add key="Godot" value="'+source+'"/></packageSources></configuration>');
+}
+function run(command,args) {
+  const result=spawnSync(command,args,{cwd:dir,encoding:'utf8',timeout:120000,windowsHide:true});
+  if(result.error) throw result.error;
+  const log=result.stdout+result.stderr;
+  console.log(log.trim());
+  if(result.status!==0||/ERROR:|SHADER ERROR|SCRIPT ERROR/.test(log)) throw Error('Godot verification failed');
+  return log;
+}
+run('dotnet',['build','--nologo','--verbosity','quiet']);
+const options=['--path',dir,'--audio-driver','Dummy','--log-file',join(dir,'runtime.log')];
+run(engine,[...options,'--headless','--quit-after','5']);
+const check=run(engine,[...options,...(render?[]:['--headless']),'--quit-after','500','res://Probe.tscn']);
+if(!check.includes('TSUBUNOVA_VERIFIED '+clips.length+' clips')) throw Error('The scene did not finish verification');
