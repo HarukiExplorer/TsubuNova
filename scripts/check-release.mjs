@@ -1,0 +1,117 @@
+// Validate exactly the files shipped in a source ZIP, even outside a Git clone.
+import assert from 'node:assert/strict';
+import {lstatSync,readFileSync} from 'node:fs';
+import {join,posix,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {presets} from '../web/presets.mjs';
+import {parseProject} from '../web/project.mjs';
+import {catalogs} from '../web/i18n.mjs';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const inventory='scripts/release-files.txt';
+const lines=text=>text.split(/\r?\n/).filter(Boolean);
+
+function readSource(name) {
+  const parts=name.split('/');
+  let dir=root;
+  for(const part of parts) {
+    assert.match(part,/^[.a-zA-Z0-9_-]+$/);
+    assert.ok(!['.','..','.git','.build','node_modules','output'].includes(part),name);
+    assert.ok(!part.startsWith('.')||['.github','.env.example','.gitignore','.gitattributes'].includes(part),name);
+    dir=join(dir,part);
+    assert.ok(!lstatSync(dir).isSymbolicLink(),'Unexpected symbolic link in '+name);
+  }
+  assert.ok(lstatSync(dir).isFile(),name);
+  const data=readFileSync(dir);
+  assert.ok(data.length>0,'Empty file '+name);
+  if(name.endsWith('.gif')||name.endsWith('.png')||name.endsWith('.wasm')) return data;
+  const text=data.toString('utf8').replaceAll('\r\n','\n');
+  assert.doesNotMatch(text,/(?:[A-Z]:[\\/]Users[\\/]|\/(?:home|Users)\/[\w.-]+\/)/i,'Personal path in '+name);
+  assert.doesNotMatch(text,/(?:sk-(?:proj-|ant-)?[\w-]{30,}|AIza[\w-]{35}|gh[pousr]_[\w]{36,}|-----BEGIN (?:RSA |OPENSSH )?PRIVATE KEY-----)/,'Possible secret in '+name);
+  if(name.endsWith('.cmd')) return Buffer.from(text.replaceAll('\n','\r\n'));
+  return Buffer.from(text);
+}
+
+function checkAnimation(data) {
+  assert.equal(data.toString('ascii',0,6),'GIF89a');
+  assert.ok(data.readUInt16LE(6)>=256&&data.readUInt16LE(8)>=180);
+  assert.ok(data.includes('NETSCAPE2.0'),'Missing loop information');
+  // Count image descriptors, skipping color tables and compressed sub-blocks.
+  const table=flags=>flags&128?3*(2<<(flags&7)):0;
+  let offset=13+table(data[10]),frames=0;
+  while(data[offset]!==0x3b) {
+    const type=data.readUInt8(offset++);
+    if(type===0x21) offset++;
+    else {
+      assert.equal(type,0x2c);
+      frames++;
+      offset+=9+table(data.readUInt8(offset+8))+1;
+    }
+    while(data.readUInt8(offset)!==0) offset+=1+data[offset];
+    offset++;
+  }
+  assert.ok(frames>1,'Expected an animated GIF');
+  assert.equal(offset+1,data.length,'Unexpected GIF trailer');
+  return frames;
+}
+
+export function checkRelease() {
+  const paths=lines(readSource(inventory).toString());
+  assert.equal(new Set(paths.map(p=>p.toLowerCase())).size,paths.length,'Duplicate release path');
+  const files=new Map(paths.sort().map(path=>[path,readSource(path)]));
+  const text=name=>{
+    assert.ok(files.has(name),'Missing from release inventory: '+name);
+    return files.get(name).toString();
+  };
+  const pkg=JSON.parse(text('package.json'));
+  const lock=JSON.parse(text('package-lock.json'));
+  assert.equal(pkg.name,'tsubunova');
+  assert.match(pkg.version,/^\d+\.\d+\.\d+$/);
+  assert.equal(pkg.license,'MIT');
+  assert.equal(lock.packages[''].name,pkg.name);
+  assert.equal(lock.packages[''].version,pkg.version);
+  assert.equal(lock.packages[''].license,pkg.license);
+  assert.equal(JSON.parse(text('unreal/TsubuNova/TsubuNova.uplugin')).VersionName,pkg.version);
+  assert.match(text('LICENSE'),/^MIT License/);
+  assert.match(text('mcp/THIRD-PARTY.txt'),/@modelcontextprotocol\/server/);
+  for(const line of lines(text('.env.example'))) {
+    if(line.includes('_API_KEY=')) assert.match(line,/^[A-Z_]+_API_KEY=$/);
+  }
+  for(const name of ['web/tsubunova.wasm','web/tsubunova-hd.wasm']) {
+    assert.ok(WebAssembly.validate(files.get(name)),name);
+  }
+  const images=new Map();
+  for(const [file,data] of files) {
+    if(file.endsWith('.gif')) images.set(file,checkAnimation(data));
+    if(file.endsWith('.tsubunova.json')) parseProject(data.toString());
+    if(file.endsWith('.md')) {
+      for(const [,url] of data.toString().matchAll(/\]\(([^)\s]+)\)/g)) {
+        if(/^(?:https?:|mailto:|#)/.test(url)) continue;
+        const path=posix.join(posix.dirname(file),url.split('#')[0]);
+        assert.ok(files.has(path),'Broken link in '+file+' to '+url);
+      }
+    }
+  }
+  const views=files.get('docs/media/astral-views.png');
+  assert.equal(views.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(views.readUInt32BE(16),1156);
+  assert.equal(views.readUInt32BE(20),434);
+  assert.equal(images.size,4);
+  for(const code of Object.keys(catalogs)) {
+    const doc=code==='en'?'README.md':'docs/README.'+code+'.md';
+    const markup=text(doc);
+    for(const path of images.keys()) {
+      const relative=posix.relative(posix.dirname(doc),path);
+      assert.ok(markup.includes(']('+relative+')'),doc+' lacks '+relative);
+    }
+    text('web/locales/'+code+'.mjs');
+  }
+  for(const preset of presets) {
+    const file='docs/media/'+preset.name.toLowerCase().replaceAll(' ','-')+'.tsubunova.json';
+    if(files.has(file)) assert.deepEqual(parseProject(text(file)),preset,'Regenerate gallery downloads');
+  }
+  console.log('Checked',files.size,'files and',images.size,'animations with',[...images.values()].reduce((a,b)=>a+b,0),'frames');
+  return {files,version:pkg.version};
+}
+
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) checkRelease();

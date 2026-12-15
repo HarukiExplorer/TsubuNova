@@ -1,0 +1,88 @@
+import {tr} from './i18n.mjs';
+// UI, rendering, diagnostics, MCP and exporters all use the same event graph.
+// Layer indices never depend on visibility. Resolve once per edit, not per vertex.
+export const channels={glow:'channel.glow',scale:'channel.scale',color:'channel.color',progress:'channel.progress',heat:'channel.heat'};
+export const events={start:'event.start',end:'event.end',follow:'event.follow'};
+export const continuous=l=>['vortex','orbit','rain','drift','fountain'].includes(l.motion);
+export const spatial=l=>['rock','volume'].includes(l.motion);
+export const unitRange=c=>c==='progress'||c==='color';
+export const keyArgs=k=>[Object.keys(channels).indexOf(k.channel),k.at,k.value,k.ease==='smooth'?1:0];
+export const follows=l=>l.trigger>=0&&l.event==='follow';
+
+function checkTrack(l,i) {
+  const last=new Map();
+  for(const k of l.keys??[]) {
+    const a=last.get(k.channel);
+    const fail=why=>{throw Error(tr('timing.layer',{n:i+1,track:tr(channels[k.channel]),reason:why}));};
+    if(k.channel==='heat'&&l.motion!=='volume') fail(tr('timing.volume'));
+    if(unitRange(k.channel)&&k.value>1) fail(tr('timing.range'));
+    if(a && k.at-a.at<.00009) fail(tr('timing.order'));
+    if(k.channel==='progress'&&(!a&&(k.at!==0||k.value!==0)||a&&k.value<a.value)) fail(tr('timing.progress'));
+    if(follows(l)&&k.channel==='progress') fail(tr('timing.follow'));
+    last.set(k.channel,k);
+  }
+  const end=last.get('progress');
+  if(end&&(end.at!==1||end.value!==1)) throw Error(tr('timing.endpoint'));
+}
+const round=n=>+n.toFixed(8);
+export function timeline(layers) {
+  const done=[],stack=new Set();
+  function resolve(i) {
+    if(done[i]) return done[i];
+    if(stack.has(i)) throw Error(tr('timing.cycle'));
+    const l=layers[i];
+    if(!l) throw Error(tr('timing.missing'));
+    checkTrack(l,i);
+    if(!(l.trigger>=0)) return done[i]=l;
+    stack.add(i);
+    const p=resolve(l.trigger);
+    stack.delete(i);
+    const out={...l,delay:round((p.delay??0)+(l.event==='end'?p.life:0)+(l.delay??0))};
+    if(follows(l)) {
+      if(!spatial(l)||!spatial(p)) throw Error(tr('timing.pair'));
+      for(const key of ['radius','height','offset','gravity','life']) out[key]=p[key];
+      if(l.motion==='volume'&&p.motion==='rock') out.obstacle=p.size;
+      const progress=p.keys?.filter(k=>k.channel==='progress')??[];
+      if(progress.length) out.keys=[...(l.keys??[]),...progress];
+    }
+    return done[i]=out;
+  }
+  return layers.map((_,i)=>resolve(i));
+}
+// Removing a parent freezes its child's last effective start and path. The
+// remaining links keep pointing to their original parents after renumbering.
+export function detach(l) {
+  const {trigger,event,obstacle,...rest}=l;
+  return {...rest,delay:Math.min(30,l.delay??0)};
+}
+export function removeLayers(layers,indices) {
+  if(!indices.length) return layers;
+  const removed=new Set(indices), actual=timeline(layers);
+  const shift=i=>i-indices.filter(j=>j<i).length;
+  return layers.flatMap((l,i)=>{
+    if(removed.has(i)) return [];
+    if(!(l.trigger>=0)) return [l];
+    return [removed.has(l.trigger)?detach(actual[i]):{...l,trigger:shift(l.trigger)}];
+  });
+}
+
+export function curve(keys,channel,t,fallback=1) {
+  let a;
+  for(const k of keys??[]) {
+    if(k.channel!==channel) continue;
+    if(k.at>t) {
+      if(!a) return k.value;
+      let f=(t-a.at)/(k.at-a.at);
+      if(a.ease==='smooth') f=f*f*(3-2*f);
+      return a.value+(k.value-a.value)*f;
+    }
+    a=k;
+  }
+  return a?.value??fallback;
+}
+export function phase(l,time) {
+  const t=(time-(l.delay??0))/l.life;
+  if(t<0||!l.keys?.length) return t;
+  const cycle=continuous(l)?Math.floor(t):0;
+  return t-cycle>=1?t:cycle+curve(l.keys,'progress',t-cycle,t-cycle);
+}

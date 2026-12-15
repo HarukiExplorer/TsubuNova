@@ -1,0 +1,20 @@
+# Local data and security
+
+TsubuNova starts an editor service on `127.0.0.1`. Keep it on the local machine. Do not expose it through a public tunnel or reverse proxy. Other local processes can access the service. Close the server when you finish using it.
+
+## What leaves the computer
+
+- Editing, local quality checks, preview rendering and export run locally.
+- A connection test sends a request with the selected credential to the provider's model endpoint.
+- Direct generation sends the prompt, selected project data and any prepared reference. AI refinement can additionally send frame images and metrics. Costs and retention depend on the provider.
+- External chat and MCP use the client you choose. Treat content you paste, shared revisions and tool responses as data available to that client. MCP itself uses local stdio and does not call the generation providers.
+
+## Files to keep private
+
+Use a local `.env` or the editor's API settings. Windows storage encrypts the key and model for the current account. A session key lasts until the server stops. Keep `.env`, account settings, `output/`, `.build/` and the MCP storage directory private. A custom `TSUBUNOVA_MCP_DIR` outside the default output tree needs its own access and ignore rules.
+
+Review JSON projects, names, rendered frames and shader source before sharing them. Engine and flipbook ZIPs include editable project data. Use the [release inventory](scripts/release-files.txt) for source distribution.
+
+## Report a problem
+
+If the repository offers private vulnerability reporting, use that channel to contact the maintainers. Avoid posting secrets, personal paths, private projects or exploit details in public issues. Include the affected version, operating system and a minimal reproduction with synthetic inputs.

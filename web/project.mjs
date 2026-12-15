@@ -1,0 +1,139 @@
+import {tr} from './i18n.mjs';
+import {channels,events,timeline} from './timing.mjs';
+import {shaderGuide,shaderPlan} from './shader.mjs';
+export const paths = {vortex:'motion.vortex', orbit:'motion.orbit', burst:'motion.burst', fountain:'motion.fountain', rain:'motion.rain', drift:'motion.drift',infall:'motion.infall',horizon:'motion.horizon',wave:'motion.wave',nova:'motion.nova',fireball:'motion.fireball',ground:'motion.ground',ice:'motion.ice',bolt:'motion.bolt',arc:'motion.arc',surge:'motion.surge',shader:'motion.shader',rock:'motion.rock',volume:'motion.volume',debris:'motion.debris'};
+export const shapes = {spark:'shape.spark',star:'shape.star',mist:'shape.mist',shard:'shape.shard',dust:'shape.dust'};
+// Keep the numeric order in sync with Layer.Profile in the native runtimes.
+export const surfaces={shell:'surface.shell',petals:'surface.petals',plane:'surface.plane'};
+export const depthLimit=['surface.depth',.1,1.5,.01,'×'];
+export const hasSurface=l=>l.motion==='shader'||l.motion==='wave';
+export const depthOf=l=>l.depth??(l.motion==='wave'?.48:.86);
+export const surfaceQuads=2*96*12;
+export const maxQuads=8192*8+6*1536+24*surfaceQuads;
+export function quadCount(l) {
+  if(!l.enabled) return 0;
+  if(hasSurface(l)&&l.surface!=='plane') return surfaceQuads;
+  return l.count*(l.motion==='rock'?1536:l.trail>0||l.motion==='debris'?8:1);
+}
+export const limits = {
+  count:['param.count',1,4096,1,''],
+  size:['param.size',0.1,100,0.1,'cm'],
+  glow:['param.glow',0.01,8,0.01,''],
+  life:['param.life',0.1,20,0.005,'s'],
+  radius:['param.radius',0,500,1,'cm'],
+  height:['param.height',-500,500,1,'cm'],
+  turns:['param.turns',-6,6,0.01,''],
+  spread:['param.spread',0,1,0.01,''],
+  trail:['param.trail',0,1.5,0.01,'s'],
+  gravity:['param.gravity',-980,980,1,'cm/s²'],
+  offset:['param.offset',-500,500,1,'cm'],
+  delay:['param.delay',0,30,0.005,'s']
+};
+export const globalLimits = {
+  seed:['param.seed',0,999999,1,''],
+  duration:['param.duration',0.5,30,0.1,'s'],
+  focus:['param.focus',-500,500,1,'cm'],
+  span:['param.span',20,2000,1,'cm']
+};
+export const lookDefaults={quality:'medium',exposure:0,bloom:.8,contrast:1.06,light:1,shadow:1,turbulence:1};
+export const qualityNames={legacy:'param.legacy',low:'param.low',medium:'param.medium',high:'param.high'};
+export const lookLimits={
+  exposure:['param.exposure',-3,3,.05,'EV'],bloom:['param.bloom',0,2,.01,''],contrast:['param.contrast',.6,1.6,.01,''],
+  light:['param.light',0,3,.01,''],shadow:['param.shadow',0,2,.01,''],turbulence:['param.turbulence',0,2,.01,'']
+};
+const number = ([,minimum,maximum,step]) => ({type:step===1?'integer':'number',minimum,maximum});
+const numbers = fields => Object.fromEntries(Object.entries(fields).map(([k,v])=>[k, number(v)]));
+const object = properties => ({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
+const name = {type:'string',pattern:'^[^\\x00-\\x1f]{1,48}$'};
+const color = {type:'string',pattern:'^#[a-fA-F0-9]{6}$'};
+const bool = {type:'boolean'};
+const key=object({channel:{type:'string',enum:Object.keys(channels)},at:{type:'number',minimum:0,maximum:1},
+  value:{type:'number',minimum:0,maximum:4},ease:{type:'string',enum:['smooth','linear']}});
+const layer = object({linger:{type:'number',minimum:0,maximum:3},trigger:{type:'integer',minimum:-1,maximum:23},event:{type:'string',enum:Object.keys(events)},
+  keys:{type:'array',items:key,minItems:0,maxItems:32},name,enabled:bool,motion:{type:'string',enum:Object.keys(paths)},shape:{type:'string',enum:Object.keys(shapes)},
+  surface:{type:'string',enum:Object.keys(surfaces),description:'Geometry for shader and wave. Prefer shell or petals for all-angle effects. Use plane only by request. Use shell on unrelated layers.'},
+  depth:{...number(depthLimit),description:'Axial extent of a 3D shell or petal fold, typically 0.86. Applies only to shader and wave.'},
+  color,endColor:color,shader:{type:'string',description:'Scalar GLSL body for motion shader, optional 3D material on volume or rock, empty string on other layers.'},...numbers(limits)});
+const look=object({quality:{type:'string',enum:Object.keys(qualityNames)},...numbers(lookLimits)});
+export const generationSchema = object({look,version:{type:'integer',enum:[1]},name,...numbers(globalLimits),loop:bool,
+  layers:{type:'array',items:layer,minItems:1,maxItems:24}});
+
+// Older projects omit the start time. Keep their serialized representation and IDs stable.
+export const schema=structuredClone(generationSchema);
+schema.required=schema.required.filter(k=>k!=='look');
+schema.properties.layers.items.required=schema.properties.layers.items.required.filter(k=>!['delay','shader','trigger','event','keys','linger','surface','depth'].includes(k));
+
+function check(v,s,k) {
+  const fail = msg => { throw Error(k+' '+msg); };
+  switch(s.type) {
+    case 'object':
+      if(!v || typeof v!=='object' || Array.isArray(v)) fail(tr('project.object'));
+      for(const key of Object.keys(v)) if(!Object.hasOwn(s.properties,key)) fail(tr('project.unknown',{field:key}));
+      for(const key of Object.keys(s.properties))
+        if(Object.hasOwn(v,key)||s.required.includes(key)) check(v[key],s.properties[key],k+'.'+key);
+      break;
+    case 'array':
+      if(!Array.isArray(v) || v.length<s.minItems || v.length>s.maxItems) fail(tr('project.items',{min:s.minItems,max:s.maxItems}));
+      v.forEach((x,i)=>check(x,s.items,k+'['+i+']'));
+      break;
+    case 'integer':
+    case 'number':
+      if(!Number.isFinite(v) || (s.type==='integer'&&!Number.isInteger(v))) fail(s.type==='integer'?tr('project.integer'):tr('project.number'));
+      if(v<s.minimum || v>s.maximum) fail(tr('project.range',{min:s.minimum,max:s.maximum}));
+      break;
+    case 'string':
+      if(typeof v!=='string'||(!v.trim()&&!k.endsWith('.shader'))||(s.pattern&&!new RegExp(s.pattern).test(v))) fail(tr(s.pattern===color.pattern?'project.color':s.pattern?'project.text':'project.string'));
+      break;
+    case 'boolean': if(typeof v!=='boolean') fail(tr('project.boolean'));
+  }
+  if(s.enum&&!s.enum.includes(v)) fail(tr('project.choice',{list:s.enum.join(', ')}));
+}
+export const total = p => p.layers.reduce((n,l)=>n+l.count,0);
+export function validate(p) {
+  check(p,schema,'VFX');
+  if(p.layers.some(l=>l.shape==='dust'&&l.motion!=='volume')) throw Error(tr('project.dust'));
+  const effective=timeline(p.layers);
+  if(effective.some(l=>l.keys?.length>32)) throw Error(tr('project.keys'));
+  shaderPlan([p]);
+  const spatial=p.layers.filter(l=>['rock','volume','debris'].includes(l.motion));
+  if(spatial.length>6) throw Error(tr('project.spatial'));
+  for(const l of spatial) {
+    if(l.trail!==0) throw Error(tr('project.trails'));
+    if(l.motion==='debris'&&l.count>192) throw Error(tr('project.debris'));
+    if(l.motion==='rock'&&l.count!==1) throw Error(tr('project.stone'));
+    if(l.motion==='volume'&&l.count>2048) throw Error(tr('project.volume'));
+  }
+  if(total(p)>8192) throw Error(tr('project.budget'));
+  if(new TextEncoder().encode(serializeProject(p)).byteLength>65536) throw Error(tr('project.size'));
+  return p;
+}
+// Shared canonical representation for immutable revision IDs, UI and ZIP exports.
+export const serializeProject=p=>JSON.stringify(p,(_,obj)=>
+  obj && typeof obj==='object' && !Array.isArray(obj)
+    ? Object.fromEntries(Object.keys(obj).sort().map(k=>[k,obj[k]])) : obj,2)+'\n';
+export function parseProject(text) {
+  if(text.length>65536) throw Error(tr('main.fileSize'));
+  try { return validate(JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''))); }
+  catch(e) { if(e instanceof SyntaxError) throw Error(tr('project.syntax')); throw e; }
+}
+export function fields(l,slot=0,look=null) {
+  const rgb = hex => [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+  return [Object.keys(paths).indexOf(l.motion),l.motion==='shader'?slot+32*Object.keys(shapes).indexOf(l.shape):l.motion==='rock'&&l.shader?128+slot:Object.keys(shapes).indexOf(l.shape),
+    l.enabled?l.count:0,...rgb(l.color),...rgb(l.endColor),...Object.keys(limits).slice(1).map(k=>l[k]??0),
+    l.motion==='volume'?(l.linger??0):0,look&&look.quality!=='legacy'?look.turbulence:0,l.obstacle??0,
+    hasSurface(l)?depthOf(l):0,hasSurface(l)?Object.keys(surfaces).indexOf(l.surface??'shell'):0];
+}
+export const instructions = `You design real-time luminous 3D VFX. Return a complete TsubuNova project JSON object only, no Markdown.
+Design for a camera orbit by default. The main form must have real world-space depth and a readable silhouette at front, back, left, right, top, bottom and oblique angles. Distribute the defining details through all three axes. Combine depth layers, varied heights and radii, and secondary sparks. Keep ground marks, flat planes and camera-facing accents secondary unless the request explicitly calls for a flat effect. A particle cloud must not be the only thing left when viewed from the side. For shader or wave use surface shell (closed ellipsoid, depth 0.86, use 1 for sphere) or petals (two folded layers, depth 0.9). Set surface shell and depth 0.86 for unrelated layers, where they have no effect.
+Follow the user's art direction. look controls studio lighting: quality medium for volumetric ray marching, high for detail, low for speed, legacy to use particles; exposure 0 EV, bloom 0.8, contrast 1.06, light 1, shadow 1, turbulence 1 are balanced defaults. For edits preserve existing layers and timing unless asked. Use 2-6 layers for simple effects or 8-24 for multi-stage spells, stagger their delay for anticipation, action and decay. Use varied, concise layer names, a luminous accent, subtle secondary particles and contrast. Total count <=8192, typically 300-1800. Centimeters, seconds, Z up. span = vertical preview size, focus = camera target height. Fit the subject with margin. seed is integer. Each layer has one motion, start color and endColor #RRGGBB, particles size is half width including soft halo (try 1-5), glow additive (0.1 to 2 typical), spread 0-1. trail (seconds, usually 0 or 0.03-0.35) makes a tapered ribbon instead of a point. Shape mist needs low glow (~0.04) and size 20-60. turns is revolutions per lifetime. offset is start z. gravity adds 0.5*g*ageSeconds^2, normally zero.
+vortex rises height while spinning in 3 expanding filaments. orbit forms a horizontal ring at offset with height as vertical jitter. delay is the layer start time in seconds, usually 0. burst expands once at delay, radius and height are horizontal and vertical extents, use duration near life. fountain follows a cone up by height plus gravity. rain descends from height. drift floats up. For continuous effects use life evenly dividing duration on all layers to loop cleanly. infall curves particles inward. horizon is a centered optical mask (count 1, trail 0). nova creates a spherical pulse. wave emits one expanding shock (trail 0, shape mist for a tilted veil or spark for a round ring). Use fireball for rolling flames cooling into smoke (8-20, size 50-90, height=rise, glow 0.4-1, color warm white); ground for fading illuminated cracks (1, offset 1); ice for faceted rising spires (size 8-30, height 90-200); bolt for branching lightning (trail 0.3, life .4); arc for a parabolic cast (-radius to origin); surge for converging three-armed waves. All are one-shot and support delay. For 3D stone use rock (one actual rotating closed mesh, count 1, trail 0, size is stone radius 15-80 cm, spread controls roughness 0.4-0.85, turns controls spin, glow controls molten cracks, 0.01 for cold stone). Use volume for real 3D gas (count 400-1800, at most 2048, trail 0, size is emitter radius, shape spark=fire, mist=smoke, star=explosion, shard=jet, dust=low expanding ground dust (dust is volume-only, use offset 5, radius=height=gravity=0, size 20-38, glow 0.3-0.9, count 600-1200, cool endColor), turns=swirl, spread=expansion, color=hot, endColor=cooling). Add debris for physical 3D shards (6-60 pieces, maximum 192, trail=0, size 3-13, gravity -580, height controls apex, radius throw distance, turns for tumbling, glow for cooling fractures). At most six rock, debris and volume layers combined. Rock and volume both start at (radius,0,offset+height) and end at (0,0,offset); gravity bends that arc, set radius=height=gravity=0 to stay still. For timing links, trigger is the zero-based parent layer index (-1 for independent), event=start or end; delay adds seconds after that event. Never create cycles. Use event=follow for a volume attached to a rock or another volume. It inherits motion, life and progress. For other linked events start sparks, light, smoke and shockwaves at slightly different offsets from the same event. Do not enter absolute delays for linked layers.
+linger is the time in seconds for gas to drift after emission stops (0..3, set 0 for all other layers). keys is an array of up to 32 {channel,at,value,ease} keyframes per layer, [] for constant behavior. at=normalized layer time 0..1, strictly ascending per channel. ease=linear or smooth to next. Channels glow (or gas density), scale (visual diameter), heat (volume only) are multipliers 0..4, color overrides start-to-end mix 0..1, progress retimes motion monotonically from (0,0) to (1,1), inherited for follow. Use curves for crisp impacts, natural cooling and lingering smoke. Vary scale and timing; avoid broad sustained white flashes and identical bursts. Preserve existing links, curves and unrequested settings. ${shaderGuide} Include every key. Only write expressions in the shader field.`;
+export function requireShader(p,required) {
+  if(required&&!timeline(p.layers).some(l=>l.enabled&&((l.motion==='shader'&&l.radius>0)||(['volume','rock'].includes(l.motion)&&l.shader))&&(l.delay??0)<p.duration))
+    throw Error(tr('project.missingShader'));
+  return p;
+}
+export function requestText(prompt,base,custom=false) {
+  return JSON.stringify({request:prompt,...(custom?{requirement:"Write at least one original enabled motion shader layer or an original volume or rock material for this specific request, with a non-empty shader. Make it central to the effect."}:{}),...(base ? {currentProject:base} : {})});
+}
+export const handoff = (prompt,base,custom=false) => instructions+'\nJSON Schema:\n'+JSON.stringify(schema)+'\nInput:\n'+requestText(prompt,base,custom);

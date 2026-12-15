@@ -1,0 +1,68 @@
+# Contributing to TsubuNova
+
+Start with the [editor](README.md) and the [authoring guide](docs/authoring.md). A checkout contains everything needed to run the editor and the stdio server with Node.js 22.15 or later. A normal editing session requires no package installation.
+
+## Development setup
+
+From the repository root, install the locked development tools and run the offline tests. Provider tests use simulated responses. Do not put real API keys in fixtures, screenshots or bug reports.
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm run test:mcp
+npm run check:release
+```
+
+The MCP test launches a local stdio server with the official client, enumerates its tools and checks a PNG preview. It does not register the server in your AI clients. To work on the editor, run `npm start`, open [the local page](http://127.0.0.1:4317/) and reload after source changes.
+
+## Where to make a change
+
+| Area | Source |
+| --- | --- |
+| Editor, camera, timeline and controls | [web/main.mjs](web/main.mjs), [web/curves.mjs](web/curves.mjs), [web/studio.css](web/studio.css) |
+| Schema, timing and shader language | [web/project.mjs](web/project.mjs), [web/timing.mjs](web/timing.mjs), [web/shader.mjs](web/shader.mjs) |
+| C++17 simulation and shared sources | [TsubuNovaCore.h](unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaCore.h), [core](core/preview.cpp), [spatial generator](scripts/spatial.mjs) |
+| Camera angle checks | [Local diagnostics](lib/quality.mjs), [offline sweep](scripts/check-views.mjs), [surface tests](test/surfaces.test.mjs) |
+| Image and volume rendering | [web/renderer.mjs](web/renderer.mjs), [web/volume.mjs](web/volume.mjs), [WebGPU kernels](web/gas.wgsl) |
+| Editor server and provider adapters | [server.mjs](server.mjs), [lib/ai.mjs](lib/ai.mjs), [lib/settings.mjs](lib/settings.mjs) |
+| MCP and revision storage | [mcp/server.mjs](mcp/server.mjs), [lib/workspace.mjs](lib/workspace.mjs) |
+| Game packages and flipbooks | [lib/export.mjs](lib/export.mjs), [lib/flipbook.mjs](lib/flipbook.mjs), [Unreal](unreal/INSTALL.txt), [Unity](unity/INSTALL.txt) |
+
+### Generated files
+
+- `npm run build` needs Clang with the WebAssembly linker. Set `CXX` to a suitable `clang++` executable if automatic discovery fails. The build synchronizes spatial, [surface](core/surface.inc) and animation sources, derives GLSL and Unreal shader fragments from the Unity includes, and compiles both Wasm kernels.
+- `npm run build:mcp` uses esbuild to regenerate the SDK bundle and [third-party notices](mcp/THIRD-PARTY.txt) from the locked dependencies.
+- `npm run docs:gallery` uses the local renderer and FFmpeg to rebuild the [README](README.md) animations and downloadable preset snapshots. Set `FFMPEG_PATH` if needed. To rebuild a single clip, run `node scripts/gallery.mjs solar-vortex`. Keep the same image paths in all languages.
+
+Include generated files when their source changes. If you change the surface tessellation, update the quad budget in `web/project.mjs` and run [the multiview tests](test/surfaces.test.mjs). Avoid hand-editing generated shader or SDK code.
+
+### Verification for rendering changes
+
+```sh
+npm run verify
+npm run verify:shaders
+```
+
+The first command compares native C++ and WebAssembly simulation output and checks baked volume playback. On Windows it also checks C# using the .NET Framework compiler. The second command uses DirectX Shader Compiler. Set `DXC` to its executable if necessary. These checks do not launch Unreal Engine or Unity. When testing in an engine, report the version, render pipeline and any differences in exposure or bloom.
+
+For an optional WebGPU comparison, install the test backend locally and run the hardware check.
+
+```sh
+npm install --no-save --ignore-scripts webgpu@0.6.2
+npm run verify:gpu
+```
+
+## Localization
+
+Edit [English](web/locales/en.mjs), [Japanese](web/locales/ja.mjs), [Simplified Chinese](web/locales/zh-CN.mjs) and [Korean](web/locales/ko.mjs) together. Keep message keys and named placeholders consistent. Use `tr` when a message is displayed, especially in long-lived panels. Never translate project data, shader source or MCP identifiers in place. Check the language menu, labels and tooltips, and confirm a typed prompt survives a switch.
+
+## Prepare a source ZIP
+
+```sh
+npm run check:release
+npm run package
+```
+
+Only paths in [the release inventory](scripts/release-files.txt) go into `output/TsubuNova-<version>.zip`. Add new public files to the inventory and check the extracted copy. The package command prints its size and SHA-256 digest. Keep credentials, local revisions, caches and exports out of commits. Review the actual staged changes separately before publishing to GitHub.
+
+When submitting a change, explain the visible behavior and include the checks you ran. For a visual change, include a reproducible project and the camera settings. See [Security](SECURITY.md) before sharing a sample or reporting a sensitive issue.

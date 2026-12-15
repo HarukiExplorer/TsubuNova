@@ -1,0 +1,36 @@
+TsubuNova | Unreal Engine 5.8 | C++
+
+1. Close the editor. Copy the exported TsubuNova folder into your project's
+   Plugins directory. When updating, back up the previous plugin and replace
+   its entire folder. Export related effects in the same ZIP.
+2. Regenerate the C++ project files and build Development Editor.
+   Enable TsubuNova and Procedural Mesh Component.
+3. In the editor's Output Log, run TsubuNova.InstallMaterial once to create
+   /Game/TsubuNova/M_TsubuNovaOptics. Existing assets are left intact.
+   The exported name includes a version or shader-specific suffix. Use the
+   name in the ZIP's README. If it changes, assign the new material to any
+   actors that still reference the previous material.
+4. Place a TsubuNova Effect Actor in the level. Check that Effect Material
+   points to M_TsubuNovaOptics. Choose the Effect Index from the list in
+   the exported README and press Play. Use Restart Effect to replay it.
+5. If you spawn the actor only at runtime, add /Game/TsubuNova to Packaging >
+   Additional Asset Directories to Cook so the material ships with the game.
+
+To spawn an actor from C++, add TsubuNova as a dependency in your game
+module's Build.cs and include TsubuNovaEffectActor.h.
+
+auto* Fx = GetWorld()->SpawnActor<ATsubuNovaEffectActor>(Location, FRotator::ZeroRotator);
+if (Fx) { Fx->EffectIndex = 0; Fx->PlayRate = 1.0f; }
+
+Keep the exported TsubuNova/Bakes/Volume*.bytes files with the plugin.
+Build.cs stages them as UFS files and needs them at build time. Use Volume
+Cache plays back interpolated 3D lighting and density, including custom
+smoke shading, fire lighting and self-shadowing. Beyond Volume LOD Distance
+(default 1,800 cm), playback uses half as many slices. Set it to 0 to disable
+distance-based reduction. If the cache is disabled or cannot be read, the
+effect falls back to particles.
+
+C++ simulates rocks, fragments and particles. Rendering assumes a uniform
+scale and the camera of player 0. Exposure and bloom depend on the scene.
+The Meshes folder contains static OBJ snapshots. To edit the effect again,
+open its JSON file from Projects in TsubuNova.

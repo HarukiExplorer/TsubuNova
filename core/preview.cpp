@@ -1,0 +1,98 @@
+#include "TsubuNovaSpatial.h"
+
+using namespace TsubuNova;
+namespace {
+    struct float4 {
+        float X,Y,Z,W;
+        float4(float A,float B,float C,float D):X(A),Y(B),Z(C),W(D) {}
+    };
+    float floor(float X) {return __builtin_floorf(X);}
+    float min(float A,float B) {return A<B?A:B;}
+    float max(float A,float B) {return A>B?A:B;}
+    float cos(float X) {return Cos(X);}
+    float sin(float X) {return Sin(X);}
+    float abs(float X) {return __builtin_fabsf(X);}
+    float sqrt(float X) {return Root(X);}
+    float frac(float X) {return X-floor(X);}
+    float lerp(float A,float B,float T) {return A+(B-A)*T;}
+    #include "../unity/TsubuNovaOptics.cginc"
+    float4 Surface(0,0,0,0);
+    float Slope=0;
+}
+extern "C" float noise(float U,float V) { return fxNoise(U,V); }
+extern "C" float cloud(float U,float V) { return fxCloud(U,V); }
+extern "C" const void* shade(float U,float V,float Kind,float Energy,float R,float G,float B) {
+    Surface=fxSurface(U,V,Kind,Energy,R,G,B,Slope);
+    return &Surface;
+}
+namespace {
+    constexpr int MaxSpatial=6;
+    Spatial State[MaxSpatial];
+    Vertex Output[(MaxParticles * TrailSteps + MaxSpatial * 1536 + MaxLayers * SurfaceQuads) * 4];
+    Layer Layers[MaxLayers];
+    Key Curves[MaxLayers][32];
+    struct GasSample {Vec Center;float Radius;Vec Color;float Weight;Vec Velocity;float Heat;};
+    GasSample Gas[MaxParticles];
+    int GasCount=0, GasEnd[MaxLayers]={};
+    int Slots = 0;
+}
+static_assert(sizeof(Vertex) == sizeof(float)*10, "Unexpected preview stride");
+extern "C" {
+    const GasSample* gasBuffer() {return Gas;}
+    int gasCount() {return GasCount;}
+    int gasEnd(int i) {return i>=0&&i<Slots?GasEnd[i]:0;}
+    Vertex* buffer() { return Output; }
+    void clearLayers() { Slots = 0; }
+    void addLayer(int Path, int Style, int Count, float R, float G, float B, float R2, float G2, float B2,
+                  float Size, float Glow, float Life, float Radius, float Height, float Turns, float Spread,
+                  float Trail, float Gravity, float Offset, float Delay, float Linger, float Detail, float Obstacle,
+                  float Depth, int Profile) {
+        if (Slots >= MaxLayers || Count < 0 || Count > MaxParticles) return;
+        Layers[Slots++] = {Motion(Path), Shape(Style), Count, {R,G,B}, {R2,G2,B2},
+                           Size, Glow, Life, Radius, Height, Turns, Spread, Trail, Gravity, Offset, Delay, Linger, Detail, Obstacle, Depth, Profile};
+    }
+    void addKey(int Channel,float At,float Value,int Smooth) {
+        if (!Slots) return;
+        Layer& L=Layers[Slots-1];
+        if (L.KeyCount>=32) return;
+        Curves[Slots-1][L.KeyCount++]={Channel,At,Value,Smooth};
+        L.Keys=Curves[Slots-1];
+    }
+    int frame(unsigned Seed, float Time, float RX, float RY, float RZ, float UX, float UY, float UZ) {
+        int N = 0, Total = 0, Index=0;
+        GasCount=0;
+        const View Camera{{RX,RY,RZ}, {UX,UY,UZ}};
+        Slope=DiskSlope(Camera);
+        for (int I=0; I<Slots; ++I) {
+            Total += Layers[I].Count;
+            if (Total > MaxParticles) return 0;
+            auto emit=[&N](Vertex A,Vertex B,Vertex C,Vertex D) {
+                Output[N++]=A; Output[N++]=B; Output[N++]=C; Output[N++]=D;
+            };
+            const Layer& L=Layers[I];
+            unsigned id=Seed+unsigned(I)*1000003u;
+            if(L.Path==Motion::Rock||L.Path==Motion::Volume||L.Path==Motion::Debris) {
+                if(Index>=MaxSpatial||L.Count>2048||(L.Path==Motion::Rock&&L.Count>1)) return 0;
+                auto& S=State[Index++];
+                const int First=N;
+                S.Render(L,id,Time,Camera.Right,Camera.Up,emit);
+                if(L.Path==Motion::Volume && L.Count>0 && Time>=L.Delay && Time<L.Delay+L.Life+L.Linger && S.valid) {
+                    int q=First;
+                    for(int b=0;b<256;b++) for(int m=S.head[b];m>=0&&q<N;m=S.next[m],q+=4) {
+                        const auto& A=Output[q];
+                        if(A.Style<61.f||A.Energy<.00005f) continue;
+                        const Vec delta=Output[q+1].Position-A.Position;
+                        float radius=.5f*Root(delta.Dot(delta));
+                        if(radius<.01f) continue;
+                        Gas[GasCount++]={S.world[m],radius,A.Color,A.Energy,
+                            S.velocity[m]*(L.Size/L.Life),Clamp01((A.Style-61.f)/.875f)};
+                    }
+                }
+            } else Sample(L,id,Time,Camera,emit);
+            GasEnd[I]=GasCount;
+        }
+        return N;
+    }
+}
+
+#include "fog.inc"

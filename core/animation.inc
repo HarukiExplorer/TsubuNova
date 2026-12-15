@@ -1,0 +1,38 @@
+    // Normalized layer clock. End keys hold; a key's easing controls its
+    // outgoing segment. Playback time is warped without changing the seed.
+    CURVE_SIGNATURE {
+        int previous=-1;
+        for(int i=0;i<KeyCount;i++) {
+            Key point=Keys[i];
+            if(point.Channel!=channel) continue;
+            if(point.At>t) {
+                if(previous<0) return point.Value;
+                Key a=Keys[previous];
+                float f=(t-a.At)/(point.At-a.At);
+                if(a.Smooth!=0) f=f*f*(3.0f-2.0f*f);
+                return a.Value+(point.Value-a.Value)*f;
+            }
+            previous=i;
+        }
+        return previous<0?fallback:Keys[previous].Value;
+    }
+    ANIMATE_SIGNATURE {
+        Layer l=SELF;
+        if(KeyCount==0||time<Delay) return l;
+        float t=(time-Delay)/Life;
+        int path=PATH_VALUE;
+        int cycle=(path<=5&&path!=2)?(int)t:0;
+        t=t-cycle;
+        if(t>1.0f) t=1.0f;
+        float progress=Curve(3,t,-1.0f);
+        if(progress>=0.0f&&time<Delay+(cycle+1)*Life) time=Delay+(cycle+progress)*Life;
+        l.Glow*=Curve(0,t,1.0f);
+        if(path==17 && l.Glow==0.0f) l.Glow=0.000001f;
+        l.Scale=Curve(1,t,1.0f);
+        if(path==7||path==8||path==11||path==16) l.Radius*=l.Scale;
+        else if(path!=18) l.Size*=l.Scale;
+        float mix=Curve(2,t,-1.0f);
+        if(mix>=0.0f) l.Start=l.End=Start*(1.0f-mix)+End*mix;
+        l.Thermal=Curve(4,t,1.0f);
+        return l;
+    }

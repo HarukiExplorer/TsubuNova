@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "tsubunova": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/TsubuNova/mcp/server.mjs"
+      ]
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "name": "Azure Helix",
+  "seed": 427,
+  "duration": 4,
+  "span": 305,
+  "focus": 86,
+  "loop": true,
+  "layers": [
+    {
+      "name": "Blue trails",
+      "enabled": true,
+      "motion": "vortex",
+      "shape": "spark",
+      "color": "#1B86FF",
+      "endColor": "#74FDF8",
+      "count": 155,
+      "size": 1.4,
+      "glow": 1.1,
+      "life": 4,
+      "radius": 90,
+      "height": 190,
+      "turns": 0.84,
+      "spread": 0.09,
+      "trail": 0.43,
+      "gravity": 0,
+      "offset": 0
+    },
+    {
+      "name": "Stardust",
+      "enabled": true,
+      "motion": "drift",
+      "shape": "star",
+      "color": "#4d63fa",
+      "endColor": "#d9f3ff",
+      "count": 500,
+      "size": 3.5,
+      "glow": 1.1,
+      "life": 4,
+      "radius": 95,
+      "height": 185,
+      "turns": 0.14,
+      "spread": 0.8,
+      "trail": 0,
+      "gravity": 0,
+      "offset": 0
+    }
+  ]
+}

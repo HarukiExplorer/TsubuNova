@@ -1,0 +1,41 @@
+{
+  "duration": 4,
+  "focus": 0,
+  "layers": [
+    {
+      "color": "#53e2ff",
+      "count": 1,
+      "enabled": true,
+      "endColor": "#459bff",
+      "glow": 1.4,
+      "gravity": 0,
+      "height": 0,
+      "keys": [],
+      "life": 4,
+      "motion": "rock",
+      "name": "Basalt and blue veins",
+      "offset": 0,
+      "radius": 0,
+      "shader": "float n = fbm(2.7*x+1.2*z, 2.7*y-z);\nfloat c = fbm(8*x-4*y+n, 8*z+3*y-n);\nfloat grain = fbm(24*y+19*x+c,24*z-17*x);\nfloat ridge = abs(n-0.5+(c-0.5)*0.27+(grain-0.5)*0.07);\nfloat vein = glow * (1.4*exp(-208*ridge)+0.39*exp(-34*ridge));\nfloat crust = light * (0.035 + 0.31*c*grain);\nreturn vec4(crust+red*vein, crust+green*vein, 1.12*crust+blue*vein, 1);",
+      "shape": "spark",
+      "size": 48,
+      "spread": 0.78,
+      "trail": 0,
+      "turns": 0.75
+    }
+  ],
+  "look": {
+    "bloom": 0.8,
+    "contrast": 1.06,
+    "exposure": 0,
+    "light": 1,
+    "quality": "medium",
+    "shadow": 1,
+    "turbulence": 1
+  },
+  "loop": false,
+  "name": "Crystal Vein",
+  "seed": 93791,
+  "span": 157,
+  "version": 1
+}

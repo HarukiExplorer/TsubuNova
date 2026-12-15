@@ -1,0 +1,140 @@
+# Authoring in TsubuNova
+
+[Start the editor](../README.md) · [MCP tools](../mcp/README.md) · [Development](../CONTRIBUTING.md)
+
+## Make a loop
+
+Start with **Solar Vortex** or drop [Azure Helix](../examples/AzureHelix.tsubunova.json) into the viewport. Pause the preview, select the first layer and adjust the start and end colors. Increase **Trail** a little to turn points into ribbons. If the center turns white, reduce **Glow** before adding particles.
+
+Open **Playback and camera** using the gear beside the playback speed. Set a four-second duration and give continuous layers a lifetime of one, two or four seconds. A lifetime that divides the duration helps the start and end line up. Scrub across the seam to check it. Save the JSON before trying a different preset.
+
+| Action | Control |
+| --- | --- |
+| Rotate or zoom | Drag the preview or scroll |
+| Inspect the silhouette | Choose a camera angle or switch to orthographic projection |
+| Rotate around a paused effect | Toggle the orbit button beside the angle menu |
+| Play or pause · restart | Space · Home |
+| Reset camera · toggle grid | F · G |
+| Expand · restore viewport | Tab · Esc |
+| Undo · redo · save a copy | Ctrl+Z · Ctrl+Y · Ctrl+S |
+
+The view controls affect the preview and fixed-camera captures. Engine exports use the camera in the receiving scene. The editor grid and controls are excluded from rendered output.
+
+## Time layers and animate parameters
+
+Distances use centimeters, time uses seconds, and Z points up. **View size** sets the vertical span and **Focus height** sets the camera's target height. A seed reproduces the particle layout for the same layer order. Hiding a layer keeps the other layers' seed positions.
+
+Use **Timing & curves** to link a layer to another layer's start or end. The child's delay is relative to that event. For example, link a light pulse to the end of a rising ribbon, then delay a second pulse by 0.08 seconds. A disabled parent can still supply timing. Removing a parent keeps the child's resolved timing and detaches it.
+
+- **Glow / density**, **Scale** and **Heat** multiply the original value. Heat applies to volume layers.
+- **Color blend** moves from the start color at 0 to the end color at 1.
+- **Motion progress** runs from 0 to 1 without moving backward.
+- Click the graph to add a key. Drag to edit or use the numeric inputs. Each layer supports up to 32 keys including inherited progress.
+
+A project has 1–24 layers and a total particle budget of 8,192, including hidden layers. Keep the serialized project within 64 KiB. [The project schema](../web/project.mjs) defines limits for individual settings.
+
+## Work with 3D meshes and smoke
+
+Open [Crystal Vein](../examples/Stone.tsubunova.json), pause it, and orbit the camera. The rock is a closed mesh with 3,072 triangles. Its shader uses local coordinates so the veins rotate with the surface. **Save rock as OBJ** exports a static mesh centered at the origin in centimeters.
+
+Add a volume and choose a source such as fire, smoke, jet or dust. **Follow path** links a rock or volume to another rock or volume, inheriting position, lifetime and motion progress. **Linger** keeps gas moving after emission stops. A stationary emitter uses zero for radius, height and gravity. Trail must be zero on rocks, debris and volumes. A project can combine up to six such layers.
+
+**Look** controls exposure, bloom, contrast, firelight, shadows and turbulence. WebGPU supports smoke grids of 32³, 64³ and 128³. The browser uses a 32³ fallback when WebGPU is unavailable. The game runtimes play cached light and density, using 32³ at low and medium quality or 64³ at high quality. A particle-only look skips this cache. The engine's camera, exposure and bloom also influence the result.
+
+## Check a design from all sides
+
+Open [Astral Bloom](../examples/AstralBloom.tsubunova.json), pause at 1.2 seconds and switch between the six camera directions. The petals bend in depth. The smaller inner tier turns about a different axis. The sphere at the center and the pollen remain separate layers. Hide the last four layers to inspect the outer petals and threads on their own.
+
+![Front, right, back, left, top and bottom of Astral Bloom at 1.2 seconds](media/astral-views.png)
+
+New `shader` and `wave` layers use a mesh in world space. **Surface** sets the geometry. **Depth** ranges from 0.1 to 1.5. **Turns** rotates the mesh over one lifetime.
+
+| Surface | Geometry | Typical use |
+| --- | --- | --- |
+| `shell` | Two hemispheres joined at the equator. Depth multiplies the axis radius. Set it to 1 for a sphere. | Energy fields, luminous globes, shock fronts |
+| `petals` | Two curled sheets with lobes folding out from a shared center. Depth controls how far they fold. | Blossoms, spiral fans, magical flares |
+| `plane` | One two-sided square. Depth and turns have no effect. | A deliberate decal or screen-facing accent |
+
+On shaders, `shape` chooses the chart orientation. `spark` places it in XZ with depth along Y, `star` in XY with depth along Z and `shard` in YZ with depth along X. `mist` follows the camera only on a plane. On curved shader surfaces it uses XZ. Shader and wave layers each normally use one logical item. A curved surface emits 2,304 quads. A ground marking can still be flat. Pair it with a 3D subject if the design must read from low angles. Individual sparks and smoke sprites can face the viewer while their centers move in 3D.
+
+**Older projects.** Omitting `surface` selects `shell` and omitting `depth` selects 0.86 on shaders and 0.48 on waves. Opening an older project can therefore change its appearance. To restore a previous square shader or flat wave, choose **Plane (2D)**. Choose **Face camera** for a view-aligned shader. Re-export engine assets to include the new geometry.
+
+## Write or generate a shader
+
+Add a shader, select **Shell (3D)**, and try this glowing band. Its position varies with the signed depth of the surface.
+
+```glsl
+float bend = 0.23 * cos(4*a + tau*t);
+float distanceToEdge = abs(z - bend + 0.15*x);
+float lightBand = exp(-72 * distanceToEdge);
+float halo = 0.24 * exp(-15 * distanceToEdge);
+float energy = lightBand + halo + 0.16*fbm(3*x + z, 3*y - z);
+return vec4(red*energy, green*energy, blue*energy, 0);
+```
+
+Drag the isolated shader preview or focus it and use the arrow keys to orbit. The editor reports the line and column of a syntax error. **Generate a custom shader** asks the selected model to write an original shader or material with the same constraints. Review its result before applying it.
+
+| Layer | Inputs | Return value |
+| --- | --- | --- |
+| Shader | Chart x and y from −1 to 1, signed local depth z in radii (0 on planes), chart radius r, angle a in radians, normalized time t and interpolated red, green and blue | Additive RGB plus occlusion. Set the fourth component to 0 for pure light. |
+| Rock | Local x, y and z in rock radii, horizontal r and a, surface light, glow, t and tint | Opaque surface color. Use light for shading and multiply emission by glow. |
+| Volume | x, y and z relative to the emitter in units of layer size, r, a, heat, density, t and tint | Particle RGB from 0 to 2 and a density multiplier from 0 to 1. Choose Low, Medium or High in Look. |
+
+On curved meshes, x and y cover a disc shared by the two sides. Use z in the pattern to distinguish them. Each side carries half the additive emission. The shader runs on a surface. Use a volume layer when you need density inside the effect.
+
+The language accepts scalar float assignments, arithmetic, math functions, noise and a final `vec4` return. It excludes loops, arbitrary function definitions, texture reads and reassignment. Each program has limits of 3,072 characters and 256 operations. Expensive noise calls also count toward a computation budget. Up to eight distinct programs and 12,288 source characters fit in one project. See [the parser and built-in examples](../web/shader.mjs).
+
+## Use AI and inspect results
+
+For a variation, enable **Use current project**. For a new design, clear it. A useful prompt names a shape, palette, timing and constraints.
+
+> Create a four-second loop of three turquoise ribbons rising around an empty center. Let fine warm sparks drift behind them. Keep the upper tips inside the frame and make the transition back to the start smooth.
+
+**External chat** copies project instructions for use in a chat of your choice. Paste back a JSON object or a fenced JSON block. With [MCP](../mcp/README.md), a connected client can do the same work by calling local tools.
+
+**API settings** lets you choose OpenAI, Claude or Gemini. **Test connection** requests a list of compatible models with your key. This does not submit the project. A successful listing does not guarantee generation access, image input support or sufficient credits. The editor also offers built-in suggestions. Reopen settings to check whether the key is encrypted on Windows, available for this session, or supplied by the environment. A key saved in the editor can be removed there. Removing an environment key requires changing its original environment or local `.env` and restarting.
+
+Choosing a reference decodes it locally. An image becomes a JPEG preview. A video becomes a sheet of nine frames without audio. Direct generation sends selected inputs to the provider. The editor runs a small local check after opening a project or committing a change. Hover **Check quality** for the result. An amber indicator flags a possible problem. Opening the full report renders six moments in the top two rows and six principal views of a single instant in the bottom two. Select an image to pause at its time and camera angle.
+
+The check starts at the strongest sampled moment. If flat shaders, flat shockwaves or ground marks are present, it can test up to two more intervals with less 3D support. It stops at the first angle warning and shows that instant in the lower rows. Otherwise the lower rows show the strongest sample.
+
+For a warning involving flat shader or shockwave layers, choose **Try 3D shells** to compare a local variation at the same instant. Hover the button to see which layers it will change. It keeps the original project, timing and shader code. Hidden layers, ground marks and layers outside that interval are untouched. Keep the variation only if it improves the intended look.
+
+The weakest-to-strongest percentage compares the squared pixel contrast against the empty background at those six angles. Faint sparks have less influence than the main form. A direction under 12% of the strongest view, including the angled reference, can trigger a warning. A scene made entirely of camera-facing shader planes has a separate warning. These checks sample a few frames. Intentional flashes, symmetric subjects and flat markings still require visual judgment.
+
+The angle check uses no provider calls. AI refinement sends the project, metrics, rendered sheet and selected reference to the provider. Additional passes can cost more.
+
+### Reproduce the full camera sweep
+
+Run [check-views.mjs](../scripts/check-views.mjs) to measure your project with the local renderer. The following command checks 266 directions at each of three times using both perspective and orthographic cameras. The output contains 1,596 measurements. Replace the input and times to check another project.
+
+```sh
+node scripts/check-views.mjs examples/AstralBloom.tsubunova.json output/angles.csv --step 15 --times 1.2,2.7,4.8 --both
+```
+
+By default the script samples 62 directions in perspective at the instant selected by the local check. Choose a step of 90, 45, 30 or 15 degrees. Both poles are sampled once. Up to 12 distinct times are supported. A dense sweep can take several minutes on complex projects. Use a new filename or specify `--overwrite`.
+
+Each row describes one 160 × 160 frame. `coverage` measures the fraction of pixels visibly different from the empty plate. `contrast_energy` measures squared contrast averaged over the frame. The summary compares the weakest direction to the strongest **within each time and projection**. To flag a regression, add `--min-retention 0.5` for a threshold of 50%. A result below that threshold still writes the CSV and exits with code 1. Input errors exit with code 2. Choose a threshold suitable for the design. A camera-facing card can have nearly identical brightness at every angle, so also inspect the silhouette from a moving camera.
+
+## Export and render
+
+Use **Export** to choose [Unreal Engine 5.8](../unreal/INSTALL.txt), [Unity 6 Built-in](../unity/INSTALL.txt) or a **Flipbook**. The engine packages contain source and generated libraries. Keep each package's files together. To combine effects in one engine library, pass the files in the desired Effect Index order.
+
+```sh
+node scripts/export.mjs examples/AstralBloom.tsubunova.json examples/Stone.tsubunova.json
+node scripts/export.mjs --engine unity examples/AzureHelix.tsubunova.json
+```
+
+Without project arguments the command packages all six presets. The ZIPs are written to `output/`.
+
+For a **Flipbook**, select an interval, 16, 36 or 64 frames, and a tile width of 128, 256 or 512 pixels. Use `Atlas.png` with straight alpha. `Atlas.json` lists frame times and UV rectangles in row-major order from the top left. Its rectangles exclude the two-pixel gutter. Disable mipmaps if neighboring cells bleed. Reopen `Project.tsubunova.json` to render a different angle.
+
+For an MP4, install FFmpeg with libx264 support or set `FFMPEG_PATH` to the executable. Specify height as a multiple of 18 for a 16:9 frame. The last two commands freeze the effect and orbit the camera. The flower example passes through both side views at zero elevation.
+
+```sh
+node scripts/render.mjs examples/AzureHelix.tsubunova.json output/Helix.mp4 --height 720 --fps 30
+node scripts/render.mjs examples/Stone.tsubunova.json output/Orbit.mp4 --height 720 --fps 30 --samples 2 --freeze 1.5 --orbit 360 --duration 4
+node scripts/render.mjs examples/AstralBloom.tsubunova.json output/Bloom.mp4 --height 540 --fps 30 --samples 2 --freeze 1.2 --pitch 0 --yaw 0 --orbit 360 --duration 6
+```
+
+The renderer protects existing videos unless you pass `--overwrite`. For volume rendering on supported hardware, see the [optional GPU setup](../CONTRIBUTING.md) and use `--gpu --quality high`.

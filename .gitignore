@@ -1,0 +1,27 @@
+# Configuration and local credentials
+.env
+.env.*
+!.env.example
+/.tsubunova/
+/.flux/
+*.dpapi
+
+# Dependencies and generated output
+node_modules/
+/.build/
+/output/
+/coverage/
+*.log
+*.tmp
+*.tsbuildinfo
+
+# Local IDE and operating system state
+.DS_Store
+Thumbs.db
+.vs/
+.idea/
+.vscode/
+**/Binaries/
+**/Intermediate/
+**/Saved/
+**/DerivedDataCache/

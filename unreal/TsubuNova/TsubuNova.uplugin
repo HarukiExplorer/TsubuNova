@@ -1,0 +1,14 @@
+{
+  "FileVersion": 3,
+  "Version": 5,
+  "VersionName": "2.0.0",
+  "FriendlyName": "TsubuNova",
+  "Description": "Runtime for C++ effects authored in TsubuNova",
+  "Category": "Rendering",
+  "CanContainContent": false,
+  "Modules": [
+    { "Name": "TsubuNova", "Type": "Runtime", "LoadingPhase": "Default" },
+    { "Name": "TsubuNovaEditor", "Type": "Editor", "LoadingPhase": "PostEngineInit" }
+  ],
+  "Plugins": [ { "Name": "ProceduralMeshComponent", "Enabled": true } ]
+}

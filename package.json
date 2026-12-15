@@ -1,0 +1,32 @@
+{
+  "name": "tsubunova",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "mcp": "node mcp/server.mjs",
+    "build:mcp": "node scripts/build-mcp.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:mcp": "node scripts/check-mcp.mjs",
+    "verify": "node scripts/verify.mjs",
+    "verify:shaders": "node scripts/verify-shaders.mjs",
+    "verify:gpu": "node scripts/verify-gpu.mjs",
+    "render": "node scripts/render.mjs",
+    "export": "node scripts/export.mjs",
+    "docs:gallery": "node scripts/gallery.mjs",
+    "package": "node scripts/package.mjs",
+    "check:release": "node scripts/check-release.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/server": "2.5.0",
+    "esbuild": "0.28.2"
+  },
+  "description": "A local 3D VFX editor with MCP tools and Unreal Engine, Unity and flipbook exports.",
+  "license": "MIT"
+}

@@ -1,0 +1,295 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {createInterface} from 'node:readline';
+import {fileURLToPath} from 'node:url';
+import {tmpdir} from 'node:os';
+import {mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {inflateSync} from 'node:zlib';
+import {workspace} from '../lib/workspace.mjs';
+import {archive} from '../lib/export.mjs';
+import {presets} from '../web/presets.mjs';
+import {server} from '../server.mjs';
+
+const entry=fileURLToPath(new URL('../mcp/server.mjs',import.meta.url));
+const temp=()=>mkdtempSync(join(tmpdir(),'tsubunova-mcp-'));
+const azure=JSON.parse(readFileSync(new URL('../examples/AzureHelix.tsubunova.json',import.meta.url),'utf8'));
+
+// Exercise the wire format using a real child, including the handshake used
+// by pre-2026 clients. Test the release without any external packages.
+async function connect(t,dir,version='2025-06-18') {
+  const proc=spawn(process.execPath,[entry],{cwd:dir,windowsHide:true,env:{...process.env,TSUBUNOVA_MCP_DIR:dir}});
+  const lines=createInterface({input:proc.stdout});
+  let sequence=0,stderr='';
+  proc.stderr.on('data',chunk=>stderr+=chunk);
+  const pending=new Map();
+  lines.on('line',line=>{
+    const msg=JSON.parse(line);
+    if(msg.id==null) return;
+    const cb=pending.get(msg.id);
+    pending.delete(msg.id);
+    cb(msg);
+  });
+  const done=once(proc,'exit');
+  proc.once('exit',()=>pending.forEach(cb=>cb({error:{message:stderr||'Closed'}})));
+  t.after(async()=>{
+    proc.stdin.end();
+    const timeout=setTimeout(()=>proc.kill(),2500);
+    const [code]=await done;
+    clearTimeout(timeout);
+    assert.equal(code,0,stderr);
+    assert.equal(stderr,'');
+  });
+  const send=msg=>proc.stdin.write(JSON.stringify({jsonrpc:'2.0',...msg})+'\n');
+  function rpc(method,params={}) {
+    return new Promise((resolve,reject)=>{
+      const id=++sequence;
+      const timer=setTimeout(()=>{pending.delete(id);reject(Error('MCP timeout '+method+': '+stderr));},6500);
+      pending.set(id,msg=>{
+        clearTimeout(timer);
+        if(msg.error) reject(Error(msg.error.message));
+        else resolve(msg.result);
+      });
+      send({id,method,params});
+    });
+  }
+  const init=await rpc('initialize',{protocolVersion:version,capabilities:{},clientInfo:{name:'test',version:'1.1'}});
+  assert.equal(init.protocolVersion,version);
+  assert.equal(init.serverInfo.name,'tsubunova');
+  send({method:'notifications/initialized'});
+  const raw=(name,args={})=>rpc('tools/call',{name:'tsubunova_'+name,arguments:args});
+  async function call(name,args) {
+    const res=await raw(name,args);
+    assert.ok(!res.isError,res.content[0].text);
+    assert.deepEqual(res.structuredContent,JSON.parse(res.content[0].text));
+    return res.structuredContent;
+  }
+  return {rpc,call,raw};
+}
+test('MCP stdio handshake, schema, resources and discovery',async t=>{
+  const {rpc,call}=await connect(t,temp());
+  assert.deepEqual(await rpc('ping'),{});
+  const {tools}=await rpc('tools/list');
+  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_compare','tsubunova_create','tsubunova_edit','tsubunova_export_flipbook','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate']);
+  assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
+  const resources=await rpc('resources/list');
+  assert.equal(resources.resources.length,2);
+  const schema=await rpc('resources/read',{uri:'tsubunova://studio/schema'});
+  assert.equal(JSON.parse(schema.contents[0].text).properties.layers.maxItems,24);
+  assert.equal((await call('list')).presets.length,6);
+  assert.deepEqual((await call('get',{id:'solar-vortex'})).project,presets[0]);
+});
+test('MCP creates, edits, previews and exports shader layers without a provider key',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const shader='return vec4(r,t,1-t,0);';
+  const {id,viewCheck}=await call('create',{name:'Custom',layers:[{name:'Field',motion:'shader',shader}]});
+  assert.ok(viewCheck.retention>0);
+  assert.deepEqual(viewCheck.warnings,[]);
+  const first=(await call('get',{id})).project.layers[0];
+  assert.equal(first.count,1);
+  assert.equal(first.shader,shader);
+  assert.equal(first.life,6);
+  assert.equal(first.offset,75);
+  assert.equal(first.surface,'shell');
+  assert.ok(first.depth>.5);
+  const flat=await call('edit',{id,changes:[{index:0,surface:'plane'}]});
+  assert.ok(flat.viewCheck.warnings.some(w=>w.code==='flat'));
+  assert.deepEqual(flat.viewCheck.planes,[0]);
+  const pinned=await call('analyze_quality',{id:flat.id,time:1.521});
+  assert.ok(pinned.frames.slice(6).every(f=>f.time===1.521));
+  assert.deepEqual(pinned.views.planes,[0]);
+  assert.equal((await raw('analyze_quality',{id,time:7})).isError,true);
+  const short=await call('edit',{id,changes:[{index:0,life:.2}]});
+  const angles=await call('preview_multiview',{id:short.id,width:192});
+  assert.ok(angles.frames.every(f=>f.time===short.viewCheck.time&&f.time<.2&&f.coverage>.01));
+  const polar=await raw('preview',{id,time:.5,pitch:90,size:256});
+  assert.equal(polar.content[1].mimeType,'image/png');
+  const fail=await raw('edit',{id,changes:[{index:0,shader:'float q = unknown;'}]});
+  assert.ok(fail.isError);
+  const second=await call('edit',{id,changes:[{index:0,shader:'return vec4(t,0,0,0);'}]});
+  assert.notEqual(id,second.id);
+  assert.equal((await raw('preview',{id:second.id,size:256,time:1})).content[1].mimeType,'image/png');
+  const out=await call('export_ue',{ids:[id,second.id]});
+  assert.ok(readFileSync(out.path).includes('kind<18.0'));
+  const back=await call('edit',{id,changes:[{index:0,motion:'burst'}]});
+  assert.equal((await call('get',{id:back.id})).project.layers[0].shader,undefined);
+});
+
+test('Two separate clients share immutable revisions and preserve original layer indices',async t=>{
+  const dir=temp(),a=await connect(t,dir),b=await connect(t,dir,'2025-11-25');
+  const [x,y]=await Promise.all([a.call('create',azure),b.call('create',azure)]);
+  assert.equal(x.id,y.id);
+  assert.deepEqual(JSON.parse(readFileSync(x.path,'utf8')),azure);
+  const z=await b.call('edit',{id:x.id,settings:{name:'Emerald',duration:8},remove:[0],
+    changes:[{index:1,color:'#59ff90',count:101}],addLayers:[{name:'ring',motion:'orbit',height:1}]});
+  assert.notEqual(z.id,x.id);
+  assert.equal(z.particles,201);
+  assert.deepEqual((await a.call('get',{id:x.id})).project,azure);
+  const {project}=await a.call('get',{id:z.id});
+  assert.equal(project.duration,8);
+  assert.equal(project.layers[0].color,'#59ff90');
+  assert.equal(project.layers[1].motion,'orbit');
+  assert.equal((await a.call('validate',{project})).warnings.length,1);
+  const page=await b.call('list',{limit:1});
+  assert.equal(page.totalSaved,2);
+  const second=await a.call('list',{limit:1,offset:page.nextOffset});
+  assert.notEqual(page.saved[0].id,second.saved[0].id);
+  const zip=await b.call('export_ue',{ids:[z.id,x.id,'solar-vortex']});
+  assert.deepEqual(readFileSync(zip.path),archive([project,azure,presets[0]]));
+  const unity=await b.call('export_unity',{ids:[x.id]});
+  assert.deepEqual(readFileSync(unity.path),archive([azure],'unity'));
+  assert.deepEqual(zip.effects.map(e=>e.name),['Emerald',azure.name,'Solar Vortex']);
+});
+test('MCP produces a deterministic in-chat PNG from Wasm at the requested time',async t=>{
+  const {raw,call}=await connect(t,temp());
+  const {id}=await call('create',{name:'Blue',preset:'frost-nova'});
+  const render=time=>raw('preview',{id,time,size:256});
+  const a=await render(.4),b=await render(.4),c=await render(.8);
+  assert.equal(a.structuredContent.time,.4);
+  const pic=a.content[1];
+  assert.equal(pic.type,'image');assert.equal(pic.mimeType,'image/png');
+  assert.equal(pic.data,b.content[1].data);assert.notEqual(pic.data,c.content[1].data);
+  const png=Buffer.from(pic.data,'base64');
+  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16),256);
+  const rgb=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+  assert.equal(rgb.length,256*(3*256+1));
+  assert.ok(rgb.some(n=>n>240));
+});
+test('Invalid input, oversized projects and paths cannot read or replace a file',async t=>{
+  const dir=temp(),{raw,call}=await connect(t,dir);
+  for(const [method,args] of [['get',{id:'../.env'}],['export_ue',{ids:['../TsubuNova']}],
+    ['create',{name:'extra',layers:[{motion:'orbit',name:'a',unknown:1}]}],
+    ['create',{name:'oversize',layers:Array(3).fill({motion:'burst',name:'a',count:4096})}],
+    ['edit',{id:'void-gate',settings:{version:4}}],['edit',{id:'void-gate',changes:[{index:10,size:2}]}],
+    ['edit',{id:'void-gate',changes:[{index:0,size:2}],remove:[0]}],
+    ['edit',{id:'void-gate',remove:[0,1,2,3]}],['preview',{id:'frost-nova',time:3}],
+    ['preview',{id:'frost-nova',size:4000}],['create',{name:'blank'}]]) {
+    const res=await raw(method,args);assert.equal(res.isError,true,JSON.stringify(args));
+  }
+  assert.equal((await call('list')).totalSaved,0);
+  const rev=await call('create',azure);
+  writeFileSync(rev.path,JSON.stringify(presets[0]));
+  assert.equal((await raw('get',{id:rev.id})).isError,true);
+  assert.equal((await raw('create',azure)).isError,true);
+  assert.equal((await call('list')).saved[0].invalid,true);
+  assert.deepEqual(JSON.parse(readFileSync(rev.path,'utf8')),presets[0]);
+});
+test('Browser shares opt-in copies with MCP, and can load the resulting draft',async t=>{
+  const dir=temp(),{call}=await connect(t,dir);
+  const app=server(workspace(dir),{}).listen(0,'127.0.0.1');
+  await once(app,'listening');t.after(()=>app.close());
+  const origin='http://127.0.0.1:'+app.address().port;
+  const url=origin+'/api/mcp';
+  const post=from=>fetch(url,{method:'POST',headers:{Origin:from,'Content-Type':'application/json'},body:JSON.stringify(azure)});
+  assert.equal((await post('http://example.org')).status,403);
+  const {id}=await (await post(origin)).json();
+  const {id:edited}=await call('edit',{id,settings:{name:'TsubuNova test'}});
+  const list=await (await fetch(url)).json();
+  assert.equal(list.totalSaved,2);
+  assert.equal((await (await fetch(url+'/'+edited)).json()).name,'TsubuNova test');
+  assert.deepEqual(await (await fetch(url+'/'+id)).json(),azure);
+  assert.equal((await fetch(url+'/abc/..%2f.env')).status,404);
+});
+
+test('MCP analyzes and compares contact sheets and preserves the source when tuning',async t=>{
+  const client=await connect(t,temp());
+  const id='solar-vortex';
+  const a=await client.raw('render_sequence',{id,times:[.3,1,1.1],width:192});
+  assert.equal(a.content[1].mimeType,'image/png');
+  assert.equal(a.structuredContent.layout.columns,3);
+  assert.deepEqual(a.structuredContent.frames.map(f=>f.time),[.3,1,1.1]);
+  const b=await client.call('preview_multiview',{id,time:.4});
+  assert.equal(b.frames.length,6);
+  assert.equal(new Set(b.frames.map(f=>f.time)).size,1);
+  const c=await client.call('analyze_quality',{id});
+  assert.equal(c.frames.length,12);
+  assert.deepEqual(b.frames.map(f=>[f.yaw,f.pitch]),[[0,0],[-90,0],[180,0],[90,0],[0,90],[0,-90]]);
+  assert.deepEqual(c.frames.slice(6).map(f=>f.direction),['front','right','back','left','top','bottom']);
+  assert.ok(c.summary.retention>0&&c.summary.retention<=1);
+  assert.ok(c.summary.coverage>0);
+  const d=await client.call('optimize',{id,maxParticles:125});
+  assert.ok(d.after.particles<=125);assert.notEqual(d.id,id);
+  const pair=await client.call('compare',{before:id,after:d.id,times:[.2,.7]});
+  assert.equal(pair.layout.rows,2);assert.equal(pair.frames.length,4);
+  assert.equal((await client.raw('render_sequence',{id,times:[28]})).isError,true);
+});
+
+test('Flipbook export preserves straight alpha, frame bounds and timing through MCP and the browser',async t=>{
+  const dir=temp(),{call,raw}=await connect(t,dir);
+  const options={frames:16,tile:128,start:.02,end:1.12,yaw:70,pitch:8,zoom:1.2,ortho:true};
+  const id=(await call('list')).presets[0].id;
+  const result=await call('export_flipbook',{id,...options});
+  assert.equal(result.atlas.width,512);
+  assert.equal(result.atlas.fps,16/(options.end-options.start));
+  assert.equal(result.atlas.camera.yaw,70);
+  const zip=readFileSync(result.path),files=new Map();
+  for(let i=0;zip.readUInt32LE(i)===0x04034b50;) {
+    const size=zip.readUInt32LE(i+18),n=zip.readUInt16LE(i+26);
+    const name=zip.toString('utf8',i+30,i+30+n);
+    i+=30+n;
+    files.set(name,zip.subarray(i,i+size));i+=size;
+  }
+  assert.deepEqual(JSON.parse(files.get('Project.tsubunova.json')),presets[0]);
+  const manifest=JSON.parse(files.get('Atlas.json'));
+  const png=files.get('Atlas.png');
+  assert.equal(png.readUInt32BE(16),512);
+  assert.equal(png.readUInt32BE(20),512);
+  assert.equal(png[25],6);
+  const rgba=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+  const stride=512*4+1;
+  assert.equal(rgba.length,512*stride);
+  let soft=0,visible=0;
+  for(let y=0;y<512;y++) {
+    assert.equal(rgba[y*stride],0);
+    for(let x=0;x<512;x++) {
+      const j=y*stride+4*x+1,alpha=rgba[j+3];
+      if(x%128<3||y%128<3||x%128>=125||y%128>=125) assert.equal(alpha,0);
+      if(!alpha) assert.equal(rgba[j]+rgba[j+1]+rgba[j+2],0);
+      else {visible++;if(alpha<255) soft++;}
+    }
+  }
+  assert.ok(soft>500&&visible>500);
+  for(const [i,cell] of manifest.cells.entries()) {
+    assert.equal(cell.x,128*(i%4)+2);assert.equal(cell.y,128*Math.floor(i/4)+2);
+    assert.equal(cell.time,options.start+(i+.5)*manifest.secondsPerFrame);
+  }
+  for(const invalid of [{frames:512},{tile:12},{start:2,end:1},{id:'../../evil'}])
+    assert.ok((await raw('export_flipbook',{id,...invalid})).isError);
+  const app=server(workspace(dir),{}).listen(0,'127.0.0.1');
+  await once(app,'listening');t.after(()=>app.close());
+  const origin='http://127.0.0.1:'+app.address().port;
+  const req=options=>fetch(origin+'/api/export',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+    body:JSON.stringify({engine:'flipbook',project:presets[0],options})});
+  assert.equal((await req({...options,frames:50000})).status,400);
+  assert.equal((await req({...options,output:'wrong'})).status,400);
+  const r=await req(options);
+  assert.equal(r.status,200);
+  assert.deepEqual(Buffer.from(await r.arrayBuffer()),zip);
+});
+test('MCP supports a volume shader without manually configuring a renderer',async t=>{
+  const {call}=await connect(t,temp());
+  const shader='return vec4(heat,abs(z),density,1);';
+  const {id}=await call('create',{name:'Gas',layers:[{name:'Fire',motion:'volume',shader}]});
+  const {project}=await call('get',{id});
+  assert.equal(project.look.quality,'medium');
+  assert.equal(project.layers[0].shader,shader);
+  const next=await call('edit',{id,changes:[{index:0,motion:'fountain'}]});
+  assert.equal((await call('get',{id:next.id})).project.layers[0].shader,undefined);
+});
+
+test('The documented MCP edit renders the example and leaves the preset intact',async t=>{
+  const {call}=await connect(t,temp());
+  const markdown=readFileSync(new URL('../mcp/README.md',import.meta.url),'utf8');
+  const request=JSON.parse(markdown.split('```json')[1].split('```')[0]);
+  const before=await call('get',{id:request.id});
+  const edited=await call('edit',request);
+  const after=await call('get',{id:edited.id});
+  assert.equal(after.project.name,request.settings.name);
+  for(const {index,color} of request.changes) assert.equal(after.project.layers[index].color,color);
+  const sheet=await call('render_sequence',{id:edited.id,times:[.5,1,1.5],width:192});
+  assert.deepEqual(sheet.frames.map(frame=>frame.time),[.5,1,1.5]);
+  assert.deepEqual(await call('get',{id:request.id}),before);
+});

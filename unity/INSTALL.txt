@@ -1,0 +1,27 @@
+TsubuNova | Unity 6 | Built-in Render Pipeline
+
+1. Copy Assets/TsubuNova from the exported ZIP into your project's Assets
+   directory. Back up previous exports first. Export related projects together
+   because replacing TsubuNovaLibrary.cs changes the entire library.
+2. Create an empty GameObject and choose Add Component > TsubuNova >
+   TsubuNova Effect.
+3. Set Effect Index using the list in the exported README. Assign Target Camera
+   or tag the camera MainCamera. To try the effect, put the object at the
+   origin and point the camera from (0, 1, -4) toward positive Z.
+4. Press Play. RestartEffect() restarts playback. Adjust bloom in your scene.
+
+Positions use Y up and 1 Unity unit per 100 cm. The effect assumes uniform
+scale and a single camera. Simulation runs in C# without a native DLL or
+WebAssembly. URP and HDRP shaders are not bundled. Shader Override accepts
+a compatible shader. Depending on the motion, UV0, UV1 and vertex colors
+carry coordinates, intensity, type, color and shading.
+
+Keep Assets/TsubuNova/Resources/TsubuNova/Volume*.bytes with the export.
+Use Volume Cache plays baked lighting and density, including custom smoke
+shading, fire lighting and self-shadowing. Beyond Volume Lod Distance
+(default 18 Unity units), playback uses half as many slices. Set it to 0 to
+disable distance-based reduction. If the cache is disabled or cannot be
+read, the effect falls back to particles.
+
+The Meshes folder contains static OBJ snapshots. To edit the effect again,
+open its JSON file from Projects in TsubuNova.

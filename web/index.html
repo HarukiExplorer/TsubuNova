@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="ui.title">TsubuNova — VFX Editor</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/studio.css">
+<script type="module" src="/main.mjs"></script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="/mark.svg" width="32" height="32" alt="">
+    <strong>TsubuNova</strong>
+  </div>
+  <div class="separator"></div>
+  <label class="title" data-icon="box"><input id="name" aria-label="Project name" data-i18n-aria-label="ui.name" maxlength="48"><span data-icon="edit" data-size="14"></span></label>
+  <div class="edits"><button id="undo" class="plain" data-icon="undo" title="Undo (Ctrl+Z)" data-i18n-title="ui.undo"></button><button id="redo" class="plain" data-icon="redo" title="Redo (Ctrl+Y)" data-i18n-title="ui.redo"></button></div>
+  <div class="spacer"></div>
+  <label class="select locale"><select id="language" aria-label="Language" data-i18n-aria-label="ui.language" title="Language" data-i18n-title="ui.language">
+    <option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option>
+    <option value="zh-CN" lang="zh-CN">简体中文</option><option value="ko" lang="ko">한국어</option>
+  </select></label>
+  <button id="mcp" class="quiet" data-icon="mcp" title="Share projects with Codex and Claude" data-i18n-title="ui.share"><span>MCP</span></button>
+  <button id="open" class="quiet" data-icon="open" title="Open a JSON project" data-i18n-title="ui.openTitle"><span data-i18n="ui.open">Open</span></button>
+  <input type="file" accept="application/json,.json" id="file" hidden>
+  <button id="save" class="quiet" data-icon="save" title="Save project (Ctrl+S)" data-i18n-title="ui.saveTitle"><span data-i18n="ui.save">Save</span></button>
+  <button id="export" class="primary" data-icon="export"><span data-i18n="ui.export">Export</span></button>
+</header>
+<main>
+  <aside class="left">
+    <section class="ai">
+      <div class="heading"><h2 data-icon="stars" data-size="19"><span data-i18n="ui.generation">AI effects</span></h2><button id="provider" class="badge" data-icon="settings" data-size="14" title="API keys, models and external chat" data-i18n-title="ui.apiTitle"><span data-i18n="ui.api">API settings</span></button></div>
+      <div id="ai-mode"><span data-i18n="ui.chat">External chat</span></div>
+      <div class="prompt">
+        <textarea id="prompt" maxlength="2400" placeholder="Describe your effect…" data-i18n-placeholder="ui.hint" aria-label="AI prompt" data-i18n-aria-label="ui.prompt" data-i18n="ui.defaultPrompt">Make golden sparks spiral up like a magical flame.</textarea>
+        <div class="mode"><label><input id="edit" type="checkbox" checked><span data-i18n="ui.base">Use current project</span></label><label title="Ask AI to write a shader for this effect’s shape and motion" data-i18n-title="ui.customTitle"><input id="custom-shader" type="checkbox"><span data-i18n="ui.custom">Generate a custom shader</span></label></div>
+      </div>
+      <div id="reference-box" hidden><img id="reference-image" alt="Reference" data-i18n-alt="ui.reference"><div data-i18n="ui.sendReference">This image will be sent for AI generation and refinement.</div><button class="plain" id="drop-reference" title="Remove reference" data-i18n-title="ui.removeReference" data-icon="close"></button></div>
+      <div class="generation-tools">
+        <input type="file" hidden id="reference-file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime">
+        <button id="reference" class="plain" title="Choose a reference image or video" data-i18n-title="ui.chooseReference" data-i18n="ui.addReference">+ Reference</button>
+        <label class="select"><select id="iterations" aria-label="AI review passes after generation" data-i18n-aria-label="ui.passes" title="Send preview frames to the provider for further edits after generation. Extra API charges may apply." data-i18n-title="ui.passHint">
+          <option value="0" data-i18n="ui.zero">No AI review</option><option value="1" data-i18n="ui.one">1 AI review</option><option value="2" data-i18n="ui.two">2 AI reviews</option><option value="3" data-i18n="ui.three">3 AI reviews</option></select></label>
+      </div>
+      <div id="iteration-note" hidden data-i18n="ui.bill">Preview frames and settings will be sent. Extra API charges may apply.</div>
+      <div class="generate-row">
+        <button id="generate" class="primary" data-icon="wand"><span data-i18n="ui.create">Generate</span></button>
+        <button id="quality" title="Capture frames, inspect quality and compare edits" data-i18n-title="ui.qualityTitle" data-i18n="ui.quality">Check quality</button>
+      </div>
+    </section>
+    <section class="library">
+      <div class="heading"><h2 data-icon="grid"><span data-i18n="ui.presets">Presets</span></h2><small id="preset-count"></small></div>
+      <div id="cards"></div>
+    </section>
+    <button id="help" class="plain" data-icon="info"><span data-i18n="ui.help">Help and shortcuts</span></button>
+  </aside>
+  <article>
+    <div id="stage">
+      <canvas id="view" aria-label="3D preview. Drag to orbit and scroll to zoom." data-i18n-aria-label="ui.canvas"></canvas>
+      <div class="hud top-left"><label class="glass select" data-icon="box"><select id="projection" aria-label="Projection" data-i18n-aria-label="ui.projection"><option value="perspective" data-i18n="ui.perspective">Perspective</option><option value="ortho" data-i18n="ui.ortho">Orthographic</option></select></label>
+        <label class="glass select"><select id="angle" aria-label="Camera angle" data-i18n-aria-label="ui.angle">
+          <option value="diagonal" data-i18n="ui.diagonal">Angled</option><option value="front" data-i18n="ui.front">Front</option><option value="right" data-i18n="ui.right">Right</option><option value="back" data-i18n="ui.back">Back</option>
+          <option value="left" data-i18n="ui.left">Left</option><option value="top" data-i18n="ui.top">Top</option><option value="bottom" data-i18n="ui.bottom">Bottom</option><option value="custom" disabled data-i18n="ui.free">Free</option>
+        </select></label>
+        <div class="glass"><button id="orbit-view" type="button" aria-label="Orbit camera automatically" data-i18n-aria-label="ui.autoOrbit" title="Orbit camera automatically" data-i18n-title="ui.autoOrbit" aria-pressed="false" data-icon="orbit"></button></div>
+      </div>
+      <div class="hud top-right glass">
+        <button id="grid" data-icon="plane" title="Grid (G)" data-i18n-title="ui.grid" aria-pressed="true"></button>
+        <button id="reset" data-icon="frame" title="Reset camera (F)" data-i18n-title="ui.reset"></button>
+        <button id="fullscreen" data-icon="expand" title="Expand viewport (Tab)" data-i18n-title="ui.expand"></button>
+      </div>
+      <div class="hud stats"><i></i><span id="fps">— FPS</span><b></b><span id="count"></span><span id="backend"></span></div>
+      <canvas id="axis" width="160" height="160" aria-hidden="true"></canvas>
+      <div id="status" role="status" hidden></div>
+    </div>
+    <div class="timeline">
+      <div class="playback">
+        <button id="restart" data-icon="restart" title="Restart (Home)" data-i18n-title="ui.restart"></button>
+        <button id="play" title="Play or pause (Space)" data-i18n-title="ui.play"></button>
+        <button id="loop" data-icon="loop" title="Loop playback" data-i18n-title="ui.loop"></button>
+        <div class="time"><output id="time"></output><span>/</span><span id="end"></span></div>
+        <div class="spacer"></div>
+        <label class="select speed"><select id="speed" aria-label="Playback speed" data-i18n-aria-label="ui.speed"><option>0.25×</option><option>0.5×</option><option selected>1.0×</option><option>1.5×</option><option>2.0×</option></select></label>
+        <button id="settings" title="Duration, seed and view size" data-i18n-title="ui.settings" data-icon="settings"></button>
+      </div>
+      <div class="ruler"><div id="ticks"></div><div id="layer-window"></div><div id="progress"><i></i></div><input type="range" min="0" max="6" step="0.001" id="scrub" aria-label="Playhead position" data-i18n-aria-label="ui.scrub"></div>
+    </div>
+  </article>
+  <aside class="right">
+    <section class="layers">
+      <div class="heading"><h2 data-icon="layer" data-size="19"><span data-i18n="ui.layers">Layers </span><small id="amount"></small></h2><div class="layer-tools"><button class="plain" id="add-rock" data-icon="rock" title="Add a 3D rock" data-i18n-title="ui.addRock" aria-label="Add a 3D rock" data-i18n-aria-label="ui.addRock"></button><button class="plain" id="add-volume" data-icon="volume" title="Add a volume" data-i18n-title="ui.addVolume" aria-label="Add a volume" data-i18n-aria-label="ui.addVolume"></button><button class="plain" id="add-shader" data-icon="shader" data-size="18" title="Add a shader" data-i18n-title="ui.addShader" aria-label="Add a shader" data-i18n-aria-label="ui.addShader"></button><button class="plain" id="add" data-icon="plus" data-size="20" title="Add a layer" data-i18n-title="ui.add"></button></div></div>
+      <div id="layers"></div>
+    </section>
+    <section class="controls">
+      <div class="heading"><h2 data-icon="control"><span data-i18n="ui.parameters">Parameters</span></h2><div class="actions"><button class="plain" id="duplicate" data-icon="duplicate" data-size="16" title="Duplicate" data-i18n-title="ui.duplicate"></button><button class="plain" id="remove" data-icon="trash" data-size="16" title="Delete" data-i18n-title="ui.remove"></button></div></div>
+      <div id="inspector"></div>
+    </section>
+  </aside>
+</main>
+<dialog id="dialog"><div class="heading"><h2 id="dialog-title"></h2><button id="close" class="plain" data-icon="close" title="Close" data-i18n-title="ui.close"></button></div><div id="body"></div></dialog>
+<noscript data-i18n="ui.js">Enable JavaScript to run TsubuNova.</noscript>
+</body>
+</html>

@@ -1,0 +1,86 @@
+import { compile } from './build.mjs';
+import { mkdirSync,writeFileSync,readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { strict as assert } from 'node:assert';
+import { library,unityLibrary } from '../lib/export.mjs';
+import { presets,makeLayer } from '../web/presets.mjs';
+import { parseProject } from '../web/project.mjs';
+import { kernel } from '../web/renderer.mjs';
+
+import {rockStarter,shaderPlan} from '../web/shader.mjs';
+import {spatialFixture} from '../test/fixtures.mjs';
+const ore=spatialFixture();
+ore.layers[1].shader=rockStarter;
+const hidden=structuredClone(presets[0]);
+hidden.layers[0].enabled=false;
+const examples=['AstralBloom','AzureHelix','Stone'].map(name=>parseProject(readFileSync('examples/'+name+'.tsubunova.json','utf8')));
+// Exercise inactive mesh slots, alternate axes, both shock shaders and
+// the explicit plane alongside a ribbon on all three runtime backends.
+const profiles={...presets[0],layers:[
+  makeLayer('Lens','wave','#ffbd58','#c64116',{shape:'mist',delay:.2}),
+  makeLayer('Front','wave','#74c8ff','#7744ff',{depth:.81}),
+  {...examples[0].layers[0],surface:'shell',shape:'shard',depth:.76,turns:-.4,delay:.5},
+  {...examples[0].layers[1],surface:'plane',shape:'mist'},
+  presets[0].layers[0]
+]};
+const projects=[ore,...presets,...examples,profiles,hidden];
+const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
+mkdirSync('.build',{recursive:true});
+writeFileSync('.build/TsubuNovaLibrary.h',library(projects));
+compile(['-I.build','test/compare.cpp','-o',exe]);
+execFileSync(exe);
+const native=readFileSync('.build/native.bin');
+const cpp=new Float32Array(native.buffer,native.byteOffset,native.length/4);
+const wasm=await kernel(readFileSync('web/tsubunova.wasm'));
+const sharedPlan=shaderPlan(projects);
+let offset=0,peak=0;
+for(const p of projects) {
+  wasm.set(p,sharedPlan);
+  for(const t of [0,.125,.47,.75,.93,1.5,2.6,3.44,3.82,4.52,5.32]) {
+    const frame=wasm.frame(p.seed,t,{right:[1,0,0],up:[0,-.6,.8]});
+    for(const v of frame) {
+      const d=Math.abs(v-cpp[offset++]);
+      assert.ok(d<.005,'Native mismatch at '+p.name+' '+t+'s #'+offset+' Δ='+d);
+      peak=Math.max(peak,d);
+    }
+  }
+}
+assert.equal(offset,cpp.length);
+console.log('Native C++ / Wasm:',offset/10,'vertices. Maximum absolute difference:',peak);
+
+if(process.platform==='win32') {
+  writeFileSync('.build/TsubuNovaLibrary.cs',unityLibrary(projects));
+  execFileSync(resolve(process.env.SystemRoot,'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),[
+    '/nologo','/optimize+','/platform:x64','/out:'+resolve('.build/compare-cs.exe'),resolve('test/compare.cs'),
+    resolve('unity/TsubuNovaSimulation.cs'),resolve('unity/TsubuNovaSpatial.cs'),resolve('.build/TsubuNovaLibrary.cs')
+  ],{stdio:'inherit'});
+  execFileSync(resolve('.build/compare-cs.exe'));
+  const managed=readFileSync('.build/managed.bin');
+  const cs=new Float32Array(managed.buffer,managed.byteOffset,managed.length/4);
+  assert.equal(cs.length,cpp.length);
+  let max=0;
+  for(let i=0;i<cs.length;i++) max=Math.max(max,Math.abs(cs[i]-cpp[i]));
+  console.log('Unity C# simulation / native C++:',cs.length/10,'vertices. Maximum absolute difference:',max);
+  assert.ok(max<.005);
+}
+
+const {bakeVolume}=await import('../lib/bake.mjs');
+const volume=resolve('.build/bake'+(process.platform==='win32'?'.exe':''));
+compile(['test/volume.cpp','-o',volume]);
+const field=resolve('.build/verify-volume.bytes');
+const gas=spatialFixture();
+if(process.platform==='win32') execFileSync(resolve(process.env.SystemRoot,'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),[
+  '/nologo','/optimize+','/platform:x64','/out:'+resolve('.build/bake-cs.exe'),resolve('test/volume.cs'),
+  resolve('unity/TsubuNovaSimulation.cs'),resolve('unity/TsubuNovaSpatial.cs'),resolve('unity/TsubuNovaBake.cs')
+],{stdio:'inherit'});
+for(const n of [32,64]) {
+  const bytes=bakeVolume(gas,{n,fps:4});
+  writeFileSync(field,bytes);
+  const native=execFileSync(volume,[field],{encoding:'utf8'}).trim();
+  if(process.platform==='win32') {
+    const managed=execFileSync(resolve('.build/bake-cs.exe'),[field],{encoding:'utf8'}).trim();
+    assert.equal(managed,native);
+  }
+  console.log('Verified FLX2 cache, '+n+'³, '+bytes.length+' bytes');
+}

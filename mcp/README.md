@@ -1,0 +1,101 @@
+# TsubuNova MCP server
+
+[Back to TsubuNova](../README.md) · [Authoring guide](../docs/authoring.md) · [Desktop configuration](claude_desktop_config.example.json)
+
+The model in your MCP client designs the effect and calls TsubuNova's local tools. The server renders images, checks projects, stores revisions and builds exports. It runs over standard input and output without a browser, a game engine or a separate generation API key. Your client controls its own model, permissions, data handling and costs. The editor's provider settings do not affect MCP.
+
+## Connect a client
+
+Keep the entire project together. Node.js 22.15 or later runs the included `mcp/server.mjs` and `mcp/sdk.mjs`. Start with the project root as your working directory. Choose the command for your client.
+
+### Codex
+
+```powershell
+$node = (Get-Command node.exe).Source
+$entry = (Resolve-Path -LiteralPath '.\mcp\server.mjs').Path
+codex mcp add tsubunova -- $node $entry
+codex mcp get tsubunova
+```
+
+### Claude Code
+
+```powershell
+$node = (Get-Command node.exe).Source
+$entry = (Resolve-Path -LiteralPath '.\mcp\server.mjs').Path
+claude mcp add --transport stdio --scope user tsubunova -- $node $entry
+claude mcp get tsubunova
+```
+
+### macOS and Linux shells
+
+```sh
+# Codex
+codex mcp add tsubunova -- "$(command -v node)" "$PWD/mcp/server.mjs"
+
+# Claude Code
+claude mcp add --transport stdio --scope user tsubunova -- "$(command -v node)" "$PWD/mcp/server.mjs"
+```
+
+### Claude Desktop and other stdio clients
+
+Merge the `tsubunova` entry from the [example configuration](claude_desktop_config.example.json) into your existing `mcpServers` object. Replace the placeholder with the absolute path to `mcp/server.mjs`. On Windows, forward slashes work in JSON paths. If the desktop app cannot find Node, use its absolute executable path for `command`.
+
+Restart the client or open a new conversation to refresh its tool list. If you moved the project, update the registered path. Older configurations pointing at this same file can still launch the server. The tool prefix is now `tsubunova_`. Keep only one registration for the same checkout.
+
+## Try a first edit
+
+> Use TsubuNova to make a variation of Spirit Bloom called Glass Garden. Turn the fountain icy blue, add a few gold fireflies, and show the effect at 0.5, 1 and 1.5 seconds. Compare it with the original before exporting a Unity ZIP.
+
+Use **MCP → Share current project** in the editor to make the current project available to the client. Copy its `fx-…` ID into the conversation. In the opposite direction, open **MCP → Refresh list** to load a revision the client created. Editor autosaves stay in the browser until you share them.
+
+A direct `tsubunova_edit` request for the variation can use the following arguments.
+
+```json
+{
+  "id": "spirit-bloom",
+  "settings": { "name": "Glass Garden" },
+  "changes": [
+    { "index": 0, "color": "#c1f5ff", "endColor": "#3984ff" },
+    { "index": 1, "color": "#fff1b4", "endColor": "#ee9c40", "count": 95 }
+  ]
+}
+```
+
+Layer indices are zero-based and refer to the source revision. Use the returned ID for follow-up calls. Times are seconds, distances are centimeters, angles are degrees, and Z is up. The two MCP resources are `tsubunova://studio/guide` and `tsubunova://studio/schema`.
+
+## Inspect depth
+
+`tsubunova_create` and `tsubunova_edit` return a local `viewCheck` alongside the revision ID. Inspect `warnings` for angles where the main effect may disappear. `retention` is the ratio of the weakest to the strongest contrast energy across six directions. If the local rendering budget is exceeded, `viewCheck.error` accompanies the saved revision. These checks use no AI provider.
+
+The first check is at the strongest sampled instant. In clips with flat surfaces or ground marks, up to two other stages are checked when there is less 3D support. The first angle warning takes priority. `viewCheck.time` identifies the selected instant, `checkedTimes` lists the instants tested, and `planes` lists the active flat shader and shockwave layer indices at a warning. If the planes are unintentional, pass the indices and `surface: "shell"` or `"petals"` to `tsubunova_edit`. Compare the revisions at the same `time` using `tsubunova_analyze_quality`.
+
+Use `surface: "shell"` (default) or `surface: "petals"` on a shader or shockwave. Adjust `depth` between 0.1 and 1.5. A shader can read signed depth as `z`. Reserve `surface: "plane"` for intentionally flat layers. For a rotating in-game camera, export an Unreal or Unity runtime. A flipbook records one angle.
+
+To check another instant, call `tsubunova_preview_multiview` with the returned `id` and `time` in seconds. Omitting `angles` yields front, right, back, left, top and bottom. Omitting `time` chooses the strongest sampled moment. To see a detected problem, supply `viewCheck.time`. For oblique views supply, for example, `"angles": [{"yaw": 45, "pitch": 30}, {"yaw": -135, "pitch": -30}]`.
+
+## Tool reference
+
+| Tool | Inputs and result |
+| --- | --- |
+| `tsubunova_list` | Lists presets and shared revisions. Use `offset` and `limit` to page. |
+| `tsubunova_get` | Returns the full project and layer order for an `id`. |
+| `tsubunova_create` | Takes a `name` and either `preset` or `layers`. A new layer needs a name and motion, plus shader code for a shader layer. |
+| `tsubunova_edit` | Applies `settings`, `changes`, `remove` or `addLayers` to an `id`. Each changed or removed index may appear once. |
+| `tsubunova_validate` | Checks a complete `project` without saving and reports counts and timing warnings. |
+| `tsubunova_preview` | Renders an inline PNG for `id` at `time`. Optional `yaw`, `pitch`, `zoom` and `size` control framing. |
+| `tsubunova_render_sequence` | Shows up to 12 `times` in a contact sheet. |
+| `tsubunova_preview_multiview` | Shows one `time` from up to six `angles`, each with `yaw` and `pitch`. |
+| `tsubunova_analyze_quality` | Renders six times and six principal angles. Optional `time` pins the angles to one instant. Returns the sheet, statistics and warnings. |
+| `tsubunova_compare` | Shows `before` and `after` in two rows at matching relative times. Accepts up to four `times` from the first project. |
+| `tsubunova_optimize` | Tunes framing, brightness and timing. Optional `maxParticles` sets a budget. Inspect the result before using it. |
+| `tsubunova_export_flipbook` | Bakes one `id` to a transparent PNG atlas. Set `frames` to 16, 36 or 64 and `tile` to 128, 256 or 512. Optional `start` and `end` select a range. |
+| `tsubunova_export_ue` | Packs 1–64 unique `ids` into one Unreal Engine C++ plugin ZIP, in Effect Index order. |
+| `tsubunova_export_unity` | Packs 1–64 unique `ids` into one Unity Built-in Render Pipeline ZIP in the same order. |
+
+Preset IDs are `solar-vortex`, `frost-nova`, `sakura-drift`, `void-gate`, `ember-fall` and `spirit-bloom`. Tool arguments use IDs, never input file paths. For a single preview, sizes 256, 384, 512 and 768 are square. Sizes 720 and 1080 select 16:9 output. Local CPU rendering can differ slightly from the WebGL preview.
+
+## Storage
+
+Revisions are keyed by a content hash. Editing keeps the original, and saving identical data returns the same ID. Projects go to `output/mcp/projects/`. Exports go to `output/mcp/exports/` and return a path, byte count and SHA-256 digest. Set `TSUBUNOVA_MCP_DIR` to an absolute directory in both processes to share another location. Restart each process after changing its environment.
+
+The stdio server sends only JSON-RPC to standard output. See [Contributing](../CONTRIBUTING.md) for the client smoke test and SDK rebuild.

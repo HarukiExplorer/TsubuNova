@@ -1,0 +1,259 @@
+import {tr,language} from './i18n.mjs';
+const $=id=>document.getElementById(id);
+
+export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
+  let config,active='external';
+  const dialog=$('dialog');
+  const labels={openai:'OpenAI',claude:'Claude',gemini:'Gemini',get external(){return tr('ui.chat');}};
+  const sources={env:'api.env',session:'api.session',windows:'api.windows',none:'api.none'};
+  document.addEventListener('tsubunova:language',()=>{if(config) selectProvider(active);});
+  function selectProvider(id) {
+    active=id;
+    const external=id==='external';
+    const status=$('ai-mode');
+    const p=config.providers[id];
+    status.textContent=external?tr('ui.chat'):p.model;
+    if(!external) {
+      const badge=document.createElement('span');
+      badge.className='key-badge';
+      badge.textContent=tr(sources[p.source]);
+      status.append(badge);
+    } else if(Object.values(config.providers).some(item=>item.needsReentry||item.locked)) {
+      status.textContent+=' · '+tr('api.reenter');
+    }
+    status.title=external?tr('api.external'):labels[id]+' / '+p.model+' / '+tr(sources[p.source]);
+    status.classList.toggle('direct',!external);
+    try {localStorage.setItem('tsubunova.ai.provider',id);} catch {}
+  }
+  async function refresh() {
+    const response=await fetch('/api/config',{headers:{'Accept-Language':language()}});
+    if(!response.ok) throw Error(tr('api.unavailable'));
+    config=await response.json();
+  }
+  async function load() {
+    try {
+      await refresh();
+      let saved;
+      try {saved=localStorage.getItem('tsubunova.ai.provider')??localStorage.getItem('flux.ai.provider');} catch {}
+      const fallback=Object.keys(config.providers).find(id=>config.providers[id].connected);
+      selectProvider(saved==='external'||config.providers[saved]?.connected?saved:saved?'external':fallback||'external');
+    } catch {notice(tr('api.server'));}
+  }
+  load();
+  $('provider').onclick=async()=>{
+    try {await refresh();} catch(e){notice(e.message);return;}
+    modal(tr('ui.api'),`
+      <div class="ai-tabs"></div>
+      <div id="api-content"></div>`);
+    const panel=$('api-content');
+    function render(id) {
+      const ext=id==='external';
+      for(const tab of panel.previousElementSibling.children) {
+        tab.setAttribute('aria-pressed',tab.value===id);
+        tab.classList.toggle('saved',config.providers[tab.value]?.source==='windows');
+      }
+      if(ext) {
+        panel.innerHTML=`<p>${tr('api.chatGuide')}</p>
+          <p>${tr('api.mcpGuide')}</p>
+          <div class="buttons"><button id="use-chat" class="primary">${tr('api.useChat')}</button></div>`;
+        $('use-chat').onclick=()=>{selectProvider(id);dialog.close();};
+        return;
+      }
+      const p=config.providers[id];
+      panel.innerHTML=`
+        <div class="setting-label"><label for="api-key"></label><small id="key-status" role="status"></small></div>
+        <div class="key-row"><input id="api-key" type="password" maxlength="1024" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${tr('api.key')}">
+        <button id="find-models">${tr('api.test')}</button></div>
+        <p class="hint" id="key-hint"></p>
+        <div class="setting-label"><label for="model-select">${tr('api.model')}</label><small id="model-status"></small></div>
+        <label class="select model-field"><select id="model-select" aria-label="${tr('api.model')}"></select></label>
+        <p id="model-info" class="hint"></p>
+        <p id="api-error" class="error" role="alert"></p>
+        <div class="privacy">${tr('api.privacy')}</div>
+        <div class="buttons"><button id="forget" class="plain">${tr('api.remove')}</button><div class="spacer"></div>
+        <button id="cancel-api">${tr('main.cancel')}</button><button id="temporary-api">${tr('api.temporary')}</button>
+        <button id="apply-api" class="primary">${tr('api.save')}</button></div>`;
+      const key=$('api-key'),temporary=$('temporary-api'),select=$('model-select'),status=$('model-status');
+      const error=$('api-error'),info=$('model-info'),apply=$('apply-api'),lookup=$('find-models'),remove=$('forget');
+      panel.querySelector('label').textContent=labels[id]+' '+tr('api.key');
+      const badge=$('key-status'),hint=$('key-hint');
+      const savedStatus=p.needsReentry?tr('api.need'):
+        ({env:tr('api.envSet'),session:tr('api.temporarySet'),windows:tr('api.savedSet'),none:tr('api.none')})[p.source];
+      key.placeholder=p.connected?tr('api.replace'):tr('api.paste');
+      remove.hidden=!p.locked&&!['windows','session'].includes(p.source);
+      if(p.needsReentry) error.textContent=tr('api.old');
+      if(p.locked) error.textContent=tr('api.locked');
+      let busy=false;
+      function controls() {
+        const typed=!!key.value.trim(),needKey=!typed&&!p.connected;
+        const useEnv=p.source==='env'&&!typed;
+        const savable=config.canRemember&&!useEnv;
+        badge.classList.toggle('key-badge',p.connected&&!typed);
+        badge.classList.toggle('pending-key',typed);
+        badge.textContent=typed?tr('api.unsaved'):savedStatus;
+        lookup.disabled=busy||needKey;
+        apply.disabled=busy||needKey||!select.value;
+        temporary.disabled=apply.disabled;
+        temporary.hidden=!savable||p.source==='windows';
+        apply.textContent=savable?tr('api.save'):useEnv?tr('api.useModel'):tr('api.temporary');
+        hint.textContent=useEnv?tr('api.envHint'):
+          !savable?tr('api.sessionHint'):
+          p.source==='windows'&&!typed?tr('api.savedHint'):
+          p.source==='windows'?tr('api.updateHint'):
+          tr('api.saveHint');
+        select.disabled=busy||!select.options.length;
+        key.disabled=busy;
+        remove.disabled=busy;
+        for(const t of panel.previousElementSibling.children) t.disabled=busy;
+      }
+      function models(ids,checked) {
+        if(checked&&!ids.length) {
+          models(p.models,false);
+          info.textContent=tr('api.fallback');
+          return;
+        }
+        const preferred=select.value||p.model;
+        select.replaceChildren();
+        for(const name of ids) select.add(new Option(name,name));
+        if(ids.includes(preferred)) select.value=preferred;
+        status.textContent=checked?tr('api.connected',{count:ids.length}):tr('api.suggestions');
+        info.textContent=checked?tr('api.modelHint'):
+          tr('api.testHint');
+        controls();
+      }
+      models(p.models,false);
+      key.oninput=()=>{
+        error.textContent='';
+        delete remove.dataset.confirm;
+        remove.textContent=tr('api.remove');
+        models(p.models,false);
+      };
+      $('cancel-api').onclick=()=>dialog.close();
+      lookup.onclick=async()=>{
+        busy=true;controls();error.textContent='';lookup.textContent=tr('main.checking');
+        try {
+          const data=await (await post('ai/models',{provider:id,key:key.value.trim()})).json();
+          models(data.models,true);
+        } catch(e){models(p.models,false);error.textContent=e.message;}
+        finally {busy=false;lookup.textContent=tr('api.test');controls();}
+      };
+      async function update(clear,remember=false) {
+        busy=true;controls();error.textContent='';
+        if(remember) apply.textContent=tr('api.saving');
+        try {
+          const data=clear?{provider:id}:{provider:id,key:key.value.trim(),model:select.value,remember};
+          config=await (await post(clear?'ai/clear':'ai/settings',data)).json();
+          key.value='';
+          if(clear) {
+            if(active===id&&!config.providers[id].connected) selectProvider('external');
+            else selectProvider(active);
+            if(panel.isConnected&&dialog.open) render(id);
+            notice(tr('api.removed'));
+          } else {
+            selectProvider(id);
+            if(panel.isConnected) dialog.close();
+            notice(tr(({windows:'api.saved',session:'api.used',env:'api.selected'})[config.providers[id].source],{name:labels[id]}),4600);
+          }
+        } catch(e){error.textContent=e.message;busy=false;controls();}
+      }
+      apply.onclick=()=>update(false,config.canRemember&&(p.source!=='env'||!!key.value.trim()));
+      temporary.onclick=()=>update(false);
+      remove.onclick=()=>{
+        if(!remove.dataset.confirm) {remove.dataset.confirm='1';remove.textContent=tr('api.confirm');return;}
+        update(true);
+      };
+    }
+    for(const [id,name] of Object.entries(labels)) {
+      const b=document.createElement('button');b.value=id;b.textContent=name;b.onclick=()=>render(id);
+      panel.previousElementSibling.append(b);
+    }
+    render(active==='external'?'openai':active);
+    dialog.addEventListener('close',()=>panel.replaceChildren(),{once:true});
+  };
+  $('export').onclick=()=>{
+    const p=structuredClone(current()),view=camera();
+    modal(tr('export.choose'),`
+      <p id="export-name"></p>
+      <div class="targets">
+        <button class="target" value="unreal"><span class="engine-icon">C++</span>
+          <span><strong>Unreal Engine 5.8</strong><small>${tr('export.unreal')}</small></span></button>
+        <button class="target" value="unity"><span class="engine-icon">C#</span>
+          <span><strong>Unity 6</strong><small>${tr('export.unity')}</small></span></button>
+        <button class="target" value="flipbook" aria-expanded="false" aria-controls="flip-options"><span class="engine-icon">PNG</span>
+          <span><strong>${tr('export.flipbook')}</strong><small>${tr('export.atlas')}</small></span></button>
+      </div>
+      <div id="flip-options" hidden>
+        <div class="flip-fields">
+          <label>${tr('export.frames')}<select id="flip-frames"><option value="16">16 (4 × 4)</option><option value="36" selected>36 (6 × 6)</option><option value="64">64 (8 × 8)</option></select></label>
+          <label>${tr('export.width')}<select id="flip-tile"><option value="128">128 px</option><option value="256" selected>256 px</option><option value="512">512 px</option></select></label>
+          <label>${tr('export.start')}<input type="number" id="flip-start" min="0" step="any" value="0"></label>
+          <label>${tr('export.end')}<input type="number" id="flip-end" min="0" step="any"></label>
+        </div>
+        <div class="buttons"><span class="hint" id="flip-info"></span><button class="primary" id="flip-download">${tr('export.save')}</button></div>
+      </div>
+      <p class="hint" id="export-info"></p><p id="export-issue" class="error" role="alert"></p>
+      <div id="export-state" hidden><span id="export-progress" role="status"></span><button id="export-stop">${tr('export.stop')}</button></div>`);
+    $('export-name').textContent=p.name+'  ·  '+tr('export.layers',{count:p.layers.filter(l=>l.enabled).length});
+    const issue=$('export-issue'),buttons=[...dialog.querySelectorAll('.target')];
+    const sheet=$('flip-options'),info=$('export-info'),save=$('flip-download');
+    const controls=[...buttons,save,...sheet.querySelectorAll('input,select')];
+    const handles=p.look&&p.look.quality!=='legacy'&&p.layers.some(l=>l.enabled&&l.motion==='volume');
+    info.textContent=(handles?tr('export.bake',{size:p.look.quality==='high'?'64³':'32³'})+' ':'')+tr('export.contents');
+    $('flip-end').value=p.duration;
+    $('flip-end').max=$('flip-start').max=p.duration;
+    function options() {
+      return {...view,frames:+$('flip-frames').value,tile:+$('flip-tile').value,
+        start:$('flip-start').valueAsNumber,end:$('flip-end').valueAsNumber};
+    }
+    function detail() {
+      const {frames,tile,start,end}=options(),n=tile*Math.sqrt(frames);
+      save.disabled=!(start>=0&&end<=p.duration&&start<end);
+      $('flip-info').textContent=save.disabled?tr('export.range'):n+' × '+n+' px · '+(frames/(end-start)).toFixed(1)+' fps';
+    }
+    sheet.oninput=detail;
+    detail();
+    const names={unreal:'Unreal Engine',unity:'Unity',flipbook:tr('export.png')},suffix={unreal:'-UE5.zip',unity:'-Unity.zip',flipbook:'-Flipbook.zip'};
+    let request;
+    const abort=()=>request?.abort();
+    dialog.addEventListener('close',abort,{once:true});
+    $('export-stop').onclick=abort;
+    async function run(engine) {
+      const data={engine,project:p};
+      if(engine==='flipbook') data.options=options();
+      request=new AbortController();
+      const {signal}=request;
+      issue.textContent='';
+      for(const item of controls) item.disabled=true;
+      $('export-state').hidden=false;
+      $('export-progress').textContent=tr('export.working',{target:names[engine]});
+      try {
+        const res=await post('export',data,signal);
+        const blob=await res.blob();
+        if(!signal.aborted&&dialog.open&&issue.isConnected) {
+          download(blob,suffix[engine],p.name);
+          dialog.close();
+          notice(tr('export.success',{target:names[engine]}));
+        }
+      } catch(e){issue.textContent=signal.aborted?tr('export.cancelled'):e.message;}
+      finally {
+        request=null;
+        if(issue.isConnected) {
+          $('export-state').hidden=true;
+          for(const item of controls) item.disabled=false;
+          detail();
+        }
+      }
+    }
+    save.onclick=()=>run('flipbook');
+    for(const b of buttons) {
+      b.insertAdjacentHTML('beforeend',icon('export',19));
+      b.onclick=()=>{
+        if(b.value!=='flipbook') return run(b.value);
+        sheet.hidden=!sheet.hidden;
+        b.setAttribute('aria-expanded',!sheet.hidden);
+        if(!sheet.hidden) sheet.scrollIntoView({block:'nearest'});
+      };
+    }
+  };
+  return ()=>active==='external'?null:{provider:active,model:config.providers[active].model,label:labels[active]};
+}

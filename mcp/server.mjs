@@ -1,0 +1,181 @@
+import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
+import {schema,validate,instructions,lookDefaults} from '../web/project.mjs';
+import {removeLayers,timeline} from '../web/timing.mjs';
+import {makeLayer} from '../web/presets.mjs';
+import {workspace,presetIds,summary} from '../lib/workspace.mjs';
+import {sheet,sequence,multiviewSheet,checkAngles,inspect,compare,tune} from '../lib/quality.mjs';
+import {preview} from './preview.mjs';
+
+const object=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
+const list=(items,maxItems=24)=>({type:'array',items,minItems:1,maxItems});
+const number=(minimum,maximum,description)=>({type:'number',minimum,maximum,description});
+const id={type:'string',description:'Preset id or immutable fx-… revision from tsubunova_list. Never a path.',
+  pattern:'^(?:fx-[0-9a-f]{20}|'+presetIds.join('|')+')$'};
+const index={type:'integer',minimum:0,maximum:23,description:'Zero-based layer index in the original project.'};
+const {version,layers,...globals}=schema.properties;
+const layerFields=layers.items.properties;
+const newLayer=object(layerFields,['name','motion']);
+const design=instructions.slice(instructions.indexOf('Design for a camera'),instructions.indexOf('Follow the user'))+
+  instructions.slice(instructions.indexOf('Centimeters'),instructions.indexOf('Include every key.'));
+const guide=`Design VFX directly with TsubuNova tools. No API key or external generation call is needed.
+For a layered effect, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_get to inspect layer indices.
+Use tsubunova_create with custom layers or tsubunova_edit on any existing id. Both return an immutable local revision with a preliminary local viewCheck. Review warnings before export.
+Inspect new effects using tsubunova_analyze_quality. Its 3-column, 4-row image shows six times, then front, right, back, left, top and bottom at a detected problem time or the strongest sampled moment. The viewCheck.planes array lists active planar shader and wave indices at a warning. Unless flatness is intentional, try tsubunova_edit with surface shell or petals on those layers and compare at the same time. Keep the main form visible from every angle unless a flat asset is requested. For more context use tsubunova_preview_multiview or tsubunova_render_sequence. Evaluate silhouette, timing and depth yourself; warnings are heuristics. Improve via tsubunova_edit, compare with tsubunova_compare and keep the best revision. Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++ or tsubunova_export_unity for a Unity C# ZIP. For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.
+`+design;
+function complete(l,{duration=6,focus=75}) {
+  if(l.motion==='shader') {
+    const life=Math.max(.1,Math.min(20,duration-(l.delay??0)));
+    return makeLayer(l.name,l.motion,l.color??'#ffb74f',l.endColor??l.color??'#ffb74f',{life,offset:focus,...l});
+  }
+  return makeLayer(l.name,l.motion,l.color??'#ffb74f',l.endColor??'#ff5522',l.motion==='rock'?{count:1,size:35,radius:0,height:0,offset:75,...l}:
+    l.motion==='debris'?{count:27,size:8,turns:2,radius:214,height:148,gravity:-620,offset:25,...l}:
+    l.motion==='volume'?{count:1000,size:26,radius:0,height:0,offset:75,...l}:l);
+}
+async function saveWithCheck(store,project) {
+  const revision=store.save(project);
+  // A render budget failure must not hide the ID of a successfully saved clip.
+  try {return {...revision,viewCheck:await checkAngles(project)};}
+  catch(error) {return {...revision,viewCheck:{error:error.message}};}
+}
+function create(store,input) {
+  const {preset,layers,...settings}=input;
+  if(Boolean(preset)===Boolean(layers)) throw Error('Supply either preset or layers.');
+  const base=preset?store.read(preset):{version:1,seed:6401,duration:6,span:300,focus:75,loop:true,layers:layers.map(l=>complete(l,settings))};
+  const p={...base,...settings};
+  if(!p.look&&p.layers.some(l=>l.motion==='volume')) p.look={...lookDefaults};
+  return saveWithCheck(store,p);
+}
+async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[]}) {
+  const p=store.read(id);
+  if(!Object.keys(settings).length&&!changes.length&&!remove.length&&!addLayers.length)
+    throw Error('Supply settings, changes, remove or addLayers.');
+  Object.assign(p,settings);
+  const used=new Set();
+  for(const i of [...remove,...changes.map(c=>c.index)]) {
+    if(!p.layers[i]) throw Error('Unknown layer index '+i+'. Check tsubunova_get.');
+    if(used.has(i)) throw Error('Layer '+i+' must only be changed or removed once.');
+    used.add(i);
+  }
+  for(const {index,...patch} of changes) {
+    const l=p.layers[index];
+    if(['shader','wave','rock'].includes(patch.motion)) Object.assign(l,{count:1,trail:0});
+    if(patch.motion==='debris') Object.assign(l,{count:27,trail:0});
+    if(patch.motion==='volume') Object.assign(l,{count:1000,trail:0});
+    if(patch.motion&&patch.motion!==l.motion) {
+      delete l.shader;delete l.surface;delete l.depth;
+      if(patch.motion!=='volume') {
+        if(l.shape==='dust') l.shape='mist';
+        delete l.linger;
+        if(l.keys) l.keys=l.keys.filter(k=>k.channel!=='heat');
+      }
+    }
+    Object.assign(l,patch);
+  }
+  p.layers=removeLayers(p.layers,remove).concat(addLayers.map(l=>complete(l,p)));
+  if(!p.look&&p.layers.some(l=>l.motion==='volume'&&l.shader)) p.look={...lookDefaults};
+  return {...await saveWithCheck(store,p),baseId:id};
+}
+function result(data,image) {
+  const content=[{type:'text',text:JSON.stringify(data)}];
+  if(image) content.push({type:'image',mimeType:'image/png',data:image.toString('base64')});
+  return {content,structuredContent:data};
+}
+function buildServer() {
+  const store=workspace();
+  const server=new McpServer({name:'tsubunova',title:'TsubuNova',version:'2.0.0'},{instructions:guide});
+  function tool(name,title,description,inputSchema,readOnly,handler) {
+    server.registerTool('tsubunova_'+name,{
+      title,description,inputSchema:fromJsonSchema(inputSchema),
+      annotations:{readOnlyHint:readOnly,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+    },async args=>{
+      try {
+        const data=await handler(args);
+        return data.image?result(data.meta,data.image):result(data);
+      } catch(error) {
+        return {isError:true,content:[{type:'text',text:error.message}]};
+      }
+    });
+  }
+  tool('list','List projects and presets','List built-in effects and newest saved revisions shared with TsubuNova. Use returned ids for other tools.',
+    object({offset:{type:'integer',minimum:0,maximum:1000000},limit:{type:'integer',minimum:1,maximum:100}}),
+    true,({offset,limit})=>store.list(offset,limit));
+  tool('get','Get project','Get complete project JSON and zero-based layer order for a preset or saved effect.',
+    object({id},['id']),true,({id})=>({id,project:store.read(id)}));
+  tool('create','Create effect',
+    'Save a new version by supplying a name and either preset or layers. Accepts a full TsubuNova JSON project too. '+
+    'For procedural effects set motion to shader, rock or volume and provide a scalar shader body per layer. See the shader guide in server instructions. Shader and wave default to a 3D shell, count 1. A shader defaults to the project focus height and remaining duration (max 20 s). Use petals to fold from the center, plane only for intentionally flat marks. Other new layers only require name and motion. Defaults: spark, warm orange, count 100, size 3 cm, glow 1, life 3 s, radius 80 cm, height 150 cm, spread 0.5, turns/trail/gravity/offset/delay 0. Max 8192 particles total. '+
+    'Returns id and a six-axis viewCheck for preview, editing and UE or Unity export. Z up. For trail effects use 0.05–0.35 seconds.',
+    object({...globals,version,preset:{type:'string',enum:presetIds},layers:list(newLayer)},['name']),
+    false,args=>create(store,args));
+  tool('edit','Edit effect',
+    'Create a new revision from a preset or saved id. Patch global settings and/or change, remove or append layers. '+
+    'All indices are zero-based in the source. Do not repeat an index. The original is preserved. The result includes a local viewCheck across six camera angles.',
+    object({id,settings:{...object(globals),minProperties:1},changes:list({...object({index,...layerFields},['index']),minProperties:2}),
+      remove:{...list(index),uniqueItems:true},addLayers:list(newLayer)},['id']),
+    false,args=>edit(store,args));
+  tool('validate','Validate project','Check a complete unsaved TsubuNova project without writing files. Returns cost and timing warnings.',
+    object({project:schema},['project']),true,({project})=>{
+      validate(project);
+      const {id,...counts}=summary(null,project);
+      const warnings=[];
+      if(!counts.visibleParticles) warnings.push('All layers hidden. Export requires one enabled layer.');
+      timeline(project.layers).forEach((l,i)=>{
+        if(l.enabled&&(l.delay??0)>=project.duration) warnings.push('Layer '+i+': starts outside the clip.');
+        const cycles=project.duration/l.life;
+        if(l.enabled&&project.loop&&!['burst','wave','horizon','infall','nova','fireball','ground','ice','bolt','arc','surge','shader','rock','volume','debris'].includes(l.motion)&&Math.abs(cycles-Math.round(cycles))>1e-5)
+          warnings.push('Layer '+i+': life does not divide duration. Loop may jump.');
+      });
+      return {valid:true,...counts,warnings};
+    });
+  tool('preview','Render PNG preview',
+    'Render one PNG frame of a preset or saved revision locally using the TsubuNova C++ WebAssembly simulation. Returns an inline image. Use size 720 or 1080 for a 16:9 frame, other sizes are square. No browser or Unreal needed. Default time is min(0.65s, half duration).',
+    object({id,time:number(0,30,'Seconds, up to duration.'),size:{type:'integer',enum:[256,384,512,768,720,1080]},
+      yaw:number(-360,360,'Degrees'),pitch:number(-90,90,'Degrees'),zoom:number(.1,5,'Camera zoom, default 1')},['id']),
+    true,async args=>{
+      const p=store.read(args.id);
+      const {time,size,width,image}=await preview(p,args);
+      return {meta:{...summary(args.id,p),time,size,width},image};
+    });
+  const width={type:'integer',enum:[192,256,320,384,512]};
+  const yaw=number(-360,360,'Degrees'),pitch=number(-90,90,'Degrees'),zoom=number(.1,5,'Zoom multiplier');
+  const time=number(0,30,'Seconds within the clip');
+  tool('render_sequence','Render frame sequence','Render a local contact sheet in row-major order. Specify up to twelve times in seconds. Defaults to six frames around the main event.',
+    object({id,times:list(time,12),width,yaw,pitch,zoom},['id']),true,args=>{
+      const p=store.read(args.id);
+      return sheet(p,sequence(p,args),args);
+    });
+  tool('preview_multiview','Preview camera angles','One instant and up to six camera angles, in degrees. Defaults to front, right, back, left, top and bottom in row order at the brightest sampled time.',
+    object({id,time,angles:list(object({yaw,pitch},['yaw','pitch']),6),zoom,width},['id']),true,args=>{
+      const p=store.read(args.id);
+      return multiviewSheet(p,args);
+    });
+  tool('analyze_quality','Analyze quality','Analyze an effect locally. Returns 6 chronological + 6 principal views, visible area, angular retention (weakest/strongest contrast energy), near-white fraction, border coverage, cuts, jumps and loop seam estimate. Optionally pin the six angles at time in seconds. Treat flags as review suggestions.',
+    object({id,time},['id']),true,({id,time})=>inspect(store.read(id),{time}));
+  tool('compare','Compare projects','Compare before (top row) and after (bottom). Times in seconds of before, matched at the same normalized times in after.',
+    object({before:id,after:id,times:list(time,4),yaw,pitch,zoom,width},['before','after']),
+    true,args=>compare(store.read(args.before),store.read(args.after),args));
+  tool('optimize','Optimize an effect','Save a separate, locally tuned revision. Address framing, near-white areas and cut tails. Set maxParticles to request a smaller particle budget. Inspect both revisions before export.',
+    object({id,maxParticles:{type:'integer',minimum:1,maximum:8192}},['id']),false,async({id,maxParticles})=>{
+      const p=store.read(id),a=await inspect(p);
+      const candidate=tune(p,a.meta,maxParticles);
+      const b=await inspect(candidate);
+      return {...store.save(candidate),baseId:id,before:a.meta.summary,after:b.meta.summary,warnings:b.meta.warnings};
+    });
+  tool('export_flipbook','Export a PNG flipbook',
+    'Bake one camera angle into a local ZIP of a transparent PNG spritesheet, timing and UV metadata, and project JSON. Default 36 frames of 256 pixels, full clip. Use start and end to isolate a shorter interval.',
+    object({id,frames:{type:'integer',enum:[16,36,64]},tile:{type:'integer',enum:[128,256,512]},
+      start:time,end:time,yaw,pitch,zoom,ortho:{type:'boolean'}},['id']),false,({id,...options})=>store.exportFlipbook(id,options));
+  tool('export_ue','Export Unreal Engine plugin',
+    'Export one or more effects as one local Unreal Engine 5.8 C++ plugin ZIP, including editable JSON and installation notes. ids order sets EffectIndex. Returns path and SHA-256. Does not launch Unreal.',
+    object({ids:{...list(id,64),uniqueItems:true}},['ids']),false,({ids})=>store.exportUE(ids));
+  tool('export_unity','Export Unity assets',
+    'Write a local Unity 6 Built-in pipeline ZIP with C# runtime, additive shader, editable JSON and instructions. ids order sets effectIndex. Returns path and SHA-256.',
+    object({ids:{...list(id,64),uniqueItems:true}},['ids']),false,({ids})=>store.exportUnity(ids));
+  for(const [key,mimeType,text] of [['guide','text/plain',guide],['schema','application/json',JSON.stringify(schema,null,2)]]) {
+    server.registerResource('tsubunova-'+key,'tsubunova://studio/'+key,{mimeType},uri=>({contents:[{uri:uri.href,mimeType,text}]}));
+  }
+  return server;
+}
+// Use the official stdio negotiator for current and 2025-era clients. Stdout
+// is reserved exclusively for JSON-RPC, including when launched by a desktop host.
+serveStdio(buildServer,{onerror:error=>console.error('TsubuNova MCP:',error.message)});
