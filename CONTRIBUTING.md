@@ -10,6 +10,8 @@ The repository owner can merge their own pull requests once the checks pass. Eve
 
 Dependabot checks npm and GitHub Actions weekly. Keep actions pinned to a verified full commit SHA with a release comment. The editor ships a bundled MCP server. If an npm update changes its contents, run `npm ci --ignore-scripts` and `npm run build:mcp`, then include the updated `mcp/sdk.mjs` and `mcp/THIRD-PARTY.txt` in the same PR. CI checks both generated files against the lockfile.
 
+For each update, revise [English](README.md), [日本語](docs/README.ja.md), [简体中文](docs/README.zh-CN.md) and [한국어](docs/README.ko.md) in the same PR. Explain what a player or artist can do, give a short example and mention limitations. Match the labels in each interface. Use the same downloads, examples and artwork across languages. Keep promotional videos and production files outside this repository and its releases.
+
 ## Development setup
 
 From the repository root, install the locked development tools and run the offline tests. Provider tests use simulated responses. Do not put real API keys in fixtures, screenshots or bug reports.
@@ -27,6 +29,7 @@ The MCP test launches a local stdio server with the official client, enumerates 
 
 | Area | Source |
 | --- | --- |
+| Editor sound previews | [Cue selection and playback](web/sound.mjs), [audio credits](web/SOUND-CREDITS.md), [tests](test/sound.test.mjs) |
 | Editor, camera, timeline and controls | [web/main.mjs](web/main.mjs), [web/curves.mjs](web/curves.mjs), [web/studio.css](web/studio.css) |
 | Schema, timing and shader language | [web/project.mjs](web/project.mjs), [web/timing.mjs](web/timing.mjs), [web/shader.mjs](web/shader.mjs) |
 | C++17 simulation and shared sources | [TsubuNovaCore.h](unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaCore.h), [core](core/preview.cpp), [spatial generator](scripts/spatial.mjs) |
@@ -38,13 +41,14 @@ The MCP test launches a local stdio server with the official client, enumerates 
 
 ### Local parts
 
-[The library](web/parts.mjs) composes ordinary project layers from presets and [the collections](web/collections.mjs). Author new curved materials in [patterns.mjs](web/patterns.mjs). Use [recipes](web/recipes.mjs) to combine existing parts with independent transforms. Only use base parts in a recipe. Add labels in all four catalogs. Run `npm run docs:parts` to regenerate the tile atlas and `npm run verify:parts` to check each item at its catalog time from six directions and at the editor's sampled times. The detailed measurements are saved to `.build/part-views.json`.
+[The library](web/parts.mjs) composes ordinary project layers from presets and [the collections](web/collections.mjs). Author new curved materials in [patterns.mjs](web/patterns.mjs). Use [recipes](web/recipes.mjs) to combine existing parts with independent transforms. Only use base parts in a recipe. Add labels in all four catalogs. Run `npm run docs:parts` after changing presets or parts to regenerate both the preset strip and the parts atlas and `npm run verify:parts` to check each item at its catalog time from six directions and at the editor's sampled times. The detailed measurements are saved to `.build/part-views.json`.
 
 ### Generated files
 
 - `npm run build` needs Clang with the WebAssembly linker. Set `CXX` to a suitable `clang++` executable if automatic discovery fails. The build synchronizes spatial, [surface](core/surface.inc) and animation sources, derives GLSL and Unreal shader fragments from the Unity includes, and compiles both Wasm kernels.
 - `npm run build:mcp` uses esbuild to regenerate the SDK bundle and [third-party notices](mcp/THIRD-PARTY.txt) from the locked dependencies.
 - `npm run docs:gallery` uses the local renderer and FFmpeg to rebuild the [README](README.md) animations and downloadable preset snapshots. Set `FFMPEG_PATH` if needed. To rebuild a single clip, run `node scripts/gallery.mjs solar-vortex`. Keep the same image paths in all languages.
+- The [showcase](docs/media/showcase.gif) is a silent gallery of five custom shader studies. Keep it separate from the editable gallery downloads and promotional footage. Use local editor output, crop out any private UI and check motion and contrast after GIF compression.
 - [The editor walkthrough](docs/media/studio.gif) is a separate browser capture. Use a clean local session with English labels, combine Silk Bloom, Violet Rings and Stardust at 0.6× brightness for the last part, apply, orbit, then open Export. Check the recording for personal data. Keep [Moon Garden](examples/MoonGarden.tsubunova.json) in sync.
 
 Include generated files when their source changes. If you change the surface tessellation, update the quad budget in `web/project.mjs` and run [the multiview tests](test/surfaces.test.mjs). Avoid hand-editing generated shader or SDK code.
@@ -72,6 +76,8 @@ npm run verify:gpu
 Edit [English](web/locales/en.mjs), [Japanese](web/locales/ja.mjs), [Simplified Chinese](web/locales/zh-CN.mjs) and [Korean](web/locales/ko.mjs) together. Keep message keys and named placeholders consistent. Use `tr` when a message is displayed, especially in long-lived panels. Never translate project data, shader source or MCP identifiers in place. Check the language menu, labels and tooltips, and confirm a typed prompt survives a switch.
 
 ## Prepare downloads for GitHub Releases
+
+Before tagging, update the package and lockfile, [runtime version](lib/version.mjs) and Unreal plugin descriptor together. Update the short release highlights in all four READMEs, including the new `v<version>`. The release check verifies version numbers, download links and gallery references.
 
 Run `npm run package:release` from the reviewed commit. It writes four ZIPs and `SHA256SUMS.txt` under `output/release/`. The command renders 24 flipbooks locally, which can take several minutes. Only the Windows bundle needs external files. The release script downloads the official Node.js executable and its license on first use, verifies their pinned SHA-256 values and rechecks cached files on every build. An offline build can prepopulate `.build/node-v24.24.0-win-x64/` with `node.exe` and `LICENSE`.
 

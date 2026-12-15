@@ -1,6 +1,7 @@
 // Compile the actual embedded and Unity fragment sources outside either engine.
 // Assets and engine-specific importer code still need a host project test.
 import {entries} from '../lib/export.mjs';
+import {presets} from '../web/presets.mjs';
 import {rockStarter} from '../web/shader.mjs';
 import {readFileSync,mkdirSync,writeFileSync,existsSync,readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
@@ -9,8 +10,9 @@ process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const root='C:/Program Files (x86)/Windows Kits/10/bin/';
 const dxc=process.env.DXC||(existsSync(root)&&readdirSync(root).sort().reverse().map(x=>root+x+'/x64/dxc.exe').find(existsSync))||'dxc';
 mkdirSync('.build',{recursive:true});
-const clips=['Stone','AstralBloom'].map(k=>JSON.parse(readFileSync('examples/'+k+'.tsubunova.json','utf8')));
+const clips=['Stone','AstralBloom','AzureHelix','MoonGarden'].map(k=>JSON.parse(readFileSync('examples/'+k+'.tsubunova.json','utf8')));
 clips[0].layers.find(l=>l.motion==='rock').shader=rockStarter;
+clips.push(...presets);
 const ue=entries(clips),unity=entries(clips,'unity');
 const read=(archive,name)=>[...archive].find(([key])=>key.endsWith('/'+name))[1].toString('utf8').replaceAll('\r','');
 const body=read(ue,'TsubuNovaEditor.cpp').split('+ ShaderText + TEXT(')[1].split(');");')[0]+');"';

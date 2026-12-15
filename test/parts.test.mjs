@@ -10,6 +10,20 @@ import {timeline} from '../web/timing.mjs';
 import {entries} from '../lib/export.mjs';
 import {inspect} from '../lib/quality.mjs';
 
+test('The preset strip contains a distinct visible tile for every card',()=>{
+  const png=readFileSync(new URL('../web/presets.png',import.meta.url));
+  assert.equal(png.readUInt32BE(16),270);
+  assert.equal(png.readUInt32BE(20),250*presets.length);
+  const pixels=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+  const bytes=(1+270*3)*250,tiles=new Set();
+  for(const [i,preset] of presets.entries()) {
+    const tile=pixels.subarray(i*bytes,(i+1)*bytes);
+    assert.ok(tile.some(c=>c>140),preset.name);
+    tiles.add(tile.toString('base64'));
+  }
+  assert.equal(tiles.size,presets.length);
+});
+
 test('All local parts have unique editable data, translations, rendered tiles and 3D surface defaults',()=>{
   assert.equal(parts.length,144);
   assert.equal(new Set(parts.map(p=>p.id)).size,parts.length);

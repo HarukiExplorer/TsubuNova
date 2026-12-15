@@ -2,12 +2,13 @@ import {tr,language,catalogs} from './i18n.mjs';
 import {parts,partControls,composeParts} from './parts.mjs';
 import {camera,kernel,createRenderer} from './renderer.mjs';
 import {icon} from './icons.mjs';
+import {previewStep} from './timing.mjs';
 
 const label=id=>tr('part.'+id);
 const metadata=id=>parts.find(p=>p.id===id);
 const $=id=>document.getElementById(id);
 
-export function bindParts({bytes,modal,button,el,current,apply,notice}) {
+export function bindParts({bytes,audition,bindSound,modal,button,el,current,apply,notice}) {
   // One lazily allocated renderer shared between openings. The draft never
   // writes to the editor, undo history or MCP workspace before Apply.
   let canvas,simulation,render;
@@ -33,6 +34,7 @@ export function bindParts({bytes,modal,button,el,current,apply,notice}) {
           <div id="parts-preview"><div id="parts-placeholder">${icon('pieces',28)}${tr('parts.choose')}</div>
             <div class="parts-playback">
               <button id="parts-play" class="plain"></button>
+              <button id="parts-sound" class="plain se-button" aria-pressed="false"></button>
               <input id="parts-time" type="range" min="0" step=".005" aria-label="${tr('ui.scrub')}">
               <output id="parts-seconds"></output>
             </div>
@@ -42,7 +44,7 @@ export function bindParts({bytes,modal,button,el,current,apply,notice}) {
           <div id="parts-controls"></div>
         </div>
         <div class="parts-foot">
-          <div><div id="parts-status" role="status"></div><div id="parts-tip">${tr('parts.description')}</div></div>
+          <div><div id="parts-status" role="status"></div><div id="parts-tip">${tr('parts.description')}</div><div id="parts-sound-error" class="error" role="alert"></div></div>
           <button id="parts-cancel">${tr('main.cancel')}</button>
           <button id="parts-apply" class="primary" disabled>${icon('check',16)}${tr('parts.apply')}</button>
         </div>
@@ -229,6 +231,7 @@ export function bindParts({bytes,modal,button,el,current,apply,notice}) {
       tile.append(add,star);
       gallery.append(tile);
     }
+    bindSound($('parts-sound'),()=>{playing=true;dirty=true;showPlayer();});
     play.onclick=()=>{playing=!playing;showPlayer();};
     seek.oninput=()=>{playing=false;at=+seek.value;dirty=true;showPlayer();};
     canvas.onpointerdown=e=>{
@@ -258,7 +261,7 @@ export function bindParts({bytes,modal,button,el,current,apply,notice}) {
     function paint(now) {
       if(!active()) return;
       if(candidate&&(dirty||playing&&now-last>=1000/30)) {
-        if(playing&&!dirty) at=(at+Math.min(.1,(now-last)/1000))%candidate.duration;
+        if(playing&&!dirty) at=(at+previewStep(now,last))%candidate.duration;
         last=now;dirty=false;
         try {
           const cam=camera({yaw,pitch,zoom:1,ortho:false},candidate,544,306);
@@ -267,10 +270,12 @@ export function bindParts({bytes,modal,button,el,current,apply,notice}) {
           $('parts-seconds').textContent=at.toFixed(2)+' s';
         } catch(e) {fail(e);}
       }
+      if(audition.enabled) audition.sync(candidate,0,at,1,playing&&!document.hidden);
       handle=requestAnimationFrame(paint);
     }
     dialog.addEventListener('close',()=>{
       cancelAnimationFrame(handle);
+      audition.stop();
       canvas.onpointerdown=canvas.onpointermove=canvas.onlostpointercapture=canvas.onkeydown=null;
       root.remove();
     },{once:true});

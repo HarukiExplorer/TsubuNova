@@ -1,12 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {curve,phase,timeline,removeLayers} from '../web/timing.mjs';
+import {curve,phase,timeline,removeLayers,previewStep} from '../web/timing.mjs';
 import {validate} from '../web/project.mjs';
 import {library,unityLibrary} from '../lib/export.mjs';
 import {kernel} from '../web/renderer.mjs';
 
 import {spatialFixture as make} from './fixtures.mjs';
+
+test('Preview clocks cannot rewind on initial shader compilation or skip a long stall',()=>{
+  assert.equal(previewStep(142),0);
+  assert.equal(previewStep(142,15400),0);
+  assert.equal(previewStep(158,142),.016);
+  assert.equal(previewStep(30000,158),.1);
+});
+
 test('Mesh, gas and event triggers stay linked across edits, hides and removals',()=>{
   const p=make();
   p.layers[1].delay=.25;p.layers[1].life=3.1;p.layers[1].height=250;

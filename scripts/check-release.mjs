@@ -1,8 +1,10 @@
 // Validate exactly the files shipped in a source ZIP, even outside a Git clone.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {lstatSync,readFileSync} from 'node:fs';
 import {join,posix,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {version} from '../lib/version.mjs';
 import {presets} from '../web/presets.mjs';
 import {parseProject} from '../web/project.mjs';
 import {catalogs} from '../web/i18n.mjs';
@@ -24,6 +26,10 @@ function readSource(name) {
   assert.ok(lstatSync(dir).isFile(),name);
   const data=readFileSync(dir);
   assert.ok(data.length>0,'Empty file '+name);
+  if(name==='web/preview-se.mp3') {
+    assert.equal(createHash('sha256').update(data).digest('hex'),'2442d1cddf20f2cc839a2ffcbb039553ba5283cd2195a216a8d3e5d74ef2fbec','Unexpected preview audio');
+    return data;
+  }
   if(name.endsWith('.gif')||name.endsWith('.png')||name.endsWith('.wasm')) return data;
   const text=data.toString('utf8').replaceAll('\r\n','\n');
   assert.doesNotMatch(text,/(?:[A-Z]:[\\/]Users[\\/]|\/(?:home|Users)\/[\w.-]+\/)/i,'Personal path in '+name);
@@ -67,6 +73,8 @@ export function checkRelease() {
   const lock=JSON.parse(text('package-lock.json'));
   assert.equal(pkg.name,'tsubunova');
   assert.match(pkg.version,/^\d+\.\d+\.\d+$/);
+  assert.equal(pkg.version,version);
+  assert.equal(lock.version,version);
   assert.equal(pkg.license,'MIT');
   assert.equal(lock.packages[''].name,pkg.name);
   assert.equal(lock.packages[''].version,pkg.version);
@@ -100,10 +108,16 @@ export function checkRelease() {
   assert.equal(views.readUInt32BE(16),1156);
   assert.equal(views.readUInt32BE(20),434);
   assert.ok(images.get('docs/media/studio.gif')>=60,'Missing editor walkthrough');
-  assert.equal(images.size,5);
+  assert.ok(images.get('docs/media/showcase.gif')>=75,'Missing multi-effect gallery');
+  assert.equal(images.size,6);
   for(const code of Object.keys(catalogs)) {
     const doc=code==='en'?'README.md':'docs/README.'+code+'.md';
     const markup=text(doc);
+    assert.ok(markup.includes('v'+version),doc+' needs release notes for v'+version);
+    for(const name of ['Windows-x64','Node','Parts','Flipbooks']) {
+      const asset='https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-'+name+'.zip';
+      assert.ok(markup.includes(']('+asset+')'),doc+' lacks a current download for '+name);
+    }
     for(const path of images.keys()) {
       const relative=posix.relative(posix.dirname(doc),path);
       assert.ok(markup.includes(']('+relative+')'),doc+' lacks '+relative);

@@ -2,11 +2,44 @@
 
 [English](../README.md) · [日本語](README.ja.md) · **简体中文** · [한국어](README.ko.md)
 
-用 TsubuNova，你可以在本机浏览器里制作游戏用的 3D 特效。让闪电环绕水晶，让花朵在光环中绽放，或把水花做成 2D 精灵动画。
-
-**制作、预览和导出都可以离线完成。** 无需编写代码、配置 API 密钥或安装游戏引擎和 Blender。作品可用于 Unreal Engine、Unity 和 Godot，也可以导出为背景透明的 PNG 序列图集。
+**在浏览器中制作游戏用的 3D 特效。** 组合火花、烟雾与动态着色器，旋转视角检查效果，然后导出到 Unreal Engine、Unity、Godot，或生成透明 PNG 序列图集。
 
 **[下载 Windows x64 版](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 和 Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [全部下载](https://github.com/HarukiExplorer/tsubunova/releases/latest)
+
+![环绕黑洞的视角、闪电与冰晶、绯红花朵、两条发光的锦鲤和凤凰](media/showcase.gif)
+
+*这五个特效使用 TsubuNova 的着色器和粒子制作。想动手试试？请下载[可以直接编辑的示例](#可以直接编辑的示例)。*
+
+TsubuNova 在本机运行。120 个部件和 24 个组合示例都可以离线使用，无需编写代码、配置 API 密钥或安装游戏引擎和 Blender。也可以通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude。
+
+**v2.1.0 新功能** · 6 个预设焕然一新，启动时无需再等待生成缩略图。选择“冰霜新星”，开启 **SE** 并按 Home 键，听听冰晶形成时的碎裂声。每次打开默认静音。音效仅供编辑器内试听，项目和导出文件不含音频。
+
+## 开始使用
+
+- **Windows x64** — 完整解压 ZIP，双击 `TsubuNova.cmd`，浏览器会自动打开。
+- **macOS、Linux 或源码** — 使用 Node.js 22.15 或更高版本，在解压目录中运行 `node server.mjs`，然后[打开本地编辑器](http://127.0.0.1:4317/)。
+
+请使用支持 WebGL 2 的浏览器。默认界面为英文。点击顶部的 **English** 可切换到简体中文、日本語或 한국어。编辑时保持终端开启，按 Ctrl+C 停止服务。
+
+**已启动编辑器？** 在本机打开示例，拖动画面旋转视角。
+
+[Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
+
+**只需要素材？** 两个版本都内置了全部部件和组合示例。你还可以[预览全部 24 个示例](media/combinations.png)，下载[144 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)并打开 `index.zh-CN.html` 挑选作品，或直接使用[24 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
+
+## 制作第一个特效
+
+![在浏览器中组合三个部件、旋转视角并打开导出窗口](media/studio.gif)
+
+三个部件会展开为五个可单独编辑的图层。[获取“月之庭”项目](../examples/MoonGarden.tsubunova.json)
+
+1. 打开 **部件**，选择 **新建特效**。将类别从“全部”改为“组合示例”，选择“月之庭”。
+2. 开启 **SE**，拖动预览画面，观察花瓣如何围绕发光的花心弯曲。想让光点更柔和，可将“星尘”的 **开始时间** 设为 **0.8 秒**，把 **亮度** 调到 **0.4 倍**。
+3. 点击 **应用**，三个部件会展开成五个可单独编辑的图层。试着改变花瓣的颜色，或使用 **联动与曲线** 让参数随时间变化。
+4. 按空格键暂停。打开 **质量检查**，比较六个时刻和六个视角。如果平面图案从侧面看不清，可以尝试改用立体曲面。
+5. 点击 **保存** 下载可编辑的 `.tsubunova.json` 文件。切换作品前请先保存。**打开** 也支持旧版 `.flux.json` 文件。
+
+如果循环衔接处有跳动，请检查开始时间、寿命和旋转圈数。持续旋转的图案可以从第 0 秒开始，在每轮播放结束前正好转完一圈。
 
 ## 可以做什么？
 
@@ -16,30 +49,8 @@
 | 增强打击感 | 让冲击波在护盾破碎的瞬间扩散，闪光结束后再溅出火花。用曲线控制光芒的衰减。 |
 | 让场景更生动 | 叠加飘落的花瓣、雨滴或余烬。给立体岩石加上流动的烟雾，从各个角度观察效果。 |
 | 检查不同视角下的表现 | 暂停在击中的一刻，旋转视角并对比六个方向，找出从侧面看会消失的图案。 |
+| 听音效判断时机 | 在 **部件** 中选择“雷暴核心”，开启 **SE**，调整闪电的开始时间，再次播放并听取变化。 |
 | 借助 AI 尝试不同方案 | 通过 MCP 用自然语言让 Codex 或 Claude 修改特效。比较多个版本后，再自己微调颜色和动作。 |
-
-![在浏览器中组合三个部件、旋转视角并打开导出窗口](media/studio.gif)
-
-在编辑器里叠加光之花瓣、紫色光环和星尘，调节亮度，再旋转视角查看效果。[打开《月之庭》项目](../examples/MoonGarden.tsubunova.json)
-
-## 开始使用
-
-- **Windows x64** — 完整解压 ZIP，双击 `TsubuNova.cmd`，浏览器会自动打开。
-- **macOS、Linux 或源码** — 使用 Node.js 22.15 或更高版本，在解压目录中运行 `node server.mjs`，然后[打开本地编辑器](http://127.0.0.1:4317/)。
-
-请使用支持 WebGL 2 的浏览器。默认界面为英文。点击顶部的 **English** 可切换到简体中文、日本語或 한국어。编辑时保持终端开启，按 Ctrl+C 停止服务。
-
-两个版本都内置了全部部件和组合示例。你还可以[预览全部 24 个示例](media/combinations.png)，下载[144 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)并打开 `index.zh-CN.html` 挑选作品，或直接使用[24 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
-
-## 制作第一个特效
-
-1. 打开 **部件**，选择 **新建特效**。将类别从“全部”改为“组合示例”，选择“月之庭”。
-2. 选中右侧的“星尘”，将 **开始时间** 设为 **0.8 秒**，把 **亮度** 调到 **0.4 倍**。拖动预览画面，从不同角度观察光点之间的花朵。
-3. 点击 **应用**，三个部件会展开成五个可单独编辑的图层。试着改变花瓣的颜色，或使用 **联动与曲线** 让参数随时间变化。
-4. 按空格键暂停。打开 **质量检查**，比较六个时刻和六个视角。如果平面图案从侧面看不清，可以尝试改用立体曲面。
-5. 点击 **保存** 下载可编辑的 `.tsubunova.json` 文件。切换作品前请先保存。**打开** 也支持旧版 `.flux.json` 文件。
-
-如果循环衔接处有跳动，请检查开始时间、寿命和旋转圈数。持续旋转的图案可以从第 0 秒开始，在每轮播放结束前正好转完一圈。
 
 ## 把作品用到游戏里
 
@@ -60,9 +71,7 @@
 | **[Crystal Vein](../examples/Stone.tsubunova.json)** | **[Spirit Bloom](media/spirit-bloom.tsubunova.json)** |
 | ![相机环绕带有蓝色晶脉的玄武岩](media/crystal-vein.gif) | ![青绿色粒子如喷泉般划出弧线](media/spirit-bloom.gif) |
 
-点击标题，下载原始 JSON 文件并拖入编辑器。**Astral Bloom** 展示了镜头环绕时花朵绽放的样子。**Crystal Vein** 中的岩石保持静止，方便观察不同角度下的表面细节。
-
-[在已启动的编辑器中打开 Astral Bloom](http://127.0.0.1:4317/#shader)
+点击表格中的标题，下载原始 JSON 文件并拖入编辑器。转动视角，观察 Astral Bloom 的花瓣如何绽放。在 Crystal Vein 中，岩石静止不动，表面的亮光却会随角度变化。
 
 <details>
 <summary>从六个方向查看 Astral Bloom 的同一瞬间</summary>
@@ -87,8 +96,12 @@
 
 直接生成会将提示词和选定的输入发送给服务商。AI 优化还会发送预览帧，可能产生额外费用。编辑、本地检查和导出均可离线使用，无需密钥。
 
+## 分享你的作品
+
+做出了魔法、天气或其他有趣的特效？欢迎带上 **#TsubuNova** 分享一段短视频。如果希望把作品作为可复用的示例贡献给项目，请在[拉取请求](../CONTRIBUTING.md)中附上可编辑的 JSON、预览图和相机角度。
+
 ## 相关资料
 
 - [制作、着色器与渲染](authoring.md) · [Azure Helix 示例](../examples/AzureHelix.tsubunova.json)
 - [MCP 设置和工具列表](../mcp/README.md) · [开发与测试](../CONTRIBUTING.md)
-- [MIT 许可证](../LICENSE) · [第三方依赖许可声明](../mcp/THIRD-PARTY.txt)
+- [MIT 许可证](../LICENSE) · [第三方依赖许可声明](../mcp/THIRD-PARTY.txt) · [预览音效来源](../web/SOUND-CREDITS.md)

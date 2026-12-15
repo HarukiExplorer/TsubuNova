@@ -79,7 +79,10 @@ test('The compressed editor boots and exports outside a checkout with no package
     app.listen(0,'127.0.0.1');
     await once(app,'listening');
     const origin='http://127.0.0.1:'+app.address().port;
-    for(const path of ['/','/parts.png','/recipes.mjs','/tsubunova.wasm','/locales/ja.mjs']) {
+    const status=await (await fetch(origin+'/api/config')).json();
+    assert.equal(status.version,release.version);
+    assert.ok(data.has('web/SOUND-CREDITS.md'));
+    for(const path of ['/','/sound.mjs','/preview-se.mp3','/examples/MoonGarden.tsubunova.json','/parts.png','/presets.png','/recipes.mjs','/tsubunova.wasm','/locales/ja.mjs']) {
       const r=await fetch(origin+path);
       assert.equal(r.status,200,path);
       await r.arrayBuffer();

@@ -51,22 +51,26 @@ const start=(version,win)=>{
 ${win?'Extract the whole ZIP and double-click':'Extract the ZIP, open a terminal here and run'} ${launch}
 Open http://127.0.0.1:4317/ in a WebGL 2 browser. Keep the terminal open.
 Choose Parts > New effect > Combinations. Select an effect, then Apply.
+Select SE to preview sound effects. Audio starts muted and stays in the editor.
 Save your project as JSON before closing. Press Ctrl+C to stop the server.
 Local editing and MCP need no separate generation API key.
 
 日本語
 ZIP をすべて展開して ${launch} を実行します。ブラウザ上部で日本語に切り替えられます。
 「パーツ」→「新規作成」→「組み合わせ作例」で作品を選び、「適用」を押します。
+初期状態は消音です。SE を押すとエディター内で効果音を試聴できます。
 終了前に作品を保存し、ターミナルで Ctrl+C を押します。
 
 简体中文
 解压整个 ZIP 文件并运行 ${launch}。在浏览器顶部切换语言。
 在“部件”中选择“新建特效”，从“组合示例”中选择作品并点击“应用”。
+默认静音。点击 SE 可在编辑器中试听音效。
 保存作品后，在终端中按 Ctrl+C 停止服务。
 
 한국어
 ZIP 파일을 모두 풀고 ${launch} 명령을 실행하세요. 브라우저 상단에서 언어를 바꿀 수 있습니다.
 파츠에서 새 효과를 선택한 뒤 조합 예제에서 작품을 고르고 적용을 누르세요.
+처음에는 음소거 상태입니다. SE를 눌러 편집기에서 효과음을 들어 보세요.
 작품을 저장한 다음 터미널에서 Ctrl+C를 눌러 종료하세요.
 
 MCP (optional)
