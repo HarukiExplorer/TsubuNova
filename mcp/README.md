@@ -101,6 +101,8 @@ Set `baseId` to append to a preset or revision. Without it, the parts form a sep
 
 ## Inspect depth
 
+To move a group, read its indices from `tsubunova_get`, then send `tsubunova_edit` with `{"id":"…","shift":{"indices":[0,1],"seconds":0.2}}` on its own. A linked child inherits the move once. Local delays clamp together at 0 and 30 seconds. Use `changes` to set a shared `group` name or `locked: true`. A locked layer must first be unlocked with `{"index":0,"locked":false}` in a separate revision. Locking protects direct changes, including tuning, while linked timing and global settings still apply.
+
 `tsubunova_create` and `tsubunova_edit` return a local `viewCheck` alongside the revision ID. Inspect `warnings` for angles where the main effect may disappear. `retention` is the ratio of the weakest to the strongest contrast energy across six directions. If the local rendering budget is exceeded, `viewCheck.error` accompanies the saved revision. These checks use no AI provider.
 
 The first check is at the strongest sampled instant. In clips with flat surfaces or ground marks, up to two other stages are checked when there is less 3D support. The first angle warning takes priority. `viewCheck.time` identifies the selected instant, `checkedTimes` lists the instants tested, and `planes` lists the active flat shader and shockwave layer indices at a warning. If the planes are unintentional, pass the indices and `surface: "shell"` or `"petals"` to `tsubunova_edit`. Compare the revisions at the same `time` using `tsubunova_analyze_quality`.

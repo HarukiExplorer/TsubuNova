@@ -1,6 +1,7 @@
 import {version as appVersion} from '../lib/version.mjs';
 import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
 import {schema,validate,instructions,lookDefaults} from '../web/project.mjs';
+import {shiftLayers} from '../web/editing.mjs';
 import {removeLayers,timeline} from '../web/timing.mjs';
 import {parts,listParts,composeParts} from '../web/parts.mjs';
 import {makeLayer} from '../web/presets.mjs';
@@ -47,15 +48,22 @@ function create(store,input) {
   if(!p.look&&p.layers.some(l=>l.motion==='volume')) p.look={...lookDefaults};
   return saveWithCheck(store,p);
 }
-async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[]}) {
+async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shift}) {
   const p=store.read(id);
-  if(!Object.keys(settings).length&&!changes.length&&!remove.length&&!addLayers.length)
+  const patch=Object.keys(settings).length||changes.length||remove.length||addLayers.length;
+  if(shift) {
+    if(patch) throw Error('Supply shift on its own.');
+    return {...await saveWithCheck(store,shiftLayers(p,shift.indices,shift.seconds)),baseId:id};
+  }
+  if(!patch)
     throw Error('Supply settings, changes, remove or addLayers.');
   Object.assign(p,settings);
   const used=new Set();
   for(const i of [...remove,...changes.map(c=>c.index)]) {
     if(!p.layers[i]) throw Error('Unknown layer index '+i+'. Check tsubunova_get.');
     if(used.has(i)) throw Error('Layer '+i+' must only be changed or removed once.');
+    const unlock=changes.find(c=>c.index===i);
+    if(p.layers[i].locked&&!(unlock?.locked===false&&Object.keys(unlock).length===2)) throw Error('Unlock the layer in a separate edit first.');
     used.add(i);
   }
   for(const {index,...patch} of changes) {
@@ -126,9 +134,11 @@ function buildServer() {
     false,args=>create(store,args));
   tool('edit','Edit effect',
     'Create a new revision from a preset or saved id. Patch global settings and/or change, remove or append layers. '+
+    'Set group to a shared name or locked to true. Unlock with locked false alone on that layer before editing. Use shift alone to move selected indices together in seconds, clamped to local delays of 0 to 30. Descendants inherit each move once. '+
     'All indices are zero-based in the source. Do not repeat an index. The original is preserved. The result includes a local viewCheck across six camera angles.',
     object({id,settings:{...object(globals),minProperties:1},changes:list({...object({index,...layerFields},['index']),minProperties:2}),
-      remove:{...list(index),uniqueItems:true},addLayers:list(newLayer)},['id']),
+      remove:{...list(index),uniqueItems:true},addLayers:list(newLayer),
+      shift:object({indices:{...list(index),uniqueItems:true},seconds:number(-30,30,'Relative time shift in seconds.')},['indices','seconds'])},['id']),
     false,args=>edit(store,args));
   tool('validate','Validate project','Check a complete unsaved TsubuNova project without writing files. Returns cost and timing warnings.',
     object({project:schema},['project']),true,({project})=>{

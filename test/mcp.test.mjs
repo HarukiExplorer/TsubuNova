@@ -323,3 +323,20 @@ test('The documented MCP edit renders the example and leaves the preset intact',
   assert.deepEqual(sheet.frames.map(frame=>frame.time),[.5,1,1.5]);
   assert.deepEqual(await call('get',{id:request.id}),before);
 });
+
+test('MCP respects locks and shifts related layers atomically',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const p=await call('create',{name:'Two',layers:[
+    {name:'Flash',motion:'burst',delay:.2,life:1,group:'A'},
+    {name:'Dust',motion:'burst',trigger:0,event:'end',delay:.1,group:'A',locked:true}
+  ]});
+  const shift={indices:[0,1],seconds:.4};
+  for(const args of [{shift},{remove:[1]},{changes:[{index:1,locked:false,count:60}]}])
+    assert.ok((await raw('edit',{id:p.id,...args})).isError);
+  const q=await call('edit',{id:p.id,changes:[{index:1,locked:false}]});
+  const r=await call('edit',{id:q.id,shift});
+  const {project}=await call('get',{id:r.id});
+  assert.deepEqual(project.layers.map(l=>l.delay),[.6,.1]);
+  assert.equal(project.layers[0].group,'A');
+  assert.ok((await raw('edit',{id:q.id,shift,remove:[0]})).isError);
+});
