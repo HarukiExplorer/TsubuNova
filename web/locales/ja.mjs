@@ -1,4 +1,7 @@
 export default {
+  "nodes.weavePrompt": "青緑の光の帯のうねりを緩やかにしてください。金の糸と中心の星、8秒のループは残してください。",
+  "main.helixPrompt": "青い螺旋が交差するところに銀色のきらめきを加えてください。水が上昇する動きは残してください。",
+  "main.gardenPrompt": "中心から外側へ、光の波が絹の花びらを伝わるようにしてください。紫の紋章と漂う星屑は残してください。",
   "nodes.weave": "Aurora Weave を開く",
   "nodes.title": "ノード",
   "nodes.code": "コード",

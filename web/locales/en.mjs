@@ -1,4 +1,7 @@
 export default {
+  "nodes.weavePrompt": "Make the turquoise ribbon ripple more gently. Keep the golden threads, the central star and the eight-second loop.",
+  "main.helixPrompt": "Add a glint of silver where the blue spirals cross. Keep the water flowing upward.",
+  "main.gardenPrompt": "Let the silk petals glow in waves from the center. Keep the violet seal and drifting stardust.",
   "nodes.weave": "Open Aurora Weave",
   "nodes.title": "Nodes",
   "nodes.code": "Code",

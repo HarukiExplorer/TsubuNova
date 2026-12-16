@@ -1,4 +1,7 @@
 export default {
+  "nodes.weavePrompt": "让青绿色光带的起伏更平缓，保留金色丝线、中心的星光和 8 秒循环。",
+  "main.helixPrompt": "在蓝色螺旋交叉处加上银色闪光，保留向上的水流。",
+  "main.gardenPrompt": "让丝绸花瓣从中心向外依次发光，保留紫色印记和飘动的星尘。",
   "nodes.weave": "打开 Aurora Weave",
   "nodes.title": "节点",
   "nodes.code": "代码",

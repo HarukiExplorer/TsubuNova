@@ -54,12 +54,17 @@ try {
   throw e;
 }
 const demo=location.hash.slice(1);
-const examples={weave:'AuroraWeave',cascade:'EmberCascade',stone:'Stone',shader:'AstralBloom',helix:'AzureHelix',garden:'MoonGarden'};
-const example=Object.hasOwn(examples,demo)
-  ? validate(await (await fetch('/examples/'+examples[demo]+'.tsubunova.json')).json())
-  : null;
-const defaultPrompt=demo==='cascade'?'force.prompt':demo==='stone'?'main.stonePrompt':demo==='shader'?'main.shaderPrompt':'ui.defaultPrompt';
-if(demo==='stone'||demo==='shader'||demo==='weave') $('custom-shader').checked=true;
+const examples={
+  weave:['AuroraWeave','nodes.weavePrompt'],
+  cascade:['EmberCascade','force.prompt'],
+  stone:['Stone','main.stonePrompt'],
+  shader:['AstralBloom','main.shaderPrompt'],
+  helix:['AzureHelix','main.helixPrompt'],
+  garden:['MoonGarden','main.gardenPrompt']
+};
+const [exampleFile,defaultPrompt]=Object.hasOwn(examples,demo)?examples[demo]:[null,'ui.defaultPrompt'];
+const example=exampleFile?validate(await (await fetch('/examples/'+exampleFile+'.tsubunova.json')).json()):null;
+if(['stone','shader','weave'].includes(demo)) $('custom-shader').checked=true;
 $('prompt').value=tr(defaultPrompt);
 const presetTitle=p=>tr('preset.'+p.name.toLowerCase().replaceAll(' ','-'));
 $('language').onchange=()=>{

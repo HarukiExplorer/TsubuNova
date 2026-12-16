@@ -1,4 +1,7 @@
 export default {
+  "nodes.weavePrompt": "청록색 빛의 띠가 더 완만하게 굽이치게 해 주세요. 금빛 실과 중심의 별, 8초 반복은 유지해 주세요.",
+  "main.helixPrompt": "파란 나선이 교차하는 곳에 은빛 반짝임을 더해 주세요. 위로 솟는 물줄기는 유지해 주세요.",
+  "main.gardenPrompt": "비단 꽃잎이 중심에서 바깥쪽으로 물결치듯 빛나게 해 주세요. 보라색 문양과 떠다니는 별가루는 유지해 주세요.",
   "nodes.weave": "Aurora Weave 열기",
   "nodes.title": "노드",
   "nodes.code": "코드",
