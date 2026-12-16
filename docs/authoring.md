@@ -196,3 +196,9 @@ node scripts/render.mjs examples/AstralBloom.tsubunova.json output/Bloom.mp4 --h
 ```
 
 The renderer protects existing videos unless you pass `--overwrite`. For volume rendering on supported hardware, see the [optional GPU setup](../CONTRIBUTING.md) and use `--gpu --quality high`.
+
+## Reproduce particle contacts
+
+Open [Ember Cascade](../examples/EmberCascade.tsubunova.json) or use **Help → Open Ember Cascade**. Select **Cinders → Forces**, pin A, and change **Sphere radius** from 40 to 0. Scrub back to 2.9 seconds and orbit. **Guides** shows the sphere and floor only in the editor. The sphere is a manually positioned collider in effect space. Moving a mesh does not move this collider. The floor and sphere affect particle centers, so sprite edges can overlap a surface.
+
+Wind, signed radial pull and swirl are accelerations in cm/s². Drag is in inverse seconds. Pull and swirl fade with distance. The field center also positions the sphere. The fixed integration grid uses 24 to 72 steps per particle lifetime. A trail samples the same trajectory as its head. The solver sweeps to the first contact per step and projects remaining overlap out of the colliders. Very long, fast paths can lose detail. Use shorter lifetimes and fewer particles when tuning expensive effects. Rebuild with `npm run build` after changing [the shared solver](../core/forces.inc) and compare C++, Wasm and the managed runtime with `npm run verify`.

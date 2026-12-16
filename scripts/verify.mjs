@@ -9,7 +9,7 @@ import { parseProject } from '../web/project.mjs';
 import { kernel } from '../web/renderer.mjs';
 
 import {rockStarter,shaderPlan} from '../web/shader.mjs';
-import {spatialFixture} from '../test/fixtures.mjs';
+import {forceFixture,spatialFixture} from '../test/fixtures.mjs';
 const ore=spatialFixture();
 ore.layers[1].shader=rockStarter;
 const hidden=structuredClone(presets[0]);
@@ -24,7 +24,7 @@ const profiles={...presets[0],layers:[
   {...examples[0].layers[1],surface:'plane',shape:'mist'},
   presets[0].layers[0]
 ]};
-const projects=[ore,...presets,...examples,profiles,hidden];
+const projects=[ore,...presets,...examples,profiles,hidden,forceFixture()];
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});
 writeFileSync('.build/TsubuNovaLibrary.h',library(projects));

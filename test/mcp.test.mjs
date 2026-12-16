@@ -340,3 +340,18 @@ test('MCP respects locks and shifts related layers atomically',async t=>{
   assert.equal(project.layers[0].group,'A');
   assert.ok((await raw('edit',{id:q.id,shift,remove:[0]})).isError);
 });
+
+test('MCP accepts partial force objects, clears them and prevents inert physics on unrelated paths',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const args={name:'Wind',layers:[{name:'Drops',motion:'rain',physics:{windX:50,ground:true}}]};
+  const a=await call('create',args);
+  const physics={pull:-20,spin:100,sphere:15};
+  const b=await call('edit',{id:a.id,changes:[{index:0,physics}]});
+  assert.deepEqual((await call('get',{id:b.id})).project.layers[0].physics,physics);
+  const c=await call('edit',{id:b.id,changes:[{index:0,physics:null}]});
+  assert.equal((await call('get',{id:c.id})).project.layers[0].physics,null);
+  const d=await call('edit',{id:b.id,changes:[{index:0,motion:'bolt'}]});
+  assert.equal((await call('get',{id:d.id})).project.layers[0].physics,undefined);
+  for(const physics of [{range:-3},{ground:'true'},{windX:50000},{password:'unused'}])
+    assert.ok((await raw('edit',{id:a.id,changes:[{index:0,physics}]})).isError);
+});

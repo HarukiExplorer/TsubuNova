@@ -3,6 +3,8 @@ import {review,referenceSheet} from './review.mjs';
 import {curves} from './curves.mjs';
 import {timeline,removeLayers,follows,continuous,previewStep} from './timing.mjs';
 import {createAudition} from './sound.mjs';
+import {carriesForces} from './forces.mjs';
+import {forcePanel,drawGuides} from './force-panel.mjs';
 import {bindTracks} from './tracks.mjs';
 import {bindProjects} from './projects.mjs';
 import {editTargets,mergeEdit,lockLayers} from './editing.mjs';
@@ -49,11 +51,11 @@ try {
   throw e;
 }
 const demo=location.hash.slice(1);
-const examples={stone:'Stone',shader:'AstralBloom',helix:'AzureHelix',garden:'MoonGarden'};
+const examples={cascade:'EmberCascade',stone:'Stone',shader:'AstralBloom',helix:'AzureHelix',garden:'MoonGarden'};
 const example=Object.hasOwn(examples,demo)
   ? validate(await (await fetch('/examples/'+examples[demo]+'.tsubunova.json')).json())
   : null;
-const defaultPrompt=demo==='stone'?'main.stonePrompt':demo==='shader'?'main.shaderPrompt':'ui.defaultPrompt';
+const defaultPrompt=demo==='cascade'?'force.prompt':demo==='stone'?'main.stonePrompt':demo==='shader'?'main.shaderPrompt':'ui.defaultPrompt';
 if(demo==='stone'||demo==='shader') $('custom-shader').checked=true;
 $('prompt').value=tr(defaultPrompt);
 const presetTitle=p=>tr('preset.'+p.name.toLowerCase().replaceAll(' ','-'));
@@ -359,13 +361,18 @@ function slider(obj,key,[label,min,max,step,unit],onInput,onEnd,fallback=0) {
   number.onkeydown=e=>{if(e.key==='Enter')number.blur();};
   return row;
 }
-let showCurves=false,drawCurves;
+if(demo==='cascade') selected=Math.max(0,project.layers.findIndex(l=>l.physics));
+let showCurves=demo==='cascade'?'forces':false,drawCurves;
 function inspector(cue) {
   const root=$('inspector'),layer=project.layers[selected];
   root.replaceChildren();
   root.scrollTop=0;
   const tabs=el('div','param-tabs');
-  for(const [key,title] of [[false,tr('main.basic')],[true,tr('main.animation')],['look',tr('main.look')]]) {
+  const sections=[[false,tr('main.basic')],[true,tr('main.animation')],['look',tr('main.look')]];
+  if(carriesForces(layer)) sections.splice(2,0,['forces',tr('force.title')]);
+  else if(showCurves==='forces') showCurves=false;
+  $('force-guide').hidden=true;dirty=true;
+  for(const [key,title] of sections) {
     const tab=button(title,()=>{showCurves=key;inspector();});
     tab.setAttribute('aria-pressed',showCurves===key);
     tabs.append(tab);
@@ -392,6 +399,10 @@ function inspector(cue) {
   if(layer.locked) {
     root.append(el('p','spatial-help',tr('tracks.protected')),
       button(tr('tracks.unlock'),()=>commit(lockLayers(project,[selected],false)),'code-edit','lock'));
+    return;
+  }
+  if(showCurves==='forces') {
+    forcePanel(root,project,selected,{el,button,slider,sync,record,notice,refresh:inspector});
     return;
   }
   if(showCurves) {
@@ -425,6 +436,7 @@ function inspector(cue) {
         else replacement.shape='spark';
       }
       if(key==='motion') {
+        if(!carriesForces(replacement)) delete replacement.physics;
         if(replacement.motion==='ice') {replacement.shape='shard';replacement.trail=0;}
         if(['wave','horizon','ground','shader'].includes(replacement.motion)) {replacement.trail=0;replacement.count=1;}
         if(['rock','volume'].includes(replacement.motion)) {
@@ -703,6 +715,8 @@ async function animate(now) {
       if(stamp===revision&&when===time) {
         if(a) pair.draw(before,a,w,h,grid);
         draw(vertices,cam,w,h,grid);
+        const active=displayed.layers[selected];
+        drawGuides($('force-guide'),showCurves==='forces'&&!active.locked&&active.physics,cam,w,h);
         $('backend').textContent=backend;
         if(redrawAxes) axes(cam);
         tickTime();frames++;
@@ -902,6 +916,7 @@ $('help').onclick=()=>modal(tr('help.title'),`
   <p><a class="accent" href="/#shader" target="_blank" rel="noopener">${tr('help.flower')}</a> ·
     <a class="accent" href="/#stone" target="_blank" rel="noopener">${tr('help.rock')}</a> ·
     <a class="accent" href="/#helix" target="_blank" rel="noopener">${tr('help.helix')}</a> ·
+    <a class="accent" href="/#cascade" target="_blank" rel="noopener">${tr('force.example')}</a> ·
     <a class="accent" href="/#garden" target="_blank" rel="noopener">${tr('help.garden')}</a></p>
   <p>${tr('help.curves')}</p>
   <p>${tr('help.quality')}</p>

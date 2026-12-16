@@ -51,6 +51,11 @@ extern "C" {
         Layers[Slots++] = {Motion(Path), Shape(Style), Count, {R,G,B}, {R2,G2,B2},
                            Size, Glow, Life, Radius, Height, Turns, Spread, Trail, Gravity, Offset, Delay, Linger, Detail, Obstacle, Depth, Profile};
     }
+    void setForces(float WindX,float WindY,float WindZ,float Drag,float Pull,float Spin,float Gust,float Range,
+                   float X,float Y,float Z,float FloorZ,float Sphere,float Bounce,float Friction,float Ground) {
+        if(!Slots) return;
+        Layers[Slots-1].Forces={WindX,WindY,WindZ,Drag,Pull,Spin,Gust,Range,X,Y,Z,FloorZ,Sphere,Bounce,Friction,Ground};
+    }
     void addKey(int Channel,float At,float Value,int Smooth) {
         if (!Slots) return;
         Layer& L=Layers[Slots-1];

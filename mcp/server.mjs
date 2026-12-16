@@ -1,6 +1,7 @@
 import {version as appVersion} from '../lib/version.mjs';
 import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
 import {schema,validate,instructions,lookDefaults} from '../web/project.mjs';
+import {carriesForces} from '../web/forces.mjs';
 import {shiftLayers} from '../web/editing.mjs';
 import {removeLayers,timeline} from '../web/timing.mjs';
 import {parts,listParts,composeParts} from '../web/parts.mjs';
@@ -73,6 +74,7 @@ async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shif
     if(patch.motion==='volume') Object.assign(l,{count:1000,trail:0});
     if(patch.motion&&patch.motion!==l.motion) {
       delete l.shader;delete l.surface;delete l.depth;
+      if(!carriesForces(patch)) delete l.physics;
       if(patch.motion!=='volume') {
         if(l.shape==='dust') l.shape='mist';
         delete l.linger;
@@ -134,6 +136,7 @@ function buildServer() {
     false,args=>create(store,args));
   tool('edit','Edit effect',
     'Create a new revision from a preset or saved id. Patch global settings and/or change, remove or append layers. '+
+    'Particle physics accepts windX/Y/Z, drag, pull (+ attracts, - repels), spin, gust, center x/y/z, range, ground, floorZ, sphere radius, bounce and friction. Replace the whole physics object or set it to null to clear. '+
     'Set group to a shared name or locked to true. Unlock with locked false alone on that layer before editing. Use shift alone to move selected indices together in seconds, clamped to local delays of 0 to 30. Descendants inherit each move once. '+
     'All indices are zero-based in the source. Do not repeat an index. The original is preserved. The result includes a local viewCheck across six camera angles.',
     object({id,settings:{...object(globals),minProperties:1},changes:list({...object({index,...layerFields},['index']),minProperties:2}),

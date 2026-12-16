@@ -34,10 +34,20 @@ export function buildSpatial() {
       .replace(/VECTOR\((.*)\);/g,'Vec{$1};')
       .replace(/static (Vec|float) /g,'inline $1 ')
       .replace(/MAKE_VERTEX\((.*)\);/g,'Vertex{$1};');
+    const forces=readFileSync('core/forces.inc','utf8').replaceAll('\r','').trimEnd()
+      .replace('TRACE_SIGNATURE',cs?'public void Trace(Layer l,float age,float length,V right,V up,float mass,float clock,V[] points)':
+        'void Trace(const Layer& l,float age,float length,View camera,float mass,float clock,Vec* points) const')
+      .replace(/BASE\(([^)]+)\)/g,cs?'At(l,$1,right,up,mass,clock)':'At(l,$1,camera,mass,clock)')
+      .replaceAll('PETAL',cs?'l.Sprite==5':'l.Sprite==Shape::Petal')
+      .replace(/\bV\b/g,cs?'V':'Vec');
+    const vector=cs?'static V XYZ(float x,float y,float z) {return new V(x,y,z);}':
+      'static Vec XYZ(float x,float y,float z) {return {x,y,z};}';
     const existing=readFileSync(target,'utf8');
     const updated=existing.replace(/\/\/ BEGIN GENERATED SURFACES[\s\S]*?\/\/ END GENERATED SURFACES/,
       '// BEGIN GENERATED SURFACES\n'+surface+'\n    // END GENERATED SURFACES').replace(/\/\/ BEGIN GENERATED ANIMATION[\s\S]*?\/\/ END GENERATED ANIMATION/,
-      '// BEGIN GENERATED ANIMATION\n'+animation+'\n    // END GENERATED ANIMATION');
+      '// BEGIN GENERATED ANIMATION\n'+animation+'\n    // END GENERATED ANIMATION')
+      .replace(/\/\/ BEGIN GENERATED FORCES[\s\S]*?\/\/ END GENERATED FORCES/,
+        '// BEGIN GENERATED FORCES\n        '+vector+'\n'+forces+'\n        // END GENERATED FORCES');
     if(existing!==updated) writeFileSync(target,updated);
     const arrays=Object.entries(fields).flatMap(([type,items])=>Object.entries(items).map(([key,n])=>
       cs?'readonly '+type+'[] '+key+'=new '+type+'['+n+'];':type+' '+key+'['+n+'];')).join('\n');

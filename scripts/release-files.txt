@@ -13,6 +13,7 @@ SECURITY.md
 TsubuNova.cmd
 core/animation.inc
 core/fog.inc
+core/forces.inc
 core/preview.cpp
 core/spatial.inc
 core/surface.inc
@@ -24,6 +25,7 @@ docs/media/astral-bloom.gif
 docs/media/astral-views.png
 docs/media/combinations.png
 docs/media/crystal-vein.gif
+docs/media/ember-cascade.png
 docs/media/showcase.gif
 docs/media/solar-vortex.gif
 docs/media/solar-vortex.tsubunova.json
@@ -32,6 +34,7 @@ docs/media/spirit-bloom.tsubunova.json
 docs/media/studio.gif
 examples/AstralBloom.tsubunova.json
 examples/AzureHelix.tsubunova.json
+examples/EmberCascade.tsubunova.json
 examples/MoonGarden.tsubunova.json
 examples/MoonGarden.views.json
 examples/Stone.tsubunova.json
@@ -90,6 +93,7 @@ test/compare.cs
 test/distribute.test.mjs
 test/editing.test.mjs
 test/fixtures.mjs
+test/forces.test.mjs
 test/godot.test.mjs
 test/i18n.test.mjs
 test/mcp.test.mjs
@@ -132,6 +136,8 @@ web/collections.mjs
 web/curves.mjs
 web/dialogs.mjs
 web/editing.mjs
+web/force-panel.mjs
+web/forces.mjs
 web/gas.wgsl
 web/i18n.mjs
 web/icons.mjs
