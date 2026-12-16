@@ -4,6 +4,7 @@ import {optics} from './optics.mjs';
 import {volumePass} from './march.mjs';
 import {volumetric,integrate,portableField,browserSolver} from './volume.mjs';
 import {phase,curve,timeline,keyArgs} from './timing.mjs';
+import {forceValues} from './forces.mjs';
 import {fields,maxQuads} from './project.mjs';
 
 export async function kernel(bytes) {
@@ -25,6 +26,7 @@ export function createKernel(module) {
       for(const [index,l] of timeline(project.layers).entries()) {
         if(l.motion==='volume'&&l.shader) materials.push({index,l,run:interpreter(plan.materials.get(l.shader),core)});
         core.addLayer(...fields(l,plan.slots.get(shaderKey(l)),project.look));
+        if(l.physics) core.setForces(...forceValues(l.physics));
         for(const k of l.keys??[]) core.addKey(...keyArgs(k));
       }
     },
