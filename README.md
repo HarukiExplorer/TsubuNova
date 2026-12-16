@@ -16,7 +16,7 @@ TsubuNova runs locally. All 120 parts and 24 combinations work offline, with no 
 
 **Web demo** · Drag to orbit [Aurora Weave](https://tsubunova-demo.h72067341.workers.dev/#weave), or open [Astral Bloom](https://tsubunova-demo.h72067341.workers.dev/#shader) and change the petals. Press **Space** to pause the effect. Click the preview to stop the camera, then drag to frame your shot. Choose **Save** for JSON or **Export → Editable PNG**. Both files reopen in the downloaded editor.
 
-The demo renders on your device. Autosaves stay in this browser, so save a file before switching devices. You can copy instructions to an external chat. Game packages, flipbooks, quality checks, direct AI connections and MCP require the downloaded editor.
+The demo renders on your device. Autosaves stay in this browser, so save a file before switching devices. You can copy instructions to an external chat. To export for Unreal Engine, Unity or Godot, open your JSON or editable PNG in the downloaded editor and choose **Export**. The downloaded editor also supports flipbooks, quality checks, direct AI connections and MCP.
 
 ## Start the editor
 
