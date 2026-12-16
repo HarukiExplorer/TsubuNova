@@ -14,6 +14,7 @@ namespace TsubuNova
         [Tooltip("Precomputed light and density, or the lighter particle fallback.")]
         public bool useVolumeCache = true;
         [Min(0)] public float volumeLodDistance = 18f;
+        public bool useParticleLod = true;
         private Texture2D atlas;
         private Bake cache;
         private bool wantedVolume;
@@ -111,10 +112,10 @@ namespace TsubuNova
             V right=Axis(cam.transform.right),up=Axis(cam.transform.up);
             material.SetFloat("_TsubuNovaSlope",Simulation.DiskSlope(right,up));
             bool baked=cache!=null&&cache.Sample(elapsed);
-            Simulation.Sample(clip,elapsed,right,up,frame,states,baked);
+            float distance=Vector3.Distance(transform.position,cam.transform.position);
+            Simulation.Sample(clip,elapsed,right,up,frame,states,baked,useParticleLod?clip.DistanceLod(distance):0f);
             if(baked&&cache.Span>0f) {
                 atlas.LoadRawTextureData(cache.Pixels);atlas.Apply(false,false);
-                float distance=Vector3.Distance(transform.position,cam.transform.position);
                 int step=volumeLodDistance>0f&&distance>volumeLodDistance?2:1;
                 cache.Slices(right,up,elapsed,clip.Turbulence,step,frame,clip.VertexCount);
             } else if(cache!=null) System.Array.Clear(frame,clip.VertexCount,cache.N*8);

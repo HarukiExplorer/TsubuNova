@@ -38,6 +38,10 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="TsubuNova", meta=(ClampMin="0.0"))
     float VolumeLodDistance = 1800.f;
 
+    /** Use the project's particle fade range in meters, when authored. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="TsubuNova")
+    bool bUseParticleLod = true;
+
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     void RestartEffect();
 
