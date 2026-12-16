@@ -4,7 +4,7 @@
 
 **Create 3D game effects in your browser.** Combine sparks, smoke and animated shaders, orbit your effect, then export it to Unreal Engine, Unity, Godot or a transparent PNG sprite sheet.
 
-**[Download for Windows x64](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS and Linux (Node.js)](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [All downloads](https://github.com/HarukiExplorer/tsubunova/releases/latest)
+**[Try in your browser](https://tsubunova-demo.h72067341.workers.dev/#weave)** · **[Download for Windows x64](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS and Linux (Node.js)](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [All downloads](https://github.com/HarukiExplorer/tsubunova/releases/latest)
 
 ![An orbit around a black hole, a lightning strike in ice, a crimson flower, two luminous koi and a phoenix](docs/media/showcase.gif)
 
@@ -14,7 +14,7 @@ TsubuNova runs locally. All 120 parts and 24 combinations work offline, with no 
 
 **New in v2.5.0** · Wire shader nodes together with a live 3D preview. Share the result as a picture that opens as an editable effect.
 
-**Web demo** · Open the latest `cloudflare-demo` on [GitHub Deployments](https://github.com/HarukiExplorer/tsubunova/deployments). Drag to orbit Aurora Weave or choose **Load a sample… → Astral Bloom**. Try **Parts**, then choose **Save** for JSON or **Export → Editable PNG**. Both files reopen in the downloaded editor.
+**Web demo** · Drag to orbit [Aurora Weave](https://tsubunova-demo.h72067341.workers.dev/#weave), or open [Astral Bloom](https://tsubunova-demo.h72067341.workers.dev/#shader) and change the petals. Try **Parts**, then choose **Save** for JSON or **Export → Editable PNG**. Both files reopen in the downloaded editor.
 
 The demo renders on your device. Autosaves stay in this browser, so save a file before switching devices. You can copy instructions to an external chat. Game packages, flipbooks, quality checks, direct AI connections and MCP require the downloaded editor.
 
