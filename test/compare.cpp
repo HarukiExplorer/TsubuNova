@@ -26,7 +26,7 @@ int main() {
                 };
                 if(L.Path==TsubuNova::Motion::Rock||L.Path==TsubuNova::Motion::Volume||L.Path==TsubuNova::Motion::Debris)
                     States[Slot++].Render(L,Seed,Time,Camera.Right,Camera.Up,emit);
-                else TsubuNova::Sample(L,Seed,Time,Camera,emit);
+                else TsubuNova::Sample(L,Seed,Time,Camera,emit,Clip.DistanceLod(Time*8.f));
             }
         }
     }

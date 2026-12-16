@@ -28,7 +28,7 @@ const illuminated=spatialFixture();
 illuminated.name='Moving light';
 illuminated.look.rig={azimuth:-72,elevation:18,point:1.8,pulse:1.1,x:-22,y:35,z:52,reach:200};
 illuminated.layers.push(makeLayer('Chips','debris','#ffa65c','#843c14',{count:5,gravity:-360}));
-const projects=[ore,...presets,...examples,profiles,hidden,forceFixture(),illuminated];
+const projects=[ore,...presets,...examples,profiles,hidden,forceFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});
 writeFileSync('.build/TsubuNovaLibrary.h',library(projects));
@@ -42,7 +42,7 @@ let offset=0,peak=0;
 for(const p of projects) {
   wasm.set(p,sharedPlan);
   for(const t of [0,.125,.47,.75,.93,1.5,2.6,3.44,3.82,4.52,5.32]) {
-    const frame=wasm.frame(p.seed,t,{right:[1,0,0],up:[0,-.6,.8]});
+    const frame=wasm.frame(p.seed,t,{right:[1,0,0],up:[0,-.6,.8],distance:t*8});
     for(const v of frame) {
       const d=Math.abs(v-cpp[offset++]);
       assert.ok(d<.005,'Native mismatch at '+p.name+' '+t+'s #'+offset+' Δ='+d);

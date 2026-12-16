@@ -365,3 +365,19 @@ test('MCP accepts partial force objects, clears them and prevents inert physics 
   for(const physics of [{range:-3},{ground:'true'},{windX:50000},{password:'unused'}])
     assert.ok((await raw('edit',{id:a.id,changes:[{index:0,physics}]})).isError);
 });
+
+test('MCP can preview both ends of a particle fade and clear the authored distances',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const {id}=await call('create',{name:'Fade test',lod:{start:8,end:28},
+    layers:[{name:'Ring',motion:'orbit',turns:1,count:100,size:4,offset:75}]});
+  const image=async(effect,distance)=>(await raw('preview',{id:effect,time:1,size:256,distance})).content[1].data;
+  const meta=await call('preview',{id,distance:32,size:256,time:1});
+  assert.equal(meta.retained,25);
+  assert.equal(meta.distance,32);
+  const a=await image(id,2);
+  assert.notEqual(a,await image(id,32));
+  const b=await call('edit',{id,settings:{lod:null}});
+  assert.equal(a,await image(b.id,32));
+  assert.equal((await raw('preview',{id,distance:-1})).isError,true);
+  assert.equal((await raw('edit',{id,settings:{lod:{start:8,end:7}}})).isError,true);
+});
