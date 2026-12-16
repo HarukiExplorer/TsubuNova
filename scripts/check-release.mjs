@@ -101,8 +101,11 @@ export function checkRelease() {
       }
     }
   }
-  assert.deepEqual(parseCard(files.get('examples/AstralBloom.tsubunova.png')).project,
-    parseProject(text('examples/AstralBloom.tsubunova.json')),'Update the editable PNG with its project');
+  for(const name of ['AstralBloom','AuroraWeave']) {
+    const path='examples/'+name+'.tsubunova.';
+    assert.deepEqual(parseCard(files.get(path+'png')).project,
+      parseProject(text(path+'json')),'Update the editable PNG for '+name);
+  }
   const sheet=files.get('docs/media/combinations.png');
   assert.equal(sheet.readUInt32BE(16),1024);
   assert.equal(sheet.readUInt32BE(20),1536);

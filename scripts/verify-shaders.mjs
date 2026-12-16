@@ -10,7 +10,7 @@ process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const root='C:/Program Files (x86)/Windows Kits/10/bin/';
 const dxc=process.env.DXC||(existsSync(root)&&readdirSync(root).sort().reverse().map(x=>root+x+'/x64/dxc.exe').find(existsSync))||'dxc';
 mkdirSync('.build',{recursive:true});
-const clips=['Stone','AstralBloom','AzureHelix','MoonGarden'].map(k=>JSON.parse(readFileSync('examples/'+k+'.tsubunova.json','utf8')));
+const clips=['Stone','AstralBloom','AzureHelix','MoonGarden','AuroraWeave'].map(k=>JSON.parse(readFileSync('examples/'+k+'.tsubunova.json','utf8')));
 clips[0].layers.find(l=>l.motion==='rock').shader=rockStarter;
 clips.push(...presets);
 const ue=entries(clips),unity=entries(clips,'unity');
