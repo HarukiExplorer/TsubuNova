@@ -55,6 +55,7 @@ lib/gpu.mjs
 lib/performance.mjs
 lib/quality.mjs
 lib/settings.mjs
+lib/unity.mjs
 lib/version.mjs
 lib/workspace.mjs
 mcp/README.md
@@ -111,6 +112,7 @@ test/sound.test.mjs
 test/spatial.test.mjs
 test/studio.test.mjs
 test/surfaces.test.mjs
+test/unity.test.mjs
 test/views.test.mjs
 test/volume.cpp
 test/volume.cs
@@ -123,6 +125,8 @@ unity/TsubuNovaParticle.shader
 unity/TsubuNovaSimulation.cs
 unity/TsubuNovaSlice.cginc
 unity/TsubuNovaSpatial.cs
+unity/TsubuNovaSprite.cginc
+unity/TsubuNovaSrp.shader.in
 unreal/INSTALL.txt
 unreal/TsubuNova/Source/TsubuNova/Private/TsubuNovaEffectActor.cpp
 unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaBake.h

@@ -62,6 +62,8 @@ npm run verify:shaders
 
 The first command compares native C++ and WebAssembly simulation output and checks baked volume playback. On Windows it also checks C# using the .NET Framework compiler. The second command uses DirectX Shader Compiler. Set `DXC` to its executable if necessary. These checks do not launch Unreal Engine or Unity. When testing in an engine, report the version, render pipeline and any differences in exposure or bloom.
 
+To also compile both stages of the exported URP and HDRP shaders, set `TSUBUNOVA_SRP_ROOT` to a local Unity 6 Graphics source checkout with the Core, Universal and High Definition package folders inside `Packages/`, then run `npm run verify:shaders`. This uses DXC with the D3D11 headers. Check ShaderLab import, the active pipeline and refraction with a scene in Unity separately.
+
 For a Godot smoke test, set `GODOT_DOTNET` to a Godot 4.8 .NET executable and install the .NET 10 SDK. Run `npm run verify:godot` to build a temporary project, boot its preview and check the mesh and baked volume data from three directions. Add `-- --render` on a machine with a display to save and check rendered frames in the printed directory.
 
 For an optional WebGPU comparison, install the test backend locally and run the hardware check.

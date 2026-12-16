@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 120 parts and 24 combinations work offline, with no coding, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v2.3.0** · Make sparks bounce off a crystal in **Ember Cascade**, light the crystal from below and export the result with smoother edges and motion blur.
+**New in v2.4.0** · See where particles overlap, compare a lighter version and let your game fade distant sparks. Unity exports now cover Built-in, URP and HDRP.
 
 ## Start the editor
 
@@ -49,6 +49,8 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 
 **Change the lighting.** In **Ember Cascade**, press **Pin A** and choose **Look → Backlight → Compare**. Lights affect rocks, debris and volumetric gas. In **Export → Flipbook**, try **Edge smoothing** at 2×2 and **Motion blur** at 2×. This samples each pixel eight times and takes longer. Both are optional.
 
+**Bring the effect into Unity.** Choose **Export → Unity 6** and select the pipeline your project uses. Download the ZIP and copy `Assets/TsubuNova` into your project. Each ZIP targets one pipeline. For background refraction in URP or HDRP, follow the extra step in its `README.txt`.
+
 ## What you can do
 
 | I want to… | Try this |
@@ -73,7 +75,7 @@ Choose **Export**. For a moving game camera, use an engine package to keep the e
 | Target | What you get | Setup |
 | --- | --- | --- |
 | Unreal Engine 5.8 | C++ plugin and material installer | [Unreal guide](unreal/INSTALL.txt) |
-| Unity 6 | C# component and shaders for the Built-in Render Pipeline | [Unity guide](unity/INSTALL.txt) |
+| Unity 6 | C# component and shader for Built-in, URP or HDRP | [Unity guide](unity/INSTALL.txt) |
 | Godot 4.8 .NET | Reusable 3D scene, spatial shader and orbit preview (.NET 10 SDK) | [Godot guide](godot/INSTALL.txt) |
 | Flipbook | Fixed-view RGBA PNG atlas with JSON frame timing | [Authoring guide](docs/authoring.md) |
 

@@ -1,0 +1,98 @@
+Shader "TsubuNova/Particle"
+{
+    Properties
+    {
+        [NoScaleOffset] _TsubuNovaVolume ("Volume atlas", 2D) = "white" {}
+        [Toggle] _TsubuNovaSceneColor ("Sample scene color", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "Queue"="Transparent" "RenderType"="Transparent" "RenderPipeline"="{{pipeline}}" }
+        Pass
+        {
+            Name "{{pass}}"
+            Tags { "LightMode"="{{pass}}" }
+            Blend One OneMinusSrcAlpha
+            Cull Off
+            ZWrite Off
+            ColorMask RGB
+            HLSLPROGRAM
+            #pragma target {{target}}
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            {{includes}}
+            #include "TsubuNovaOptics.cginc"
+            #include "TsubuNovaSlice.cginc"
+            #include "TsubuNovaSprite.cginc"
+            TEXTURE2D(_TsubuNovaVolume);
+            SAMPLER(sampler_TsubuNovaVolume);
+            CBUFFER_START(UnityPerMaterial)
+                float _TsubuNovaSlope;
+                float _TsubuNovaSceneColor;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float3 positionOS : POSITION;
+                float2 uv : TEXCOORD0;
+                float2 info : TEXCOORD1;
+                float4 tint : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float2 info : TEXCOORD1;
+                float4 tint : COLOR;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            Varyings vert(Attributes input)
+            {
+                Varyings output = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                output.positionCS = TransformObjectToHClip(input.positionOS);
+                output.uv = input.uv;
+                output.info = input.info;
+                output.tint = input.tint;
+                return output;
+            }
+
+            float4 frag(Varyings i) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                float4 f;
+                if (i.info.y>=62.)
+                    f=fxSlice(float3(i.uv,i.info.x),i.tint.rgb,(i.info.y-62.)*(30./.875),
+                        TEXTURE2D_ARGS(_TsubuNovaVolume,sampler_TsubuNovaVolume));
+                else if (i.info.y>=8.)
+                    f=fxSurface(i.uv.x,i.uv.y,i.info.y,i.info.x,i.tint.r,i.tint.g,i.tint.b,_TsubuNovaSlope);
+                else
+                    f=fxSprite(i.uv,i.info,i.tint.rgb);
+
+                {{exposure}}
+                // Scene textures are supplied by the active pipeline and are
+                // optional. Preserve the procedural lens with sampling off.
+                if (_TsubuNovaSceneColor>.5 && i.info.y>=8. && i.info.y<9.)
+                {
+                    float d=length(i.uv);
+                    float k=(1.-smoothstep(.33,1.,d))*smoothstep(.20,.26,d);
+                    float2 offset=-i.uv*.056*k/max(.25,d);
+                    #if UNITY_UV_STARTS_AT_TOP
+                        offset.y=-offset.y;
+                    #endif
+                    float2 uv=saturate({{coords}}+offset);
+                    float3 background={{sample}};
+                    f.rgb+=background*k*(1.-f.a);
+                    f.a+=k*(1.-f.a);
+                }
+                return f;
+            }
+            ENDHLSL
+        }
+    }
+    Fallback Off
+}

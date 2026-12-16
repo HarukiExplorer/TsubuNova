@@ -177,12 +177,23 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
       <div class="targets">
         <button class="target" value="unreal"><span class="engine-icon">C++</span>
           <span><strong>Unreal Engine 5.8</strong><small>${tr('export.unreal')}</small></span></button>
-        <button class="target" value="unity"><span class="engine-icon">C#</span>
+        <button class="target" value="unity" aria-expanded="false" aria-controls="unity-options"><span class="engine-icon">C#</span>
           <span><strong>Unity 6</strong><small>${tr('export.unity')}</small></span></button>
         <button class="target" value="godot"><span class="engine-icon">3D</span>
           <span><strong>Godot 4.8 .NET</strong><small>${tr('export.godot')}</small></span></button>
         <button class="target" value="flipbook" aria-expanded="false" aria-controls="flip-options"><span class="engine-icon">PNG</span>
           <span><strong>${tr('export.flipbook')}</strong><small>${tr('export.atlas')}</small></span></button>
+      </div>
+      <div id="unity-options" hidden>
+        <div class="flip-fields">
+          <label>${tr('unity.pipeline')}<select id="unity-pipeline">
+            <option value="builtin">Built-in</option>
+            <option value="urp">Universal (URP)</option>
+            <option value="hdrp">High Definition (HDRP)</option>
+          </select></label>
+          <button id="unity-download" class="primary">${tr('unity.download')}</button>
+        </div>
+        <p class="hint" id="unity-info"></p>
       </div>
       <div id="flip-options" hidden>
         <div class="flip-fields">
@@ -200,7 +211,8 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
     $('export-name').textContent=p.name+'  ·  '+tr('export.layers',{count:p.layers.filter(l=>l.enabled).length});
     const issue=$('export-issue'),buttons=[...dialog.querySelectorAll('.target')];
     const sheet=$('flip-options'),info=$('export-info'),save=$('flip-download');
-    const controls=[...buttons,save,...sheet.querySelectorAll('input,select')];
+    const unity=$('unity-options'),pipeline=$('unity-pipeline'),saveUnity=$('unity-download');
+    const controls=[...buttons,save,saveUnity,pipeline,...sheet.querySelectorAll('input,select')];
     const handles=p.look&&p.look.quality!=='legacy'&&p.layers.some(l=>l.enabled&&l.motion==='volume');
     info.textContent=(handles?tr('export.bake',{size:p.look.quality==='high'?'64³':'32³'})+' ':'')+tr('export.contents');
     $('flip-end').value=p.duration;
@@ -219,6 +231,14 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
     sheet.oninput=detail;
     detail();
     const names={unreal:'Unreal Engine',unity:'Unity',godot:'Godot',flipbook:tr('export.png')},suffix={unreal:'-UE5.zip',unity:'-Unity.zip',godot:'-Godot.zip',flipbook:'-Flipbook.zip'};
+    function unityDetail() {
+      const id=pipeline.value;
+      suffix.unity=id==='builtin'?'-Unity.zip':'-Unity-'+id.toUpperCase()+'.zip';
+      names.unity='Unity '+pipeline.selectedOptions[0].textContent;
+      $('unity-info').textContent=tr('unity.'+id);
+    }
+    pipeline.onchange=unityDetail;
+    unityDetail();
     let request;
     const abort=()=>request?.abort();
     dialog.addEventListener('close',abort,{once:true});
@@ -226,6 +246,7 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
     async function run(engine) {
       const data={engine,project:p};
       if(engine==='flipbook') data.options=options();
+      if(engine==='unity') data.options={pipeline:pipeline.value};
       request=new AbortController();
       const {signal}=request;
       issue.textContent='';
@@ -251,13 +272,19 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
       }
     }
     save.onclick=()=>run('flipbook');
+    saveUnity.onclick=()=>run('unity');
     for(const b of buttons) {
       b.insertAdjacentHTML('beforeend',icon('export',19));
       b.onclick=()=>{
-        if(b.value!=='flipbook') return run(b.value);
-        sheet.hidden=!sheet.hidden;
-        b.setAttribute('aria-expanded',!sheet.hidden);
-        if(!sheet.hidden) sheet.scrollIntoView({block:'nearest'});
+        if(!['flipbook','unity'].includes(b.value)) return run(b.value);
+        const active=b.value==='unity'?unity:sheet;
+        const show=active.hidden;
+        unity.hidden=sheet.hidden=true;
+        for(const item of buttons) if(item.hasAttribute('aria-expanded')) item.setAttribute('aria-expanded','false');
+        if(show) {
+          active.hidden=false;b.setAttribute('aria-expanded','true');
+          active.scrollIntoView({block:'nearest'});
+        }
       };
     }
   };

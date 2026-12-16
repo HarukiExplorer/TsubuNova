@@ -393,7 +393,11 @@ dialog:has(#review){padding-bottom:0}
 .flip-fields{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 14px}
 .flip-fields label{display:block;font:12px/1.6 "Segoe UI","Yu Gothic UI",sans-serif;color:#c5c4cb}
 .flip-fields :is(input,select){display:block;width:100%;appearance:auto;background:#14151b;border:1px solid #3c3d44;color:#eee;font-size:13px;margin-top:4px;padding:6px 8px;border-radius:5px}
-#flip-options{padding:14px;background:#202126;border-radius:9px}
+#flip-options,#unity-options{padding:14px;background:#202126;border-radius:9px}
+#unity-options .flip-fields{align-items:end}
+#unity-options .hint{margin:8px 0 0}
+#unity-download{min-height:34px;white-space:normal}
+@media(max-width:500px){#unity-options .flip-fields{grid-template-columns:1fr}}
 #flip-options .buttons,#export-state:not([hidden]){display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px}
 #export-state:not([hidden]){position:sticky;bottom:0;padding:10px 0;background:#1f2026}
 

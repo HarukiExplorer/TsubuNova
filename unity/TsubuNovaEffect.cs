@@ -11,6 +11,11 @@ namespace TsubuNova
         public Camera targetCamera;
         public bool destroyWhenFinished;
         public Shader shaderOverride;
+#if TSUBUNOVA_SRP
+        [Tooltip("Lens distortion needs the pipeline's opaque color texture or color pyramid.")]
+        public bool sampleSceneColor;
+        private static readonly int SceneColor = Shader.PropertyToID("_TsubuNovaSceneColor");
+#endif
         [Tooltip("Precomputed light and density, or the lighter particle fallback.")]
         public bool useVolumeCache = true;
         [Min(0)] public float volumeLodDistance = 18f;
@@ -111,6 +116,9 @@ namespace TsubuNova
             if(!cam) {display.enabled=false;return;}
             V right=Axis(cam.transform.right),up=Axis(cam.transform.up);
             material.SetFloat("_TsubuNovaSlope",Simulation.DiskSlope(right,up));
+#if TSUBUNOVA_SRP
+            if(material.HasProperty(SceneColor)) material.SetFloat(SceneColor,sampleSceneColor?1f:0f);
+#endif
             bool baked=cache!=null&&cache.Sample(elapsed);
             float distance=Vector3.Distance(transform.position,cam.transform.position);
             Simulation.Sample(clip,elapsed,right,up,frame,states,baked,useParticleLod?clip.DistanceLod(distance):0f);
