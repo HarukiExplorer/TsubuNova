@@ -18,7 +18,24 @@ Open **Parts**. Choose **Add to project** to keep the current layers, or **New e
 2. Add **Stardust**. Reduce **Brightness** to 0.6× to keep the filaments visible. Drag the preview and scrub the timeline. Use the arrows to reorder groups or × to remove a group.
 3. Choose **Apply**. Each part expands into regular layers. **Undo** restores the entire previous project in one step. Edit colors, timing links or shaders in the inspector. Save the resulting JSON to reuse or share it.
 
-The library contains 120 parts and 24 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
+The library contains 240 parts in 22 categories and 72 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
+
+### Find a part by the effect you want
+
+Open **Parts → New effect**. Leave the category on **All** to see individual parts and example combinations together. Select **Combinations** to see just the examples. Try `jelly-bell`, `クラゲの傘` or `plankton jelly`. Search matches every word across the four languages, including the names and IDs of the parts in a combination. Use the star to keep the ones you use often.
+
+| Category | Try this combination | Change one part |
+| --- | --- | --- |
+| Healing | First Aid | Lower Mint Breath to reveal the floating signs. |
+| Status effects | Sweet Dreams | Remove Dizzy Stars for a quieter sleep effect. |
+| Movement & portals | Return Gate | Delay Arrival Pulse until the gate is open. |
+| Machines & signals | Hologram | Remove Pixel Fall to isolate the moving grid. |
+| Underwater | Lantern Jelly | Set Blue Plankton to 0.4× brightness and tilt the camera up. |
+| Festival & rewards | Level Up | Replace Gold Flakes with Confetti Pop. |
+| Alchemy & crafting | Opal Crown | Move Polish Glint earlier to catch the rotating stone. |
+| Rhythm & sound | Sound Check | Apply, then edit the scale keys for Meter Ticks. |
+
+Each new category includes 15 parts. The rhythm parts use authored motion. The four-beat scale curve spans two seconds at 120 BPM. To match your own soundtrack, adjust the keys on the timeline.
 
 ## Make a loop
 
