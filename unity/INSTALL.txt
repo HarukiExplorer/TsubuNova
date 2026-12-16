@@ -12,9 +12,12 @@ TsubuNova | Unity 6 | Built-in Render Pipeline
 
 Positions use Y up and 1 Unity unit per 100 cm. The effect assumes uniform
 scale and a single camera. Simulation runs in C# without a native DLL or
-WebAssembly. URP and HDRP shaders are not bundled. Shader Override accepts
-a compatible shader. Depending on the motion, UV0, UV1 and vertex colors
-carry coordinates, intensity, type, color and shading.
+WebAssembly. Match your project's active pipeline to the one in the title.
+Choose Built-in, URP or HDRP in TsubuNova before exporting. The ZIP includes
+one shader for that pipeline. Install and configure the matching pipeline
+in Unity first. Shader Override accepts a compatible shader. Depending on the
+motion, UV0, UV1 and vertex colors carry coordinates, intensity, type, color
+and shading.
 
 Keep Assets/TsubuNova/Resources/TsubuNova/Volume*.bytes with the export.
 Use Volume Cache plays baked lighting and density, including custom smoke
