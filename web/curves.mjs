@@ -17,7 +17,7 @@ const presets={
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const round=v=>+v.toFixed(4);
 
-export function curves(root,p,i,{sync,record,notice,seek,current,render}) {
+export function curves(root,p,i,{sync,record,notice,seek,current,render,cue}) {
   const l=p.layers[i];
   const parent=l.trigger??-1;
   root.insertAdjacentHTML('beforeend',`
@@ -138,7 +138,9 @@ export function curves(root,p,i,{sync,record,notice,seek,current,render}) {
       follows(l)?tr('curve.inherit'):''].filter(Boolean).join(' ');
     refresh();
   }
+  if(cue&&[...select.options].some(o=>o.value===cue.channel)) select.value=cue.channel;
   select.onchange=choose;choose();
+  if(cue) {index=Math.max(0,track.findIndex(k=>k.at===cue.at));refresh();}
   function commit(end=true) {
     const keys=[...(l.keys??[]).filter(k=>k.channel!==channel),...track.map(k=>({...k}))];
     const next={...l,keys},layers=p.layers.slice();
