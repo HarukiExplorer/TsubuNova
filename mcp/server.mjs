@@ -205,8 +205,9 @@ function buildServer() {
     'Write a local Godot 4.8 .NET project ZIP with a playable orbit preview, reusable C# MeshInstance3D, spatial shader, editable JSON and setup guide. ids order sets EffectIndex. Returns path and SHA-256.',
     object({ids:{...list(id,64),uniqueItems:true}},['ids']),false,({ids})=>store.exportGodot(ids));
   tool('export_unity','Export Unity assets',
-    'Write a local Unity 6 Built-in pipeline ZIP with C# runtime, additive shader, editable JSON and instructions. ids order sets effectIndex. Returns path and SHA-256.',
-    object({ids:{...list(id,64),uniqueItems:true}},['ids']),false,({ids})=>store.exportUnity(ids));
+    'Write a local Unity 6 ZIP for the selected pipeline (builtin by default, urp or hdrp) with C# runtime, additive shader, editable JSON and instructions. ids order sets effectIndex. Returns path and SHA-256.',
+    object({ids:{...list(id,64),uniqueItems:true},pipeline:{type:'string',enum:['builtin','urp','hdrp']}},['ids']),
+    false,({ids,pipeline})=>store.exportUnity(ids,pipeline));
   for(const [key,mimeType,text] of [['guide','text/plain',guide],['schema','application/json',JSON.stringify(schema,null,2)]]) {
     server.registerResource('tsubunova-'+key,'tsubunova://studio/'+key,{mimeType},uri=>({contents:[{uri:uri.href,mimeType,text}]}));
   }
