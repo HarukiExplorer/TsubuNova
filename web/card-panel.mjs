@@ -1,6 +1,6 @@
 import {tr} from './i18n.mjs';
 
-export function cardPanel({project,view,modal,post,notice,download}) {
+export function cardPanel({project,view,modal,renderCard,notice,download}) {
   const $=id=>document.getElementById(id);
   const dialog=$('dialog');
   modal(tr('card.title'),`
@@ -38,8 +38,7 @@ export function cardPanel({project,view,modal,post,notice,download}) {
       controller=new AbortController();
       const {signal}=controller;
       try {
-        const response=await post('export',{engine:'card',project,options:{...view,time:seconds}},signal);
-        const next=await response.blob();
+        const next=await renderCard(project,{...view,time:seconds},signal);
         if(signal.aborted||!image.isConnected||!dialog.open) return;
         url=URL.createObjectURL(next);
         image.src=url;image.hidden=false;state.textContent='';
