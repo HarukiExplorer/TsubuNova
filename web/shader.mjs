@@ -31,16 +31,21 @@ const ternary=['smoothstep','mix','clamp'];
 const arity=new Map([...unary,...binary,...ternary].map(k=>[k,unary.includes(k)?1:binary.includes(k)?2:3]));
 const operations=['num','neg','+','-','*','/',...unary,...binary,...ternary];
 const cache=new Map();
+export function shaderInputs(mode) {
+  return mode==='volume'||mode===true?[...flatInputs,'z','heat','density']:
+    mode==='rock'?[...flatInputs,'z','light','glow']:[...flatInputs,'z'];
+}
+export const shaderTokens=()=>/\s+|\/\/[^\r\n]*|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_]\w*|./gy;
 export function compileShader(src,mode=false) {
   const volume=mode===true||mode==='volume',rock=mode==='rock';
-  const inputs=volume?[...flatInputs,'z','heat','density']:rock?[...flatInputs,'z','light','glow']:[...flatInputs,'z'];
+  const inputs=shaderInputs(mode);
   if(typeof src!=='string'||!src.trim()) throw Error(tr('shader.required'));
   if(src.length>3072) throw Error(tr('shader.length'));
   const cacheKey=(volume?'V':rock?'R':'S')+src;
   if(cache.has(cacheKey)) return cache.get(cacheKey);
   const names=new Map(inputs.map((name,index)=>[name,index]));
   const ops=[];
-  const tokens=/\s+|\/\/[^\r\n]*|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_]\w*|./gy;
+  const tokens=shaderTokens();
   let word='',pos=0;
   function fail(message) {
     const before=src.slice(0,pos);
