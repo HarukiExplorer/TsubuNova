@@ -24,9 +24,13 @@ function exportJob(input,signal) {
     const worker=new Worker(new URL('./lib/export-worker.mjs',import.meta.url),{workerData:{project,engine,options,language:language()},execArgv:[]});
     const abort=()=>{worker.terminate();reject(signal.reason);};
     signal.addEventListener('abort',abort,{once:true});
-    worker.once('message',result=>{
-      if(result.error) reject(Error(result.error));
-      else resolve(Buffer.from(result.bytes.buffer,result.bytes.byteOffset,result.bytes.byteLength));
+    // Node watch mode can forward dependency notifications on this port
+    // before the worker has finished rendering the export.
+    worker.on('message',result=>{
+      if(result?.type!=='tsubunova:export') return;
+      if(result.bytes instanceof Uint8Array)
+        resolve(Buffer.from(result.bytes.buffer,result.bytes.byteOffset,result.bytes.byteLength));
+      else reject(Error(result.error||tr('server.export')));
     });
     worker.once('error',reject);
     worker.once('exit',()=>{
