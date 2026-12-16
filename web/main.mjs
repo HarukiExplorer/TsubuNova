@@ -12,6 +12,7 @@ import {bindProjects} from './projects.mjs';
 import {editTargets,mergeEdit,lockLayers} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
 import {bindParts} from './parts-editor.mjs';
+import {bindNodes} from './node-editor.mjs';
 import {bindDialogs} from './dialogs.mjs';
 import {icon,decorate} from './icons.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
@@ -953,6 +954,7 @@ async function editShader(index) {
     record();update();dialog.close();
     $('layers').children[selected]?.scrollIntoView({block:'nearest'});
   };
+  bindNodes({el,button,source:src,mode:layer.motion});
   check();requestAnimationFrame(paint);
 }
 $('add-shader').onclick=()=>editShader();
