@@ -27,7 +27,7 @@ const origin='http://127.0.0.1:'+site.address().port;
 let browser;
 try {
   browser=await chromium.launch({channel:'chrome'});
-  const page=await browser.newPage({viewport:{width:1366,height:820}});
+  const page=await browser.newPage({viewport:{width:1080,height:720}});
   const issues=[];
   page.on('pageerror',e=>{console.error(e.message);issues.push(e.message);});
   page.on('console',m=>{if(m.type()==='error') {console.error(m.text());issues.push(m.text());}});
@@ -37,18 +37,34 @@ try {
     if(url.origin===origin&&request.method()==='GET'&&!url.pathname.startsWith('/api/')) return route.continue();
     issues.push([request.method(),url.pathname]);return route.abort();
   });
+  // Advance real editor frames deterministically on runners without a GPU.
+  // Continuous software rendering can otherwise starve pointer events.
+  await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
+  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
   await page.goto(origin+'/#weave');
-  await page.waitForFunction(()=>document.querySelector('#time').value);
+  await page.waitForSelector('#cards .card');
+  await page.clock.runFor(32);
+  const time=await page.inputValue('#scrub');
+  await page.clock.runFor(32);
+  assert.ok(Number(await page.inputValue('#scrub'))>Number(time));
   assert.equal(await page.inputValue('#name'),'Aurora Weave');
   assert.equal(await page.locator('#provider,#quality,#mcp,#iterations,#reference').count(),0);
   assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
   await page.click('#play');
+  assert.equal(await page.getAttribute('#play','aria-label'),'Play');
+  assert.equal(await page.getAttribute('#orbit-view','aria-pressed'),'true');
   await page.click('#view');
   assert.equal(await page.getAttribute('#orbit-view','aria-pressed'),'false');
+  const paused=await page.inputValue('#scrub');
+  await page.clock.runFor(32);
+  assert.equal(await page.inputValue('#scrub'),paused);
   await page.selectOption('#angle','right');
   await page.selectOption('#sample','shader');
   await page.waitForFunction(()=>document.querySelector('#name').value==='Astral Bloom');
+  await page.clock.runFor(32);
   await page.click('#play');
+  assert.equal(await page.getAttribute('#play','aria-label'),'Play');
+  await page.clock.resume();
   await page.click('#parts');
   await page.waitForSelector('.part-tile');
   assert.equal(await page.locator('.part-tile').count(),144);
