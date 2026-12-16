@@ -24,7 +24,7 @@ const ueSource='Texture2D AtlasTex;SamplerState AtlasTexSampler;\n'+
  'float4 main(float2 TsubuNovaUV:TEXCOORD0,float2 TsubuNovaInfo:TEXCOORD1,float2 TsubuNovaPhase:TEXCOORD2,float4 TsubuNovaTint:COLOR):SV_Target {\nstruct TsubuNovaSurfaceFunctions {\n'+inc+'\n'+include('TsubuNovaSlice.inl')+'\n'+code+'\n}\n';
 const shader=read(unity,'TsubuNovaParticle.shader');
 const src='float _TsubuNovaSlope;\n'+shader.slice(shader.indexOf('struct Output'),shader.indexOf('Output vert'))+shader.slice(shader.indexOf('float4 frag'),shader.indexOf('ENDCG'));
-const unitySource=inc+'\nTexture2D grabScene,_TsubuNovaVolume; SamplerState s;\n'+read(unity,'TsubuNovaSlice.cginc')
+const unitySource=inc+'\n'+read(unity,'TsubuNovaSprite.cginc')+'\nTexture2D grabScene,_TsubuNovaVolume; SamplerState s;\n'+read(unity,'TsubuNovaSlice.cginc')
   .replace('sampler2D tex','Texture2D tex').replace(/tex2Dlod\(tex,float4\(([ad]),0\.,0\.\)\)/g,'tex.SampleLevel(s,$1,0.)')+
   src.replace('tex2D(_TsubuNovaScene,','grabScene.Sample(s,');
 for(const [name,text] of Object.entries({ue:ueSource,unity:unitySource})) {
@@ -32,4 +32,24 @@ for(const [name,text] of Object.entries({ue:ueSource,unity:unitySource})) {
   writeFileSync(file+'.hlsl',text);
   execFileSync(dxc,['-T','ps_6_0','-E',name==='ue'?'main':'frag','-Fo',file+'.dxil',file+'.hlsl'],{stdio:'inherit'});
   console.log('DXC passed:',name);
+}
+
+// Optional real package headers. Point this at a folder containing Packages/
+// with the matching Core, URP and HDRP sources. No dependency is downloaded.
+const headers=process.env.TSUBUNOVA_SRP_ROOT;
+if(headers) for(const pipeline of ['urp','hdrp']) {
+  const data=entries(clips,'unity',{pipeline});
+  const folder='.build/verified-'+pipeline;
+  mkdirSync(folder,{recursive:true});
+  for(const file of ['TsubuNovaSlice.cginc','TsubuNovaSprite.cginc','TsubuNovaOptics.cginc'])
+    writeFileSync(folder+'/'+file,read(data,file));
+  const source=read(data,'TsubuNovaParticle.shader').split('HLSLPROGRAM')[1].split('ENDHLSL')[0];
+  writeFileSync(folder+'/particle.hlsl',source);
+  for(const [entry,model,stage] of [['vert','vs','VERTEX'],['frag','ps','FRAGMENT']]) {
+    execFileSync(dxc,['-E',entry,'-T',model+'_6_0','-HV','2018','-I',headers,
+      '-D','SHADER_API_D3D11=1','-D','SHADER_STAGE_'+stage+'=1','-D','UNITY_COMPILER_HLSL=1',
+      '-D','SHADER_TARGET='+(pipeline==='urp'?35:45),'-D','UNITY_VERSION=600000',
+      '-Fo',folder+'/'+entry+'.dxil',folder+'/particle.hlsl'],{stdio:'inherit'});
+    console.log('DXC passed:',pipeline,entry,'with Unity 6 package headers');
+  }
 }

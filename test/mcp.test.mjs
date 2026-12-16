@@ -169,6 +169,13 @@ test('Two separate clients share immutable revisions and preserve original layer
   assert.deepEqual(readFileSync(godot.path),archive([azure,project],'godot'));
   const unity=await b.call('export_unity',{ids:[x.id]});
   assert.deepEqual(readFileSync(unity.path),archive([azure],'unity'));
+  assert.equal(unity.pipeline,'builtin');
+  for(const pipeline of ['urp','hdrp']) {
+    const data=await b.call('export_unity',{ids:[x.id],pipeline});
+    assert.equal(data.pipeline,pipeline);
+    assert.deepEqual(readFileSync(data.path),archive([azure],'unity',{pipeline}));
+  }
+  assert.ok((await b.raw('export_unity',{ids:[x.id],pipeline:'other'})).isError);
   assert.deepEqual(zip.effects.map(e=>e.name),['Emerald',azure.name,'Solar Vortex']);
 });
 test('MCP produces a deterministic in-chat PNG from Wasm at the requested time',async t=>{
