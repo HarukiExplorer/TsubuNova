@@ -179,16 +179,17 @@ function buildServer() {
       const p=store.read(args.id);
       return multiviewSheet(p,args);
     });
-  tool('analyze_quality','Analyze quality','Analyze an effect locally. Returns 6 chronological + 6 principal views, visible area, angular retention (weakest/strongest contrast energy), near-white fraction, border coverage, cuts, jumps and loop seam estimate. Optionally pin the six angles at time in seconds. Treat flags as review suggestions.',
+  tool('analyze_quality','Analyze quality','Analyze an effect locally. Returns 6 chronological + 6 principal views, visible area, angular retention (weakest/strongest contrast energy), near-white fraction, border coverage, cuts, jumps and loop seam estimate. performance includes a peak overlap map, per-layer quad and screen estimates, and raw gas cache bytes. Optionally pin the six angles at time in seconds. Treat flags as review suggestions.',
     object({id,time},['id']),true,({id,time})=>inspect(store.read(id),{time}));
   tool('compare','Compare projects','Compare before (top row) and after (bottom). Times in seconds of before, matched at the same normalized times in after.',
     object({before:id,after:id,times:list(time,4),yaw,pitch,zoom,width},['before','after']),
     true,args=>compare(store.read(args.before),store.read(args.after),args));
-  tool('optimize','Optimize an effect','Save a separate, locally tuned revision. Address framing, near-white areas and cut tails. Set maxParticles to request a smaller particle budget. Inspect both revisions before export.',
-    object({id,maxParticles:{type:'integer',minimum:1,maximum:8192}},['id']),false,async({id,maxParticles})=>{
+  tool('optimize','Optimize an effect','Save a separate, locally tuned revision. Address framing, near-white areas and cut tails. Set maxParticles to request a smaller particle budget. Supply a profile instead of visual corrections to reduce overdraw, geometry and gas cost while keeping locked and hidden layers. Inspect both revisions before export.',
+    object({id,profile:{type:'string',enum:['mobile','balanced','desktop']},maxParticles:{type:'integer',minimum:1,maximum:8192}},['id']),
+    false,async({id,maxParticles,profile})=>{
       const p=store.read(id),a=await inspect(p);
-      const candidate=tune(p,a.meta,maxParticles);
-      const b=await inspect(candidate);
+      const candidate=tune(p,a.meta,maxParticles,profile);
+      const b=await inspect(candidate,{time:profile?a.meta.views.time:undefined});
       return {...store.save(candidate),baseId:id,before:a.meta.summary,after:b.meta.summary,warnings:b.meta.warnings};
     });
   tool('export_flipbook','Export a PNG flipbook',

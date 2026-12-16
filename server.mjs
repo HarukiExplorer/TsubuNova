@@ -101,8 +101,8 @@ export function server(store=workspace(),ai=createSettings()) {
           if(input.tune!==true) return respond({project},review);
           const n=input.maxParticles;
           if(n!==undefined&&(!Number.isInteger(n)||n<1||n>8192)) throw Error(tr('server.budget'));
-          const next=tune(project,review.meta,n);
-          return respond({project:next},await inspect(next,{signal}));
+          const next=tune(project,review.meta,n,input.profile);
+          return respond({project:next},await inspect(next,{signal,time:input.profile?review.meta.views.time:undefined}));
         }
         signal.throwIfAborted();
         const result=await ai.run(input,review,signal);
