@@ -65,6 +65,9 @@ export const generationSchema = object({look,version:{type:'integer',enum:[1]},n
 // Older projects omit the start time. Keep their serialized representation and IDs stable.
 export const schema=structuredClone(generationSchema);
 Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool});
+// Runtime distances in meters. These are authored locally and inherited on AI edits.
+const meters={type:'number',minimum:0,maximum:1000};
+schema.properties.lod={anyOf:[object({start:meters,end:meters}),{type:'null'}]};
 schema.properties.layers.items.properties.physics.anyOf[0].required=[];
 schema.required=schema.required.filter(k=>k!=='look');
 schema.properties.look.required=schema.properties.look.required.filter(k=>k!=='rig');
@@ -100,9 +103,14 @@ function check(v,s,k) {
   }
   if(s.enum&&!s.enum.includes(v)) fail(tr('project.choice',{list:s.enum.join(', ')}));
 }
+export function lodFraction(lod,distance) {
+  if(!lod||!(distance>lod.start)) return 0;
+  return Math.min(1,(distance-lod.start)/(lod.end-lod.start));
+}
 export const total = p => p.layers.reduce((n,l)=>n+l.count,0);
 export function validate(p) {
   check(p,schema,'VFX');
+  if(p.lod&&p.lod.end-p.lod.start<.1-1e-8) throw Error(tr('lod.range'));
   if(p.layers.some(l=>l.physics&&!carriesForces(l))) throw Error(tr('force.unsupported'));
   if(p.layers.some(l=>l.shape==='dust'&&l.motion!=='volume')) throw Error(tr('project.dust'));
   if(p.layers.some(l=>l.shape==='petal'&&(!continuous(l)||l.trail!==0))) throw Error(tr('project.petal'));
