@@ -6,6 +6,7 @@ import {join,posix,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {version} from '../lib/version.mjs';
 import {presets} from '../web/presets.mjs';
+import {parseCard} from '../web/card.mjs';
 import {parseProject} from '../web/project.mjs';
 import {catalogs} from '../web/i18n.mjs';
 
@@ -100,6 +101,8 @@ export function checkRelease() {
       }
     }
   }
+  assert.deepEqual(parseCard(files.get('examples/AstralBloom.tsubunova.png')).project,
+    parseProject(text('examples/AstralBloom.tsubunova.json')),'Update the editable PNG with its project');
   const sheet=files.get('docs/media/combinations.png');
   assert.equal(sheet.readUInt32BE(16),1024);
   assert.equal(sheet.readUInt32BE(20),1536);

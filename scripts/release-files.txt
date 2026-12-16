@@ -33,6 +33,7 @@ docs/media/spirit-bloom.gif
 docs/media/spirit-bloom.tsubunova.json
 docs/media/studio.gif
 examples/AstralBloom.tsubunova.json
+examples/AstralBloom.tsubunova.png
 examples/AzureHelix.tsubunova.json
 examples/EmberCascade.tsubunova.json
 examples/MoonGarden.tsubunova.json
@@ -48,6 +49,7 @@ godot/TsubuNovaPreview.csproj.in
 godot/project.godot.in
 lib/ai.mjs
 lib/bake.mjs
+lib/card.mjs
 lib/export-worker.mjs
 lib/export.mjs
 lib/flipbook.mjs
@@ -90,6 +92,7 @@ scripts/verify-shaders.mjs
 scripts/verify.mjs
 server.mjs
 test/animation.test.mjs
+test/card.test.mjs
 test/compare.cpp
 test/compare.cs
 test/distribute.test.mjs
@@ -140,6 +143,8 @@ unreal/TsubuNova/Source/TsubuNovaEditor/Private/TsubuNovaSlice.inl
 unreal/TsubuNova/Source/TsubuNovaEditor/TsubuNovaEditor.Build.cs
 unreal/TsubuNova/TsubuNova.uplugin
 web/SOUND-CREDITS.md
+web/card-panel.mjs
+web/card.mjs
 web/collections.mjs
 web/curves.mjs
 web/dialogs.mjs
