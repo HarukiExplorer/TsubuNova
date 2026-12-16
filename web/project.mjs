@@ -61,6 +61,7 @@ export const generationSchema = object({look,version:{type:'integer',enum:[1]},n
 
 // Older projects omit the start time. Keep their serialized representation and IDs stable.
 export const schema=structuredClone(generationSchema);
+Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool});
 schema.required=schema.required.filter(k=>k!=='look');
 schema.properties.layers.items.required=schema.properties.layers.items.required.filter(k=>!['delay','shader','trigger','event','keys','linger','surface','depth'].includes(k));
 
@@ -135,7 +136,8 @@ export function requireShader(p,required) {
     throw Error(tr('project.missingShader'));
   return p;
 }
-export function requestText(prompt,base,custom=false) {
-  return JSON.stringify({request:prompt,...(custom?{requirement:"Write at least one original enabled motion shader layer or an original volume or rock material for this specific request, with a non-empty shader. Make it central to the effect."}:{}),...(base ? {currentProject:base} : {})});
+export function requestText(prompt,base,custom=false,targets) {
+  const scope=targets?{editableLayerIndices:targets,editRule:'Zero-based indices. Return the complete project with the same layer count, order and names. Only edit the listed layers. Do not change global settings or timing inherited by other layers. Omit group and locked metadata in the response.'}:{};
+  return JSON.stringify({request:prompt,...scope,...(custom?{requirement:"Write at least one original enabled motion shader layer or an original volume or rock material for this specific request, with a non-empty shader. Make it central to the effect."}:{}),...(base ? {currentProject:base} : {})});
 }
-export const handoff = (prompt,base,custom=false) => instructions+'\nJSON Schema:\n'+JSON.stringify(schema)+'\nInput:\n'+requestText(prompt,base,custom);
+export const handoff = (prompt,base,custom=false,targets) => instructions+'\nJSON Schema:\n'+JSON.stringify(schema)+'\nInput:\n'+requestText(prompt,base,custom,targets);

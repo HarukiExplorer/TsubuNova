@@ -38,6 +38,9 @@
         <textarea id="prompt" maxlength="2400" placeholder="Describe your effect…" data-i18n-placeholder="ui.hint" aria-label="AI prompt" data-i18n-aria-label="ui.prompt" data-i18n="ui.defaultPrompt">Make golden sparks spiral up like a magical flame.</textarea>
         <div class="mode"><label><input id="edit" type="checkbox" checked><span data-i18n="ui.base">Use current project</span></label><label title="Ask AI to write a shader for this effect’s shape and motion" data-i18n-title="ui.customTitle"><input id="custom-shader" type="checkbox"><span data-i18n="ui.custom">Generate a custom shader</span></label></div>
       </div>
+      <label class="scope select"><span data-i18n="tracks.scope">Edit</span><select id="scope">
+        <option value="all" data-i18n="tracks.all">Entire project</option><option id="scope-layer" value="layer"></option><option id="scope-group" value="group"></option>
+      </select></label>
       <div id="reference-box" hidden><img id="reference-image" alt="Reference" data-i18n-alt="ui.reference"><div data-i18n="ui.sendReference">This image will be sent for AI generation and refinement.</div><button class="plain" id="drop-reference" title="Remove reference" data-i18n-title="ui.removeReference" data-icon="close"></button></div>
       <div class="generation-tools">
         <input type="file" hidden id="reference-file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime">
@@ -59,7 +62,9 @@
   </aside>
   <article>
     <div id="stage">
+      <canvas id="baseline" hidden aria-label="A" data-i18n-aria-label="tracks.before"></canvas>
       <canvas id="view" aria-label="3D preview. Drag to orbit and scroll to zoom." data-i18n-aria-label="ui.canvas"></canvas>
+      <div id="compare-labels" hidden><span id="label-a"></span><span id="label-b"></span></div>
       <div class="hud top-left"><label class="glass select" data-icon="box"><select id="projection" aria-label="Projection" data-i18n-aria-label="ui.projection"><option value="perspective" data-i18n="ui.perspective">Perspective</option><option value="ortho" data-i18n="ui.ortho">Orthographic</option></select></label>
         <label class="glass select"><select id="angle" aria-label="Camera angle" data-i18n-aria-label="ui.angle">
           <option value="diagonal" data-i18n="ui.diagonal">Angled</option><option value="front" data-i18n="ui.front">Front</option><option value="right" data-i18n="ui.right">Right</option><option value="back" data-i18n="ui.back">Back</option>
@@ -90,6 +95,26 @@
         <button id="settings" title="Duration, seed and view size" data-i18n-title="ui.settings" data-icon="settings"></button>
       </div>
       <div class="ruler"><div id="ticks"></div><div id="layer-window"></div><div id="view-marks" aria-hidden="true"></div><div id="progress"><i></i></div><input type="range" min="0" max="6" step="0.001" id="scrub" aria-label="Playhead position" data-i18n-aria-label="ui.scrub"></div>
+    </div>
+    <div class="studio-tools">
+      <button id="tracks" data-icon="tracks" aria-controls="tracks-panel" aria-expanded="false" data-i18n-title="tracks.hint"><span data-i18n="tracks.title">Tracks</span><b id="tracks-badge" hidden data-i18n="tracks.solo">Solo</b></button>
+      <div class="spacer"></div>
+      <button id="pin-a" data-icon="pin" data-i18n-title="tracks.pinHint"><span data-i18n="tracks.pin">Pin A</span></button>
+      <button id="compare" data-icon="compare" aria-pressed="false" data-i18n-title="tracks.compareHint"><span data-i18n="tracks.compare">Compare</span></button>
+      <button id="projects" data-icon="open" data-i18n-title="snap.title"><span data-i18n="snap.title">Projects</span></button>
+    </div>
+    <div id="tracks-panel" hidden>
+      <div class="track-tools">
+        <button id="pick-none" data-i18n-title="tracks.clear"></button>
+        <input id="group-name" maxlength="48" data-i18n-placeholder="tracks.groupName" data-i18n-aria-label="tracks.groupName">
+        <button id="group" data-i18n="tracks.group">Group</button><button id="ungroup" data-i18n="tracks.ungroup">Ungroup</button>
+        <button id="lock"></button><button id="solo" aria-pressed="false" data-i18n="tracks.solo">Solo</button>
+        <label class="select"><select id="track-snap" data-i18n-aria-label="tracks.snap" data-i18n-title="tracks.snap">
+          <option value=".005">0.005 s</option><option value=".05" selected>0.05 s</option><option value=".1">0.1 s</option>
+          <option value="0.041666666666666664">24 fps</option><option value="0.03333333333333333">30 fps</option><option value="0.016666666666666666">60 fps</option>
+        </select></label>
+      </div>
+      <div id="track-rows"></div>
     </div>
   </article>
   <aside class="right">

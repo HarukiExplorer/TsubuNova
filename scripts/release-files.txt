@@ -88,6 +88,7 @@ test/animation.test.mjs
 test/compare.cpp
 test/compare.cs
 test/distribute.test.mjs
+test/editing.test.mjs
 test/fixtures.mjs
 test/godot.test.mjs
 test/i18n.test.mjs
@@ -130,6 +131,7 @@ web/SOUND-CREDITS.md
 web/collections.mjs
 web/curves.mjs
 web/dialogs.mjs
+web/editing.mjs
 web/gas.wgsl
 web/i18n.mjs
 web/icons.mjs
@@ -151,6 +153,7 @@ web/presets.mjs
 web/presets.png
 web/preview-se.mp3
 web/project.mjs
+web/projects.mjs
 web/rays.wgsl
 web/recipes.mjs
 web/renderer.mjs
@@ -159,6 +162,7 @@ web/shader.mjs
 web/sound.mjs
 web/studio.css
 web/timing.mjs
+web/tracks.mjs
 web/tsubunova-hd.wasm
 web/tsubunova.wasm
 web/views.mjs

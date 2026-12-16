@@ -1,0 +1,122 @@
+import {tr} from './i18n.mjs';
+import {validate,serializeProject,limits} from './project.mjs';
+import {timeline,follows} from './timing.mjs';
+
+const round=n=>+n.toFixed(5);
+const bounded=(n,[,min,max])=>round(Math.max(min,Math.min(max,n)));
+export function selection(p,indices,{allowLocked=false}={}) {
+  if(!p||!Array.isArray(indices)||!indices.length||indices.length>p.layers.length||
+    new Set(indices).size!==indices.length||
+    indices.some(i=>!Number.isInteger(i)||i<0||i>=p.layers.length)) throw Error(tr('tracks.selection'));
+  if(!allowLocked&&indices.some(i=>p.layers[i].locked)) throw Error(tr('tracks.protected'));
+  return new Set(indices);
+}
+export const members=(p,index)=>p.layers[index]?.group?
+  p.layers.flatMap((l,i)=>l.group===p.layers[index].group?[i]:[]):[index];
+
+export function setGroup(p,indices,name) {
+  const next=structuredClone(p);
+  for(const i of selection(p,indices)) {
+    if(name==null) delete next.layers[i].group;
+    else next.layers[i].group=name.trim();
+  }
+  return validate(next);
+}
+// Parts may repeat. Give each instance a distinct name, including after append.
+export function groupParts(p,first,parts) {
+  const next=structuredClone(p),names=new Set(p.layers.map(l=>l.group));
+  let cursor=first;
+  for(const {name,count} of parts) {
+    let group=name.slice(0,44);
+    for(let n=2;names.has(group);n++) group=name.slice(0,44)+' '+n;
+    names.add(group);
+    for(let i=0;i<count;i++) next.layers[cursor++].group=group;
+  }
+  if(cursor!==p.layers.length) throw Error(tr('tracks.selection'));
+  return validate(next);
+}
+export function lockLayers(p,indices,locked) {
+  const next=structuredClone(p);
+  for(const i of selection(p,indices,{allowLocked:true})) {
+    if(locked) next.layers[i].locked=true;
+    else delete next.layers[i].locked;
+  }
+  return validate(next);
+}
+export function soloPreview(p,indices) {
+  if(!indices.length) return p;
+  const chosen=selection(p,indices,{allowLocked:true});
+  return {...p,layers:p.layers.map((l,i)=>({...l,enabled:chosen.has(i)}))};
+}
+export function shiftLayers(p,indices,seconds) {
+  const chosen=selection(p,indices);
+  if(!Number.isFinite(seconds)) throw Error(tr('tracks.selection'));
+  // A selected ancestor already moves this layer, even across an unselected link.
+  const roots=indices.filter(i=>{
+    for(let j=p.layers[i].trigger;j>=0;j=p.layers[j].trigger) if(chosen.has(j)) return false;
+    return true;
+  });
+  const delays=roots.map(i=>p.layers[i].delay??0);
+  const delta=Math.max(-Math.min(...delays),Math.min(seconds,limits.delay[2]-Math.max(...delays)));
+  const next=structuredClone(p);
+  if(delta) for(const i of roots) next.layers[i].delay=bounded((p.layers[i].delay??0)+delta,limits.delay);
+  return validate(next);
+}
+export function resizeLayer(p,i,seconds) {
+  selection(p,[i]);
+  if(follows(p.layers[i])||!Number.isFinite(seconds)) throw Error(tr('tracks.inherited'));
+  const next=structuredClone(p);
+  next.layers[i].life=bounded(seconds,limits.life);
+  return validate(next);
+}
+
+// A diamond moves the authored keys at that instant together. Keep progress
+// endpoints fixed and leave inherited keys with the parent that owns them.
+export function moveKeys(p,i,at,seconds) {
+  selection(p,[i]);
+  const keys=p.layers[i].keys??[],track=keys.filter(k=>k.at===at);
+  if(!track.length||!Number.isFinite(seconds)||track.some(k=>k.channel==='progress'&&(at===0||at===1)))
+    throw Error(tr('curve.locked'));
+  const others=keys.filter(k=>k.at!==at&&track.some(t=>t.channel===k.channel));
+  const min=Math.max(0,...others.filter(k=>k.at<at).map(k=>k.at+.0001));
+  const max=Math.min(1,...others.filter(k=>k.at>at).map(k=>k.at-.0001));
+  const target=at+seconds/timeline(p.layers)[i].life;
+  const next=structuredClone(p);
+  const value=seconds&&min<=max?Math.min(max,Math.max(min,round(target))):at;
+  for(const k of next.layers[i].keys) if(k.at===at) k.at=value;
+  return validate(next);
+}
+
+export function editTargets(p,scope='all',index=0) {
+  if(!p) return undefined;
+  if(scope==='all'&&!p.layers.some(l=>l.locked)) return undefined;
+  const indices=scope==='all'?p.layers.map((_,i)=>i):scope==='group'?members(p,index):[index];
+  const targets=indices.filter(i=>!p.layers[i]?.locked);
+  if(!targets.length) throw Error(tr('tracks.protected'));
+  return [...selection(p,targets)];
+}
+// Validate scope on the server too. The model never decides which layers are writable.
+export function resolveTargets(p,indices) {
+  if(indices===undefined) return editTargets(p);
+  return [...selection(p,indices)];
+}
+export function mergeEdit(base,candidate,indices) {
+  const targets=resolveTargets(base,indices);
+  validate(candidate);
+  if(targets&&(candidate.layers.length!==base.layers.length||
+    candidate.layers.some((l,i)=>l.name!==base.layers[i].name))) throw Error(tr('tracks.identity'));
+  const next=structuredClone(targets?base:candidate);
+  for(const i of targets??candidate.layers.keys()) {
+    const {group,locked,...data}=structuredClone(candidate.layers[i]);
+    const old=base?.layers[i];
+    if(old?.group&&old.name===data.name) data.group=old.group;
+    next.layers[i]=data;
+  }
+  validate(next);
+  if(targets) {
+    const before=timeline(base.layers),after=timeline(next.layers);
+    if(before.some((l,i)=>!targets.includes(i)&&serializeProject(l)!==serializeProject(after[i])))
+      throw Error(tr('tracks.dependent'));
+  }
+  return next;
+}

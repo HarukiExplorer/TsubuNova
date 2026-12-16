@@ -1,4 +1,8 @@
 const paths = {
+  tracks:'M3 5h10v4H3zM8 12h13v4H8zM3 19h8M17 3v18',
+  lock:'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  pin:'M8 4h8M9 4v6l-4 4v1h14v-1l-4-4V4M12 15v6',
+  compare:'M12 2v20M9 5H3v14h6M15 5h6v14h-6',
   speaker:'M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14',
   muted:'M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6',
   favorite:'M12 3l2.75 5.53 6.15.9-4.45 4.32 1.05 6.1L12 17l-5.5 2.85 1.05-6.1L3.1 9.43l6.15-.9Z',

@@ -10,13 +10,13 @@ export function shellVariation(project,indices) {
   const next=structuredClone(project);
   for(const i of indices) {
     const layer=next.layers[i];
-    if(!layer?.enabled||!hasSurface(layer)||layer.surface!=='plane') continue;
+    if(!layer?.enabled||layer.locked||!hasSurface(layer)||layer.surface!=='plane') continue;
     layer.surface='shell';
     if(layer.motion==='shader'&&layer.shape==='mist') layer.shape='spark';
   }
   return validate(next);
 }
-export async function review({project,target,reference,goal=tr('review.goal'),customShader=false,rounds=0,modal,post,apply,seek,prepare}) {
+export async function review({project,target,targets,reference,goal=tr('review.goal'),customShader=false,rounds=0,modal,post,apply,seek,prepare}) {
   modal(tr('ui.quality'),`
     <div id="review">
       <div class="review-title"><div id="versions"></div><button id="compare-view" aria-pressed="false" disabled>${tr('review.compare')}</button></div>
@@ -149,7 +149,7 @@ export async function review({project,target,reference,goal=tr('review.goal'),cu
       if(!open()||request.signal.aborted) return;
       const current=history[selected];
       status.textContent=tr('review.progress',{name:target.label,n:i,max:n});
-      const data=await call('refine',{project:current.project,prompt:$('review-goal').value.trim()||tr('review.goal'),
+      const data=await call('refine',{project:current.project,targets,prompt:$('review-goal').value.trim()||tr('review.goal'),
         customShader,reference,provider:target.provider,model:target.model});
       if(!insert(data,'AI '+(++pass))) return;
       status.textContent=tr('review.captured');

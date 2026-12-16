@@ -3,6 +3,9 @@ import {review,referenceSheet} from './review.mjs';
 import {curves} from './curves.mjs';
 import {timeline,removeLayers,follows,continuous,previewStep} from './timing.mjs';
 import {createAudition} from './sound.mjs';
+import {bindTracks} from './tracks.mjs';
+import {bindProjects} from './projects.mjs';
+import {editTargets,mergeEdit,lockLayers} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
 import {bindParts} from './parts-editor.mjs';
 import {bindDialogs} from './dialogs.mjs';
@@ -133,7 +136,7 @@ function record() {
     undo.push(committed);
     if(undo.length>70) undo.shift();
     redo.length=0;
-    committed=next;
+    committed=next;labels();tracks.render();
     persist();scheduleAngleCheck();
   }
 }
@@ -148,7 +151,7 @@ function restore(stack,other) {
   if(!stack.length) return;
   other.push(committed);
   committed=stack.pop();
-  project=JSON.parse(committed);
+  tracks.reset();project=JSON.parse(committed);
   selected=Math.min(selected,project.layers.length-1);
   time=Math.min(time,project.duration);
   update();scheduleAngleCheck();
@@ -157,7 +160,7 @@ $('undo').onclick=()=>restore(undo,redo);
 $('redo').onclick=()=>restore(redo,undo);
 function replace(p) {
   validate(p);draw.prepare(p);
-  repeatPreview=false;project=p;
+  tracks.reset();repeatPreview=false;project=p;
   selected=Math.max(0,p.layers.findIndex(l=>l.enabled&&l.motion==='shader'));
   time=0;playing=true;
   resetCamera();
@@ -170,16 +173,73 @@ function resetCamera() {
   $('projection').value='perspective';
   dirty=true;
 }
-let revision=0;
-function sync() {
+let revision=0,displayed=project;
+function preview(p) {
   revision++;
-  timing();
-  core.set(project);
-  renderCount();
+  displayed=tracks.shown(p);
+  core.set(displayed);renderCount();
   dirty=true;
 }
+function sync() {
+  timing();
+  preview(project);
+}
+function choose(i,cue) {
+  selected=i;
+  if(cue) showCurves=true;
+  renderLayers();inspector(cue);
+  $('layers').children[i]?.scrollIntoView({block:'nearest'});
+}
+function commit(p,i=selected) {
+  validate(p);
+  selected=i;project=p;
+  record();update();
+}
+const tracks=bindTracks({current:()=>project,selected:()=>selected,button,el,notice,
+  select:choose,commit,preview,seek:t=>{
+    cancelMove();time=Math.min(project.duration,Math.max(0,t));playing=false;updatePlay();dirty=true;
+  }});
+let referenceA,pair,comparing=false,comparisonId=0;
+function labels() {
+  $('label-a').textContent='A · '+(referenceA?.name??'');
+  $('label-b').textContent='B · '+project.name;
+}
+async function compare(on) {
+  const id=++comparisonId;
+  try {
+    if(on) {
+      referenceA??=undo.length?JSON.parse(undo.at(-1)):structuredClone(project);
+      if(!pair) {
+        const other=await kernel(bytes);
+        if(id!==comparisonId) return;
+        pair={core:other,draw:createRenderer($('baseline'),other)};
+      }
+      pair.draw.prepare(referenceA);pair.core.set(referenceA);labels();
+    }
+  } catch(e) {notice(e.message);on=false;}
+  comparing=on;
+  $('baseline').hidden=$('compare-labels').hidden=!on;
+  $('stage').classList.toggle('comparing',on);
+  $('compare').setAttribute('aria-pressed',on);
+  revision++;dirty=true;
+}
+function pin(p,show=comparing) {
+  referenceA=structuredClone(p);
+  notice(tr('tracks.pinned',{name:p.name}));
+  if(show||comparing) compare(show);
+}
+$('pin-a').onclick=()=>pin(project);
+$('compare').onclick=()=>compare(!comparing);
+function acceptEdit(p,base) {
+  if(!base) {replace(p);return;}
+  validate(p);draw.prepare(p);
+  if(!comparing) pin(base);
+  tracks.reset();
+  time=Math.min(time,p.duration);
+  commit(p,Math.min(selected,p.layers.length-1));
+}
 function renderCount() {
-  const count=project.layers.reduce((n,l)=>l.enabled?n+l.count:n,0);
+  const count=displayed.layers.reduce((n,l)=>l.enabled?n+l.count:n,0);
   $('count').textContent=tr('main.count',{count:count.toLocaleString(language())});
 }
 function update() {
@@ -188,7 +248,7 @@ function update() {
   $('end').textContent=project.duration.toFixed(2)+' s';
   $('scrub').max=project.duration;
   cancelMove();
-  views.refresh();
+  views.refresh();labels();
   sync();persist();renderLayers();inspector();renderTimeline();updatePlay();
 }
 function timing() {
@@ -198,10 +258,10 @@ function timing() {
   Object.assign($('layer-window').style,{left:Math.min(100,100*start/project.duration)+'%',width:100*length/project.duration+'%',background:l.color});
 }
 function renderLayers() {
-  timing();
+  timing();tracks.render();
   $('layers').replaceChildren();
   $('amount').textContent=project.layers.length;
-  $('remove').disabled=project.layers.length===1;
+  $('remove').disabled=project.layers.length===1||!!project.layers[selected].locked;
   $('duplicate').disabled=project.layers.length>=24||total(project)+project.layers[selected].count>8192;
   $('add').disabled=project.layers.length>=24||total(project)>=8192;
   $('add-shader').disabled=$('add').disabled;
@@ -209,14 +269,15 @@ function renderLayers() {
   $('add-rock').disabled=$('add-volume').disabled=$('add').disabled||max3d;
   project.layers.forEach((layer,i)=>{
     const row=el('div','layer'+(i===selected?' active':'')+(layer.enabled?'':' muted'));
-    const title=button('',()=>{selected=i;renderLayers();inspector();},'layer-name',layer.motion);
+    const title=button('',()=>choose(i),'layer-name',layer.locked?'lock':layer.motion);
     title.children[0].style.color=layer.color;
     title.append(el('span','',layer.name));
-    title.title=layer.name;
+    title.title=layer.group?layer.group+' / '+layer.name:layer.name;
     const show=button('',()=>{
       layer.enabled=!layer.enabled;
       record();renderLayers();sync();
     },'plain',layer.enabled?'eye':'hidden');
+    show.disabled=!!layer.locked;
     show.title=tr(layer.enabled?'main.hide':'main.show',{name:layer.name});
     row.append(title,el('small','',layer.motion==='rock'?'3D':layer.count.toLocaleString(language())),show);
     $('layers').append(row);
@@ -225,7 +286,7 @@ function renderLayers() {
 function addLayer(copy) {
   const l=copy ? structuredClone(project.layers[selected]) :
     makeLayer(tr('main.newLayer'),'drift','#ffc172','#ff6542',{count:Math.min(8192-total(project),120)});
-  if(copy) l.name=tr('main.copy',{name:l.name.slice(0,43)});
+  if(copy) {l.name=tr('main.copy',{name:l.name.slice(0,43)});delete l.locked;}
   try {validate({...project,layers:[...project.layers,l]});} catch(e) {notice(e.message);return;}
   selected=project.layers.push(l)-1;
   record();update();
@@ -250,6 +311,8 @@ $('add-volume').onclick=()=>addSpatial('volume');
 $('add').onclick=()=>addLayer(false);
 $('duplicate').onclick=()=>addLayer(true);
 $('remove').onclick=()=>{
+  if(project.layers[selected].locked) return;
+  tracks.reset();
   project.layers=removeLayers(project.layers,[selected]);
   selected=Math.min(selected, project.layers.length-1);
   record();update();
@@ -297,7 +360,7 @@ function slider(obj,key,[label,min,max,step,unit],onInput,onEnd,fallback=0) {
   return row;
 }
 let showCurves=false,drawCurves;
-function inspector() {
+function inspector(cue) {
   const root=$('inspector'),layer=project.layers[selected];
   root.replaceChildren();
   root.scrollTop=0;
@@ -326,8 +389,13 @@ function inspector() {
     root.append(button(tr('main.resetLook'),()=>{project.look={...lookDefaults};sync();record();inspector();},'code-edit'));
     return;
   }
+  if(layer.locked) {
+    root.append(el('p','spatial-help',tr('tracks.protected')),
+      button(tr('tracks.unlock'),()=>commit(lockLayers(project,[selected],false)),'code-edit','lock'));
+    return;
+  }
   if(showCurves) {
-    drawCurves=curves(root,project,selected,{sync,notice,record,render:inspector,current:()=>time,
+    drawCurves=curves(root,project,selected,{sync,notice,record,render:inspector,cue,current:()=>time,
       seek:t=>{cancelMove();time=Math.min(t,project.duration);playing=false;dirty=true;updatePlay();}});
     return;
   }
@@ -492,6 +560,7 @@ function renderTimeline() {
   root.parentNode.style.setProperty('--step',step/project.duration*10+'%');
 }
 function tickTime() {
+  tracks.tick(time);
   drawCurves?.(time);
   $('time').value=time.toFixed(2)+' s';
   $('scrub').value=time;
@@ -560,24 +629,26 @@ $('angle').onchange=e=>{
   [view.yaw,view.pitch]=axes;dirty=true;
 };
 let drag;
-canvas.onpointerdown=e=>{
-  orbitMode(false);
-  canvas.setPointerCapture(e.pointerId);
-  drag=[e.clientX,e.clientY,view.yaw,view.pitch];
-};
-canvas.onpointermove=e=>{
-  if(!drag) return;
-  $('angle').value='custom';
-  view.yaw=drag[2]-(e.clientX-drag[0])*.008;
-  view.pitch=Math.min(Math.PI/2,Math.max(-Math.PI/2,drag[3]+(e.clientY-drag[1])*.007));
-  dirty=true;
-};
-canvas.onlostpointercapture=()=>drag=null;
-canvas.onwheel=e=>{
-  e.preventDefault();cancelMove();
-  view.zoom=Math.max(.1,Math.min(12,view.zoom*Math.exp(-e.deltaY*.001)));
-  dirty=true;
-};
+for(const surface of [canvas,$('baseline')]) {
+  surface.onpointerdown=e=>{
+    orbitMode(false);
+    surface.setPointerCapture(e.pointerId);
+    drag=[e.clientX,e.clientY,view.yaw,view.pitch];
+  };
+  surface.onpointermove=e=>{
+    if(!drag) return;
+    $('angle').value='custom';
+    view.yaw=drag[2]-(e.clientX-drag[0])*.008;
+    view.pitch=Math.min(Math.PI/2,Math.max(-Math.PI/2,drag[3]+(e.clientY-drag[1])*.007));
+    dirty=true;
+  };
+  surface.onlostpointercapture=()=>drag=null;
+  surface.onwheel=e=>{
+    e.preventDefault();cancelMove();
+    view.zoom=Math.max(.1,Math.min(12,view.zoom*Math.exp(-e.deltaY*.001)));
+    dirty=true;
+  };
+}
 function axes(cam) {
   const ctx=$('axis').getContext('2d');
   ctx.clearRect(0,0,160,160);ctx.lineWidth=3;
@@ -616,17 +687,21 @@ async function animate(now) {
     $('angle').value='custom';dirty=true;
   }
   last=now;
-  if(audition.enabled) audition.sync(project,revision,time,parseFloat($('speed').value),playing&&!document.hidden&&!dialog.open);
+  if(audition.enabled) audition.sync(displayed,revision,time,parseFloat($('speed').value),playing&&!document.hidden&&!dialog.open);
   if(playing||dirty) {
-    const ratio=Math.min(Math.max(devicePixelRatio,1.5),2,Math.sqrt(2073600/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
+    const ratio=Math.min(Math.max(devicePixelRatio,1.5),2,Math.sqrt((comparing?1036800:2073600)/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
     const w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));
-    const cam=camera(view,project,w,h);
+    const cam=camera(view,displayed,w,h);
     const stamp=revision,when=time,redrawAxes=dirty;
     dirty=false;
     try {
-      const vertices=core.frame(project.seed,when,cam);
-      const backend=await draw.field(cam,stamp);
+      const vertices=core.frame(displayed.seed,when,cam);
+      // Both views share B's framing and clock. Each owns independent shader and gas state.
+      const a=comparing?{...camera(view,referenceA,w,h),span:cam.span,focus:cam.focus}:null;
+      const before=a&&pair.core.frame(referenceA.seed,Math.min(when,referenceA.duration),a);
+      const [backend]=await Promise.all([draw.field(cam,stamp),a&&pair.draw.field(a,comparisonId)]);
       if(stamp===revision&&when===time) {
+        if(a) pair.draw(before,a,w,h,grid);
         draw(vertices,cam,w,h,grid);
         $('backend').textContent=backend;
         if(redrawAxes) axes(cam);
@@ -650,12 +725,13 @@ function modal(title,markup='') {
   body.innerHTML=markup;
   if(!dialog.open) dialog.showModal();
 }
+bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin});
 bindParts({bytes,audition,bindSound,modal,button,el,current:()=>project,notice,apply(p,index) {
   validate(p);draw.prepare(p);
   const added=index>0;
   if(!added) resetCamera();
   const start=timeline(p.layers)[index].delay??0;
-  project=p;selected=index;time=Math.min(start+.05,p.duration);
+  tracks.reset();project=p;selected=index;time=Math.min(start+.05,p.duration);
   playing=true;repeatPreview=false;
   record();update();
   $('layers').children[index]?.scrollIntoView({block:'nearest'});
@@ -817,6 +893,7 @@ $('help').onclick=()=>modal(tr('help.title'),`
   <p>${tr('help.start')}</p>
   <p>${tr('help.camera')}</p>
   <p>${tr('help.views')}</p>
+  <p>${tr('tracks.help')}</p>
   <p>${tr('help.sound')}</p>
   <p><kbd>Space</kbd> ${tr('help.play')}　<kbd>Home</kbd> ${tr('help.home')}　<kbd>G</kbd> ${tr('help.grid')}<br>
   <kbd>F</kbd> ${tr('help.reset')}　<kbd>Tab</kbd> ${tr('help.expand')}<br>
@@ -954,15 +1031,22 @@ function quality(opts={}) {
     if(!changed) {playing=wasPlaying;orbitMode(wasSpinning);updatePlay();}
   },{once:true});
   return review({project:structuredClone(project),target:aiTarget(),reference,modal,post,prepare:p=>draw.prepare(p),
-    apply:p=>{replace(p);changed=true;},
+    apply:p=>{acceptEdit(p,project);changed=true;},
     seek:f=>{
       changed=true;playing=false;updatePlay();time=f.time;
       view={yaw:f.yaw*Math.PI/180,pitch:f.pitch*Math.PI/180,zoom:f.zoom,ortho:false};
       $('angle').value=f.direction??'custom';$('projection').value='perspective';orbitMode(false);dirty=true;
     },...opts});
 }
-$('quality').onclick=()=>quality();
-function external(prompt,base,customShader) {
+$('quality').onclick=()=>{
+  let targets;
+  if($('edit').checked&&$('scope').value!=='all') {
+    try {targets=editTargets(project,$('scope').value,selected);}
+    catch(e) {notice(e.message);return;}
+  }
+  quality({targets});
+};
+function external(prompt,base,customShader,targets) {
   modal(tr('main.external'),`
     <p>${tr('main.copyInstruction')}</p>
     <button id="copy">${tr('main.copyPrompt')}</button><textarea id="fallback" readonly hidden></textarea>
@@ -975,7 +1059,7 @@ function external(prompt,base,customShader) {
     link.href='data:image/jpeg;base64,'+reference;link.download='TsubuNova-Reference.jpg';
     body.prepend(link);
   }
-  const text=handoff(prompt,base,customShader);
+  const text=handoff(prompt,base,customShader,targets);
   $('copy').onclick=async()=>{
     try {
       await navigator.clipboard.writeText(text);
@@ -986,35 +1070,38 @@ function external(prompt,base,customShader) {
     }
   };
   $('apply').onclick=()=>{
-    try {replace(requireShader(parseProject($('answer').value),customShader));dialog.close();}
+    try {acceptEdit(requireShader(mergeEdit(base,parseProject($('answer').value),targets),customShader),base);dialog.close();}
     catch(e) { $('issue').textContent=e.message; }
   };
 }
 $('generate').onclick=async()=>{
   const prompt=$('prompt').value.trim();
   if(!prompt) {notice(tr('main.emptyPrompt'));$('prompt').focus();return;}
-  const base=$('edit').checked?project:null;
+  const base=$('edit').checked?structuredClone(project):null;
+  let targets;
+  try {targets=editTargets(base,$('scope').value,selected);}
+  catch(e) {notice(e.message);return;}
   const customShader=$('custom-shader').checked;
   const target=aiTarget();
-  if(!target) return external(prompt,base,customShader);
+  if(!target) return external(prompt,base,customShader,targets);
   const b=$('generate'),before=snapshot();
   const rounds=+$('iterations').value,attachment=reference;
   b.setAttribute('aria-busy','true');b.disabled=$('reference').disabled=true;b.textContent=tr('main.generating');
   try {
-    const result=validate(await (await post('generate',{prompt,customShader,reference:attachment,project:base,provider:target.provider,model:target.model})).json());
+    const result=validate(await (await post('generate',{prompt,customShader,targets,reference:attachment,project:base,provider:target.provider,model:target.model})).json());
     if(dialog.open) {
       notice(tr('main.newProject'));
       await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
     }
     draw.prepare(result);
     if(snapshot()===before&&!dialog.open) {
-      replace(result);
-      if(rounds) await quality({rounds,goal:prompt,customShader,target,reference:attachment});
+      acceptEdit(result,base);
+      if(rounds) await quality({rounds,targets,goal:prompt,customShader,target,reference:attachment});
       else notice(tr('main.loaded'));
     }
     else {
       modal(tr('main.done'),`<p>${tr('main.changed')}</p>`);
-      body.append(button(tr('main.use'),()=>{replace(result);dialog.close();},'primary'));
+      body.append(button(tr('main.use'),()=>{acceptEdit(result,base);dialog.close();},'primary'));
     }
   } catch(e) {notice(e.message,6500);}
   finally {b.removeAttribute('aria-busy');b.disabled=$('reference').disabled=false;b.innerHTML=icon('wand')+'<span data-i18n="ui.create"></span>';b.lastChild.textContent=tr('ui.create');}
@@ -1027,6 +1114,6 @@ document.addEventListener('keydown',e=>{
   if(views.keydown(e)||views.open) return;
   let action;
   if(e.ctrlKey||e.metaKey) action=key==='z'?(e.shiftKey?'redo':'undo'):key==='y'?'redo':null;
-  else action=({' ':'play',home:'restart',f:'reset',g:'grid',tab:'fullscreen',escape:document.body.classList.contains('wide')?'fullscreen':null})[key];
+  else action=({' ':'play',home:'restart',f:'reset',g:'grid',t:'tracks',j:'projects',tab:'fullscreen',escape:document.body.classList.contains('wide')?'fullscreen':null})[key];
   if(action && typeof action==='string') {e.preventDefault();$(action).click();}
 });

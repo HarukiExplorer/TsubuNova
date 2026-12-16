@@ -3,6 +3,7 @@ import {parts,partControls,composeParts} from './parts.mjs';
 import {camera,kernel,createRenderer} from './renderer.mjs';
 import {icon} from './icons.mjs';
 import {previewStep} from './timing.mjs';
+import {groupParts} from './editing.mjs';
 
 const label=id=>tr('part.'+id);
 const metadata=id=>parts.find(p=>p.id===id);
@@ -253,7 +254,9 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,appl
     commit.onclick=()=>{
       if(!candidate||!stack.length) return;
       try {
-        apply(candidate,mode==='append'?base.layers.length:0);
+        const first=mode==='append'?base.layers.length:0;
+        const groups=stack.map(({id})=>({name:label(id),count:metadata(id).layers}));
+        apply(groupParts(candidate,first,groups),first);
         dialog.close();
       } catch(e) {fail(e);}
     };
