@@ -55,6 +55,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 
 | I want to… | Try this |
 | --- | --- |
+| Share a project as a picture | Choose **Export → Editable PNG**, pick a frame and save it. Try **Open** with the original [Astral Bloom PNG](examples/AstralBloom.tsubunova.png). You can rotate the effect, replay it and change its colors. |
 | Thin out distant particles | In **Look → Enable distance fade**, try **Full detail** and **Far detail** on Solar Vortex. Game cameras drive the fade in meters. Fixed meshes, smoke and small accents keep their shape. PNG sheets and movies keep full density. |
 | Find expensive layers | In **Check quality → Performance**, inspect the overlap map. Choose **Mobile → Create lighter version** and compare the two sheets before applying. The 12 sampled views estimate draw work. Check frame times on your device. |
 | Deflect a shower of sparks | Open [Ember Cascade](examples/EmberCascade.tsubunova.json) and select **Cinders → Forces**. Set the sphere radius to 0, then undo. The floor and sphere affect particle centers on nine paths. They are independent of game scene geometry. |
@@ -113,6 +114,8 @@ Try this request in an MCP client, or use the editor’s AI panel to generate an
 Direct generation sends the prompt and selected inputs to the provider. AI review also sends rendered frames and can incur additional charges. You can edit, run local checks and export offline without a key.
 
 ## Show us what you made
+
+**Send the original PNG as a file.** It contains your complete project, including hidden layers, names, shader code and one camera angle. Resizing or reposting can remove the project. API settings, reference media and local history stay on your computer.
 
 Made a spell, a weather effect or something unexpected? Share a short clip with **#TsubuNova**. To contribute a reusable effect, include the editable JSON, a preview and the camera angle in your [pull request](CONTRIBUTING.md).
 

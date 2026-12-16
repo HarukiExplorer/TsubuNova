@@ -10,6 +10,7 @@ import {join} from 'node:path';
 import {inflateSync} from 'node:zlib';
 import {workspace} from '../lib/workspace.mjs';
 import {archive} from '../lib/export.mjs';
+import {parseCard} from '../web/card.mjs';
 import {composeParts} from '../web/parts.mjs';
 import {presets} from '../web/presets.mjs';
 import {server} from '../server.mjs';
@@ -73,7 +74,7 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   const {rpc,call}=await connect(t,temp());
   assert.deepEqual(await rpc('ping'),{});
   const {tools}=await rpc('tools/list');
-  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate']);
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
   const resources=await rpc('resources/list');
   assert.equal(resources.resources.length,2);
@@ -177,6 +178,20 @@ test('Two separate clients share immutable revisions and preserve original layer
   }
   assert.ok((await b.raw('export_unity',{ids:[x.id],pipeline:'other'})).isError);
   assert.deepEqual(zip.effects.map(e=>e.name),['Emerald',azure.name,'Solar Vortex']);
+});
+test('MCP publishes repeatable editable cards by id, separate from plain previews',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const args={id:'solar-vortex',time:1.5,yaw:45,pitch:0,zoom:1,ortho:true};
+  const output=await call('export_card',args);
+  assert.match(output.path,/TsubuNova-[a-f0-9]{20}\.tsubunova\.png$/);
+  const bytes=readFileSync(output.path);
+  assert.equal(bytes.length,output.bytes);
+  const {project,view}=parseCard(bytes);
+  assert.deepEqual(project,presets[0]);
+  assert.deepEqual(view,{yaw:Math.PI/4,pitch:0,zoom:1,ortho:true,time:1.5});
+  assert.deepEqual(await call('export_card',args),output);
+  for(const invalid of [{time:30},{zoom:0},{ortho:1},{path:'other.png'}])
+    assert.equal((await raw('export_card',{...args,...invalid})).isError,true);
 });
 test('MCP produces a deterministic in-chat PNG from Wasm at the requested time',async t=>{
   const {raw,call}=await connect(t,temp());

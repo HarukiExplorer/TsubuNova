@@ -64,6 +64,14 @@ In the Windows ZIP, run this from the folder containing `TsubuNova.cmd`.
 
 The renderer reads angles in radians and time in seconds. It samples the same path between the first and last view at normal speed in a 16:9 frame. Choose either `--views` or explicit camera and interval flags (`--yaw`, `--pitch`, `--zoom`, `--orbit`, `--freeze`, `--start`, `--duration`). Flipbooks use the current still view. The game engine controls its own camera.
 
+## Share an editable PNG
+
+Choose the angle you want to show, pause playback and choose **Export → Editable PNG**. Scrub **Cover frame** to change the time. The 1280 × 720 image renders the full project with its enabled layers, without the grid, Solo or test distance. **Save editable PNG** writes the picture, the complete editable project and that one camera mark to a single `.tsubunova.png` file on this device. No upload is involved.
+
+Open the original [Astral Bloom PNG](../examples/AstralBloom.tsubunova.png) or drag it onto the editor. The effect opens paused at the cover frame. Orbit to inspect the shape, play it, or change the palette. Your three saved views stay intact. Save your work before switching. **Undo** restores the previous project.
+
+The project includes names, disabled layers and shader source. Check them before sharing. API settings, reference media and project history are separate. Send the original file as an attachment. Resizing, screenshots, image optimizers and social platforms can strip the project. The editor accepts original cards up to 4 MiB. The embedded project has the same 64 KiB limit as JSON. For plain images, use a PNG preview from MCP.
+
 ## Time layers and animate parameters
 
 Distances use centimeters, time uses seconds, and Z points up. **View size** sets the vertical span and **Focus height** sets the camera's target height. A seed reproduces the particle layout for the same layer order. Hiding a layer keeps the other layers' seed positions.
