@@ -15,6 +15,7 @@ namespace TsubuNova
         [Export] public Shader ParticleShader { get; set; }
         [Export] public bool UseVolumeCache { get; set; } = true;
         [Export] public float VolumeLodDistance { get; set; } = 18f;
+        [Export] public bool UseParticleLod { get; set; } = true;
         [Signal] public delegate void FinishedEventHandler();
 
         public float Seconds { get; private set; }
@@ -136,11 +137,11 @@ namespace TsubuNova
             V right = Axis(local.X), up = Axis(local.Y);
             material.SetShaderParameter(Slope, Simulation.DiskSlope(right, up));
             bool baked = cache != null && cache.Sample(Seconds);
-            Simulation.Sample(clip, Seconds, right, up, frame, states, baked);
+            float distance = GlobalPosition.DistanceTo(camera.GlobalPosition);
+            Simulation.Sample(clip, Seconds, right, up, frame, states, baked, UseParticleLod ? clip.DistanceLod(distance) : 0f);
             if (baked && cache.Span > 0f) {
                 atlas.SetData(cache.N, cache.N * cache.N, false, Image.Format.Rgba8, cache.Pixels);
                 volume.Update(atlas);
-                float distance = GlobalPosition.DistanceTo(camera.GlobalPosition);
                 int step = VolumeLodDistance > 0f && distance > VolumeLodDistance ? 2 : 1;
                 cache.Slices(right, up, Seconds, clip.Turbulence, step, frame, clip.VertexCount);
             } else if (cache != null) Array.Clear(frame, clip.VertexCount, cache.N * 8);

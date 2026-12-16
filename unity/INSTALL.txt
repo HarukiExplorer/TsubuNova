@@ -25,3 +25,7 @@ read, the effect falls back to particles.
 
 The Meshes folder contains static OBJ snapshots. To edit the effect again,
 open its JSON file from Projects in TsubuNova.
+
+For projects with distance fade, Use Particle Lod follows the camera distance
+from the effect origin. Author its start and end in meters in TsubuNova.
+Disable it to keep full particle detail. The volume slice control is separate.

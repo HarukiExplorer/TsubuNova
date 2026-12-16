@@ -26,3 +26,7 @@ The files under Projects are editable in TsubuNova. Meshes contains extra OBJ
 files for rock layers. The preview uses its own camera and clear color. Scene
 lighting, bloom, tone mapping and transparency can vary with the renderer.
 Use a PNG flipbook when you need a flat animation or cannot run C#.
+
+For projects with distance fade, Use Particle Lod follows the camera distance
+from the effect origin. Author its start and end in meters in TsubuNova.
+Disable it to keep full particle detail. The volume slice control is separate.

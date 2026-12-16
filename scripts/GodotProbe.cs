@@ -35,6 +35,14 @@ public partial class GodotProbe : Node3D
                         await Capture($"{i}-{view}");
                     }
                 }
+                if (Library.Clips[i].LodEnd > 0f) {
+                    int slots = ((ArrayMesh)effect.Mesh).SurfaceGetArrayLen(0);
+                    effect.UseParticleLod = false;
+                    effect.Seek(.45f);
+                    if (slots != ((ArrayMesh)effect.Mesh).SurfaceGetArrayLen(0))
+                        throw new Exception("Particle fade changed the mesh allocation.");
+                    effect.UseParticleLod = true;
+                }
                 if (Library.Clips[i].Baked) {
                     int cached = ((ArrayMesh)effect.Mesh).SurfaceGetArrayLen(0);
                     effect.UseVolumeCache = false;

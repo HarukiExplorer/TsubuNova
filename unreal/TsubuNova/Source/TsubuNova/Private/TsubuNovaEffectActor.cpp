@@ -162,9 +162,10 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
         const float Distance=(A.Position+B.Position+C.Position+D.Position).Dot(Eye);
         SpatialState->Order.Add(FTsubuNovaSpatialState::FEntry{Distance,Index});
     };
+    const double CameraDistance=FVector::Dist(GetActorLocation(),Camera->GetCameraLocation());
+    const float ParticleLod=bUseParticleLod?Effect.DistanceLod(float(CameraDistance*0.01)):0.f;
     if(bCached && SpatialState->Bake.Span>0.f) {
-        const double Distance=FVector::Dist(GetActorLocation(),Camera->GetCameraLocation());
-        const int Step=VolumeLodDistance>0.f&&Distance>VolumeLodDistance?2:1;
+        const int Step=VolumeLodDistance>0.f&&CameraDistance>VolumeLodDistance?2:1;
         SpatialState->Bake.Slices(View,Elapsed,Effect.Turbulence,Step,Collect);
     }
     auto FlushSpatial=[this,&Append]() {
@@ -196,10 +197,10 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
                 if(!bCached||(A.Style<61.f&&A.Energy>0.f)) Collect(A,B,C,D);
             });
         }
-        else if(bCached) TsubuNova::Sample(L,Seed,Elapsed,View,Collect);
+        else if(bCached) TsubuNova::Sample(L,Seed,Elapsed,View,Collect,ParticleLod);
         else {
             FlushSpatial();
-            TsubuNova::Sample(L, Seed, Elapsed, View, Emit);
+            TsubuNova::Sample(L, Seed, Elapsed, View, Emit, ParticleLod);
         }
     }
     FlushSpatial();

@@ -120,6 +120,14 @@ On shaders, `shape` chooses the chart orientation. `spark` places it in XZ with 
 
 **Older projects.** Omitting `surface` selects `shell` and omitting `depth` selects 0.86 on shaders and 0.48 on waves. Opening an older project can therefore change its appearance. To restore a previous square shader or flat wave, choose **Plane (2D)**. Choose **Face camera** for a view-aligned shader. Re-export engine assets to include the new geometry.
 
+## Fade particle detail with distance
+
+Open **Solar Vortex**, pause it, select **Look → Enable distance fade** and try **Far detail**. The **Test distance** slider simulates the game distance without changing framing. **Full detail** restores the near preview. The test distance is temporary. The project saves the start and end distances in meters. The defaults are 8 m and 28 m. The range must fit within 0–1,000 m and span at least 0.1 m.
+
+In Unreal, Unity and Godot the distance runs from the active effect origin to its camera. Turn off **Use Particle Lod** on the component or actor to ignore the authored range. Dense vortex, orbit, burst, fountain, rain, drift, infall, nova, arc and surge layers fade down to one quarter, rounded up, with at least twelve particles retained. Whole trails fade together. The remaining particles use the same seed, motion and forces. Sparse accents, shader surfaces, lightning, ice, meshes and gas are unaffected. Volume slice LOD remains independent.
+
+The simulation skips retired trajectories and clears unused slots. Vertex buffer capacity and draw calls stay fixed. This setting is distinct from creating a smaller editable variation in **Check quality**. The quality sheet, movies and PNG atlases always use full detail. Profile the effect with your game camera.
+
 ## Find expensive layers
 
 Open **Solar Vortex → Check quality → Performance**. The heatmap shows the busiest of the twelve samples. Orange tiles mark repeated drawing in the same region. The table ranks layers by their own peak coverage, which can occur at different moments. A layer covering half the frame twice counts as one screen. The reference renderer counts covered samples before depth rejection. The reported quad count includes geometry slots reserved for animation. Ray marching, bloom and other post effects are outside this count. For gas, the panel shows the uncompressed sequence size before cache encoding.

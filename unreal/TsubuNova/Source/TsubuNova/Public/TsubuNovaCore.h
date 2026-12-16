@@ -270,6 +270,18 @@ struct Vertex {
         if(across) return Vec{-Sin(yaw)*width,Cos(yaw)*width,0.0f};
         return Vec{Cos(yaw)*Cos(tilt)*width,Sin(yaw)*Cos(tilt)*width,Sin(tilt)*width};
     }
+
+    // Stable particle indices keep phases and force trajectories identical across
+    // distances. Fade one sixth of the transition at a time, retiring the tail
+    // first. Small accents, authored meshes, surfaces and gas are preserved.
+    inline float ParticleWeight(int path,int count,int index,float lod) {
+        if(!(lod>0.0f)||count<=12||!(path<=6||path==9||path==14||path==15)) return 1.0f;
+        int floorCount=(count+3)/4;
+        if(floorCount<12) floorCount=12;
+        if(index<floorCount) return 1.0f;
+        float rank=((float)(index-floorCount)+0.5f)/(count-floorCount);
+        return Fade(6.0f*(1.0f-lod)-5.0f*rank);
+    }
     // END GENERATED SURFACES
 
 struct Particle {
@@ -468,7 +480,7 @@ inline Vec Side(Vec Delta, View Camera) {
 // A fixed number of vertices per layer lets the UE renderer reuse the index buffer.
 // U spans the width. V is [-1,1] for billboards or [0,1] for the whole ribbon.
 template<class Sink>
-inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, Sink&& Emit) {
+inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, Sink&& Emit, float Lod=0.f) {
     const float TimeBeforeKeys=Time;
     const Layer L=source.Animated(Time);
     const bool Ribbon = L.Trail > 0.f;
@@ -521,6 +533,12 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
         return;
     }
     for (int I = 0; I < L.Count; ++I) {
+        const float Weight=ParticleWeight(static_cast<int>(L.Path),L.Count,I,Lod);
+        if(Weight<=0.f) {
+            const int End=(L.Count-I)*(Ribbon?TrailSteps:1);
+            for(int Q=0; Q<End; ++Q) Emit(Vertex{},Vertex{},Vertex{},Vertex{});
+            break;
+        }
         const unsigned Id = Seed + static_cast<unsigned>(I) * 13u;
         const Particle P{Random(Id), Random(Id+1), Random(Id+2),
             Random(Id+3)*2.f-1.f, Random(Id+4), float(I%3)/3.f};
@@ -559,7 +577,7 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
             Fade(Age*(Burst ? 80.f : 9.f))*Fade((1.f-Age)*(Infall||Flight ? 14.f:4.f))
             * (Infall ? Fade(Mass*3.f) : 1.f);
         const float Width = (Bolt ? L.Size+6.f : L.Size) * (.55f+.75f*P.Bright) * (.65f+.35f*Envelope)*(Infall?Root(Mass):1.f);
-        const float Energy = L.Glow * Envelope * (.35f+.85f*P.Bright);
+        const float Energy = L.Glow * Envelope * (.35f+.85f*P.Bright) * Weight;
         const Vec RGB = L.Start*(1.f-Age) + L.End*Age;
         const auto At=[&](float T){return P.At(L,T,Camera,Mass,Clock);};
         const float Length = Bolt?1.f:(L.Trail/L.Life < Age ? L.Trail/L.Life : Age);

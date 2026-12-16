@@ -106,6 +106,7 @@ export function mergeEdit(base,candidate,indices) {
   if(targets&&(candidate.layers.length!==base.layers.length||
     candidate.layers.some((l,i)=>l.name!==base.layers[i].name))) throw Error(tr('tracks.identity'));
   const next=structuredClone(targets?base:candidate);
+  if(base?.lod) next.lod={...base.lod};
   for(const i of targets??candidate.layers.keys()) {
     const {group,locked,...data}=structuredClone(candidate.layers[i]);
     const old=base?.layers[i];

@@ -163,7 +163,7 @@ $('undo').onclick=()=>restore(undo,redo);
 $('redo').onclick=()=>restore(redo,undo);
 function replace(p) {
   validate(p);draw.prepare(p);
-  tracks.reset();repeatPreview=false;project=p;
+  tracks.reset();repeatPreview=false;project=p;lodDistance=0;
   selected=Math.max(0,p.layers.findIndex(l=>l.enabled&&l.motion==='shader'));
   time=0;playing=true;
   resetCamera();
@@ -176,7 +176,7 @@ function resetCamera() {
   $('projection').value='perspective';
   dirty=true;
 }
-let revision=0,displayed=project;
+let revision=0,displayed=project,lodDistance=0;
 function preview(p) {
   revision++;
   displayed=tracks.shown(p);
@@ -243,7 +243,11 @@ function acceptEdit(p,base) {
 }
 function renderCount() {
   const count=displayed.layers.reduce((n,l)=>l.enabled?n+l.count:n,0);
-  $('count').textContent=tr('main.count',{count:count.toLocaleString(language())});
+  if(!displayed.lod) lodDistance=0;
+  const kept=lodDistance>0?core.lodCount(lodDistance):count;
+  const label=(kept<count?kept.toLocaleString(language())+' / ':'')+count.toLocaleString(language());
+  $('count').textContent=tr('main.count',{count:label})+
+    (lodDistance>0?' · LOD '+lodDistance.toFixed(1)+' m':'');
 }
 function update() {
   $('name').value=project.name;
@@ -333,7 +337,7 @@ function textField(input,obj,cb) {
   };
   input.onkeydown=e=>{if(e.key==='Enter')input.blur();};
 }
-function slider(obj,key,[label,min,max,step,unit],onInput,onEnd,fallback=0) {
+function slider(obj,key,[label,min,max,step,unit,barMax=max],onInput,onEnd,fallback=0) {
   const row=el('div','params'), bar=el('input'), number=el('input');
   bar.type='range';number.type='number';
   const box=el('label','control-value');
@@ -341,10 +345,10 @@ function slider(obj,key,[label,min,max,step,unit],onInput,onEnd,fallback=0) {
   if(unit) box.append(el('small','',unit));
   row.append(el('span','',label),bar,box);
   for(const input of [bar,number]) {
-    Object.assign(input,{min,max,step,value:obj[key]??fallback});
+    Object.assign(input,{min,max:input===bar?barMax:max,step,value:obj[key]??fallback});
     input.setAttribute('aria-label',input===bar?tr('main.slider',{label}):label);
   }
-  const paint=()=>bar.style.setProperty('--val',100*((obj[key]??fallback)-min)/(max-min)+'%');
+  const paint=()=>bar.style.setProperty('--val',100*(Math.min(barMax,obj[key]??fallback)-min)/(barMax-min)+'%');
   paint();
   bar.oninput=()=>{
     obj[key]=Number(bar.value);
@@ -424,6 +428,44 @@ function inspector(cue) {
       root.append(button(tr('rig.reset'),()=>relight(null,true),'code-edit'));
     }
     root.append(button(tr('main.resetLook'),()=>{project.look={...lookDefaults};sync();record();inspector();},'code-edit'));
+    root.append(el('h3','force-heading',tr('lod.title')));
+    const toggle=button(project.lod?tr('lod.disable'):tr('lod.enable'),()=>{
+      const next={...project};
+      if(next.lod) delete next.lod;
+      else next.lod={start:8,end:28};
+      try {validate(next);}
+      catch(e) {notice(e.message);return;}
+      const y=root.scrollTop;
+      lodDistance=0;commit(next);root.scrollTop=y;
+    },'code-edit');
+    root.append(toggle);
+    if(project.lod) {
+      root.append(el('p','spatial-help',tr('lod.help')));
+      const state={...project.lod};
+      function configure() {
+        const y=root.scrollTop;
+        try {validate({...project,lod:state});project.lod={...state};sync();record();}
+        catch(e) {notice(e.message);}
+        inspector();root.scrollTop=y;
+      }
+      const span=Math.max(50,Math.ceil(project.lod.end*1.5));
+      for(const key of ['start','end']) {
+        const max=key==='start'?999.9:1000;
+        root.append(slider(state,key,[tr('lod.'+key),key==='start'?0:.1,max,.1,'m',Math.min(span,max)],null,configure));
+      }
+      const sim={distance:lodDistance};
+      root.append(slider(sim,'distance',[tr('lod.preview'),0,Math.max(project.lod.end,lodDistance),.1,'m'],()=>{
+        lodDistance=sim.distance;dirty=true;renderCount();
+      }));
+      const buttons=el('div','force-presets');
+      for(const [key,d] of [['near',0],['far',project.lod.end]]) {
+        buttons.append(button(tr('lod.'+key),()=>{
+          const y=root.scrollTop;
+          lodDistance=d;dirty=true;renderCount();inspector();root.scrollTop=y;
+        }));
+      }
+      root.append(buttons,el('p','spatial-help',tr('lod.local')));
+    }
     return;
   }
   if(layer.locked) {
@@ -733,13 +775,13 @@ async function animate(now) {
   if(playing||dirty) {
     const ratio=Math.min(Math.max(devicePixelRatio,1.5),2,Math.sqrt((comparing?1036800:2073600)/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
     const w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));
-    const cam=camera(view,displayed,w,h);
+    const cam=camera(view,displayed,w,h);cam.distance=lodDistance;
     const stamp=revision,when=time,redrawAxes=dirty;
     dirty=false;
     try {
       const vertices=core.frame(displayed.seed,when,cam);
       // Both views share B's framing and clock. Each owns independent shader and gas state.
-      const a=comparing?{...camera(view,referenceA,w,h),span:cam.span,focus:cam.focus}:null;
+      const a=comparing?{...camera(view,referenceA,w,h),span:cam.span,focus:cam.focus,distance:lodDistance}:null;
       const before=a&&pair.core.frame(referenceA.seed,Math.min(when,referenceA.duration),a);
       const [backend]=await Promise.all([draw.field(cam,stamp),a&&pair.draw.field(a,comparisonId)]);
       if(stamp===revision&&when===time) {

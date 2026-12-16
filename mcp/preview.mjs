@@ -24,13 +24,15 @@ export async function getSimulation(project) {
   if(!simulations.has(file)) simulations.set(file,kernel(readFileSync(new URL(file,import.meta.url))));
   return simulations.get(file);
 }
-export async function preview(p,{time=Math.min(.65,p.duration/2),size=512,yaw=26.36,pitch=15.47,zoom=1}={}) {
+export async function preview(p,{time=Math.min(.65,p.duration/2),size=512,yaw=26.36,pitch=15.47,zoom=1,distance=0}={}) {
+  if(!Number.isFinite(distance)||distance<0||distance>1000) throw Error('Invalid LOD distance');
   if(time<0||time>p.duration) throw Error('time must be between 0 and '+p.duration+' seconds.');
   if(![256,384,512,768,720,1080].includes(size)) throw Error('Invalid preview size');
   const core=await getSimulation(p);
   const width=size===720||size===1080?size*16/9:size;
   const cam=camera({yaw:yaw*Math.PI/180,pitch:pitch*Math.PI/180,zoom,ortho:false},p,width,size);
   core.set(p);
+  cam.distance=distance;
   const frame=core.frame(p.seed,time,cam);
-  return {time,size,width,image:png(width,size,referenceFrame(frame,cam,size,width,core))};
+  return {time,size,width,retained:core.lodCount(distance),image:png(width,size,referenceFrame(frame,cam,size,width,core))};
 }
