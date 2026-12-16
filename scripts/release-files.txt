@@ -34,6 +34,8 @@ docs/media/spirit-bloom.tsubunova.json
 docs/media/studio.gif
 examples/AstralBloom.tsubunova.json
 examples/AstralBloom.tsubunova.png
+examples/AuroraWeave.tsubunova.json
+examples/AuroraWeave.tsubunova.png
 examples/AzureHelix.tsubunova.json
 examples/EmberCascade.tsubunova.json
 examples/MoonGarden.tsubunova.json
@@ -100,6 +102,7 @@ test/editing.test.mjs
 test/fixtures.mjs
 test/forces.test.mjs
 test/godot.test.mjs
+test/graph.test.mjs
 test/i18n.test.mjs
 test/lighting.test.mjs
 test/lod.test.mjs
@@ -152,6 +155,7 @@ web/editing.mjs
 web/force-panel.mjs
 web/forces.mjs
 web/gas.wgsl
+web/graph.mjs
 web/i18n.mjs
 web/icons.mjs
 web/index.html
@@ -164,6 +168,7 @@ web/main.mjs
 web/march.mjs
 web/mark.svg
 web/mesh.mjs
+web/node-editor.mjs
 web/optics.mjs
 web/parts-editor.mjs
 web/parts.mjs

@@ -1,4 +1,5 @@
 export default {
+  "nodes.weave": "Open Aurora Weave",
   "nodes.title": "Nodes",
   "nodes.code": "Code",
   "nodes.output": "Output",

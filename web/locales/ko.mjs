@@ -1,4 +1,5 @@
 export default {
+  "nodes.weave": "Aurora Weave 열기",
   "nodes.title": "노드",
   "nodes.code": "코드",
   "nodes.output": "출력",

@@ -1,4 +1,5 @@
 export default {
+  "nodes.weave": "打开 Aurora Weave",
   "nodes.title": "节点",
   "nodes.code": "代码",
   "nodes.output": "输出",

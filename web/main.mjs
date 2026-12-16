@@ -54,12 +54,12 @@ try {
   throw e;
 }
 const demo=location.hash.slice(1);
-const examples={cascade:'EmberCascade',stone:'Stone',shader:'AstralBloom',helix:'AzureHelix',garden:'MoonGarden'};
+const examples={weave:'AuroraWeave',cascade:'EmberCascade',stone:'Stone',shader:'AstralBloom',helix:'AzureHelix',garden:'MoonGarden'};
 const example=Object.hasOwn(examples,demo)
   ? validate(await (await fetch('/examples/'+examples[demo]+'.tsubunova.json')).json())
   : null;
 const defaultPrompt=demo==='cascade'?'force.prompt':demo==='stone'?'main.stonePrompt':demo==='shader'?'main.shaderPrompt':'ui.defaultPrompt';
-if(demo==='stone'||demo==='shader') $('custom-shader').checked=true;
+if(demo==='stone'||demo==='shader'||demo==='weave') $('custom-shader').checked=true;
 $('prompt').value=tr(defaultPrompt);
 const presetTitle=p=>tr('preset.'+p.name.toLowerCase().replaceAll(' ','-'));
 $('language').onchange=()=>{
@@ -991,6 +991,7 @@ $('help').onclick=()=>modal(tr('help.title'),`
   <p><a class="accent" href="/#shader" target="_blank" rel="noopener">${tr('help.flower')}</a> ·
     <a class="accent" href="/#stone" target="_blank" rel="noopener">${tr('help.rock')}</a> ·
     <a class="accent" href="/#helix" target="_blank" rel="noopener">${tr('help.helix')}</a> ·
+    <a class="accent" href="/#weave" target="_blank" rel="noopener">${tr('nodes.weave')}</a> ·
     <a class="accent" href="/#cascade" target="_blank" rel="noopener">${tr('force.example')}</a> ·
     <a class="accent" href="/#garden" target="_blank" rel="noopener">${tr('help.garden')}</a></p>
   <p>${tr('help.curves')}</p>

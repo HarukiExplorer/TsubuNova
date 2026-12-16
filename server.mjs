@@ -62,7 +62,7 @@ export function server(store=workspace(),ai=createSettings()) {
         }
         const item=req.url.match(/^\/api\/mcp\/(fx-[0-9a-f]{20})$/);
         if(item) return send(200,store.read(item[1]));
-        if(['/examples/EmberCascade.tsubunova.json','/examples/Stone.tsubunova.json','/examples/AstralBloom.tsubunova.json','/examples/AzureHelix.tsubunova.json','/examples/MoonGarden.tsubunova.json','/examples/MoonGarden.views.json'].includes(req.url))
+        if(['/examples/AuroraWeave.tsubunova.json','/examples/EmberCascade.tsubunova.json','/examples/Stone.tsubunova.json','/examples/AstralBloom.tsubunova.json','/examples/AzureHelix.tsubunova.json','/examples/MoonGarden.tsubunova.json','/examples/MoonGarden.views.json'].includes(req.url))
           return send(200,await readFile(new URL('.'+req.url,import.meta.url)));
         const name=req.url==='/'?'index.html':req.url.slice(1);
         if(!assets.has(name)) return send(404,{error:'Not found'});
