@@ -193,6 +193,9 @@ function buildServer() {
       const b=await inspect(candidate,{time:profile?a.meta.views.time:undefined});
       return {...store.save(candidate),baseId:id,before:a.meta.summary,after:b.meta.summary,warnings:b.meta.warnings};
     });
+  tool('export_card','Export an editable PNG',
+    'Write a local 1280 by 720 PNG that opens as a project in TsubuNova. Includes all layers (even hidden ones), names, shader code and one camera mark at full detail. No upload. Use preview for a plain image.',
+    object({id,time,yaw,pitch,zoom,ortho:{type:'boolean'}},['id']),false,({id,...view})=>store.exportCard(id,view));
   tool('export_flipbook','Export a PNG flipbook',
     'Bake one camera angle into a local ZIP of a transparent PNG spritesheet, timing and UV metadata, and project JSON. Default 36 frames of 256 pixels, full clip. Use start and end to isolate a shorter interval. scale 2 averages four spatial samples. samples 2 or 4 enables shutter blur. Higher settings take longer.',
     object({id,frames:{type:'integer',enum:[16,36,64]},tile:{type:'integer',enum:[128,256,512]},
