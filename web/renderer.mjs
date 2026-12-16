@@ -6,7 +6,7 @@ import {volumetric,integrate,portableField,browserSolver} from './volume.mjs';
 import {phase,curve,timeline,keyArgs} from './timing.mjs';
 import {lightValues} from './lighting.mjs';
 import {forceValues} from './forces.mjs';
-import {fields,maxQuads} from './project.mjs';
+import {fields,maxQuads,lodFraction} from './project.mjs';
 
 export async function kernel(bytes) {
   return createKernel(await WebAssembly.compile(bytes));
@@ -14,12 +14,14 @@ export async function kernel(bytes) {
 export function createKernel(module) {
   const {exports:core}=new WebAssembly.Instance(module,{env:{tsubunovaSin:Math.sin,tsubunovaCos:Math.cos}});
   const data = new Float32Array(core.memory.buffer,core.buffer());
-  let programs=[],shaders=[],materials=[];
+  let programs=[],shaders=[],materials=[],lod;
   return {
     native:core,
+    lodCount:distance=>core.lodCount(lodFraction(lod,distance)),
     shade:core.shade,
     memory:new Float32Array(core.memory.buffer),
     set(project,plan=shaderPlan([project])) {
+      lod=project.lod;
       programs=plan.programs;
       shaders=programs.map(p=>interpreter(p,core));
       materials=[];
@@ -36,7 +38,7 @@ export function createKernel(module) {
       const {right,up}=cam;
       illuminate(cam,time);
       cam.programs=programs;cam.shaders=shaders;
-      const n = core.frame(seed,time,...right,...up);
+      const n = core.frame(seed,time,...right,...up,lodFraction(lod,cam.distance));
       const out=data.subarray(0,n*10);
       cam.gas=new Float32Array(core.memory.buffer,core.gasBuffer(),core.gasCount()*12);
       for(const material of materials) applyMaterial(material,core,cam.gas,time);

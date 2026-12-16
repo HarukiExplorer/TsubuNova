@@ -119,10 +119,14 @@ namespace TsubuNova
         public readonly int VertexCount;
         public readonly bool Baked;
         public readonly float Turbulence;
+        public readonly float LodStart,LodEnd;
+        public float DistanceLod(float meters) {
+            return LodEnd>LodStart&&meters>LodStart?Math.Min(1f,(meters-LodStart)/(LodEnd-LodStart)):0f;
+        }
         public readonly Spatial[] Fields;
-        public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f)
+        public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f,float lodStart=0f,float lodEnd=0f)
         {
-            Baked=baked;Turbulence=turbulence;
+            Baked=baked;Turbulence=turbulence;LodStart=lodStart;LodEnd=lodEnd;
             Seed=seed; Duration=duration; Loop=loop; Layers=layers;
             Fields=new Spatial[layers.Length];
             for(int i=0;i<layers.Length;i++) {
@@ -506,10 +510,22 @@ namespace TsubuNova
         if(across) return new V(-Sin(yaw)*width,Cos(yaw)*width,0.0f);
         return new V(Cos(yaw)*Cos(tilt)*width,Sin(yaw)*Cos(tilt)*width,Sin(tilt)*width);
     }
+
+    // Stable particle indices keep phases and force trajectories identical across
+    // distances. Fade one sixth of the transition at a time, retiring the tail
+    // first. Small accents, authored meshes, surfaces and gas are preserved.
+    static float ParticleWeight(int path,int count,int index,float lod) {
+        if(!(lod>0.0f)||count<=12||!(path<=6||path==9||path==14||path==15)) return 1.0f;
+        int floorCount=(count+3)/4;
+        if(floorCount<12) floorCount=12;
+        if(index<floorCount) return 1.0f;
+        float rank=((float)(index-floorCount)+0.5f)/(count-floorCount);
+        return Fade(6.0f*(1.0f-lod)-5.0f*rank);
+    }
     // END GENERATED SURFACES
 
         [ThreadStatic] static V[] forcePoints;
-        public static void Sample(Clip clip,float time,V right,V up,Vertex[] vertices,Spatial[] states=null,bool baked=false)
+        public static void Sample(Clip clip,float time,V right,V up,Vertex[] vertices,Spatial[] states=null,bool baked=false,float lod=0f)
         {
             int n=0;
             for(int k=0;k<clip.Layers.Length;k++)
@@ -569,6 +585,11 @@ namespace TsubuNova
                 }
                 for(int i=0;i<l.Count;i++)
                 {
+                    float weight=ParticleWeight(l.Path,l.Count,i,lod);
+                    if(weight<=0f) {
+                        int remaining=(l.Count-i)*(l.Trail>0f?Steps:1)*4;
+                        Array.Clear(vertices,n,remaining);n+=remaining;break;
+                    }
                     Particle p=new Particle(seed+(uint)i*13u,i);
                     if(fire||ice) {
                         float t=Clamp((clock-.18f*p.Phase*l.Spread)/(1f-.18f*p.Phase*l.Spread));
@@ -601,7 +622,7 @@ namespace TsubuNova
                     float fade=bolt?BoltLight(clock,p.Phase):
                         Fade(age*(burst?80f:9f))*Fade((1f-age)*(infall||flight?14f:4f))*(infall?Fade(mass*3f):1f);
                     float width=(bolt?l.Size+6f:l.Size)*(.55f+.75f*p.Bright)*(.65f+.35f*fade)*(infall?Root(mass):1f);
-                    float e=l.Glow*fade*(.35f+.85f*p.Bright);
+                    float e=l.Glow*fade*(.35f+.85f*p.Bright)*weight;
                     V rgb=l.Start*(1f-age)+l.End*age;
                     float length=bolt?1f:Math.Min(age,l.Trail/l.Life),style=bolt?13f+.86f*p.Direction:4+l.Sprite;
                     bool simulated=l.Forces.Range>0f;

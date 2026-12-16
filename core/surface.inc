@@ -135,3 +135,15 @@
         if(across) return VECTOR(-Sin(yaw)*width,Cos(yaw)*width,0.0f);
         return VECTOR(Cos(yaw)*Cos(tilt)*width,Sin(yaw)*Cos(tilt)*width,Sin(tilt)*width);
     }
+
+    // Stable particle indices keep phases and force trajectories identical across
+    // distances. Fade one sixth of the transition at a time, retiring the tail
+    // first. Small accents, authored meshes, surfaces and gas are preserved.
+    static float ParticleWeight(int path,int count,int index,float lod) {
+        if(!(lod>0.0f)||count<=12||!(path<=6||path==9||path==14||path==15)) return 1.0f;
+        int floorCount=(count+3)/4;
+        if(floorCount<12) floorCount=12;
+        if(index<floorCount) return 1.0f;
+        float rank=((float)(index-floorCount)+0.5f)/(count-floorCount);
+        return Fade(6.0f*(1.0f-lod)-5.0f*rank);
+    }

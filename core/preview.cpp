@@ -67,7 +67,23 @@ extern "C" {
         Curves[Slots-1][L.KeyCount++]={Channel,At,Value,Smooth};
         L.Keys=Curves[Slots-1];
     }
-    int frame(unsigned Seed, float Time, float RX, float RY, float RZ, float UX, float UY, float UZ) {
+    // Number of enabled slots left by LOD. This deliberately ignores time
+    // and opacity, matching the authored particle budget in the editor HUD.
+    int lodCount(float Lod) {
+        int total=0;
+        for(int i=0;i<Slots;i++) {
+            const Layer& l=Layers[i];
+            int lo=0,hi=l.Count;
+            while(lo<hi) {
+                int mid=(lo+hi)/2;
+                if(ParticleWeight(static_cast<int>(l.Path),l.Count,mid,Lod)>0.f) lo=mid+1;
+                else hi=mid;
+            }
+            total+=lo;
+        }
+        return total;
+    }
+    int frame(unsigned Seed, float Time, float RX, float RY, float RZ, float UX, float UY, float UZ, float Lod) {
         int N = 0, Total = 0, Index=0;
         GasCount=0;
         const View Camera{{RX,RY,RZ}, {UX,UY,UZ}};
@@ -97,7 +113,7 @@ extern "C" {
                             S.velocity[m]*(L.Size/L.Life),Clamp01((A.Style-61.f)/.875f)};
                     }
                 }
-            } else Sample(L,id,Time,Camera,emit);
+            } else Sample(L,id,Time,Camera,emit,Lod);
             GasEnd[I]=GasCount;
         }
         return N;
