@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {presets,makeLayer} from '../web/presets.mjs';
 import {kernel,camera} from '../web/renderer.mjs';
-import {compileShader,interpreter,starter,volumeStarter,rockStarter,shaderPlan} from '../web/shader.mjs';
+import {compileShader,interpreter,starter,volumeStarter,rockStarter,shaderPlan,injectShaders,browserShader} from '../web/shader.mjs';
 import {patterns,examples,readGraph,graphSource,output,connect,addNode,removeNode,
   graphOrder,graphLayout,nodeHeight,nodeWidth} from '../web/graph.mjs';
 import {listParts,composeParts} from '../web/parts.mjs';
@@ -96,6 +96,38 @@ test('a single preview keeps original layer indices without compiling hidden mat
   assert.equal(view.programs.length,1);
   assert.equal(view.programs[0].src,layer.shader);
   assert.equal(view.gas.length,0);
+});
+
+test('browser coefficients update without changing shader code or game exports',()=>{
+  const p=JSON.parse(readFileSync(new URL('../examples/AuroraWeave.tsubunova.json',import.meta.url)));
+  const wrapper='#version 300 es\nprecision highp float;\nvec4 fxSurface(){}';
+  const prepare=()=>shaderPlan([p]).programs;
+  const programs=prepare(),plain=injectShaders(wrapper,programs,true);
+  const initial=browserShader(wrapper,programs,208);
+  assert.match(initial.source,/^#version 300 es\nuniform highp vec4 novaValues\[/);
+  assert.equal(initial.values.length%4,0);
+  const vectors=initial.values.length/4;
+  assert.ok(vectors>1);
+  assert.deepEqual(browserShader(wrapper,programs,vectors-1),{source:plain});
+  assert.deepEqual(browserShader(wrapper,[],208),{source:wrapper});
+  // Substituting packed uniform values must recover the original registers,
+  // including every color channel and every scalar literal at float precision.
+  const floats=s=>s.replace(/\b\d+\.\d+(?:e[+-]?\d+)?|\b\d+e[+-]?\d+/gi,x=>String(Math.fround(x)));
+  const unpack=({source,values})=>source.replace(/^uniform highp vec4 novaValues\[\d+\];\n/m,'')
+    .replace(/novaValues\[(\d+)\]\.([xyzw])/g,(_,i,k)=>String(values[i*4+'xyzw'.indexOf(k)]));
+  assert.equal(floats(unpack(initial)),floats(plain));
+  p.layers[0].shader=p.layers[0].shader.replace('0.49','0.22');
+  const updated=browserShader(wrapper,prepare(),vectors);
+  assert.equal(updated.source,initial.source);
+  assert.equal(updated.values.filter((x,i)=>x!==initial.values[i]).length,1);
+  p.layers[0].color='#12ab32';
+  const recolored=browserShader(wrapper,prepare(),vectors);
+  assert.equal(recolored.source,initial.source);
+  assert.notDeepEqual(recolored.values,updated.values);
+  assert.equal(floats(unpack(recolored)),floats(injectShaders(wrapper,prepare(),true)));
+  assert.doesNotMatch(injectShaders(wrapper,prepare()),/novaValues/);
+  p.layers[0].shader=p.layers[0].shader.replace('sin(tide)','cos(tide)');
+  assert.notEqual(browserShader(wrapper,prepare(),208).source,initial.source);
 });
 
 test('node-authored shaders use the existing game export path',()=>{

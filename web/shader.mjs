@@ -176,9 +176,10 @@ function emitOp({op,args},gl) {
     }
   }
 }
-export function shaderSource(programs,gl=false) {
+export function shaderSource(programs,gl=false,parameter) {
   if(!programs.length) return '';
   const vec=gl?'vec4':'float4';
+  const tint=value=>parameter?parameter(value.toFixed(8)):value.toFixed(8);
   const code=['if(kind>=15.5 && kind<48.0) {',
     'float fxv0=u,fxv1=v,fxv2=clamp((kind-floor(kind+0.01))/0.875,0.0,1.0);',
     'float fxv3=red,fxv4=green,fxv5=blue,fxv6=3.14159265359,fxv7=6.28318530718;',
@@ -187,10 +188,13 @@ export function shaderSource(programs,gl=false) {
     code.push('if(kind<'+(17+i)+'.0-0.01) {');
     code.push(rock?'float fxv10=red*4.0-2.0,fxv11=green,fxv12=energy;':start?'float fxv10=red*4.0-2.0;':'float fxv10=0.0;');
     if(start) {
-      for(let c=0;c<3;c++) code.push(reg(3+c)+'='+(gl?'mix':'lerp')+'('+start[c].toFixed(8)+','+end[c].toFixed(8)+',blue);');
+      for(let c=0;c<3;c++) code.push(reg(3+c)+'='+(gl?'mix':'lerp')+'('+tint(start[c])+','+tint(end[c])+',blue);');
     }
     const base=flatInputs.length+(rock?3:1);
-    ops.forEach((o,j)=>code.push('float '+reg(j+base)+'=clamp('+emitOp(o,gl)+',-100000.0,100000.0);'));
+    ops.forEach((o,j)=>{
+      const value=parameter&&o.op==='num'?parameter(o.args[0]):emitOp(o,gl);
+      code.push('float '+reg(j+base)+'=clamp('+value+',-100000.0,100000.0);');
+    });
     const [r,g,b,a]=out.map(reg);
     const rgb=[r,g,b].map(x=>'clamp('+x+',0.0,16.0)'+(rock?'':'*energy')).join(',');
     code.push('return '+vec+'('+rgb+','+(rock?'1.0':'fxSat('+a+')')+');','}');
@@ -198,12 +202,32 @@ export function shaderSource(programs,gl=false) {
   code.push('return '+vec+'(0.0,0.0,0.0,0.0);','}');
   return code.join('\n')+'\n';
 }
-export function injectShaders(src,programs,gl=false) {
+export function injectShaders(src,programs,gl=false,parameter) {
   if(!programs.length) return src;
   const start=src.indexOf(' fxSurface(');
   const i=src.indexOf('{',start)+1;
   if(start<0||!i) throw Error(tr('shader.surface'));
-  return src.slice(0,i)+'\n'+shaderSource(programs,gl)+src.slice(i);
+  return src.slice(0,i)+'\n'+shaderSource(programs,gl,parameter)+src.slice(i);
+}
+
+// Editing one number should not force the browser to compile every layer.
+// Pack up to four scalars per uniform vector. Keep literals on export and
+// fall back to them if a large effect would exceed the available vectors.
+export function browserShader(src,programs,capacity) {
+  const numbers=[];
+  function param(value) {
+    const i=numbers.push(Number(value))-1;
+    return 'novaValues['+Math.floor(i/4)+'].'+'xyzw'[i%4];
+  }
+  const body=injectShaders(src,programs,true,param);
+  const vectors=Math.ceil(numbers.length/4);
+  if(!vectors) return {source:body};
+  if(vectors>capacity) return {source:injectShaders(src,programs,true)};
+  const values=new Float32Array(vectors*4);
+  values.set(numbers);
+  const header='uniform highp vec4 novaValues['+vectors+'];\n';
+  const start=body.indexOf('\n')+1; // After the #version directive.
+  return {source:body.slice(0,start)+header+body.slice(start),values};
 }
 
 // The CPU path interprets the same register program. No eval or runtime JS source.

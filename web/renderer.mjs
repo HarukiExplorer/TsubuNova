@@ -1,5 +1,5 @@
 import {tr} from './i18n.mjs';
-import {shaderPlan,shaderKey,injectShaders,interpreter} from './shader.mjs';
+import {shaderPlan,shaderKey,browserShader,interpreter} from './shader.mjs';
 import {optics} from './optics.mjs';
 import {volumePass} from './march.mjs';
 import {volumetric,integrate,portableField,browserSolver} from './volume.mjs';
@@ -311,16 +311,28 @@ export function createRenderer(canvas,core) {
 function hardware(canvas,gl,core) {
   const base=program(gl,vertex,fragment), composite=program(gl,screen,post);
   const variants=new Map();
+  const capacity=Math.max(0,gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS)-16);
+  let current,active;
   function prepare(programs=[]) {
     if(!programs.length) return base;
-    const key=JSON.stringify(programs.map(p=>p.key??p.src));
-    if(variants.has(key)) return variants.get(key);
-    const shader=program(gl,vertex,injectShaders(fragment,programs,true));
-    if(variants.size>=3) {
-      const first=variants.keys().next().value;
-      variants.get(first).release(); variants.delete(first);
+    // A simulation retains its immutable shader plan between frames.
+    if(current===programs) return active;
+    const {source,values}=browserShader(fragment,programs,capacity);
+    let shader=variants.get(source);
+    if(!shader) {
+      shader=program(gl,vertex,source);
+      if(values) shader.params=gl.getUniformLocation(shader.program,'novaValues[0]');
+      if(variants.size>=3) {
+        const first=variants.keys().next().value;
+        variants.get(first).release();variants.delete(first);
+      }
+      variants.set(source,shader);
     }
-    variants.set(key,shader);
+    if(shader.params) {
+      gl.useProgram(shader.program);
+      gl.uniform4fv(shader.params,values);
+    }
+    active=shader;current=programs;
     return shader;
   }
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
