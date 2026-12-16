@@ -1,0 +1,9 @@
+{
+  "name": "tsubunova-demo-tools",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "playwright-core": "1.66.0",
+    "wrangler": "4.174.0"
+  }
+}

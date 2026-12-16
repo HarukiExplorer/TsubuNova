@@ -17,6 +17,16 @@ core/forces.inc
 core/preview.cpp
 core/spatial.inc
 core/surface.inc
+demo/_headers
+demo/card-worker.mjs
+demo/check-browser.mjs
+demo/demo.css
+demo/deploy.mjs
+demo/editor.mjs
+demo/package-lock.json
+demo/package.json
+demo/verify.mjs
+demo/wrangler.json
 docs/README.ja.md
 docs/README.ko.md
 docs/README.zh-CN.md
@@ -71,6 +81,7 @@ mcp/server.mjs
 package-lock.json
 package.json
 scripts/GodotProbe.cs
+scripts/build-demo.mjs
 scripts/build-mcp.mjs
 scripts/build.mjs
 scripts/catalog.mjs
@@ -97,6 +108,7 @@ test/animation.test.mjs
 test/card.test.mjs
 test/compare.cpp
 test/compare.cs
+test/demo.test.mjs
 test/distribute.test.mjs
 test/editing.test.mjs
 test/fixtures.mjs
@@ -146,6 +158,7 @@ unreal/TsubuNova/Source/TsubuNovaEditor/Private/TsubuNovaSlice.inl
 unreal/TsubuNova/Source/TsubuNovaEditor/TsubuNovaEditor.Build.cs
 unreal/TsubuNova/TsubuNova.uplugin
 web/SOUND-CREDITS.md
+web/card-frame.mjs
 web/card-panel.mjs
 web/card.mjs
 web/collections.mjs

@@ -41,6 +41,22 @@ function notice(message,ms=3400) {
   if(ms) timer=setTimeout(()=>$('status').hidden=true,ms);
 }
 try {setLanguage(localStorage.getItem(languageKey));} catch {}
+// The static build defines import.meta.webDemo at compile time so neither
+// a URL nor browser preferences can enable local server features.
+const demo=location.hash.slice(1)||(import.meta.webDemo?'weave':'');
+const examples={
+  weave:['AuroraWeave','nodes.weavePrompt'],
+  cascade:['EmberCascade','force.prompt'],
+  stone:['Stone','main.stonePrompt'],
+  shader:['AstralBloom','main.shaderPrompt'],
+  helix:['AzureHelix','main.helixPrompt'],
+  garden:['MoonGarden','main.gardenPrompt']
+};
+if(import.meta.webDemo) {
+  document.body.inert=true;
+  const {bindDemo}=await import('../demo/editor.mjs');
+  bindDemo({modal,notice,download,current:()=>project,shot:()=>captureView(view,time),load:loadSample});
+}
 translatePage();
 decorate();
 const canvas=$('view');
@@ -50,22 +66,36 @@ try {
   core=await kernel(bytes);
   draw=createRenderer(canvas,core);
 } catch(e) {
+  if(import.meta.webDemo) document.body.inert=false;
   notice(tr('main.init',{error:e.message}),0);
   throw e;
 }
-const demo=location.hash.slice(1);
-const examples={
-  weave:['AuroraWeave','nodes.weavePrompt'],
-  cascade:['EmberCascade','force.prompt'],
-  stone:['Stone','main.stonePrompt'],
-  shader:['AstralBloom','main.shaderPrompt'],
-  helix:['AzureHelix','main.helixPrompt'],
-  garden:['MoonGarden','main.gardenPrompt']
-};
-const [exampleFile,defaultPrompt]=Object.hasOwn(examples,demo)?examples[demo]:[null,'ui.defaultPrompt'];
-const example=exampleFile?validate(await (await fetch('/examples/'+exampleFile+'.tsubunova.json')).json()):null;
-if(['stone','shader','weave'].includes(demo)) $('custom-shader').checked=true;
-$('prompt').value=tr(defaultPrompt);
+async function readSample(id) {
+  if(!Object.hasOwn(examples,id)) return null;
+  const response=await fetch('/examples/'+examples[id][0]+'.tsubunova.json');
+  if(!response.ok) throw Error(tr('demo.loadError'));
+  return validate(await response.json());
+}
+function usePrompt(id) {
+  const unchanged=!defaultPrompt||$('prompt').value===tr(defaultPrompt);
+  defaultPrompt=Object.hasOwn(examples,id)?examples[id][1]:'ui.defaultPrompt';
+  if(unchanged) $('prompt').value=tr(defaultPrompt);
+  $('custom-shader').checked=['stone','shader','weave'].includes(id);
+}
+async function loadSample(id) {
+  const before=snapshot();
+  const next=await readSample(id);
+  if(!next||dialog.open||snapshot()!==before) return;
+  showCurves=id==='cascade'?'forces':false;
+  replace(next);
+  usePrompt(id);
+  repeatPreview=true;
+  $('loop').setAttribute('aria-pressed','true');
+}
+let defaultPrompt,example;
+try {example=await readSample(demo);}
+catch {notice(tr('demo.loadError'));}
+usePrompt(demo);
 const presetTitle=p=>tr('preset.'+p.name.toLowerCase().replaceAll(' ','-'));
 $('language').onchange=()=>{
   const followExample=$('prompt').value===tr(defaultPrompt);
@@ -112,7 +142,8 @@ const undo=[],redo=[];
 const snapshot=()=>serializeProject(project);
 let committed=snapshot();
 let angleTimer,angleRequest;
-function scheduleAngleCheck() {
+const scheduleAngleCheck=import.meta.webDemo?()=>{}:checkAngles;
+function checkAngles() {
   clearTimeout(angleTimer);
   angleRequest?.abort();
   const button=$('quality');
@@ -681,6 +712,7 @@ $('fullscreen').onclick=()=>{
 const angles={front:[0,0],right:[-Math.PI/2,0],back:[Math.PI,0],left:[Math.PI/2,0],
   top:[0,Math.PI/2],bottom:[0,-Math.PI/2],diagonal:[.46,.27]};
 let spinning=false,move;
+if(import.meta.webDemo&&!matchMedia('(prefers-reduced-motion: reduce)').matches) orbitMode(true);
 function cancelMove() {
   if(!move) return;
   move=null;
@@ -809,6 +841,7 @@ async function animate(now) {
   requestAnimationFrame(animate);
 }
 update();scheduleAngleCheck();
+if(import.meta.webDemo) document.body.inert=false;
 requestAnimationFrame(animate);
 
 const dialog=$('dialog'), body=$('body');
@@ -992,7 +1025,7 @@ $('settings').onclick=()=>{
   body.append(buttons);
 };
 $('help').onclick=()=>modal(tr('help.title'),`
-  <p>${tr('help.start')}</p>
+  <p>${tr(import.meta.webDemo?'demo.start':'help.start')}</p>
   <p>${tr('help.camera')}</p>
   <p>${tr('help.views')}</p>
   <p>${tr('tracks.help')}</p>
@@ -1008,9 +1041,9 @@ $('help').onclick=()=>modal(tr('help.title'),`
     <a class="accent" href="/#cascade" target="_blank" rel="noopener">${tr('force.example')}</a> ·
     <a class="accent" href="/#garden" target="_blank" rel="noopener">${tr('help.garden')}</a></p>
   <p>${tr('help.curves')}</p>
-  <p>${tr('help.quality')}</p>
+  <p>${tr(import.meta.webDemo?'demo.local':'help.quality')}</p>
   <p>${tr('help.files')}</p>
-  <p>${tr('help.export')}</p>`);
+  <p>${tr(import.meta.webDemo?'demo.more':'help.export')}</p>`);
 
 function download(blob,extension,name=project.name) {
   const a=el('a');
@@ -1050,7 +1083,7 @@ async function post(path,data,signal) {
   if(!res.ok) throw Error((await res.json()).error||tr('main.failed'));
   return res;
 }
-$('mcp').onclick=()=>{
+if(!import.meta.webDemo) $('mcp').onclick=()=>{
   modal(tr('main.mcp'),`
     <p>${tr('main.mcpIntro')}</p>
     <button id="share-project" class="primary">${tr('main.shareProject')}</button>
@@ -1116,7 +1149,7 @@ $('mcp').onclick=()=>{
   $('refresh').onclick=()=>refresh();
   refresh();
 };
-const aiTarget=bindDialogs({modal,post,notice,download,current:()=>project,shot:()=>captureView(view,time),camera:()=>({yaw:(view.yaw*180/Math.PI)%360,pitch:view.pitch*180/Math.PI,zoom:view.zoom,ortho:view.ortho}),icon});
+const aiTarget=import.meta.webDemo?null:bindDialogs({modal,post,notice,download,current:()=>project,shot:()=>captureView(view,time),camera:()=>({yaw:(view.yaw*180/Math.PI)%360,pitch:view.pitch*180/Math.PI,zoom:view.zoom,ortho:view.ortho}),icon});
 let reference;
 function referencePreview(data) {
   reference=data;
@@ -1124,17 +1157,20 @@ function referencePreview(data) {
   if(data) $('reference-image').src='data:image/jpeg;base64,'+data;
   else $('reference-image').removeAttribute('src');
 }
-$('drop-reference').onclick=()=>referencePreview();
-$('reference').onclick=()=>$('reference-file').click();
-$('reference-file').onchange=async e=>{
-  const file=e.target.files[0];e.target.value='';
-  if(!file) return;
-  $('reference').disabled=$('generate').disabled=$('quality').disabled=true;
-  try {notice(tr('main.reading'),0);referencePreview(await referenceSheet(file));notice(tr('main.ready'));}
-  catch(e){notice(e.message);}
-  finally {$('reference').disabled=$('generate').disabled=$('quality').disabled=false;}
-};
-$('iterations').onchange=()=>$('iteration-note').hidden=!+$('iterations').value;
+if(!import.meta.webDemo) bindReference();
+function bindReference() {
+  $('drop-reference').onclick=()=>referencePreview();
+  $('reference').onclick=()=>$('reference-file').click();
+  $('reference-file').onchange=async e=>{
+    const file=e.target.files[0];e.target.value='';
+    if(!file) return;
+    $('reference').disabled=$('generate').disabled=$('quality').disabled=true;
+    try {notice(tr('main.reading'),0);referencePreview(await referenceSheet(file));notice(tr('main.ready'));}
+    catch(e){notice(e.message);}
+    finally {$('reference').disabled=$('generate').disabled=$('quality').disabled=false;}
+  };
+  $('iterations').onchange=()=>$('iteration-note').hidden=!+$('iterations').value;
+}
 function quality(opts={}) {
   const wasPlaying=playing,wasSpinning=spinning;
   playing=false;orbitMode(false);updatePlay();
@@ -1150,7 +1186,7 @@ function quality(opts={}) {
       $('angle').value=f.direction??'custom';$('projection').value='perspective';orbitMode(false);dirty=true;
     },...opts});
 }
-$('quality').onclick=()=>{
+if(!import.meta.webDemo) $('quality').onclick=()=>{
   let targets;
   if($('edit').checked&&$('scope').value!=='all') {
     try {targets=editTargets(project,$('scope').value,selected);}
@@ -1161,6 +1197,7 @@ $('quality').onclick=()=>{
 function external(prompt,base,customShader,targets) {
   modal(tr('main.external'),`
     <p>${tr('main.copyInstruction')}</p>
+    ${import.meta.webDemo?'<p class="hint">'+tr('demo.privacy')+'</p>':''}
     <button id="copy">${tr('main.copyPrompt')}</button><textarea id="fallback" readonly hidden></textarea>
     <p>${tr('main.paste')}</p>
     <textarea id="answer" aria-label="${tr('main.response')}" placeholder='{"version": 1, "name": "…", "layers": […]}'></textarea>
@@ -1194,8 +1231,11 @@ $('generate').onclick=async()=>{
   try {targets=editTargets(base,$('scope').value,selected);}
   catch(e) {notice(e.message);return;}
   const customShader=$('custom-shader').checked;
-  const target=aiTarget();
+  const target=aiTarget?.();
   if(!target) return external(prompt,base,customShader,targets);
+  if(!import.meta.webDemo) await generateLocal(prompt,base,customShader,targets,target);
+};
+async function generateLocal(prompt,base,customShader,targets,target) {
   const b=$('generate'),before=snapshot();
   const rounds=+$('iterations').value,attachment=reference;
   b.setAttribute('aria-busy','true');b.disabled=$('reference').disabled=true;b.textContent=tr('main.generating');
@@ -1217,7 +1257,7 @@ $('generate').onclick=async()=>{
     }
   } catch(e) {notice(e.message,6500);}
   finally {b.removeAttribute('aria-busy');b.disabled=$('reference').disabled=false;b.innerHTML=icon('wand')+'<span data-i18n="ui.create"></span>';b.lastChild.textContent=tr('ui.create');}
-};
+}
 document.addEventListener('keydown',e=>{
   if(dialog.open||e.altKey||e.isComposing) return;
   const key=e.key.toLowerCase();

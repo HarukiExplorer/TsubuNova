@@ -1,0 +1,87 @@
+// Exercise the actual public bundle in an isolated Chrome profile on CI.
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {extname} from 'node:path';
+import {chromium} from 'playwright-core';
+import {demoFiles} from '../scripts/build-demo.mjs';
+import {checkRelease} from '../scripts/check-release.mjs';
+import {parseCard} from '../web/card.mjs';
+import {parseProject} from '../web/project.mjs';
+
+const files=await demoFiles(checkRelease().files);
+const headers=Object.fromEntries(files.get('_headers').toString().trim().split('\n').slice(1)
+  .map(line=>[line.slice(0,line.indexOf(':')).trim(),line.slice(line.indexOf(':')+1).trim()]));
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.wasm':'application/wasm',
+  '.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.mp3':'audio/mpeg','.json':'application/json'};
+const site=createServer((req,res)=>{
+  const path=req.url==='/'?'index.html':req.url.slice(1);
+  if(!files.has(path)||path==='_headers') return res.writeHead(404).end();
+  res.writeHead(200,{...headers,'Content-Type':types[extname(path)]??'text/plain'});
+  res.end(files.get(path));
+});
+site.listen(0,'127.0.0.1');
+await once(site,'listening');
+const origin='http://127.0.0.1:'+site.address().port;
+let browser;
+try {
+  browser=await chromium.launch({channel:'chrome'});
+  const page=await browser.newPage({viewport:{width:1366,height:820}});
+  const issues=[];
+  page.on('pageerror',e=>{console.error(e.message);issues.push(e.message);});
+  page.on('console',m=>{if(m.type()==='error') {console.error(m.text());issues.push(m.text());}});
+  page.on('response',r=>{if(!r.ok()&&r.status()!==304) issues.push([r.status(),r.url()]);});
+  await page.context().route('**/*',route=>{
+    const request=route.request(),url=new URL(request.url());
+    if(url.origin===origin&&request.method()==='GET'&&!url.pathname.startsWith('/api/')) return route.continue();
+    issues.push([request.method(),url.pathname]);return route.abort();
+  });
+  await page.goto(origin+'/#weave');
+  await page.waitForFunction(()=>document.querySelector('#time').value);
+  assert.equal(await page.inputValue('#name'),'Aurora Weave');
+  assert.equal(await page.locator('#provider,#quality,#mcp,#iterations,#reference').count(),0);
+  assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
+  await page.click('#play');
+  await page.click('#view');
+  assert.equal(await page.getAttribute('#orbit-view','aria-pressed'),'false');
+  await page.selectOption('#angle','right');
+  await page.selectOption('#sample','shader');
+  await page.waitForFunction(()=>document.querySelector('#name').value==='Astral Bloom');
+  await page.click('#play');
+  await page.click('#parts');
+  await page.waitForSelector('.part-tile');
+  assert.equal(await page.locator('.part-tile').count(),144);
+  await page.click('#parts-cancel');
+  await page.click('.ai summary');
+  await page.fill('#prompt','More sparks ✦');
+  for(const lang of ['ja','ko','zh-CN','en']) {
+    await page.selectOption('#language',lang);
+    assert.equal(await page.getAttribute('html','lang'),lang);
+    assert.equal(await page.inputValue('#prompt'),'More sparks ✦');
+  }
+  await page.click('#generate');
+  await page.waitForSelector('#answer');
+  await page.click('#close');
+  const download=async selector=>{
+    const [item]=await Promise.all([page.waitForEvent('download'),page.click(selector)]);
+    return readFileSync(await item.path());
+  };
+  const project=parseProject((await download('#save')).toString());
+  assert.equal(project.name,'Astral Bloom');
+  await page.click('#export');
+  await page.click('.target[value=card]');
+  const png=await download('#card-download');
+  assert.deepEqual(parseCard(png).project,project);
+  await page.selectOption('#sample','garden');
+  await page.waitForFunction(()=>document.querySelector('#name').value==='Moon Garden');
+  await page.setInputFiles('#file',{name:'saved.tsubunova.png',mimeType:'image/png',buffer:png});
+  await page.waitForFunction(()=>document.querySelector('#name').value==='Astral Bloom');
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.deepEqual(issues,[]);
+  console.log('Chrome verified samples, camera controls, parts, chat handoff, languages and editable files.');
+} finally {
+  await browser?.close();
+  site.close();
+}

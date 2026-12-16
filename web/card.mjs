@@ -18,6 +18,26 @@ function checksum(bytes,start,end) {
   return (n^0xffffffff)>>>0;
 }
 
+// The web demo uses CompressionStream and the same strict four-chunk
+// layout as the desktop renderer. Never embed an imported preview image.
+export function packCard({width,height,payload},compressed) {
+  const utf8=new TextEncoder();
+  function chunk(name,data) {
+    const bytes=new Uint8Array(data.length+12);
+    const view=new DataView(bytes.buffer);
+    view.setUint32(0,data.length);
+    bytes.set(utf8.encode(name),4);
+    bytes.set(data,8);
+    view.setUint32(bytes.length-4,checksum(bytes,4,bytes.length-4));
+    return bytes;
+  }
+  const header=new Uint8Array(13),view=new DataView(header.buffer);
+  view.setUint32(0,width);view.setUint32(4,height);
+  header[8]=8;header[9]=2;
+  return new Blob([new Uint8Array(signature),chunk('IHDR',header),chunk('IDAT',compressed),
+    chunk('tnPJ',utf8.encode(payload)),chunk('IEND',new Uint8Array())],{type:'image/png'});
+}
+
 export function cardView(view,duration) {
   const slot=view&&captureView(view,view.time);
   if(!slot||slot.time>duration) throw Error(tr('card.view'));

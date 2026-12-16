@@ -25,6 +25,16 @@ npm run check:release
 
 The MCP test launches a local stdio server with the official client, enumerates its tools and checks a PNG preview. It does not register the server in your AI clients. To work on the editor, run `npm start`, open [the local page](http://127.0.0.1:4317/) and reload after source changes.
 
+## Check the web demo
+
+Run `npm ci --ignore-scripts`, then `npm run build:demo`. Each build prints a fresh directory under `.build`. Serve only the printed `public` folder at the root of a local HTTP server. Open `/#weave`, orbit the preview and export an editable PNG. The checked bundle contains just the browser editor, public examples, media and notices. It has no local API, hosted AI or storage service.
+
+To test with the pinned Cloudflare tools, use Node 24 and run `npm ci --prefix demo --ignore-scripts`. With Chrome installed, run `node demo/check-browser.mjs`. You can also run `npm exec --prefix demo --offline -- wrangler dev --local --config .build/demo-XXXXXX/wrangler.json` with the directory from your build. Keep credentials out of the checkout.
+
+The [Test workflow](.github/workflows/ci.yml) checks the demo without secrets on pull requests. Only a push to the upstream `main` can publish after the editor matrix passes. The GitHub environment `cloudflare-demo` must restrict deployments to the `main` branch and supply `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` to the deploy step. The account needs a registered [workers.dev subdomain](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) and permission to create the Worker and [upload its assets](https://developers.cloudflare.com/api/workers/assets/upload/methods/create-session/). No DNS changes, custom domain or Worker script are required.
+
+The first deployment reserves `tsubunova-demo`. Later runs check the site's identifying header before updating it and skip uploads when the files match. The public verification step compares the published assets with the build without sending credentials. If onboarding or an expired token blocks a deployment, fix the environment and rerun the failed job on the current `main` commit.
+
 ## Where to make a change
 
 | Area | Source |

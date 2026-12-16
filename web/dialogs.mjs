@@ -279,7 +279,8 @@ export function bindDialogs({modal,post,notice,download,current,camera,shot,icon
     for(const b of buttons) {
       b.insertAdjacentHTML('beforeend',icon('export',19));
       b.onclick=()=>{
-        if(b.value==='card') return cardPanel({project:p,view:mark,modal,post,notice,download});
+        if(b.value==='card') return cardPanel({project:p,view:mark,modal,notice,download,
+          renderCard:async(project,options,signal)=>(await post('export',{engine:'card',project,options},signal)).blob()});
         if(!['flipbook','unity'].includes(b.value)) return run(b.value);
         const active=b.value==='unity'?unity:sheet;
         const show=active.hidden;
