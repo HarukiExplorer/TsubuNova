@@ -10,11 +10,22 @@ import {curve,fadeShape,smoothKeys,phase,timeline} from '../web/timing.mjs';
 import {entries} from '../lib/export.mjs';
 import {inspect} from '../lib/quality.mjs';
 
+function decodeGallery(png) {
+  const stride=1+png.readUInt32BE(16)*3;
+  const pixels=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+  assert.equal(pixels.length,stride*png.readUInt32BE(20));
+  for(let row=0;row<pixels.length;row+=stride) {
+    assert.equal(pixels[row],1,'PNG Sub filter');
+    for(let i=row+4;i<row+stride;i++) pixels[i]+=pixels[i-3];
+  }
+  return pixels;
+}
+
 test('The preset strip contains a distinct visible tile for every card',()=>{
   const png=readFileSync(new URL('../web/presets.png',import.meta.url));
   assert.equal(png.readUInt32BE(16),270);
   assert.equal(png.readUInt32BE(20),250*presets.length);
-  const pixels=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+  const pixels=decodeGallery(png);
   const bytes=(1+270*3)*250,tiles=new Set();
   for(const [i,preset] of presets.entries()) {
     const tile=pixels.subarray(i*bytes,(i+1)*bytes);
@@ -36,8 +47,8 @@ test('All local parts have unique editable data, translations, rendered tiles an
   assert.equal(partAtlas.size,`${columns*100}% ${rows*100}%`);
   assert.equal(partAtlas.position(0),'0% 0%');
   assert.equal(partAtlas.position(columns*rows-1),'100% 100%');
-  const size=png.readUInt32BE(33),stride=1+width*columns*3;
-  const pixels=inflateSync(png.subarray(41,41+size));
+  const stride=1+width*columns*3;
+  const pixels=decodeGallery(png);
   for(const [i,part] of parts.entries()) {
     const {id,group,at}=part;
     assert.match(id,/^[a-z0-9-]+$/);

@@ -19,7 +19,15 @@ async function bake(file,items,width,height,cols) {
       pixels.set(scanlines.subarray(start,start+width*3),offset);
     }
   }
-  writeFileSync(new URL('../web/'+file,import.meta.url),png(cols*width,rows*height,pixels));
+  // PNG Sub stores each RGB byte relative to the pixel on its left.
+  // Work backwards so each source pixel is still unfiltered when read.
+  for(let row=0;row<pixels.length;row+=stride) {
+    for(let i=row+stride-1;i>=row+4;i--) pixels[i]-=pixels[i-3];
+    pixels[row]=1;
+  }
+  // Spend extra compression time only when baking the static atlas.
+  const atlas=png(cols*width,rows*height,pixels,false,null,9);
+  writeFileSync(new URL('../web/'+file,import.meta.url),atlas);
   console.log('Rendered',items.length,'tiles for',file);
 }
 
