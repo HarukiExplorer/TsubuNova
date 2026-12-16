@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {verifyDemo} from '../demo/verify.mjs';
 import {checkRelease} from '../scripts/check-release.mjs';
 import {demoFiles} from '../scripts/build-demo.mjs';
 import {destination} from '../demo/deploy.mjs';
@@ -81,4 +84,36 @@ test('only Cloudflare API lookups receive authentication and existing sites need
   await assert.rejects(destination(input,async()=>ok({subdomain:'example.invalid'})),/subdomain/);
   await assert.rejects(destination(input,missing),/Register/);
   await assert.rejects(destination({...input,account:'wrong'},async()=>assert.fail()),/ACCOUNT_ID/);
+});
+
+test('public verification retries an unavailable sample without reloading completed assets',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'tsubunova-demo-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  mkdirSync(join(dir,'examples'));
+  writeFileSync(join(dir,'_headers'),'  X-TsubuNova-Demo: '+input.digest+'\n');
+  writeFileSync(join(dir,'index.html'),'hello');
+  writeFileSync(join(dir,'card.js'),'render');
+  writeFileSync(join(dir,'examples','AzureHelix.tsubunova.json'),'sample');
+  const calls=[];
+  async function request(url,options) {
+    const {origin,pathname}=new URL(url);
+    assert.equal(origin,site);
+    assert.equal(options.headers,undefined);
+    calls.push(pathname);
+    if(pathname==='/') return new Response('hello',{headers:{
+      'x-tsubunova-demo':input.digest,'content-security-policy':"script-src 'self' 'wasm-unsafe-eval'"
+    }});
+    if(pathname==='/card.js') return new Response('render');
+    if(pathname==='/api/config') return new Response(null,{status:404});
+    assert.equal(pathname,'/examples/AzureHelix.tsubunova.json');
+    const n=calls.filter(x=>x===pathname).length;
+    if(n===1) return new Response(null,{status:404});
+    return new Response(n===2?'old data':'sample');
+  }
+  assert.equal(await verifyDemo(site,dir,{request,delay:0,retries:2}),3);
+  assert.equal(calls.length,6);
+  assert.equal(calls.at(-1),'/api/config');
+  calls.length=0;
+  await assert.rejects(verifyDemo(site,dir,{request,delay:0,retries:1}),/AzureHelix/);
+  await assert.rejects(verifyDemo(site+'.invalid',dir,{request,retries:0}),/match/);
 });
