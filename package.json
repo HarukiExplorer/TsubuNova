@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server.mjs",
     "mcp": "node mcp/server.mjs",
+    "build:demo": "node scripts/build-demo.mjs",
     "build:mcp": "node scripts/build-mcp.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test test/*.test.mjs",

@@ -8,6 +8,7 @@
 
 # Dependencies and generated output
 node_modules/
+.wrangler/
 /.build/
 /output/
 /coverage/
