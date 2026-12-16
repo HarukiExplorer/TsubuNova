@@ -134,6 +134,10 @@ test('Inspection is local, one explicit refine call sends locally recomputed evi
   assert.equal((await post('inspect')).status,200);
   const pinned=await (await post('inspect',{time:.311})).json();
   assert.ok(pinned.report.frames.slice(6).every(f=>f.time===.311));
+  assert.ok(pinned.report.performance.screens>0);
+  assert.equal((await post('inspect',{tune:true,profile:'unknown'})).status,400);
+  const trial=await (await post('inspect',{tune:true,profile:'mobile',time:.311})).json();
+  assert.equal(trial.report.views.time,.311);
   assert.equal((await post('inspect',{time:3})).status,400);
   assert.equal((await post('inspect',{tune:true,maxParticles:-1})).status,400);
   assert.equal(n,0);
