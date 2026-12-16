@@ -25,9 +25,9 @@ test('The preset strip contains a distinct visible tile for every card',()=>{
 });
 
 test('All local parts have unique editable data, translations, rendered tiles and 3D surface defaults',()=>{
-  assert.equal(parts.length,144);
+  assert.equal(parts.length,312);
   assert.equal(new Set(parts.map(p=>p.id)).size,parts.length);
-  assert.equal(new Set(parts.map(p=>p.group)).size,15);
+  assert.equal(new Set(parts.map(p=>p.group)).size,23);
   const unique=new Set();
   const png=readFileSync(new URL('../web/parts.png',import.meta.url));
   const {columns,rows,width,height}=partAtlas;
@@ -62,10 +62,27 @@ test('All local parts have unique editable data, translations, rendered tiles an
   assert.equal(listParts().length,parts.length);
 });
 
+test('Every new part has an editable example, with distinct shapes or motion beyond a palette swap',()=>{
+  const examples=new Set(parts.flatMap(p=>p.recipe?.map(item=>item.id)??[]));
+  const designs=new Set();
+  for(const group of ['healing','status','travel','tech','ocean','festival','alchemy','rhythm']) {
+    const elements=parts.filter(p=>p.group===group);
+    assert.equal(elements.length,15,group);
+    for(const {id} of elements) assert.ok(examples.has(id),id);
+  }
+  for(const {id,recipe} of parts) {
+    if(recipe) continue;
+    const {layers}=composeParts([{id}]);
+    const design=JSON.stringify(layers.map(({name,color,endColor,glow,...layer})=>layer));
+    assert.ok(!designs.has(design),id);
+    designs.add(design);
+  }
+});
+
 test('Each recipe can be rebuilt from its independently editable parts',()=>{
   const catalog=listParts();
   const recipes=catalog.filter(p=>p.group==='recipes');
-  assert.equal(recipes.length,24);
+  assert.equal(recipes.length,72);
   for(const {id,recipe,name} of recipes) {
     assert.ok(recipe.length>=3&&recipe.every(item=>catalog.some(p=>p.id===item.id&&!p.recipe)));
     const grouped=composeParts([{id}],{name});
@@ -116,7 +133,8 @@ test('Fault Line carries the stone up and down without losing the final frame',(
 });
 
 test('Combined layers enter and leave without a visible cut in the quality check',async()=>{
-  for(const id of ['first-light','sun-crown','storm-engine','sky-temple','fault-line']) {
+  for(const id of ['first-light','sun-crown','storm-engine','sky-temple','fault-line',
+    'first-aid','soft-landing','lantern-jelly','opal-crown','bass-drop']) {
     const {meta}=await inspect(composeParts([{id}]),{width:144});
     assert.deepEqual(meta.warnings.map(w=>w.code),[],id);
   }

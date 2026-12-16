@@ -289,6 +289,330 @@ return vec4(red*g+gilt,green*g+0.77*gilt,blue*g+0.39*gilt,0);`,
     float k = exp(-70*ring)*exp(-0.8*line)+0.71*exp(-90*line);
     float g = k+0.53*exp(-9*ring)+0.27*exp(-19*line);
   `),
+  // Healing
+  mend:light(`
+    float u = abs(fract(6*a/tau+0.5)-0.5);
+    float v = abs(z-0.12*sin(3*a+phase));
+    float d = min(max(u-0.075,v-0.32),max(u-0.27,v-0.094));
+    float k = exp(-90*abs(d)) + 0.48*exp(-79*abs(v-0.48));
+    float g = 0.66*k+0.44*smoothstep(0.08,-0.04,d)+0.27*exp(-6*v);
+  `),
+  sap:light(`
+    float stem = abs(sin(3*a+2*z+0.6*sin(phase)));
+    float twig = abs(fract(3*z-0.33*stem+0.5)-0.5);
+    float mask = smoothstep(0.96,0.23,stem)*smoothstep(1,0.5,abs(z));
+    float k = mask*(exp(-17*stem)+0.69*exp(-34*twig));
+    float g = k+mask*(0.19+0.32*pow(0.5+0.5*cos(12*z-phase*3),3));
+  `),
+  chalice:light(`
+    float cup = abs(z+0.34*cos(7*a+0.38*sin(phase))+0.11);
+    float bead = length(0.2*sin(7*a),z-0.47);
+    float lip = abs(z+0.39);
+    float k = exp(-74*cup)+0.8*exp(-45*bead)+0.74*exp(-113*lip);
+    float g = k+0.43*exp(-8*cup)+0.38*exp(-6*lip)+0.11*r;
+  `),
+  suture:light(`
+    float u = z+0.36*sin(2*a-phase);
+    float loop = abs(u-0.093*cos(16*a+phase));
+    float thread = abs(u+0.093*cos(16*a+phase));
+    float k = exp(-72*loop)+0.8*exp(-86*thread);
+    float g = k+0.48*exp(-4*abs(u))+0.23*exp(-21*abs(abs(u)-0.3));
+  `),
+  feather:light(`
+    float u = abs(sin(4*a-1.7*z+0.18*sin(2*phase)));
+    float v = abs(z+0.16);
+    float d = abs(fract(6*z-0.7*u+t)-0.5);
+    float w = smoothstep(0.84,0.24,u+0.55*v);
+    float k = w*(exp(-16*u)+0.86*exp(-26*d));
+    float g = k+0.38*w+0.19*exp(-9*abs(z+0.47));
+  `),
+  // Status effects
+  toxin:light(`
+    float q = 0.16*sin(phase+3*x-2*z);
+    float u = abs(fract(7*a/tau+0.15*sin(5*z+phase))-0.5);
+    float v = abs(fract(1.84*z+q-t)-0.5);
+    float d = abs(length(u,v)-0.24-0.07*sin(phase+6*a));
+    float k = 0.78*exp(-31*d);
+    float g = k+0.32*exp(-8*d)+0.23*fbm(4*y+q,3*x+4*z+t);
+  `),
+  drowsy:light(`
+    float u = sin(3*a-phase);
+    float v = z+0.18*cos(3*a-phase);
+    float disk = length(0.62*u,v);
+    float bite = length(0.62*u-0.18,v-0.14);
+    float moon = max(disk-0.39,0.38-bite);
+    float k = exp(-69*abs(moon));
+    float g = k+0.53*smoothstep(0.06,-0.055,moon)+0.19*exp(-3*disk);
+  `),
+  snare:light(`
+    float u = 4*a+phase;
+    float v = 3.3*z;
+    float d = min(abs(sin(v+u)),abs(sin(v-u)));
+    float pin = length(sin(2*v),sin(2*u));
+    float k = exp(-22*d)+1.21*exp(-7*pin);
+    float g = k+0.32*exp(-3*d)+0.11*r;
+  `),
+  refrain:light(`
+    float u = abs(fract(5*a/tau-0.5)-0.5);
+    float v = z+0.06*cos(phase);
+    float rim = abs(length(u,v)-0.33);
+    float bar = abs(v+u-0.26);
+    float k = exp(-68*rim)+0.87*exp(-90*bar)*smoothstep(0.35,0.24,length(u,v));
+    float g = k+0.36*exp(-12*rim)+0.34*exp(-11*bar-6*abs(v));
+  `),
+  haste:light(`
+    float u = abs(fract(8*a/tau)-0.5);
+    float v = abs(fract(1.5*z-0.67*u-2*t)-0.5);
+    float w = smoothstep(0.42,0.25,u);
+    float k = w*(exp(-57*v)+0.42*exp(-73*abs(v-0.15)));
+    float g = k+0.44*w*exp(-5*v)+0.12*exp(-4*abs(z));
+  `),
+  // Movement & portals
+  threshold:light(`
+    float u = 5*a-1.5*z+phase;
+    float v = abs(r-0.74-0.085*cos(u));
+    float e = abs(r-0.87);
+    float c = abs(sin(13*a-2*phase));
+    float k = exp(-91*v)+exp(-120*e)+0.94*exp(-17*c-15*v);
+    float g = k+0.58*exp(-10*v)+0.39*exp(-24*e);
+  `),
+  parallax:light(`
+    float d = abs(fract(2.6*z-t+0.24*sin(3*a+phase))-0.5);
+    float v = max(0,cos(8*a-2*phase+2*z));
+    float k = v*exp(-28*d)+0.42*exp(-40*abs(d-0.19));
+    float g = k+0.44*v*exp(-6*d)+0.1*r;
+  `),
+  horizonBand:light(`
+    float u = 2*a-phase+0.62*sin(7*z-phase);
+    float s = abs(sin(u));
+    float v = abs(z-0.54*cos(u));
+    float k = exp(-57*v-1.3*s)+0.6*exp(-100*abs(v-0.11));
+    float g = k+0.58*exp(-8*v)+0.15*exp(-8*s);
+  `),
+  compassRose:light(`
+    float u = abs(sin(4*a+0.23*sin(phase)));
+    float d = abs(r-0.28-0.58*pow(1-u,2));
+    float rim = abs(r-0.8);
+    float dash = smoothstep(0.6,0.2,abs(sin(16*a-phase)));
+    float k = exp(-84*d)+dash*exp(-92*rim);
+    float g = k+0.45*exp(-11*d)+0.36*exp(-15*rim)+0.15*abs(z);
+  `),
+  unfold:light(`
+    float u = abs(fract(10*a/tau-2*t)-0.5);
+    float v = abs(z+0.7*cos(phase+4*a));
+    float d = abs(u-0.25*v);
+    float hold = smoothstep(0.92,0.34,v);
+    float k = exp(-48*d)*hold+0.5*exp(-40*abs(v-0.71));
+    float g = k+0.45*hold*exp(-7*d)+0.09*r;
+  `),
+  // Machines & signals
+  encoder:light(`
+    float ring = abs(z+0.45*sin(phase));
+    float v = abs(fract(36*a/tau)-0.5);
+    float tick = smoothstep(0.18,0.04,v)*smoothstep(0.29,0.08,ring);
+    float line = min(abs(ring-0.31),abs(ring-0.37));
+    float k = 0.79*tick+exp(-96*line);
+    float g = k+0.47*exp(-9*ring)+0.089*r;
+  `),
+  wireframe:light(`
+    float u = abs(sin(8*a-0.5*sin(phase)));
+    float v = abs(sin(10*z));
+    float scan = abs(z-0.83*cos(phase));
+    float grid = min(u,v);
+    float k = exp(-27*grid)*(0.45+1.2*exp(-6*scan))+exp(-72*scan);
+    float g = k+0.53*exp(-9*scan)+0.16*exp(-4*grid);
+  `),
+  binary:light(`
+    float row = floor((z+1)*9);
+    float cell = 24*a/tau+0.25*row;
+    float bit = noise(floor(cell)+cos(phase),row+sin(phase));
+    float u = abs(fract(cell)-0.5);
+    float v = abs(fract(9*z)-0.5);
+    float box = max(u-0.33,v-0.29);
+    float k = smoothstep(0.52,0.75,bit)*smoothstep(0.08,-0.03,box);
+    float g = 1.07*k+0.29*exp(-13*abs(box))*bit+0.11*abs(z);
+  `),
+  ratchet:light(`
+    float u = cos(14*a-phase);
+    float d = abs(r-0.72-0.062*smoothstep(-0.28,0.23,u));
+    float v = min(abs(r-0.57),abs(r-0.45));
+    float bridge = abs(sin(7*a-0.5*phase));
+    float k = exp(-108*d)+0.81*exp(-95*v)+0.72*exp(-23*bridge)*smoothstep(0.29,0.16,abs(r-0.51));
+    float g = k+0.37*exp(-9*d)+0.4*exp(-16*v);
+  `),
+  echoScan:light(`
+    float bearing = a-2*phase+0.7*z;
+    float sweep = pow(0.5+0.5*cos(bearing),28);
+    float d = abs(fract(3.65*r)-0.5);
+    float target = length(0.36*sin(4*a),r-0.67-0.08*sin(phase));
+    float k = 0.51*exp(-37*d)+sweep+1.37*exp(-63*target);
+    float g = k+0.47*exp(-12*target)+0.37*sweep+0.12*abs(z);
+  `),
+  // Underwater
+  jelly:light(`
+    float wave = 0.13*cos(8*a+phase);
+    float hem = abs(z+0.04+wave);
+    float rib = abs(sin(6*a+0.23*sin(phase+5*z)));
+    float dome = smoothstep(-0.1,0.21,z+wave);
+    float k = 1.1*exp(-68*hem)+0.69*dome*exp(-18*rib);
+    float g = k+0.58*exp(-12*hem)+dome*(0.14+0.3*exp(-3*rib));
+  `),
+  shoal:light(`
+    float u = abs(fract(8*a/tau+0.38*z-t)-0.5);
+    float v = abs(fract(1.51*z-0.14*sin(4*a+phase))-0.5);
+    float body = length(0.74*u,2.4*v);
+    float fin = abs(u-0.24-0.68*v);
+    float k = smoothstep(0.17,0.04,body)+0.62*exp(-34*fin-13*v);
+    float g = k+0.37*exp(-4*body)+0.16*exp(-11*abs(z));
+  `),
+  reefFan:light(`
+    float s = 9*a+0.7*sin(4*z+phase);
+    float stem = abs(sin(s));
+    float vein = abs(sin(19*z-2.4*stem+0.5*cos(phase)));
+    float mask = smoothstep(0.93,0.34,abs(z));
+    float bud = abs(stem-0.71);
+    float k = mask*(exp(-21*stem)+0.73*exp(-16*vein-5*bud));
+    float g = k+0.44*mask*exp(-3*stem)+0.18*exp(-9*bud);
+  `),
+  nacre:light(`
+    float ridge = 3*y-2*x+0.91*sin(4*z+phase);
+    float grain = fbm(2.7*x+0.42*sin(phase),4*y+z+0.36*cos(phase));
+    float glint = abs(sin(1.8*ridge+2.7*grain));
+    float shell = abs(y+0.39*z-0.32*sin(phase));
+    float k = 0.62*exp(-18*glint)+exp(-55*shell);
+    float g = k+0.16+0.36*exp(-4*shell)+grain*0.19;
+  `),
+  swell:light(`
+    float u = 1.4*cos(4*a-phase)+0.73*sin(6*x+phase+3*y);
+    float v = abs(z-0.26*u);
+    float mist = abs(sin(16*v+0.64*sin(12*a-phase)));
+    float k = exp(-58*v)+0.9*exp(-21*mist-6*v);
+    float g = k+0.56*exp(-7*v)+0.25*exp(-17*abs(v-0.23));
+  `),
+  // Festival & rewards
+  lantern:light(`
+    float rib = abs(sin(6*a+0.24*sin(3*z+phase)));
+    float lid = abs(abs(z)-0.63);
+    float paper = smoothstep(0.71,0.49,abs(z));
+    float warm = 0.6+0.25*sin(2*phase+z)+0.12*sin(5*phase);
+    float k = exp(-71*lid)+0.58*paper*exp(-20*rib);
+    float g = k+0.46*paper*warm+0.28*exp(-9*lid);
+  `),
+  wreath:light(`
+    float blade = abs(sin(7*a-1.5*z-0.26*sin(phase)));
+    float border = abs(z-0.29*cos(14*a-phase));
+    float cut = abs(z+0.37);
+    float d = abs(r-0.76-0.18*blade);
+    float k = exp(-75*d)+0.74*exp(-56*border-3*blade)+0.85*exp(-69*cut);
+    float g = k+0.38*exp(-9*d)+0.26*exp(-4*border);
+  `),
+  knot:light(`
+    float u = sin(3*a+phase+2.4*z);
+    float v = cos(5*a-phase-1.8*z);
+    float d = abs(0.54*u*v-z);
+    float w = abs(0.54*u*v+z);
+    float k = exp(-72*d)+0.68*exp(-66*w);
+    float g = k+0.4*exp(-9*d)+0.32*exp(-7*w)+0.08*r;
+  `),
+  foil:light(`
+    float u = 5*x+4*y+z+0.32*cos(phase);
+    float v = 7*z-4*x+0.65*sin(phase);
+    float edge = min(abs(fract(u)-0.5),abs(fract(v)-0.5));
+    float spot = noise(floor(u),floor(v));
+    float k = exp(-42*edge)*smoothstep(0.23,0.86,spot);
+    float g = k+0.44*pow(spot,3)+0.31*exp(-9*edge);
+  `),
+  chrysanthemum:light(`
+    float u = 0.5+0.5*cos(16*a+phase+2*z);
+    float s = abs(r-0.28-0.63*sqrt(u));
+    float v = abs(fract(3.4*r+0.32*z-t)-0.5);
+    float k = exp(-69*s)+0.81*exp(-31*v-3*s);
+    float g = k+0.46*exp(-7*s)+0.24*exp(-15*v);
+  `),
+  // Alchemy & crafting
+  distill:light(`
+    float v = 0.18*sin(3*a+phase)+0.08*cos(5*a-2*phase);
+    float line = abs(z-v);
+    float bubbles = abs(fract(5*a/tau+0.16*sin(7*z+phase))-0.5);
+    float d = abs(length(bubbles,fract(2.4*z-2*t)-0.5)-0.17);
+    float fill = smoothstep(v+0.02,v-0.09,z);
+    float k = exp(-84*line)+fill*0.81*exp(-41*d);
+    float g = k+0.31*exp(-7*line)+0.28*fill+0.14*r;
+  `),
+  triad:light(`
+    float u = a+phase;
+    float p = abs(fract(3*u/tau+0.5)-0.5);
+    float q = abs(fract(3*u/tau)-0.5);
+    float d = min(abs(r*cos(p*tau/3)-0.43),abs(r*cos(q*tau/3)-0.43));
+    float rim = abs(r-0.91);
+    float k = exp(-99*d)+exp(-97*rim);
+    float g = k+0.4*exp(-12*d)+0.27*exp(-16*rim);
+  `),
+  alloy:light(`
+    float grain = fbm(3*x+2*z+sin(phase),5*y+0.41*cos(phase));
+    float band = abs(fract(2.7*grain+0.36*z-0.2*cos(phase))-0.5);
+    float shard = abs(z-0.47*sin(3*a-phase));
+    float k = 0.8*exp(-26*band)+0.91*exp(-49*shard);
+    float g = k+0.38*exp(-5*band)+0.13*grain;
+  `),
+  filigree:light(`
+    float petal = abs(fract(6*a/tau+0.08*sin(phase))-0.5);
+    float v = r-0.57-0.14*cos(12*a-phase);
+    float d = abs(length(petal,v)-0.27);
+    float loop = abs(length(petal,v)-0.18);
+    float k = exp(-67*d)+0.57*exp(-88*loop);
+    float g = k+0.48*exp(-9*d)+0.21*exp(-8*abs(v));
+  `),
+  balance:light(`
+    float u = z+0.53*cos(2*a-phase);
+    float v = z-0.53*cos(2*a-phase);
+    float ring = abs(r-0.86);
+    float dot = length(u,v);
+    float k = exp(-86*abs(u))+0.82*exp(-86*abs(v))+exp(-18*dot);
+    float g = k+0.34*exp(-7*min(abs(u),abs(v)))+0.21*exp(-19*ring);
+  `),
+  // Rhythm & sound
+  equalizer:light(`
+    float channel = floor(32*a/tau);
+    float u = abs(fract(32*a/tau)-0.5);
+    float bar = 0.47+0.19*sin(phase*4+channel*3)+0.24*cos(phase*3-channel*0.98);
+    float d = abs(z)-bar;
+    float cell = abs(fract(9*z)-0.5);
+    float on = smoothstep(0.47,0.28,u)*smoothstep(0.42,0.24,cell);
+    float k = on*(0.51*smoothstep(0.02,-0.07,d)+exp(-35*abs(d)));
+    float g = k+0.27*exp(-6*abs(d))+0.12*r;
+  `),
+  bass:light(`
+    float u = r-0.55-0.17*cos(4*phase);
+    float v = abs(fract(5*r-4*t+0.16*sin(4*a))-0.5);
+    float rim = abs(r-0.87);
+    float k = exp(-66*abs(u))+0.6*exp(-29*v-1.5*r)+exp(-92*rim);
+    float g = k+0.44*exp(-8*abs(u))+0.32*exp(-13*rim)+0.15*abs(z);
+  `),
+  oscilloscope:light(`
+    float c = a+phase;
+    float v = sin(5*c)+0.55*sin(9*c)+0.26*sin(18*c+3*phase);
+    float d = abs(z-0.34*v);
+    float e = abs(z+0.31*v);
+    float k = exp(-74*d)+0.55*exp(-64*e);
+    float g = k+0.48*exp(-8*d)+0.24*exp(-7*e)+0.14*exp(-21*abs(z));
+  `),
+  resonance:light(`
+    float u = 0.5+0.5*cos(3*phase);
+    float p = cos(6*x)*cos(11*y)-cos(6*y)*cos(11*x);
+    float q = sin(7*x+4*z)*cos(9*y)+sin(9*y)*cos(7*x-4*z);
+    float d = abs(mix(p,q,u));
+    float k = 0.76*exp(-34*d);
+    float g = k+0.46*exp(-6*d)+0.18*exp(-21*abs(z));
+  `),
+  metronome:light(`
+    float u = 0.84*sin(4*phase);
+    float hand = abs(sin(a-u));
+    float rim = abs(r-0.83);
+    float mark = smoothstep(0.64,0.1,abs(sin(20*a)));
+    float k = exp(-26*hand)+exp(-74*rim)+0.82*mark*exp(-23*abs(r-0.72));
+    float g = k+0.42*exp(-7*hand)+0.19*exp(-14*rim);
+  `),
   storm:light(`
     float a1 = fbm(x*4+cos(phase),y*4+z*2+sin(phase));
     float branch = noise(11*x-4*y+2*a1,13*z+a1+3*t);
@@ -299,6 +623,20 @@ return vec4(red*g+gilt,green*g+0.77*gilt,blue*g+0.39*gilt,0);`,
 };
 
 export const stonePatterns={
+  // Mineral inclusions stay attached to the rotating mesh.
+  ore:`float grain=fbm(8*x-3*z,9*y+4*z);
+float base=light*(0.07+0.31*grain);
+float band=abs(0.68*x+0.48*z+0.44*sin(4*y)-0.52+0.62*grain);
+float fleck=pow(smoothstep(0.33,0.79,noise(x*19+y*7,z*24+grain)),4);
+float seam=abs(y+0.36*z+0.53*grain-0.26);
+float lode=glow*(0.78*exp(-14*band)+0.57*exp(-18*seam)+0.69*fleck*exp(-4*min(band,seam)));
+return vec4(base+red*lode,0.78*base+green*lode,0.63*base+blue*lode,1);`,
+  opal:`float grain=fbm(3*x+2*y+z,5*z-3*y);
+float vein=abs(sin(6*z+4*x+11*grain));
+float fire=glow*(0.2+0.55*exp(-13*vein)+0.29*light);
+float redShift=0.5+0.5*sin(13*grain+2.1*z);
+float tint=0.5+0.5*cos(8*grain-4.4*x);
+return vec4(fire*(0.24+0.74*redShift+0.13*red),fire*(0.23+0.79*tint+0.21*green),fire*(1.12-0.58*redShift+0.18*blue),1);`,
   // Keep both fracture fields attached to the rock. Only their heat changes.
   magma:`float ridge=fbm(6*x-3*y+2*z,5*y-4*z);
 float grain=fbm(24*x+15*y-4*z,18*z-11*y+ridge);

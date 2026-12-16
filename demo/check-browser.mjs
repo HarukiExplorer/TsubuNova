@@ -67,13 +67,25 @@ try {
   await page.clock.resume();
   await page.click('#parts');
   await page.waitForSelector('.part-tile');
-  assert.equal(await page.locator('.part-tile').count(),144);
+  assert.equal(await page.locator('.part-tile').count(),312);
   await page.selectOption('#parts-filters','recipes');
   await page.fill('#part-search','silk-bloom');
   await page.click('[data-part="moon-garden"] .part-tile');
   assert.equal(await page.locator('.part-row').count(),3);
   assert.ok(await page.isEnabled('#parts-apply'));
   await page.click('#parts-cancel');
+  await page.click('#parts');
+  await page.click('#parts-mode [value="new"]');
+  await page.selectOption('#parts-filters','ocean');
+  assert.equal(await page.locator('.part-tile:visible').count(),15);
+  await page.selectOption('#parts-filters','recipes');
+  await page.fill('#part-search','クラゲの傘 plankton');
+  assert.equal(await page.locator('.part-tile:visible').count(),1);
+  await page.click('[data-part="lantern-jelly"] .part-tile');
+  assert.deepEqual(await page.locator('.part-label').allTextContents(),['Jelly Bell','Silk Tentacles','Blue Plankton']);
+  assert.ok(await page.isEnabled('#parts-apply'));
+  await page.click('#parts-cancel');
+  assert.equal(await page.inputValue('#name'),'Astral Bloom');
   await page.click('.ai summary');
   await page.fill('#prompt','More sparks ✦');
   for(const lang of ['ja','ko','zh-CN','en']) {
