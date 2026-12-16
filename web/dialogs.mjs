@@ -190,6 +190,8 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
           <label>${tr('export.width')}<select id="flip-tile"><option value="128">128 px</option><option value="256" selected>256 px</option><option value="512">512 px</option></select></label>
           <label>${tr('export.start')}<input type="number" id="flip-start" min="0" step="any" value="0"></label>
           <label>${tr('export.end')}<input type="number" id="flip-end" min="0" step="any"></label>
+          <label>${tr('rig.spatial')}<select id="flip-scale"><option value="1">1×</option><option value="2">2×2</option></select></label>
+          <label>${tr('rig.temporal')}<select id="flip-samples"><option value="1">${tr('rig.off')}</option><option value="2">2×</option><option value="4">4×</option></select></label>
         </div>
         <div class="buttons"><span class="hint" id="flip-info"></span><button class="primary" id="flip-download">${tr('export.save')}</button></div>
       </div>
@@ -205,12 +207,14 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
     $('flip-end').max=$('flip-start').max=p.duration;
     function options() {
       return {...view,frames:+$('flip-frames').value,tile:+$('flip-tile').value,
+        scale:+$('flip-scale').value,samples:+$('flip-samples').value,
         start:$('flip-start').valueAsNumber,end:$('flip-end').valueAsNumber};
     }
     function detail() {
-      const {frames,tile,start,end}=options(),n=tile*Math.sqrt(frames);
+      const {frames,tile,start,end,scale,samples}=options(),n=tile*Math.sqrt(frames);
       save.disabled=!(start>=0&&end<=p.duration&&start<end);
-      $('flip-info').textContent=save.disabled?tr('export.range'):n+' × '+n+' px · '+(frames/(end-start)).toFixed(1)+' fps';
+      $('flip-info').textContent=save.disabled?tr('export.range'):n+' × '+n+' px · '+(frames/(end-start)).toFixed(1)+' fps'+
+        (scale*samples>1?' · '+tr('rig.cost',{n:scale*scale*samples}):'');
     }
     sheet.oninput=detail;
     detail();
