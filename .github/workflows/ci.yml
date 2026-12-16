@@ -58,3 +58,61 @@ jobs:
         run: npm run verify:parts
       - run: npm run check:release
       - run: npm run package
+      - name: Check the static demo in Chrome
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: |
+          npm ci --prefix demo --ignore-scripts
+          node demo/check-browser.mjs
+      - name: Build the static demo
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        id: demo
+        run: npm run build:demo
+      - name: Validate Cloudflare configuration without credentials
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        working-directory: ${{ steps.demo.outputs.directory }}
+        env:
+          WRANGLER_SEND_METRICS: "false"
+          WRANGLER_HIDE_BANNER: "true"
+        run: node "$GITHUB_WORKSPACE/demo/node_modules/wrangler/bin/wrangler.js" deploy --config wrangler.json --dry-run --strict
+
+  deploy-demo:
+    name: Publish web demo
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'HarukiExplorer/tsubunova'
+    needs: editor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: cloudflare-demo
+      url: ${{ steps.publish.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build directly from the tested main commit
+        id: build
+        run: |
+          npm ci --ignore-scripts
+          npm ci --prefix demo --ignore-scripts
+          npm run build:demo
+      - name: Prevent an old run from rolling back a newer main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Deploy the static assets to workers.dev
+        id: publish
+        working-directory: ${{ steps.build.outputs.directory }}
+        env:
+          WRANGLER_SEND_METRICS: "false"
+          WRANGLER_HIDE_BANNER: "true"
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node "$GITHUB_WORKSPACE/demo/deploy.mjs"
+      - name: Verify the public assets without credentials
+        working-directory: ${{ steps.build.outputs.directory }}
+        env:
+          DEMO_URL: ${{ steps.publish.outputs.url }}
+        run: node "$GITHUB_WORKSPACE/demo/verify.mjs"
