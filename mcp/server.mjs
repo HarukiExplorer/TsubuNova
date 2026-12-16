@@ -137,7 +137,7 @@ function buildServer() {
   tool('edit','Edit effect',
     'Create a new revision from a preset or saved id. Patch global settings and/or change, remove or append layers. '+
     'Particle physics accepts windX/Y/Z, drag, pull (+ attracts, - repels), spin, gust, center x/y/z, range, ground, floorZ, sphere radius, bounce and friction. Replace the whole physics object or set it to null to clear. '+
-    'Set group to a shared name or locked to true. Unlock with locked false alone on that layer before editing. Use shift alone to move selected indices together in seconds, clamped to local delays of 0 to 30. Descendants inherit each move once. '+
+    'Set settings.lod to {start,end} in meters to fade dense particles with camera distance or null to disable it. Set group to a shared name or locked to true. Unlock with locked false alone on that layer before editing. Use shift alone to move selected indices together in seconds, clamped to local delays of 0 to 30. Descendants inherit each move once. '+
     'All indices are zero-based in the source. Do not repeat an index. The original is preserved. The result includes a local viewCheck across six camera angles.',
     object({id,settings:{...object(globals),minProperties:1},changes:list({...object({index,...layerFields},['index']),minProperties:2}),
       remove:{...list(index),uniqueItems:true},addLayers:list(newLayer),
@@ -159,12 +159,13 @@ function buildServer() {
     });
   tool('preview','Render PNG preview',
     'Render one PNG frame of a preset or saved revision locally using the TsubuNova C++ WebAssembly simulation. Returns an inline image. Use size 720 or 1080 for a 16:9 frame, other sizes are square. No browser or Unreal needed. Default time is min(0.65s, half duration).',
-    object({id,time:number(0,30,'Seconds, up to duration.'),size:{type:'integer',enum:[256,384,512,768,720,1080]},
+    object({id,distance:number(0,1000,'Test the authored LOD in meters at the current framing. Default 0.'),time:number(0,30,'Seconds, up to duration.'),size:{type:'integer',enum:[256,384,512,768,720,1080]},
       yaw:number(-360,360,'Degrees'),pitch:number(-90,90,'Degrees'),zoom:number(.1,5,'Camera zoom, default 1')},['id']),
     true,async args=>{
       const p=store.read(args.id);
-      const {time,size,width,image}=await preview(p,args);
-      return {meta:{...summary(args.id,p),time,size,width},image};
+      const {time,size,width,image,retained}=await preview(p,args);
+      const lod=args.distance===undefined?{}:{distance:args.distance,retained};
+      return {meta:{...summary(args.id,p),time,size,width,...lod},image};
     });
   const width={type:'integer',enum:[192,256,320,384,512]};
   const yaw=number(-360,360,'Degrees'),pitch=number(-90,90,'Degrees'),zoom=number(.1,5,'Zoom multiplier');
