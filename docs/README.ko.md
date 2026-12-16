@@ -4,7 +4,7 @@
 
 **브라우저에서 게임용 3D 효과를 만들어 보세요.** 불꽃과 연기, 움직이는 셰이더를 조합해 여러 각도에서 확인한 뒤 Unreal Engine, Unity, Godot 또는 투명 PNG 시트로 내보낼 수 있습니다.
 
-**[Windows x64 다운로드](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 및 Linux 버전(Node.js)](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [전체 다운로드](https://github.com/HarukiExplorer/tsubunova/releases/latest)
+**[브라우저에서 체험하기](https://tsubunova-demo.h72067341.workers.dev/#weave)** · **[Windows x64 다운로드](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 및 Linux 버전(Node.js)](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [전체 다운로드](https://github.com/HarukiExplorer/tsubunova/releases/latest)
 
 ![블랙홀 주위를 도는 카메라, 번개와 얼음 결정, 붉은 꽃, 빛나는 잉어 한 쌍과 불사조](media/showcase.gif)
 
@@ -14,7 +14,7 @@ TsubuNova는 내 컴퓨터에서 실행됩니다. 코딩이나 API 키, 게임 �
 
 **v2.5.0 새 기능** · 3D 미리 보기를 보면서 셰이더 노드를 연결하세요. 받는 사람이 다시 열어 편집할 수 있는 PNG로 작품을 공유하세요.
 
-**웹 체험판** · [GitHub 배포 목록](https://github.com/HarukiExplorer/tsubunova/deployments)에서 최신 `cloudflare-demo`를 여세요. 드래그로 Aurora Weave를 돌려 보거나 **예제 불러오기… → Astral Bloom**을 선택하세요. **파츠**를 조합한 뒤 **저장**으로 JSON을 받거나 **내보내기 → 편집 가능한 PNG**를 선택하세요. 두 파일 모두 다운로드 버전에서 열 수 있습니다.
+**웹 체험판** · [Aurora Weave](https://tsubunova-demo.h72067341.workers.dev/#weave)를 드래그해 시점을 바꾸거나 [Astral Bloom](https://tsubunova-demo.h72067341.workers.dev/#shader)을 열어 꽃잎을 편집해 보세요. **파츠**를 조합한 뒤 **저장**으로 JSON을 받거나 **내보내기 → 편집 가능한 PNG**를 선택하세요. 두 파일 모두 다운로드 버전에서 열 수 있습니다.
 
 렌더링은 이 기기에서 이루어지고 자동 저장 내용은 현재 브라우저에만 남습니다. 기기를 바꾸기 전에 파일을 저장하세요. 지시문을 외부 채팅에 복사할 수 있습니다. 게임용 내보내기, 플립북, 품질 검사, AI 직접 연결과 MCP에는 다운로드 버전이 필요합니다.
 

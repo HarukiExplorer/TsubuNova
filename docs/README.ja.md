@@ -4,7 +4,7 @@
 
 **ブラウザでゲーム用の3Dエフェクトを作れます。** 火花や煙、アニメーションするシェーダーを組み合わせ、視点を回して仕上がりを確認。Unreal Engine・Unity・Godot や透過PNGシートに書き出せます。
 
-**[Windows x64 版をダウンロード](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS・Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [配布ファイル一覧](https://github.com/HarukiExplorer/tsubunova/releases/latest)
+**[ブラウザで試す](https://tsubunova-demo.h72067341.workers.dev/#weave)** · **[Windows x64 版をダウンロード](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS・Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [配布ファイル一覧](https://github.com/HarukiExplorer/tsubunova/releases/latest)
 
 ![ブラックホールを回り込むカメラ、雷と氷の結晶、紅い花、光る2匹の鯉、不死鳥](media/showcase.gif)
 
@@ -14,7 +14,7 @@ TsubuNova は自分のPCで動きます。120種類のパーツと24種類の組
 
 **v2.5.0 の新機能** · 立体プレビューを見ながらシェーダーのノードをつなげます。作品は、受け取った人が再編集できるPNGで渡せます。
 
-**Web体験版** · [GitHubのデプロイ一覧](https://github.com/HarukiExplorer/tsubunova/deployments)から最新の `cloudflare-demo` を開きます。ドラッグして Aurora Weave を回したり、**サンプルを読み込む… → Astral Bloom** を選んだりしてみてください。**パーツ**を組み合わせて、**保存**でJSON、**書き出し → 編集できるPNG**で画像に保存できます。どちらもダウンロード版で開けます。
+**Web体験版** · [Aurora Weave](https://tsubunova-demo.h72067341.workers.dev/#weave) をドラッグして角度を変えたり、[Astral Bloom](https://tsubunova-demo.h72067341.workers.dev/#shader) の花びらを編集したりできます。**パーツ**を組み合わせて、**保存**でJSON、**書き出し → 編集できるPNG**で画像に保存できます。どちらもダウンロード版で開けます。
 
 描画は端末内で行い、自動保存先はこのブラウザだけです。別の端末で編集する前にファイルを保存してください。外部チャット用の指示文もコピーできます。ゲーム用の書き出し、フリップブック、品質チェック、AIとの直接接続、MCPにはダウンロード版が必要です。
 

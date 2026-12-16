@@ -4,7 +4,7 @@
 
 **在浏览器中制作游戏用的 3D 特效。** 组合火花、烟雾与动态着色器，旋转视角检查效果，然后导出到 Unreal Engine、Unity、Godot，或生成透明 PNG 序列图集。
 
-**[下载 Windows x64 版](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 和 Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [全部下载](https://github.com/HarukiExplorer/tsubunova/releases/latest)
+**[在浏览器中试用](https://tsubunova-demo.h72067341.workers.dev/#weave)** · **[下载 Windows x64 版](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 和 Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [全部下载](https://github.com/HarukiExplorer/tsubunova/releases/latest)
 
 ![环绕黑洞的视角、闪电与冰晶、绯红花朵、两条发光的锦鲤和凤凰](media/showcase.gif)
 
@@ -14,7 +14,7 @@ TsubuNova 在本机运行。120 个部件和 24 个组合示例都可以离线�
 
 **v2.5.0 新功能** · 连线编辑着色器节点，实时查看 3D 效果。将作品保存为可重新打开和编辑的 PNG。
 
-**网页体验版** · 在 [GitHub 部署列表](https://github.com/HarukiExplorer/tsubunova/deployments)中打开最新的 `cloudflare-demo`。拖动以旋转视角查看 Aurora Weave，或选择**载入示例… → Astral Bloom**。用**部件**组合特效后，选择**保存**下载 JSON，或选择**导出 → 可编辑 PNG**。两种文件都能用下载版打开。
+**网页体验版** · 拖动以旋转视角查看 [Aurora Weave](https://tsubunova-demo.h72067341.workers.dev/#weave)，或打开 [Astral Bloom](https://tsubunova-demo.h72067341.workers.dev/#shader) 编辑花瓣。用**部件**组合特效后，选择**保存**下载 JSON，或选择**导出 → 可编辑 PNG**。两种文件都能用下载版打开。
 
 特效在本机渲染，自动保存的数据只保存在当前浏览器中。更换设备前请先保存文件。你可以复制指令到外部聊天。导出游戏资源和序列帧图集、质量检查、直连 AI 以及 MCP 需要下载版。
 
