@@ -101,6 +101,8 @@ Set `baseId` to append to a preset or revision. Without it, the parts form a sep
 
 ## Inspect depth
 
+To bend rain around an obstacle, patch a rain layer with `"physics":{"sphere":40,"z":92,"ground":true,"drag":0.1,"bounce":0.4}`. Use cm and seconds. Wind is acceleration, positive `pull` attracts, negative repels, `spin` circulates around Z, `gust` adds turbulence. The sphere shares the field center. Each edit replaces that physics object. Send `null` to clear it. Supported paths are vortex, orbit, burst, fountain, rain, drift, nova, arc and surge. See [Ember Cascade](../examples/EmberCascade.tsubunova.json).
+
 To move a group, read its indices from `tsubunova_get`, then send `tsubunova_edit` with `{"id":"…","shift":{"indices":[0,1],"seconds":0.2}}` on its own. A linked child inherits the move once. Local delays clamp together at 0 and 30 seconds. Use `changes` to set a shared `group` name or `locked: true`. A locked layer must first be unlocked with `{"index":0,"locked":false}` in a separate revision. Locking protects direct changes, including tuning, while linked timing and global settings still apply.
 
 `tsubunova_create` and `tsubunova_edit` return a local `viewCheck` alongside the revision ID. Inspect `warnings` for angles where the main effect may disappear. `retention` is the ratio of the weakest to the strongest contrast energy across six directions. If the local rendering budget is exceeded, `viewCheck.error` accompanies the saved revision. These checks use no AI provider.

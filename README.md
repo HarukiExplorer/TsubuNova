@@ -51,6 +51,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 
 | I want to… | Try this |
 | --- | --- |
+| Deflect a shower of sparks | Open [Ember Cascade](examples/EmberCascade.tsubunova.json) and select **Cinders → Forces**. Set the sphere radius to 0, then undo. The floor and sphere affect particle centers on nine paths. They are independent of game scene geometry. |
 | Create a spell or shield | Pick from 120 parts in 14 categories, or start with one of 24 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
 | Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |
 | Add atmosphere to a scene | Layer rain and drifting petals, or try **Fault Line**. Orbit the rock as its cracks light up and it settles back into the dust. |
@@ -58,6 +59,8 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Revisit a shot after an edit | Pause and press **Shift + 1**. Change the glow, orbit, then press **1** to compare at the same angle, zoom and time. |
 | Check the timing by ear | In **Parts**, enable **SE**, choose **Storm Engine** and adjust when the lightning strikes. Play it again to hear the change. |
 | Ask AI for a variation | Describe the change in your own words. Use Codex or Claude via MCP to preview and compare versions, then finish the details yourself. |
+
+![The same spark cascade from the front, above and behind](docs/media/ember-cascade.png)
 
 ## Use the effect in your game
 
