@@ -1,7 +1,8 @@
+import {cardPanel} from './card-panel.mjs';
 import {tr,language} from './i18n.mjs';
 const $=id=>document.getElementById(id);
 
-export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
+export function bindDialogs({modal,post,notice,download,current,camera,shot,icon}) {
   let config,active='external';
   const dialog=$('dialog');
   const labels={openai:'OpenAI',claude:'Claude',gemini:'Gemini',get external(){return tr('ui.chat');}};
@@ -171,7 +172,7 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
     dialog.addEventListener('close',()=>panel.replaceChildren(),{once:true});
   };
   $('export').onclick=()=>{
-    const p=structuredClone(current()),view=camera();
+    const p=structuredClone(current()),view=camera(),mark=shot();
     modal(tr('export.choose'),`
       <p id="export-name"></p>
       <div class="targets">
@@ -183,6 +184,8 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
           <span><strong>Godot 4.8 .NET</strong><small>${tr('export.godot')}</small></span></button>
         <button class="target" value="flipbook" aria-expanded="false" aria-controls="flip-options"><span class="engine-icon">PNG</span>
           <span><strong>${tr('export.flipbook')}</strong><small>${tr('export.atlas')}</small></span></button>
+        <button class="target" value="card"><span class="engine-icon">PNG</span>
+          <span><strong>${tr('card.title')}</strong><small>${tr('card.hint')}</small></span></button>
       </div>
       <div id="unity-options" hidden>
         <div class="flip-fields">
@@ -276,6 +279,7 @@ export function bindDialogs({modal,post,notice,download,current,camera,icon}) {
     for(const b of buttons) {
       b.insertAdjacentHTML('beforeend',icon('export',19));
       b.onclick=()=>{
+        if(b.value==='card') return cardPanel({project:p,view:mark,modal,post,notice,download});
         if(!['flipbook','unity'].includes(b.value)) return run(b.value);
         const active=b.value==='unity'?unity:sheet;
         const show=active.hidden;

@@ -644,3 +644,12 @@ dialog:has(#parts-editor)>.heading{margin:0;padding:0 20px 0 23px;height:51px;bo
 #performance p.hint{font-size:11px;margin:6px 0;line-height:1.5}
 #perf-gas{color:#a3c9ed}
 @media(max-width:640px){.perf-grid{grid-template-columns:minmax(0,1fr)}.perf-grid figure{max-width:270px;margin:auto}}
+
+.target[value=card] .engine-icon{color:#d6bdff;background:#392e4e}
+.card-stage{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#0c0e16}
+#card-preview{width:100%;height:100%;object-fit:contain}
+#card-state{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;font-size:12px;overflow-wrap:anywhere}
+.card-time{display:grid;grid-template-columns:auto minmax(60px,1fr) auto;align-items:center;gap:12px;margin:16px 0;font-size:12px}
+.card-time input{width:100%;min-width:0}
+.card-time output{color:var(--accent);font:12px var(--mono)}
+#card-editor .hint{line-height:1.55}

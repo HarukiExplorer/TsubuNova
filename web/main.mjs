@@ -7,6 +7,7 @@ import {rigDefaults,rigLimits,rigs} from './lighting.mjs';
 import {carriesForces} from './forces.mjs';
 import {forcePanel,drawGuides} from './force-panel.mjs';
 import {bindTracks} from './tracks.mjs';
+import {maxCardBytes,parseCard} from './card.mjs';
 import {bindProjects} from './projects.mjs';
 import {editTargets,mergeEdit,lockLayers} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
@@ -749,7 +750,7 @@ new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
 let last,fpsStart,frames=0;
 async function animate(now) {
   fpsStart??=now;
-  if($('dialog').open&&$('parts-editor')) {
+  if($('dialog').open&&($('parts-editor')||$('card-editor')||$('export-name'))) {
     last=fpsStart=now;frames=0;
     requestAnimationFrame(animate);return;
   }
@@ -1006,6 +1007,14 @@ $('open').onclick=()=>$('file').click();
 async function readFile(file) {
   if(!file) return;
   try {
+    if(/\.png$/i.test(file.name)||file.type==='image/png') {
+      if(file.size>maxCardBytes) throw Error(tr('card.invalid'));
+      const {project:p,view:mark}=parseCard(new Uint8Array(await file.arrayBuffer()));
+      replace(p);
+      playing=false;time=mark.time;setView(mark);updatePlay();tickTime();
+      notice(tr('card.loaded'));
+      return;
+    }
     if(file.size>65536) throw Error(tr('main.fileSize'));
     const text=await file.text();
     if(/\.views(?: \(\d+\))?\.json$/i.test(file.name)) {
@@ -1091,7 +1100,7 @@ $('mcp').onclick=()=>{
   $('refresh').onclick=()=>refresh();
   refresh();
 };
-const aiTarget=bindDialogs({modal,post,notice,download,current:()=>project,camera:()=>({yaw:(view.yaw*180/Math.PI)%360,pitch:view.pitch*180/Math.PI,zoom:view.zoom,ortho:view.ortho}),icon});
+const aiTarget=bindDialogs({modal,post,notice,download,current:()=>project,shot:()=>captureView(view,time),camera:()=>({yaw:(view.yaw*180/Math.PI)%360,pitch:view.pitch*180/Math.PI,zoom:view.zoom,ortho:view.ortho}),icon});
 let reference;
 function referencePreview(data) {
   reference=data;
