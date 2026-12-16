@@ -19,6 +19,16 @@ namespace TsubuNova
         public float At, Value;
         public Key(int channel,float at,float value,int smooth) {Channel=channel;At=at;Value=value;Smooth=smooth;}
     }
+    internal struct ForceField
+    {
+        public float WindX, WindY, WindZ, Drag, Pull, Spin, Gust, Range, X, Y, Z, FloorZ, Sphere, Bounce, Friction, Ground;
+        public ForceField(float windX,float windY,float windZ,float drag,float pull,float spin,float gust,float range,
+                          float x,float y,float z,float floorZ,float sphere,float bounce,float friction,float ground)
+        {
+            WindX=windX;WindY=windY;WindZ=windZ;Drag=drag;Pull=pull;Spin=spin;Gust=gust;Range=range;
+            X=x;Y=y;Z=z;FloorZ=floorZ;Sphere=sphere;Bounce=bounce;Friction=friction;Ground=ground;
+        }
+    }
     internal struct Layer
     {
         public int Path, Sprite, Count;
@@ -26,6 +36,7 @@ namespace TsubuNova
         public float Size, Glow, Life, Radius, Height, Turns, Spread, Trail, Gravity, Offset, Delay;
         public float Linger,Detail,Obstacle,Depth;
         public int Profile;
+        public ForceField Forces;
         public int QuadCount {
             get {
                 if(Count==0) return 0;
@@ -78,8 +89,9 @@ namespace TsubuNova
     // END GENERATED ANIMATION
         public Layer(int motion,int sprite,int count,float r,float g,float b,float r2,float g2,float b2,
             float size,float glow,float life,float radius,float height,float turns,float spread,float trail,float gravity,float offset,float delay,float linger,float detail,float obstacle,
-            float depth,int profile,Key[] keys=null)
+            float depth,int profile,Key[] keys=null,ForceField forces=default(ForceField))
         {
+            Forces=forces;
             Linger=linger;Detail=detail;Obstacle=obstacle;Depth=depth;Profile=profile;
             Keys=keys;KeyCount=keys==null?0:keys.Length;Scale=Thermal=1f;
             Path=motion; Sprite=sprite; Count=count;
@@ -195,9 +207,111 @@ namespace TsubuNova
                     }
                 }
                 float finalZ=z+l.Offset+.5f*l.Gravity*d*d;
-                if(l.Path==9&&l.Gravity<0&&l.Offset>=0&&finalZ<0) finalZ=-finalZ*.14f*(1f-t);
+                if(l.Forces.Range==0f&&l.Path==9&&l.Gravity<0&&l.Offset>=0&&finalZ<0) finalZ=-finalZ*.14f*(1f-t);
                 return new V(r*Cos(a),r*Sin(a),finalZ);
             }
+        // BEGIN GENERATED FORCES
+        static V XYZ(float x,float y,float z) {return new V(x,y,z);}
+        // Every sample starts at the particle's own birth. Fixed steps and
+        // interpolation keep scrubbing and eight-segment trails on one path.
+        static V Deflect(V v,V n,ForceField f) {
+            float speed=v.Dot(n);
+            if(speed>=0.0f) return v;
+            float restitution=speed<-6.0f?f.Bounce:0.0f;
+            return (v-n*speed)*(1.0f-f.Friction)-n*(speed*restitution);
+        }
+        static V Outside(V p,V center,ForceField f) {
+            V d=p-center;
+            float radius2=f.Sphere*f.Sphere;
+            if(f.Sphere>0.0f&&d.Dot(d)<radius2) {
+                float r=Root(d.Dot(d));
+                p=center+(r>0.0001f?d*(f.Sphere/r):XYZ(0.0f,0.0f,f.Sphere));
+            }
+            if(f.Ground>0.0f&&p.Z<f.FloorZ) {
+                p.Z=f.FloorZ;
+                d=p-center;
+                float planar=d.X*d.X+d.Y*d.Y,limit=radius2-d.Z*d.Z;
+                if(planar<limit) {
+                    float radius=Root(limit);
+                    V axis=planar>0.00001f?XYZ(d.X,d.Y,0.0f)*(1.0f/Root(planar)):XYZ(1.0f,0.0f,0.0f);
+                    p=XYZ(center.X,center.Y,f.FloorZ)+axis*radius;
+                }
+            }
+            return p;
+        }
+        public void Trace(Layer l,float age,float length,V right,V up,float mass,float clock,V[] points) {
+            ForceField f=l.Forces;
+            V center=XYZ(f.X,f.Y,f.Z),wind=XYZ(f.WindX,f.WindY,f.WindZ);
+            V basePoint=At(l,0.0f,right,up,mass,clock);
+            if(l.Sprite==5) basePoint=basePoint+PetalSlip(0.0f,Phase,Noise,l.Size,l.Spread);
+            V pos=Outside(basePoint,center,f),drift=XYZ(0.0f,0.0f,0.0f);
+            int steps=24+(int)(l.Life*14.0f);
+            if(steps>72) steps=72;
+            float dt=l.Life/steps;
+            int sample=l.Trail>0.0f?8:0;
+            float invDt=1.0f/dt,drag=1.0f/(1.0f+f.Drag*dt);
+            for(int s=1;s<=steps;s++) {
+                float t=(float)s/steps;
+                V goal=At(l,t,right,up,mass,clock);
+                if(l.Sprite==5) goal=goal+PetalSlip(t,Phase,Noise,l.Size,l.Spread);
+                V natural=(goal-basePoint)*invDt;
+                basePoint=goal;
+                V origin=pos,force=wind;
+                V relative=pos-center;
+                float dist2=relative.Dot(relative);
+                if(dist2<f.Range*f.Range) {
+                    float dist=Root(dist2);
+                    float q=1.0f-dist/f.Range;
+                    float strength=q*q*(3.0f-2.0f*q)/Root(dist2+0.0064f*f.Range*f.Range);
+                    V tangent=XYZ(-relative.Y,relative.X,0.0f);
+                    force=force+(tangent*f.Spin-relative*f.Pull)*strength;
+                }
+                if(f.Gust>0.0f) {
+                    // A smooth divergence-free wind. Each component depends on
+                    // the other axes so nearby sparks travel in coherent eddies.
+                    float u=t*l.Life*2.5f+Phase*0.35f;
+                    V curl=XYZ(Sin(pos.Y*0.031f+pos.Z*0.012f+u),
+                        Cos(pos.X*0.024f-pos.Z*0.019f-u*1.3f),
+                        Sin(pos.X*0.016f+pos.Y*0.028f+u*0.8f));
+                    force=force+curl*f.Gust;
+                }
+                V v=(natural+drift+force*dt)*drag;
+                V step=v*dt;
+                float hit=1.0f;
+                V normal=XYZ(0.0f,0.0f,1.0f);
+                if(f.Ground>0.0f&&step.Z<0.0f&&pos.Z+step.Z<f.FloorZ)
+                    hit=(f.FloorZ-pos.Z)/step.Z;
+                // Sweep along the segment to catch small spheres at high speed.
+                float a=step.Dot(step),b=relative.Dot(step);
+                if(f.Sphere>0.0f&&a>0.000001f&&b<0.0f) {
+                    float disc=b*b-a*(dist2-f.Sphere*f.Sphere);
+                    if(disc>0.0f) {
+                        float entry=(-b-Root(disc))/a;
+                        if(entry<0.0f) entry=0.0f;
+                        if(entry<hit) {
+                            hit=entry;
+                            V n=relative+step*hit;
+                            normal=n*(1.0f/Root(n.Dot(n)+0.0000001f));
+                        }
+                    }
+                }
+                if(hit<1.0f) v=Deflect(v,normal,f);
+                V contact=origin+step*hit;
+                pos=Outside(contact+v*(dt*(1.0f-hit)),center,f);
+                drift=v-natural;
+                while(sample>=0) {
+                    float target=(age-length*((float)sample/8.0f))*steps;
+                    if(target>s&&s<steps) break;
+                    float mix=target-(s-1);
+                    if(mix<0.0f) mix=0.0f;
+                    V point=mix<=hit?origin+step*mix:contact+v*(dt*(mix-hit));
+                    points[sample]=Outside(point,center,f);
+                    if(sample==0) return;
+                    sample--;
+                }
+            }
+        }
+        // END GENERATED FORCES
         }
         static readonly V DiskAxis=new V(-.2471f,-.1224f,.9612f);
         // Interleave adjacent meshes and gas by signed camera depth. The
@@ -384,6 +498,7 @@ namespace TsubuNova
     }
     // END GENERATED SURFACES
 
+        [ThreadStatic] static V[] forcePoints;
         public static void Sample(Clip clip,float time,V right,V up,Vertex[] vertices,Spatial[] states=null,bool baked=false)
         {
             int n=0;
@@ -478,13 +593,19 @@ namespace TsubuNova
                     float width=(bolt?l.Size+6f:l.Size)*(.55f+.75f*p.Bright)*(.65f+.35f*fade)*(infall?Root(mass):1f);
                     float e=l.Glow*fade*(.35f+.85f*p.Bright);
                     V rgb=l.Start*(1f-age)+l.End*age;
-                    V start=p.At(l,age,right,up,mass,clock);
+                    float length=bolt?1f:Math.Min(age,l.Trail/l.Life),style=bolt?13f+.86f*p.Direction:4+l.Sprite;
+                    bool simulated=l.Forces.Range>0f;
+                    if(simulated) {
+                        if(forcePoints==null) forcePoints=new V[Steps+1];
+                        p.Trace(l,age,length,right,up,mass,clock,forcePoints);
+                    }
+                    V start=simulated?forcePoints[0]:p.At(l,age,right,up,mass,clock);
                     if(l.Trail<=0)
                     {
                         V x=right*width,y=up*width;
                         float kind=l.Sprite;
                         if(l.Sprite==5) {
-                            start=start+PetalSlip(age,p.Phase,p.Noise,l.Size,l.Spread);
+                            if(!simulated) start=start+PetalSlip(age,p.Phase,p.Noise,l.Size,l.Spread);
                             x=PetalAxis(age,p.Phase,p.Noise,p.Direction,width,true);
                             y=PetalAxis(age,p.Phase,p.Noise,p.Direction,width,false);
                             kind=15f;
@@ -495,14 +616,13 @@ namespace TsubuNova
                         vertices[n++]=new Vertex(start-x+y,-1,1,rgb,e,kind);
                         continue;
                     }
-                    float length=bolt?1f:Math.Min(age,l.Trail/l.Life),style=bolt?13f+.86f*p.Direction:4+l.Sprite;
-                    V ahead=p.At(l,age-length/Steps,right,up,mass,clock);
+                    V ahead=simulated?forcePoints[1]:p.At(l,age-length/Steps,right,up,mass,clock);
                     V edge=Side(start-ahead,right,up)*width;
                     for(int j=0;j<Steps;j++)
                     {
                         float u=(float)j/Steps,v=(float)(j+1)/Steps;
                         V end=ahead;
-                        if(j+1<Steps) ahead=p.At(l,age-length*((float)(j+2)/Steps),right,up,mass,clock);
+                        if(j+1<Steps) ahead=simulated?forcePoints[j+2]:p.At(l,age-length*((float)(j+2)/Steps),right,up,mass,clock);
                         V next=Side(start-ahead,right,up)*(width*(1f-.68f*v));
                         vertices[n++]=new Vertex(start-edge,-1,u,rgb,e,style);
                         vertices[n++]=new Vertex(start+edge,1,u,rgb,e,style);

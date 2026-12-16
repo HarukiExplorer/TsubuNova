@@ -58,6 +58,9 @@ enum class Motion : int { Vortex, Orbit, Burst, Fountain, Rain, Drift, Infall, H
                           Fireball, Ground, Ice, Bolt, Arc, Surge, Shader, Rock, Volume, Debris };
 enum class Shape : int { Spark, Star, Mist, Shard, Dust, Petal };
 struct Key { int Channel; float At,Value; int Smooth; };
+struct ForceField {
+    float WindX, WindY, WindZ, Drag, Pull, Spin, Gust, Range, X, Y, Z, FloorZ, Sphere, Bounce, Friction, Ground;
+};
 struct Layer {
     Motion Path;
     Shape Sprite;
@@ -69,6 +72,7 @@ struct Layer {
     int Profile=0; // 0 shell, 1 petals, 2 plane
     const Key* Keys=nullptr;
     int KeyCount=0;
+    ForceField Forces{};
     float Scale=1.f,Thermal=1.f;
     // BEGIN GENERATED ANIMATION
     // Normalized layer clock. End keys hold; a key's easing controls its
@@ -346,9 +350,111 @@ struct Particle {
             break;
         }
         float FinalZ=Z+L.Offset+.5f*L.Gravity*D*D;
-        if (L.Path==Motion::Nova && L.Gravity<0 && L.Offset>=0 && FinalZ<0) FinalZ=-FinalZ*.14f*(1.f-T);
+        if (L.Forces.Range==0.f && L.Path==Motion::Nova && L.Gravity<0 && L.Offset>=0 && FinalZ<0) FinalZ=-FinalZ*.14f*(1.f-T);
         return {R * Cos(A), R * Sin(A), FinalZ};
     }
+        // BEGIN GENERATED FORCES
+        static Vec XYZ(float x,float y,float z) {return {x,y,z};}
+        // Every sample starts at the particle's own birth. Fixed steps and
+        // interpolation keep scrubbing and eight-segment trails on one path.
+        static Vec Deflect(Vec v,Vec n,ForceField f) {
+            float speed=v.Dot(n);
+            if(speed>=0.0f) return v;
+            float restitution=speed<-6.0f?f.Bounce:0.0f;
+            return (v-n*speed)*(1.0f-f.Friction)-n*(speed*restitution);
+        }
+        static Vec Outside(Vec p,Vec center,ForceField f) {
+            Vec d=p-center;
+            float radius2=f.Sphere*f.Sphere;
+            if(f.Sphere>0.0f&&d.Dot(d)<radius2) {
+                float r=Root(d.Dot(d));
+                p=center+(r>0.0001f?d*(f.Sphere/r):XYZ(0.0f,0.0f,f.Sphere));
+            }
+            if(f.Ground>0.0f&&p.Z<f.FloorZ) {
+                p.Z=f.FloorZ;
+                d=p-center;
+                float planar=d.X*d.X+d.Y*d.Y,limit=radius2-d.Z*d.Z;
+                if(planar<limit) {
+                    float radius=Root(limit);
+                    Vec axis=planar>0.00001f?XYZ(d.X,d.Y,0.0f)*(1.0f/Root(planar)):XYZ(1.0f,0.0f,0.0f);
+                    p=XYZ(center.X,center.Y,f.FloorZ)+axis*radius;
+                }
+            }
+            return p;
+        }
+        void Trace(const Layer& l,float age,float length,View camera,float mass,float clock,Vec* points) const {
+            ForceField f=l.Forces;
+            Vec center=XYZ(f.X,f.Y,f.Z),wind=XYZ(f.WindX,f.WindY,f.WindZ);
+            Vec basePoint=At(l,0.0f,camera,mass,clock);
+            if(l.Sprite==Shape::Petal) basePoint=basePoint+PetalSlip(0.0f,Phase,Noise,l.Size,l.Spread);
+            Vec pos=Outside(basePoint,center,f),drift=XYZ(0.0f,0.0f,0.0f);
+            int steps=24+(int)(l.Life*14.0f);
+            if(steps>72) steps=72;
+            float dt=l.Life/steps;
+            int sample=l.Trail>0.0f?8:0;
+            float invDt=1.0f/dt,drag=1.0f/(1.0f+f.Drag*dt);
+            for(int s=1;s<=steps;s++) {
+                float t=(float)s/steps;
+                Vec goal=At(l,t,camera,mass,clock);
+                if(l.Sprite==Shape::Petal) goal=goal+PetalSlip(t,Phase,Noise,l.Size,l.Spread);
+                Vec natural=(goal-basePoint)*invDt;
+                basePoint=goal;
+                Vec origin=pos,force=wind;
+                Vec relative=pos-center;
+                float dist2=relative.Dot(relative);
+                if(dist2<f.Range*f.Range) {
+                    float dist=Root(dist2);
+                    float q=1.0f-dist/f.Range;
+                    float strength=q*q*(3.0f-2.0f*q)/Root(dist2+0.0064f*f.Range*f.Range);
+                    Vec tangent=XYZ(-relative.Y,relative.X,0.0f);
+                    force=force+(tangent*f.Spin-relative*f.Pull)*strength;
+                }
+                if(f.Gust>0.0f) {
+                    // A smooth divergence-free wind. Each component depends on
+                    // the other axes so nearby sparks travel in coherent eddies.
+                    float u=t*l.Life*2.5f+Phase*0.35f;
+                    Vec curl=XYZ(Sin(pos.Y*0.031f+pos.Z*0.012f+u),
+                        Cos(pos.X*0.024f-pos.Z*0.019f-u*1.3f),
+                        Sin(pos.X*0.016f+pos.Y*0.028f+u*0.8f));
+                    force=force+curl*f.Gust;
+                }
+                Vec v=(natural+drift+force*dt)*drag;
+                Vec step=v*dt;
+                float hit=1.0f;
+                Vec normal=XYZ(0.0f,0.0f,1.0f);
+                if(f.Ground>0.0f&&step.Z<0.0f&&pos.Z+step.Z<f.FloorZ)
+                    hit=(f.FloorZ-pos.Z)/step.Z;
+                // Sweep along the segment to catch small spheres at high speed.
+                float a=step.Dot(step),b=relative.Dot(step);
+                if(f.Sphere>0.0f&&a>0.000001f&&b<0.0f) {
+                    float disc=b*b-a*(dist2-f.Sphere*f.Sphere);
+                    if(disc>0.0f) {
+                        float entry=(-b-Root(disc))/a;
+                        if(entry<0.0f) entry=0.0f;
+                        if(entry<hit) {
+                            hit=entry;
+                            Vec n=relative+step*hit;
+                            normal=n*(1.0f/Root(n.Dot(n)+0.0000001f));
+                        }
+                    }
+                }
+                if(hit<1.0f) v=Deflect(v,normal,f);
+                Vec contact=origin+step*hit;
+                pos=Outside(contact+v*(dt*(1.0f-hit)),center,f);
+                drift=v-natural;
+                while(sample>=0) {
+                    float target=(age-length*((float)sample/8.0f))*steps;
+                    if(target>s&&s<steps) break;
+                    float mix=target-(s-1);
+                    if(mix<0.0f) mix=0.0f;
+                    Vec point=mix<=hit?origin+step*mix:contact+v*(dt*(mix-hit));
+                    points[sample]=Outside(point,center,f);
+                    if(sample==0) return;
+                    sample--;
+                }
+            }
+        }
+        // END GENERATED FORCES
 };
 inline Vec Side(Vec Delta, View Camera) {
     const float X = Delta.Dot(Camera.Right), Y = Delta.Dot(Camera.Up);
@@ -452,12 +558,16 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
         const float Energy = L.Glow * Envelope * (.35f+.85f*P.Bright);
         const Vec RGB = L.Start*(1.f-Age) + L.End*Age;
         const auto At=[&](float T){return P.At(L,T,Camera,Mass,Clock);};
-        Vec Head = At(Age);
+        const float Length = Bolt?1.f:(L.Trail/L.Life < Age ? L.Trail/L.Life : Age);
+        Vec Points[TrailSteps+1];
+        const bool Simulated=L.Forces.Range>0.f;
+        if(Simulated) P.Trace(L,Age,Length,Camera,Mass,Clock,Points);
+        Vec Head = Simulated ? Points[0] : At(Age);
         if (!Ribbon) {
             Vec X = Camera.Right*Width, Y = Camera.Up*Width;
             float Style = static_cast<float>(L.Sprite);
             if (L.Sprite==Shape::Petal) {
-                Head=Head+PetalSlip(Age,P.Phase,P.Noise,L.Size,L.Spread);
+                if(!Simulated) Head=Head+PetalSlip(Age,P.Phase,P.Noise,L.Size,L.Spread);
                 X=PetalAxis(Age,P.Phase,P.Noise,P.Direction,Width,true);
                 Y=PetalAxis(Age,P.Phase,P.Noise,P.Direction,Width,false);
                 Style=15.f;
@@ -466,14 +576,13 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
                  Vertex{Head+X+Y,1,1,RGB,Energy,Style}, Vertex{Head-X+Y,-1,1,RGB,Energy,Style});
             continue;
         }
-        const float Length = Bolt?1.f:(L.Trail/L.Life < Age ? L.Trail/L.Life : Age);
         Vec Start = Head;
-        Vec Ahead = At(Age-Length/TrailSteps);
+        Vec Ahead = Simulated ? Points[1] : At(Age-Length/TrailSteps);
         Vec Edge = Side(Head-Ahead, Camera)*Width;
         for (int J=0; J<TrailSteps; ++J) {
             const float U = float(J)/TrailSteps, V = float(J+1)/TrailSteps;
             const Vec End = Ahead;
-            if (J+1<TrailSteps) Ahead=At(Age-Length*(float(J+2)/TrailSteps));
+            if (J+1<TrailSteps) Ahead=Simulated ? Points[J+2] : At(Age-Length*(float(J+2)/TrailSteps));
             const Vec Next = Side(Start-Ahead, Camera)*(Width*(1.f-.68f*V));
             const float Style = Bolt?13.f+.86f*P.Direction:4.f + static_cast<float>(L.Sprite);
             Emit(Vertex{Start-Edge,-1,U,RGB,Energy,Style}, Vertex{Start+Edge,1,U,RGB,Energy,Style},
