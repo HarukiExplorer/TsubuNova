@@ -112,9 +112,11 @@ function buildServer() {
     object({offset:{type:'integer',minimum:0,maximum:1000000},limit:{type:'integer',minimum:1,maximum:100}}),
     true,({offset,limit})=>store.list(offset,limit));
   tool('list_parts','List local VFX parts',
-    'Browse the offline parts library. Optionally filter by group. Each entry includes the identifier, motions, layer and particle cost and scale limit for compose. The recipes group includes reusable arrangements. Pass the arrangement id or its recipe array to compose.',
-    object({group:{type:'string',enum:[...new Set(parts.map(p=>p.group))]}}),true,
-    ({group})=>({parts:listParts().filter(p=>!group||p.group===group)}));
+    'Browse the offline parts library. Filter by group or query to narrow the results. Each entry includes the identifier, motions, layer and particle cost and scale limit for compose. The recipes group includes reusable arrangements. Pass the arrangement id or its recipe array to compose.',
+    object({
+      group:{type:'string',enum:[...new Set(parts.map(p=>p.group))]},
+      query:{type:'string',maxLength:120,description:'Match all words across names, ids, groups, motions and recipe ingredients in any editor language.'}
+    }),true,({group,query})=>({parts:listParts({group,query})}));
   const component=object({
     id:{type:'string',enum:parts.map(p=>p.id),description:'Part id from tsubunova_list_parts.'},
     scale:number(.5,1.5,'Uniform multiplier, up to maxScale for this part. Default 1.'),

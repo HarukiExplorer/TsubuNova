@@ -2,7 +2,7 @@
 import {writeFileSync} from 'node:fs';
 import {png,getSimulation} from '../mcp/preview.mjs';
 import {camera,referenceFrame} from '../web/renderer.mjs';
-import {composeParts,parts} from '../web/parts.mjs';
+import {composeParts,parts,partAtlas} from '../web/parts.mjs';
 import {presets} from '../web/presets.mjs';
 
 async function bake(file,items,width,height,cols) {
@@ -19,7 +19,15 @@ async function bake(file,items,width,height,cols) {
       pixels.set(scanlines.subarray(start,start+width*3),offset);
     }
   }
-  writeFileSync(new URL('../web/'+file,import.meta.url),png(cols*width,rows*height,pixels));
+  // PNG Sub stores each RGB byte relative to the pixel on its left.
+  // Work backwards so each source pixel is still unfiltered when read.
+  for(let row=0;row<pixels.length;row+=stride) {
+    for(let i=row+stride-1;i>=row+4;i--) pixels[i]-=pixels[i-3];
+    pixels[row]=1;
+  }
+  // Spend extra compression time only when baking the static atlas.
+  const atlas=png(cols*width,rows*height,pixels,false,null,9);
+  writeFileSync(new URL('../web/'+file,import.meta.url),atlas);
   console.log('Rendered',items.length,'tiles for',file);
 }
 
@@ -31,4 +39,4 @@ await bake('presets.png',presets.map(project=>({
 
 await bake('parts.png',parts.map(({id,at})=>({
   project:composeParts([{id}]),at,yaw:.48,pitch:.32
-})),224,144,4);
+})),partAtlas.width,partAtlas.height,partAtlas.columns);

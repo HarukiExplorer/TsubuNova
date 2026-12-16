@@ -83,15 +83,27 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   assert.equal((await call('list')).presets.length,6);
   assert.deepEqual((await call('get',{id:'solar-vortex'})).project,presets[0]);
 });
+test('MCP can narrow the offline catalog using multilingual names and recipe ingredients',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const filter={group:'recipes',query:'クラゲの傘 ＰＬＡＮＫＴＯＮ'};
+  assert.deepEqual((await call('list_parts',filter)).parts.map(p=>p.id),['lantern-jelly']);
+  assert.deepEqual((await call('list_parts',{...filter,group:'status'})).parts,[]);
+  assert.deepEqual((await call('list_parts',{group:'healing',query:'mending-signs'})).parts.map(p=>p.id),['mending-signs']);
+  assert.ok((await raw('list_parts',{query:'x'.repeat(121)})).isError);
+});
+
 test('MCP browses and assembles local parts without an AI provider',async t=>{
   const {call}=await connect(t,temp());
   const all=await call('list_parts',{});
-  assert.equal(all.parts.length,144);
+  assert.equal(all.parts.length,312);
   const combos=await call('list_parts',{group:'recipes'});
-  assert.equal(combos.parts.length,24);
+  assert.equal(combos.parts.length,72);
   const combo=combos.parts.find(p=>p.id==='festival-sky');
   const replay=await call('compose',{parts:[{id:combo.id}]});
   assert.deepEqual((await call('get',{id:replay.id})).project,composeParts(combo.recipe));
+  const ocean=await call('list_parts',{group:'ocean'});
+  assert.equal(ocean.parts.length,15);
+  assert.ok(ocean.parts.some(p=>p.id==='jelly-bell'));
   const water=await call('list_parts',{group:'water'});
   assert.ok(water.parts.length>0&&water.parts.every(part=>part.group==='water'));
   const selected=[{id:'silk-bloom',scale:.8},{id:'violet-rings',start:.2},{id:'stardust',lift:15}];

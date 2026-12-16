@@ -10,9 +10,13 @@
 
 *这五个特效使用 TsubuNova 的着色器和粒子制作。想动手试试？请下载[可以直接编辑的示例](#可以直接编辑的示例)。*
 
-TsubuNova 在本机运行。120 个部件和 24 个组合示例都可以离线使用，无需编写代码、配置 API 密钥或安装游戏引擎和 Blender。也可以通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude。
+TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线使用，无需使用生成式 AI、编写代码、配置 API 密钥或安装游戏引擎和 Blender。也可以通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude。
 
-**v2.5.0 新功能** · 连线编辑着色器节点，实时查看 3D 效果。将作品保存为可重新打开和编辑的 PNG。
+**v2.6.0 新功能** · 用新增的 120 个部件制作治疗法术、传送门或发光水母。48 个新组合示例涵盖了所有新增部件。
+
+**试做发光水母**　打开 **部件 → 新建特效 → 组合示例**，搜索“水母伞盖”。选择“发光水母”，将“夜光浮游生物”的 **亮度** 调到 **0.4 倍**，拖动预览画面，从下方观察。点击 **应用**，就能分层编辑伞盖、触须和浮游生物。即使界面是英文，也能用中文等四种语言的部件名查找示例。
+
+可以跨类别组合部件。每个作品最多包含 24 个图层和 8,192 个粒子，一个部件可能占用多个图层。节奏特效的节拍已预设，可通过时间曲线调整。
 
 **网页体验版** · 拖动以旋转视角查看 [Aurora Weave](https://tsubunova-demo.h72067341.workers.dev/#weave)，或打开 [Astral Bloom](https://tsubunova-demo.h72067341.workers.dev/#shader) 编辑花瓣。按**空格键**暂停特效，点击预览停止相机自动旋转，再拖动调整构图。选择**保存**下载 JSON，或选择**导出 → 可编辑 PNG**。两种文件都能用下载版打开。
 
@@ -29,7 +33,7 @@ TsubuNova 在本机运行。120 个部件和 24 个组合示例都可以离线�
 
 [Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
 
-**只需要素材？** 两个版本都内置了全部部件和组合示例。你还可以[预览全部 24 个示例](media/combinations.png)，下载[144 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)并打开 `index.zh-CN.html` 挑选作品，或直接使用[24 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
+**只需要素材？** 两个版本都内置了全部部件和组合示例。你还可以[预览全部 72 个示例](media/combinations.png)，下载[312 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)并打开 `index.zh-CN.html` 挑选作品，或直接使用[72 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
 
 ## 制作第一个特效
 
@@ -70,7 +74,7 @@ TsubuNova 在本机运行。120 个部件和 24 个组合示例都可以离线�
 | 减少远处的粒子 | 在 **渲染 → 启用距离淡出** 中，选择 **近距离** 和 **远距离** 进行对比。游戏相机按米控制淡出。固定网格、烟雾和少量粒子保持原样。PNG 和视频保留所有粒子。 |
 | 找出开销大的图层 | 在 **质量检查 → 渲染开销** 中查看重绘热图。选择 **移动端 → 生成轻量版本**，对比两版后再应用。数据来自 12 张预览，实际帧耗时请在目标设备测量。 |
 | 让火花绕开球体 | 打开 [Ember Cascade](../examples/EmberCascade.tsubunova.json)，选择 **Cinders → 力场**，将球体半径设为 0 后撤销。地面与球体作用于 9 种轨迹的粒子中心，独立于游戏场景几何体。 |
-| 制作法术或护盾 | 自由组合 14 个类别中的 120 种部件，或改编 24 个组合示例。试试“雷暴核心”，让水晶先出现，再引出闪电。 |
+| 制作法术或护盾 | 自由组合 22 个类别中的 240 种部件，或改编 72 个组合示例。试试“雷暴核心”，让水晶先出现，再引出闪电。 |
 | 增强打击感 | 让冲击波在护盾破碎的瞬间扩散，闪光结束后再溅出火花。用曲线控制光芒的衰减。 |
 | 让场景更生动 | 叠加雨滴和飘落的花瓣，或在“大地裂隙”中环绕岩石，观察岩石升起时裂纹逐渐发亮，然后落回尘土中。 |
 | 检查不同视角下的表现 | 暂停在击中的一刻，旋转视角并对比六个方向，找出从侧面看会消失的图案。 |

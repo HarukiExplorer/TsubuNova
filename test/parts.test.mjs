@@ -3,18 +3,29 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {inflateSync} from 'node:zlib';
 import {catalogs} from '../web/i18n.mjs';
-import {parts,listParts,composeParts} from '../web/parts.mjs';
+import {parts,partAtlas,listParts,composeParts} from '../web/parts.mjs';
 import {presets} from '../web/presets.mjs';
 import {hasSurface,parseProject,serializeProject} from '../web/project.mjs';
 import {curve,fadeShape,smoothKeys,phase,timeline} from '../web/timing.mjs';
 import {entries} from '../lib/export.mjs';
 import {inspect} from '../lib/quality.mjs';
 
+function decodeGallery(png) {
+  const stride=1+png.readUInt32BE(16)*3;
+  const pixels=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+  assert.equal(pixels.length,stride*png.readUInt32BE(20));
+  for(let row=0;row<pixels.length;row+=stride) {
+    assert.equal(pixels[row],1,'PNG Sub filter');
+    for(let i=row+4;i<row+stride;i++) pixels[i]+=pixels[i-3];
+  }
+  return pixels;
+}
+
 test('The preset strip contains a distinct visible tile for every card',()=>{
   const png=readFileSync(new URL('../web/presets.png',import.meta.url));
   assert.equal(png.readUInt32BE(16),270);
   assert.equal(png.readUInt32BE(20),250*presets.length);
-  const pixels=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+  const pixels=decodeGallery(png);
   const bytes=(1+270*3)*250,tiles=new Set();
   for(const [i,preset] of presets.entries()) {
     const tile=pixels.subarray(i*bytes,(i+1)*bytes);
@@ -25,15 +36,19 @@ test('The preset strip contains a distinct visible tile for every card',()=>{
 });
 
 test('All local parts have unique editable data, translations, rendered tiles and 3D surface defaults',()=>{
-  assert.equal(parts.length,144);
+  assert.equal(parts.length,312);
   assert.equal(new Set(parts.map(p=>p.id)).size,parts.length);
-  assert.equal(new Set(parts.map(p=>p.group)).size,15);
+  assert.equal(new Set(parts.map(p=>p.group)).size,23);
   const unique=new Set();
   const png=readFileSync(new URL('../web/parts.png',import.meta.url));
-  assert.equal(png.readUInt32BE(16),224*4);
-  assert.equal(png.readUInt32BE(20),144*Math.ceil(parts.length/4));
-  const size=png.readUInt32BE(33),stride=1+224*4*3;
-  const pixels=inflateSync(png.subarray(41,41+size));
+  const {columns,rows,width,height}=partAtlas;
+  assert.equal(png.readUInt32BE(16),width*columns);
+  assert.equal(png.readUInt32BE(20),height*Math.ceil(parts.length/columns));
+  assert.equal(partAtlas.size,`${columns*100}% ${rows*100}%`);
+  assert.equal(partAtlas.position(0),'0% 0%');
+  assert.equal(partAtlas.position(columns*rows-1),'100% 100%');
+  const stride=1+width*columns*3;
+  const pixels=decodeGallery(png);
   for(const [i,part] of parts.entries()) {
     const {id,group,at}=part;
     assert.match(id,/^[a-z0-9-]+$/);
@@ -48,9 +63,9 @@ test('All local parts have unique editable data, translations, rendered tiles an
     assert.ok(p.layers.filter(hasSurface).every(l=>l.surface==='shell'||l.surface==='petals'));
     unique.add(JSON.stringify(p.layers.map(({name,...layer})=>layer)));
     let peak=0;
-    for(let y=0;y<144;y++) {
-      const start=(Math.floor(i/4)*144+y)*stride+1+224*3*(i%4);
-      for(let x=0;x<224*3;x++) peak=Math.max(peak,pixels[start+x]);
+    for(let y=0;y<height;y++) {
+      const start=(Math.floor(i/columns)*height+y)*stride+1+width*3*(i%columns);
+      for(let x=0;x<width*3;x++) peak=Math.max(peak,pixels[start+x]);
     }
     assert.ok(peak>40,'Missing thumbnail for '+id);
   }
@@ -58,10 +73,27 @@ test('All local parts have unique editable data, translations, rendered tiles an
   assert.equal(listParts().length,parts.length);
 });
 
+test('Every new part has an editable example, with distinct shapes or motion beyond a palette swap',()=>{
+  const examples=new Set(parts.flatMap(p=>p.recipe?.map(item=>item.id)??[]));
+  const designs=new Set();
+  for(const group of ['healing','status','travel','tech','ocean','festival','alchemy','rhythm']) {
+    const elements=parts.filter(p=>p.group===group);
+    assert.equal(elements.length,15,group);
+    for(const {id} of elements) assert.ok(examples.has(id),id);
+  }
+  for(const {id,recipe} of parts) {
+    if(recipe) continue;
+    const {layers}=composeParts([{id}]);
+    const design=JSON.stringify(layers.map(({name,color,endColor,glow,...layer})=>layer));
+    assert.ok(!designs.has(design),id);
+    designs.add(design);
+  }
+});
+
 test('Each recipe can be rebuilt from its independently editable parts',()=>{
   const catalog=listParts();
   const recipes=catalog.filter(p=>p.group==='recipes');
-  assert.equal(recipes.length,24);
+  assert.equal(recipes.length,72);
   for(const {id,recipe,name} of recipes) {
     assert.ok(recipe.length>=3&&recipe.every(item=>catalog.some(p=>p.id===item.id&&!p.recipe)));
     const grouped=composeParts([{id}],{name});
@@ -112,7 +144,8 @@ test('Fault Line carries the stone up and down without losing the final frame',(
 });
 
 test('Combined layers enter and leave without a visible cut in the quality check',async()=>{
-  for(const id of ['first-light','sun-crown','storm-engine','sky-temple','fault-line']) {
+  for(const id of ['first-light','sun-crown','storm-engine','sky-temple','fault-line',
+    'first-aid','soft-landing','lantern-jelly','opal-crown','bass-drop']) {
     const {meta}=await inspect(composeParts([{id}]),{width:144});
     assert.deepEqual(meta.warnings.map(w=>w.code),[],id);
   }

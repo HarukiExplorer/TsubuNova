@@ -6,6 +6,7 @@ import {join,posix,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {version} from '../lib/version.mjs';
 import {presets} from '../web/presets.mjs';
+import {recipes} from '../web/recipes.mjs';
 import {parseCard} from '../web/card.mjs';
 import {parseProject} from '../web/project.mjs';
 import {catalogs} from '../web/i18n.mjs';
@@ -107,8 +108,8 @@ export function checkRelease() {
       parseProject(text(path+'json')),'Update the editable PNG for '+name);
   }
   const sheet=files.get('docs/media/combinations.png');
-  assert.equal(sheet.readUInt32BE(16),1024);
-  assert.equal(sheet.readUInt32BE(20),1536);
+  assert.equal(sheet.readUInt32BE(16),8*256);
+  assert.equal(sheet.readUInt32BE(20),Math.ceil(recipes.length/8)*256);
   const views=files.get('docs/media/astral-views.png');
   assert.equal(views.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   assert.equal(views.readUInt32BE(16),1156);

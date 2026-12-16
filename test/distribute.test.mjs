@@ -9,7 +9,7 @@ import {crc32,inflateRawSync} from 'node:zlib';
 import {checkRelease} from '../scripts/check-release.mjs';
 import {bundle,editorFiles,checkRuntime} from '../scripts/distribute.mjs';
 import {partFiles} from '../scripts/catalog.mjs';
-import {composeParts,parts} from '../web/parts.mjs';
+import {composeParts,parts,partAtlas} from '../web/parts.mjs';
 import {parseProject} from '../web/project.mjs';
 
 const release=checkRelease();
@@ -30,7 +30,10 @@ test('The offline catalog links every project and uses the same content as the e
     const html=pack.get(page).toString();
     assert.doesNotMatch(html,/<script|https?:|undefined/);
     assert.deepEqual([...html.matchAll(/download href="([^"]+)"/g)].map(m=>m[1]).sort(),paths);
-    assert.equal((html.match(/<section /g)??[]).length,15);
+    assert.equal((html.match(/<section /g)??[]).length,new Set(parts.map(p=>p.group)).size);
+    assert.ok(html.includes('background-size:'+partAtlas.size));
+    for(const [i,{file}] of projects.entries())
+      assert.ok(html.includes(`href="${file}"><span style="background-position:${partAtlas.position(i)}"`),file);
   }
 });
 

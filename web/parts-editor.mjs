@@ -1,12 +1,11 @@
-import {tr,language,catalogs} from './i18n.mjs';
-import {parts,partControls,composeParts} from './parts.mjs';
+import {tr,language} from './i18n.mjs';
+import {parts,partAtlas,partControls,composeParts,matchingParts,partById as metadata} from './parts.mjs';
 import {camera,kernel,createRenderer} from './renderer.mjs';
 import {icon} from './icons.mjs';
 import {previewStep} from './timing.mjs';
 import {groupParts} from './editing.mjs';
 
 const label=id=>tr('part.'+id);
-const metadata=id=>parts.find(p=>p.id===id);
 const $=id=>document.getElementById(id);
 
 export function bindParts({bytes,audition,bindSound,modal,button,el,current,apply,notice}) {
@@ -170,14 +169,12 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,appl
       if(Array.isArray(ids)) favorites=new Set(ids.filter(id=>metadata(id)));
     } catch {}
     function filter() {
-      const needle=search.value.trim().toLowerCase();
+      const matches=matchingParts({query:search.value,group:group==='all'?undefined:group});
+      const ids=new Set(matches.map(p=>p.id));
       let count=0;
       for(const tile of gallery.children) {
-        const part=metadata(tile.dataset.part);
-        const terms=[part.id,part.id.replaceAll('-',' '),...part.motions,...Object.values(catalogs).flatMap(c=>[
-          ...(part.recipe??[]).map(i=>c['part.'+i.id]),
-          c['part.'+part.id],c['parts.'+part.group],...part.motions.map(k=>c['motion.'+k])])];
-        tile.hidden=(onlySaved&&!favorites.has(part.id))||(group!=='all'&&part.group!==group)||!terms.some(x=>x?.toLowerCase().includes(needle));
+        const id=tile.dataset.part;
+        tile.hidden=(onlySaved&&!favorites.has(id))||!ids.has(id);
         if(!tile.hidden) count++;
       }
       gallery.scrollTop=0;
@@ -210,9 +207,8 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,appl
       add.setAttribute('aria-label',tr('parts.add',{part:label(id)}));
       if(recipe) add.title=recipe.map(item=>label(item.id)).join(' + ');
       const art=el('span','part-art');
-      const rows=Math.ceil(parts.length/4);
-      art.style.backgroundSize='400% '+(rows*100)+'%';
-      art.style.backgroundPosition=(i%4)*100/3+'% '+Math.floor(i/4)*100/(rows-1)+'%';
+      art.style.backgroundSize=partAtlas.size;
+      art.style.backgroundPosition=partAtlas.position(i);
       add.append(art,el('span','part-title',label(id)),el('span','part-plus','+'));
       const star=button('',()=>{
         if(favorites.has(id)) favorites.delete(id);

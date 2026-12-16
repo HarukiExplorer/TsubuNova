@@ -84,7 +84,9 @@ Layer indices are zero-based and refer to the source revision. Use the returned 
 
 Call `tsubunova_list_parts` with `{}` or a category such as `{"group":"magic"}`. Each row gives the stable part ID, maximum scale, layer count and particle cost. Pass an ordered list to `tsubunova_compose`.
 
-Use `{"group":"recipes"}` for the 24 combinations. Send `{"parts":[{"id":"storm-engine","scale":0.85}]}` to transform the entire effect. For separate control, copy the entry’s `recipe` array into `parts` and change individual values.
+Use `query` to narrow the results before composing. The search accepts up to 120 characters and matches all words across IDs, names, categories, motions and recipe ingredients in the four editor languages. For example, `{"group":"recipes","query":"クラゲの傘 plankton"}` finds **Lantern Jelly**. Try `{"group":"ocean"}` to browse its 15 underwater parts. Other new groups are `healing`, `status`, `travel`, `tech`, `festival`, `alchemy` and `rhythm`.
+
+Use `{"group":"recipes"}` for the 72 combinations. Send `{"parts":[{"id":"storm-engine","scale":0.85}]}` to transform the entire effect. For separate control, copy the entry’s `recipe` array into `parts` and change individual values.
 
 ```json
 {
@@ -125,7 +127,7 @@ To check another instant, call `tsubunova_preview_multiview` with the returned `
 
 | Tool | Inputs and result |
 | --- | --- |
-| `tsubunova_list_parts` | Lists 120 offline parts and 24 combinations. Optional `group` filters by category. |
+| `tsubunova_list_parts` | Lists 240 offline parts and 72 combinations. Filter by `group`, `query` or both. |
 | `tsubunova_compose` | Combines `parts` with optional `name` and `baseId`. Each item takes `id` and optional `start` in seconds, `lift` in cm, `scale` and `intensity`. |
 | `tsubunova_list` | Lists presets and shared revisions. Use `offset` and `limit` to page. |
 | `tsubunova_get` | Returns the full project and layer order for an `id`. |

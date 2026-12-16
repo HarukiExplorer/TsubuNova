@@ -2,7 +2,7 @@ import {recipes} from './recipes.mjs';
 import {collection} from './collections.mjs';
 // Each part is a small, self-contained group of ordinary project layers.
 // Heights are relative to the group's focus. References use local indices.
-import {tr} from './i18n.mjs';
+import {tr,catalogs} from './i18n.mjs';
 import {makeLayer,presets} from './presets.mjs';
 import {rockStarter,starter} from './shader.mjs';
 import {lookDefaults,limits,validate} from './project.mjs';
@@ -106,7 +106,37 @@ export const parts=library.map(({id,group,layers,at,span,items})=>({
   layers:layers.length,particles:layers.reduce((n,l)=>n+l.count,0),
   motions:[...new Set(layers.map(l=>l.motion))]
 }));
-export const listParts=()=>parts.map(({id,group,layers,particles,motions,duration,maxScale,recipe})=>
+// Use one set of tile coordinates for the browser and the offline catalog.
+const columns=8,rows=Math.ceil(parts.length/columns);
+export const partAtlas={
+  columns,rows,width:224,height:144,
+  size:`${columns*100}% ${rows*100}%`,
+  position:i=>`${(i%columns)*100/(columns-1)}% ${Math.floor(i/columns)*100/Math.max(1,rows-1)}%`
+};
+
+const byId=new Map(parts.map(p=>[p.id,p]));
+export const partById=id=>byId.get(id);
+const normalize=text=>text.normalize('NFKC').toLowerCase().replaceAll('-',' ');
+
+// Lazily share matching rules between the browser and MCP. A combination
+// also matches the IDs, categories and translated names of its ingredients.
+const searchIndex=new Map();
+function searchText(p) {
+  if(!searchIndex.has(p.id)) {
+    const sources=[p,...(p.recipe??[]).map(({id})=>partById(id))];
+    const terms=[...p.motions,...sources.flatMap(s=>[s.id,s.group]),
+      ...Object.values(catalogs).flatMap(c=>[
+        ...sources.flatMap(s=>[c['part.'+s.id],c['parts.'+s.group]]),
+        ...p.motions.map(k=>c['motion.'+k])])];
+    searchIndex.set(p.id,normalize(terms.join(' ')));
+  }
+  return searchIndex.get(p.id);
+}
+export function matchingParts({group,query=''}={}) {
+  const words=normalize(query).split(/\s+/).filter(Boolean);
+  return parts.filter(p=>(!group||group===p.group)&&words.every(word=>searchText(p).includes(word)));
+}
+export const listParts=options=>matchingParts(options).map(({id,group,layers,particles,motions,duration,maxScale,recipe})=>
   ({id,name:tr('part.'+id),group,layers,particles,motions:[...motions],duration,maxScale,
     ...(recipe?{recipe:structuredClone(recipe)}:{})}));
 
