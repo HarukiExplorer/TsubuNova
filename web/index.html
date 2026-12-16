@@ -23,7 +23,7 @@
     <option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option>
     <option value="zh-CN" lang="zh-CN">简体中文</option><option value="ko" lang="ko">한국어</option>
   </select></label>
-  <button id="mcp" class="quiet" data-icon="mcp" title="Share projects with Codex and Claude" data-i18n-title="ui.share"><span>MCP</span></button>
+  <!--local--><button id="mcp" class="quiet" data-icon="mcp" title="Share projects with Codex and Claude" data-i18n-title="ui.share"><span>MCP</span></button><!--/local-->
   <button id="open" class="quiet" data-icon="open" title="Open a project, camera views or editable PNG" data-i18n-title="ui.openTitle"><span data-i18n="ui.open">Open</span></button>
   <input type="file" accept="application/json,.json,image/png,.png" id="file" hidden>
   <button id="save" class="quiet" data-icon="save" title="Save project (Ctrl+S)" data-i18n-title="ui.saveTitle"><span data-i18n="ui.save">Save</span></button>
@@ -32,8 +32,8 @@
 <main>
   <aside class="left">
     <section class="ai">
-      <div class="heading"><h2 data-icon="stars" data-size="19"><span data-i18n="ui.generation">AI effects</span></h2><button id="provider" class="badge" data-icon="settings" data-size="14" title="API keys, models and external chat" data-i18n-title="ui.apiTitle"><span data-i18n="ui.api">API settings</span></button></div>
-      <div id="ai-mode"><span data-i18n="ui.chat">External chat</span></div>
+      <div class="heading"><h2 data-icon="stars" data-size="19"><span data-i18n="ui.generation">AI effects</span></h2><!--local--><button id="provider" class="badge" data-icon="settings" data-size="14" title="API keys, models and external chat" data-i18n-title="ui.apiTitle"><span data-i18n="ui.api">API settings</span></button><!--/local--></div>
+      <!--local--><div id="ai-mode"><span data-i18n="ui.chat">External chat</span></div><!--/local-->
       <div class="prompt">
         <textarea id="prompt" maxlength="2400" placeholder="Describe your effect…" data-i18n-placeholder="ui.hint" aria-label="AI prompt" data-i18n-aria-label="ui.prompt" data-i18n="ui.defaultPrompt">Make golden sparks spiral up like a magical flame.</textarea>
         <div class="mode"><label><input id="edit" type="checkbox" checked><span data-i18n="ui.base">Use current project</span></label><label title="Ask AI to write a shader for this effect’s shape and motion" data-i18n-title="ui.customTitle"><input id="custom-shader" type="checkbox"><span data-i18n="ui.custom">Generate a custom shader</span></label></div>
@@ -41,17 +41,17 @@
       <label class="scope select"><span data-i18n="tracks.scope">Edit</span><select id="scope">
         <option value="all" data-i18n="tracks.all">Entire project</option><option id="scope-layer" value="layer"></option><option id="scope-group" value="group"></option>
       </select></label>
-      <div id="reference-box" hidden><img id="reference-image" alt="Reference" data-i18n-alt="ui.reference"><div data-i18n="ui.sendReference">This image will be sent for AI generation and refinement.</div><button class="plain" id="drop-reference" title="Remove reference" data-i18n-title="ui.removeReference" data-icon="close"></button></div>
+      <!--local--><div id="reference-box" hidden><img id="reference-image" alt="Reference" data-i18n-alt="ui.reference"><div data-i18n="ui.sendReference">This image will be sent for AI generation and refinement.</div><button class="plain" id="drop-reference" title="Remove reference" data-i18n-title="ui.removeReference" data-icon="close"></button></div>
       <div class="generation-tools">
         <input type="file" hidden id="reference-file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime">
         <button id="reference" class="plain" title="Choose a reference image or video" data-i18n-title="ui.chooseReference" data-i18n="ui.addReference">+ Reference</button>
         <label class="select"><select id="iterations" aria-label="AI review passes after generation" data-i18n-aria-label="ui.passes" title="Send preview frames to the provider for further edits after generation. Extra API charges may apply." data-i18n-title="ui.passHint">
           <option value="0" data-i18n="ui.zero">No AI review</option><option value="1" data-i18n="ui.one">1 AI review</option><option value="2" data-i18n="ui.two">2 AI reviews</option><option value="3" data-i18n="ui.three">3 AI reviews</option></select></label>
       </div>
-      <div id="iteration-note" hidden data-i18n="ui.bill">Preview frames and settings will be sent. Extra API charges may apply.</div>
+      <div id="iteration-note" hidden data-i18n="ui.bill">Preview frames and settings will be sent. Extra API charges may apply.</div><!--/local-->
       <div class="generate-row">
         <button id="generate" class="primary" data-icon="wand"><span data-i18n="ui.create">Generate</span></button>
-        <button id="quality" title="Capture frames, inspect quality and compare edits" data-i18n-title="ui.qualityTitle" data-i18n="ui.quality">Check quality</button>
+        <!--local--><button id="quality" title="Capture frames, inspect quality and compare edits" data-i18n-title="ui.qualityTitle" data-i18n="ui.quality">Check quality</button><!--/local-->
       </div>
     </section>
     <section class="library">
