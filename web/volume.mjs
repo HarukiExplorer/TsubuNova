@@ -1,4 +1,5 @@
 import {tr} from './i18n.mjs';
+import {volumeLights} from './lighting.mjs';
 export const resolutions={low:32,medium:64,high:128};
 export const volumetric=cam=>cam.look&&!!resolutions[cam.look.quality]&&cam.gas?.length>0;
 
@@ -28,7 +29,7 @@ export function gasDomain(cam,n) {
   const {light,shadow,turbulence}=cam.look;
   const cell=span/n,detail=1/Math.max(1.5,cam.detailScale??radius/Math.max(.000001,sum));
   const uniforms=Float32Array.of(...lower,cell,n,a.length/12,cam.time,turbulence,
-    ...center,power,light,shadow,detail,(cam.seed%413)*.034);
+    ...center,power,light,shadow,detail,(cam.seed%413)*.034,...volumeLights(cam.look.rig,cam.time));
   return {n,lower,cell,span,center,power,uniforms};
 }
 export async function createSolver(device,src) {
@@ -57,7 +58,7 @@ export async function createSolver(device,src) {
     // 128^3 needs 160 MiB of working buffers, exclusively allocated on demand.
     if(count*32>device.limits.maxStorageBufferBindingSize) throw Error(tr('render.lower'));
     const buf=(size,flags=usage.STORAGE)=>device.createBuffer({size,usage:flags});
-    const buffers=[buf(64,usage.UNIFORM|usage.COPY_DST),buf(8192*48,usage.STORAGE|usage.COPY_DST),
+    const buffers=[buf(112,usage.UNIFORM|usage.COPY_DST),buf(8192*48,usage.STORAGE|usage.COPY_DST),
       buf(count*32,usage.STORAGE|usage.COPY_DST),buf(count*16),buf(count*16),
       buf(count*4),buf(count*4),buf(count*16),buf(count*4,usage.STORAGE|usage.COPY_SRC)];
     const group=swap=>device.createBindGroup({layout:bind,entries:buffers.map((buffer,binding)=>({

@@ -14,7 +14,7 @@ Cell cells[Num];
 float pressure[Num],scratch[Num];
 RGBA cloud[Num];
 unsigned char field[128*128*128*4];
-float params[16];
+float params[28];
 float rowDepth[4096];
 RGBA row[4096];
 constexpr int Lut=32;
@@ -142,15 +142,28 @@ void Rebuild() {
         V dir=ray*(stride/dist),halo{};
         float tau=0,sun=0;
         for(int a=1;a<=6;a++) {
-            sun+=cloud[Coord(x+Round(.72f*a),y+Round(-.77f*a),z+Round(1.31f*a))].a*1.68f;
+            sun+=cloud[Coord(x+Round(params[16]*a),y+Round(params[17]*a),z+Round(params[18]*a))].a*1.68f;
             RGBA g=cloud[Coord(x+Round(dir.X*a),y+Round(dir.Y*a),z+Round(dir.Z*a))];
             tau+=g.a*stride;
             halo=halo+P(g.r,g.g,g.b)*(g.a/(1.f+g.a)*Attenuate(tau*.55f*params[13]));
         }
         float e=dist*params[14]*.48f;
         float key=params[11]*params[12]/(1.f+e*e)*Attenuate(tau*.53f*params[13]);
-        float diffuse=.29f+.93f*Attenuate(sun*.78f*params[13]),self=Fade((v.r-.05f)/.67f);
+        float diffuse=.29f*params[24]+.93f*params[19]*Attenuate(sun*.78f*params[13]),self=Fade((v.r-.05f)/.67f);
         V lit=P(v.r,v.g,v.b)*Mix(diffuse,1.f,self)+(P(1,.39f,.134f)*key+halo*(.32f*params[12]))*(1.f-self);
+        if(params[23]>0.f) {
+            V toLamp=P(params[20],params[21],params[22])-Location(x,y,z);
+            float q=Clamp01(1.f-toLamp.Dot(toLamp)*params[25]*params[25]);
+            if(q>0.f) {
+                float d=Root(toLamp.Dot(toLamp))+.001f;
+                float step=Min(3.f,d/(6.f*params[3]));
+                V march=toLamp*(step/d);
+                float optical=0.f;
+                for(int a=1;a<=6;a++)
+                    optical+=cloud[Coord(x+Round(march.X*a),y+Round(march.Y*a),z+Round(march.Z*a))].a*step;
+                lit=lit+P(.98f,.72f,.48f)*(params[23]*q*q*Attenuate(optical*.53f*params[13])*(1.f-self));
+            }
+        }
         dst[0]=Pack(lit.X*.25f);dst[1]=Pack(lit.Y*.25f);dst[2]=Pack(lit.Z*.25f);dst[3]=Pack(1.f-Attenuate(v.a));
     }
 }

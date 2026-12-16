@@ -5,6 +5,9 @@ struct Settings {
   dim:vec4f,         // N, parcel count, seconds, turbulence
   lamp:vec4f,        // hot centroid, power
   optics:vec4f,      // light gain, self shadow, detail scale, source seed
+  sun:vec4f,         // shadow march vector, directional gain
+  localLamp:vec4f,   // effect-space position and animated intensity
+  rig:vec4f,         // ambient fill, inverse point range, padding, enabled
 }
 struct Parcel {
   center:vec4f,      // world xyz, kernel radius
@@ -147,7 +150,8 @@ fn lighting(@builtin(global_invocation_id) id:vec3u) {
   var sun=0.;var tau=0.;var halo=vec3f(0);
   for(var step=1;step<=6;step++) {
     let x=f32(step);
-    let k=addr(q+vec3i(round(vec3f(.43,-.46,.78)*x*1.68)));
+    let sunStep=select(vec3f(.43,-.46,.78)*1.68,p.sun.xyz,p.rig.w>0.);
+    let k=addr(q+vec3i(round(sunStep*x)));
     sun+=cloud[k].a*1.68;
     let g=cloud[addr(q+vec3i(round(dir*x*stride)))];
     tau+=g.a*stride;
@@ -155,10 +159,24 @@ fn lighting(@builtin(global_invocation_id) id:vec3u) {
   }
   let e=1./(1.+pow(dist*p.optics.z*.48,2.));
   let key=p.lamp.w*p.optics.x*e*exp(-tau*.53*p.optics.y);
-  let diffuse=.29+.93*exp(-sun*.78*p.optics.y);
+  let diffuse=.29*p.rig.x+.93*p.sun.w*exp(-sun*.78*p.optics.y);
   let selfLit=smoothstep(.05,.72,a.r);
-  let lit=a.rgb*mix(diffuse,1.,selfLit)+
+  var lit=a.rgb*mix(diffuse,1.,selfLit)+
           (vec3f(1.,.39,.134)*key+.32*halo*p.optics.x)*(1.-selfLit);
+  if(p.localLamp.w>0.) {
+    let rayToLamp=p.localLamp.xyz-point(q);
+    let gain=clamp(1.-dot(rayToLamp,rayToLamp)*p.rig.y*p.rig.y,0.,1.);
+    if(gain>0.) {
+      let d=length(rayToLamp)+.001;
+      let ds=min(3.,d/(6.*p.lower.w));
+      let march=rayToLamp*(ds/d);
+      var optical=0.;
+      for(var i=1;i<=6;i++) {
+        optical+=cloud[addr(q+vec3i(round(march*f32(i))))].a*ds;
+      }
+      lit+=vec3f(.98,.72,.48)*(p.localLamp.w*gain*gain*exp(-optical*.53*p.optics.y)*(1.-selfLit));
+    }
+  }
   let opacity=1.-exp(-min(a.a,7.));
   // Square root packing preserves low-opacity wisps. RGB decodes up to 4.
   packed[j]=pack4x8unorm(sqrt(vec4f(lit*.25,opacity)));
