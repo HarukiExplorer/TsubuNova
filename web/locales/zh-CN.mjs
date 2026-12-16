@@ -9,7 +9,7 @@ export default {
   "demo.project": "项目 JSON",
   "demo.resume": "在此浏览器中继续编辑，或用下载版打开文件。",
   "demo.local": "网页体验版在此设备上处理项目。清除浏览器数据或更换设备前，请先保存文件。",
-  "demo.more": "下载完整版即可导出游戏资源和序列帧图集、检查质量、直接连接 AI 以及使用 MCP。",
+  "demo.more": "下载版可导出适用于 Unreal Engine、Unity 和 Godot 的特效，还支持导出序列帧图集、检查质量、直连 AI 和使用 MCP。",
   "demo.loadError": "无法打开示例。请刷新页面后重试。",
   "demo.cardError": "此浏览器无法生成 PNG。请将项目保存为 JSON。",
   "nodes.weavePrompt": "让青绿色光带的起伏更平缓，保留金色丝线、中心的星光和 8 秒循环。",
