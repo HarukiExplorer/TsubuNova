@@ -12,7 +12,7 @@
 
 TsubuNova は自分のPCで動きます。120種類のパーツと24種類の組み合わせ作例をオフラインで使えます。コードの記述や API キー、ゲームエンジン、Blender は不要です。[MCP](../mcp/README.md) で Codex や Claude からも操作できます。
 
-**v2.4.0 の新機能** · 粒子が重なる場所を探し、軽量版と見比べて、ゲーム内で遠くの火花を減らせます。Unity は Built-in、URP、HDRP に対応しました。
+**v2.5.0 の新機能** · 立体プレビューを見ながらシェーダーのノードをつなげます。作品は、受け取った人が再編集できるPNGで渡せます。
 
 ## 使い始める
 
@@ -23,7 +23,7 @@ WebGL 2 対応ブラウザを使用してください。初期表示は英語で
 
 **エディターを起動済みの方へ**　このPCで作例を開き、ドラッグして視点を回してみてください。
 
-[Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
 
 **素材だけ使いたいときは？** どちらのアプリにもすべての素材と作例が入っています。[24作例の一覧を見る](media/combinations.png)ことも、[編集用プロジェクト144件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)を展開して `index.ja.html` から選ぶこともできます。画像だけ使いたい方には、[各64コマの透過PNGシート24件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)も用意しています。
 
@@ -39,6 +39,9 @@ WebGL 2 対応ブラウザを使用してください。初期表示は英語で
 4. Space キーで一時停止します。**品質チェック** で6つの時刻と6方向の見え方を確認できます。横から見えにくい平面の模様には、立体的な描画面を試せます。
 5. **保存** で再編集用の `.tsubunova.json` をダウンロードします。別の作品に切り替える前に保存してください。**開く** から旧形式の `.flux.json` も読み込めます。
 
+<details>
+<summary>タイミング調整、2つの作品の比較、Unityへの書き出し</summary>
+
 花びらをゆっくり浮かび上がらせるには、花びらのレイヤーで **連動・カーブ → 発光・濃度** を開き、**フェードイン・アウト** を選びます。中央の2点を動かすと、明るさを保つ時間を変えられます。選択中のカーブは置き換わります。元の形に戻すには **元に戻す** を押してください。
 
 **カメラを動かしてみましょう。** 「月の庭」で **V** → **作例の視点を読み込む** → **カメラ移動を再生** を選びます。**1・2・3** で各視点に戻って一時停止できます。視点を保存済みの場合は、**開く** で [MoonGarden.views.json](../examples/MoonGarden.views.json) を読み込むと入れ替えられます。3つの視点はこのブラウザ内で全作品に共有されます。FFmpeg で [MP4 に書き出す](authoring.md#save-and-replay-camera-views)こともできます。ゲーム内では各エンジンのカメラを使います。
@@ -50,6 +53,10 @@ WebGL 2 対応ブラウザを使用してください。初期表示は英語で
 **光の当たり方を比べる**　**Ember Cascade** を開いて **Aに固定** を押し、**描画 → 逆光** を選んで **比較** します。対象は岩石、破片、ボリュームのガスです。**書き出し → フリップブック** で **輪郭の滑らかさ** を2×2、**モーションブラー** を2×にすると、1画素を8回サンプリングするため処理時間が長くなります。どちらも任意です。
 
 **Unity で使うには**、**書き出し → Unity 6** でプロジェクトのレンダーパイプラインを選びます。ZIP 内の `Assets/TsubuNova` をプロジェクトにコピーします。1つの ZIP に入るのは1種類のパイプライン用のファイルです。URP・HDRP で背景を屈折させる場合は、同梱の `README.txt` にある追加設定を行ってください。
+
+</details>
+
+**コードを書かずに脈動を作る。** **シェーダーを追加 → ノード → パターンを読み込む… → 脈動** を選びます。`intensity` の `2.5` をクリックして下の数値を `4` に変更し、**作品に反映** を押します。**書き出し → 編集できるPNG** で表紙付きの作品を渡せます。対象はシェーダーレイヤーと岩石・煙のカスタム素材です。開き直すとノードは自動整列します。ノードを編集するとコードが再生成され、元の書式とコメントは残りません。
 
 ## 何ができる？
 
@@ -81,6 +88,12 @@ WebGL 2 対応ブラウザを使用してください。初期表示は英語で
 | フリップブック | 視点を固定した透過 PNG シートと再生情報の JSON | [制作ガイド](authoring.md) |
 
 ## 自分で編集できるサンプル
+
+![紫の星を青緑と金の光の帯が包む Aurora Weave](../examples/AuroraWeave.tsubunova.png)
+
+**Aurora Weave** · [編集できるPNG](../examples/AuroraWeave.tsubunova.png) · [作品のJSON](../examples/AuroraWeave.tsubunova.json)
+
+**使い方とショートカット → Aurora Weave を開く** で8秒のループを再生できます。**Silk → シェーダーを編集 → ノード** を開き、下のメニューで `wave` を選びます。最初の入力を `0.49` から `0.22` にすると、光の帯のうねりが緩やかになります。
 
 | **[Astral Bloom](../examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |

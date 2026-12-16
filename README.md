@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 120 parts and 24 combinations work offline, with no coding, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v2.4.0** · See where particles overlap, compare a lighter version and let your game fade distant sparks. Unity exports now cover Built-in, URP and HDRP.
+**New in v2.5.0** · Wire shader nodes together with a live 3D preview. Share the result as a picture that opens as an editable effect.
 
 ## Start the editor
 
@@ -23,7 +23,7 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 
 **Already running the editor?** Open a sample on this computer and drag to orbit.
 
-[Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
 
 **Just want the assets?** Both downloads include all parts and combinations. You can also browse [all 24 examples](docs/media/combinations.png), download [144 editable projects](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) and open `index.html`, or get [24 ready-to-use PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
 
@@ -39,6 +39,9 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 4. Press Space to pause. Open **Check quality** to compare six moments and six angles. You can try a 3D surface if a flat pattern vanishes from the side.
 5. **Save** downloads an editable `.tsubunova.json` file. Save a copy before switching projects. **Open** also accepts older `.flux.json` files.
 
+<details>
+<summary>Refine the timing, compare two versions and export to Unity</summary>
+
 Want the petals to appear gradually? Select their layer, open **Timing & curves → Glow / density** and choose **Fade in & out**. Drag the two middle points to change how long the petals stay bright. This replaces the selected curve. Use **Undo** to go back.
 
 **Try a camera move.** In Moon Garden, press **V** → **Load sample views** → **Play camera move**. Press **1**, **2** or **3** to pause at each shot. Already have saved views? Use **Open** with [MoonGarden.views.json](examples/MoonGarden.views.json) to replace them. Views are shared across projects in this browser. [Render the move to MP4](docs/authoring.md#save-and-replay-camera-views) with FFmpeg. Your game keeps its own camera.
@@ -50,6 +53,10 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 **Change the lighting.** In **Ember Cascade**, press **Pin A** and choose **Look → Backlight → Compare**. Lights affect rocks, debris and volumetric gas. In **Export → Flipbook**, try **Edge smoothing** at 2×2 and **Motion blur** at 2×. This samples each pixel eight times and takes longer. Both are optional.
 
 **Bring the effect into Unity.** Choose **Export → Unity 6** and select the pipeline your project uses. Download the ZIP and copy `Assets/TsubuNova` into your project. Each ZIP targets one pipeline. For background refraction in URP or HDRP, follow the extra step in its `README.txt`.
+
+</details>
+
+**Make a pulse without writing code.** Choose **Add a shader → Nodes → Load a pattern… → Pulse**. Select the `intensity` input set to `2.5`, change it to `4` and press **Apply to project**. Try **Export → Editable PNG** to send the project with a cover frame. Nodes work on shader layers and custom rock and smoke materials. Reopening arranges nodes automatically. Graph edits regenerate source formatting and remove comments.
 
 ## What you can do
 
@@ -81,6 +88,12 @@ Choose **Export**. For a moving game camera, use an engine package to keep the e
 | Flipbook | Fixed-view RGBA PNG atlas with JSON frame timing | [Authoring guide](docs/authoring.md) |
 
 ## Examples you can edit
+
+![Cyan and gold ribbons wrap a violet star in Aurora Weave](examples/AuroraWeave.tsubunova.png)
+
+**Aurora Weave** · [Editable PNG](examples/AuroraWeave.tsubunova.png) · [Project JSON](examples/AuroraWeave.tsubunova.json)
+
+Open **Help → Open Aurora Weave** for an eight-second loop. Select **Silk → Edit shader → Nodes**. In the menu below the graph, choose `wave` and change its first input from `0.49` to `0.22` to soften the folds.
 
 | **[Astral Bloom](examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](docs/media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |

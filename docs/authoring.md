@@ -150,6 +150,20 @@ Choose a target and press **Create lighter version**. Compare the sheets or sele
 
 These are starting points. Fixed meshes, locks and overlapping surfaces may keep a result above target. Recheck the silhouette and profile the exported effect on the target device. Sampling twelve images cannot predict frame time or catch every spike.
 
+## Connect shader nodes
+
+Open the original [Aurora Weave PNG](../examples/AuroraWeave.tsubunova.png) to start at 3.3 seconds. Select **Silk → Edit shader → Nodes**. Pick `wave` in the menu below the graph to center that node. Change its first input from `0.49` to `0.22` and press Enter. Watch the folds narrow as you orbit the preview. Choose **Apply to project** to see the ribbon among all 13 layers. For the looping version, use **Help → Open Aurora Weave**.
+
+Choose **Add a shader → Nodes** or open a shader, rock or smoke material and switch from **Code** to **Nodes**. Each named calculation becomes a block. Its left rows hold inputs. The right dot sends one value to any number of rows. **Output** combines red, green, blue and the fourth channel of the material. The graph edits the shader for one layer. For timing between layers, use the tracks panel.
+
+1. Choose **Load a pattern… → Pulse**. Select the `2.5` row on `intensity`, change the number below to `4` and press Enter. Scrub and orbit the preview.
+2. Choose **Angular bands** and press **+**. Use **Fit** if needed. Drag the right dot on `bands` onto the `pulse` input on `intensity`, or click the dot and then that row. You can also pick the node, input and replacement in the three menus below the graph. Choose **Number** to disconnect a row.
+3. Drag a header to move a node, drag the background to pan and scroll to zoom. On the focused canvas use the arrow keys, +, − and F. **Arrange** resets positions. **Undo** and **Redo** in the node toolbar keep up to 32 changes. Loading a pattern replaces the draft. **Apply to project** commits the preview. Closing cancels it.
+
+The main view pauses while you edit. The isolated layer plays in the preview. The first compile can take a few seconds. On WebGL 2, changing only coefficients or colors usually reuses the compiled shader. Changing the formula, the sign of a literal or the number of materials can require a new compile. Large shaders fall back to literal values when they exceed the device's uniform capacity. **Apply to project** checks the complete effect before replacing your work.
+
+Only the shader program is saved. Reopening rebuilds the layout. Edits regenerate code without original formatting or comments. Switching tabs without edits leaves the source alone. Deleting a node resets its connected inputs to zero. Unconnected nodes are dimmed and still count toward shader limits. Loops are rejected. Edits use the same compiler and budget as hand-written shaders. After switching to **Code** and editing the text, reopening **Nodes** starts a new graph history. MCP and game exports use the same source.
+
 ## Write or generate a shader
 
 Add a shader, select **Shell (3D)**, and try this glowing band. Its position varies with the signed depth of the surface.
@@ -201,6 +215,12 @@ Run [check-views.mjs](../scripts/check-views.mjs) to measure your project with t
 
 ```sh
 node scripts/check-views.mjs examples/AstralBloom.tsubunova.json output/angles.csv --step 15 --times 1.2,2.7,4.8 --both
+```
+
+For Aurora Weave, sample five moments around its eight-second loop. For each moment and projection the tool divides the lowest contrast energy by the highest across all 266 views. This measures visibility. Orbit the preview to judge the shape and movement.
+
+```sh
+node scripts/check-views.mjs examples/AuroraWeave.tsubunova.json output/weave.csv --step 15 --times 0,1.8,3.3,5.4,7.9 --both
 ```
 
 By default the script samples 62 directions in perspective at the instant selected by the local check. Choose a step of 90, 45, 30 or 15 degrees. Both poles are sampled once. Up to 12 distinct times are supported. A dense sweep can take several minutes on complex projects. Use a new filename or specify `--overwrite`.
