@@ -12,7 +12,7 @@
 
 TsubuNova 在本机运行。120 个部件和 24 个组合示例都可以离线使用，无需编写代码、配置 API 密钥或安装游戏引擎和 Blender。也可以通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude。
 
-**v2.4.0 新功能** · 找出粒子重叠的区域，对比精简版，让游戏逐渐减少远处的火花。Unity 导出支持 Built-in、URP 和 HDRP。
+**v2.5.0 新功能** · 连线编辑着色器节点，实时查看 3D 效果。将作品保存为可重新打开和编辑的 PNG。
 
 ## 开始使用
 
@@ -23,7 +23,7 @@ TsubuNova 在本机运行。120 个部件和 24 个组合示例都可以离线�
 
 **已启动编辑器？** 在本机打开示例，拖动画面旋转视角。
 
-[Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
 
 **只需要素材？** 两个版本都内置了全部部件和组合示例。你还可以[预览全部 24 个示例](media/combinations.png)，下载[144 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)并打开 `index.zh-CN.html` 挑选作品，或直接使用[24 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
 
@@ -39,6 +39,9 @@ TsubuNova 在本机运行。120 个部件和 24 个组合示例都可以离线�
 4. 按空格键暂停。打开 **质量检查**，比较六个时刻和六个视角。如果平面图案从侧面看不清，可以尝试改用立体曲面。
 5. 点击 **保存** 下载可编辑的 `.tsubunova.json` 文件。切换作品前请先保存。**打开** 也支持旧版 `.flux.json` 文件。
 
+<details>
+<summary>调整时间、对比两个版本并导出到 Unity</summary>
+
 想让花瓣渐渐亮起？选中花瓣图层，打开 **联动与曲线 → 发光与密度**，选择 **淡入淡出**。拖动中间两个点可以调整持续发光的时间。此操作会替换所选曲线，可点击 **撤销** 恢复。
 
 **试试镜头运动。** 在“月之庭”中按 **V**，依次选择 **载入示例视角** 和 **播放镜头运动**。按 **1、2、3** 可在相应视角暂停。已有视角时，可通过 **打开** 载入 [MoonGarden.views.json](../examples/MoonGarden.views.json) 来替换。三个视角在本浏览器的所有项目中共享。可用 FFmpeg [渲染为 MP4](authoring.md#save-and-replay-camera-views)。游戏中使用引擎的相机。
@@ -50,6 +53,10 @@ TsubuNova 在本机运行。120 个部件和 24 个组合示例都可以离线�
 **比较光照**　在 **Ember Cascade** 中点击 **固定 A**，选择 **渲染 → 逆光**，然后点击 **对比**。光照影响岩石、碎片和体积气体。在 **导出 → 序列图集** 中，将 **边缘平滑** 设为 2×2，**运动模糊** 设为 2×，每像素会采样 8 次，耗时更长。两项均可选。
 
 **在 Unity 中使用。** 选择**导出 → Unity 6** 和项目所用的渲染管线。下载 ZIP 并将 `Assets/TsubuNova` 复制到项目中。每个 ZIP 仅适用于一种管线。若要在 URP 或 HDRP 中折射背景，请按包内 `README.txt` 的说明进行额外设置。
+
+</details>
+
+**不写代码也能制作脉冲。** 依次选择**添加着色器 → 节点 → 载入图案… → 脉冲**。点击 `intensity` 中的 `2.5`，将下方的数值改为 `4`，再点击**应用到项目**。用**导出 → 可编辑 PNG** 分享带有封面的项目。节点支持着色器图层和岩石、烟雾的自定义材质。重新打开后自动排列。编辑节点会重新生成源代码，原有格式和注释会丢失。
 
 ## 可以做什么？
 
@@ -81,6 +88,12 @@ TsubuNova 在本机运行。120 个部件和 24 个组合示例都可以离线�
 | 序列图集 | 固定视角的透明 PNG 图集和 JSON 帧时间信息 | [制作指南](authoring.md) |
 
 ## 可以直接编辑的示例
+
+![青色与金色的光带环绕紫色星光，构成 Aurora Weave](../examples/AuroraWeave.tsubunova.png)
+
+**Aurora Weave** · [可编辑 PNG](../examples/AuroraWeave.tsubunova.png) · [项目 JSON](../examples/AuroraWeave.tsubunova.json)
+
+选择**帮助与快捷键 → 打开 Aurora Weave**，播放 8 秒循环。选择 **Silk → 编辑着色器 → 节点**，在下方菜单中选择 `wave`。将第一个输入值从 `0.49` 改为 `0.22`，光带的起伏会变得平缓。
 
 | **[Astral Bloom](../examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |

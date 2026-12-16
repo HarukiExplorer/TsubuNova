@@ -12,7 +12,7 @@
 
 TsubuNova는 내 컴퓨터에서 실행됩니다. 코딩이나 API 키, 게임 엔진, Blender 없이 파츠 120개와 조합 예제 24개를 모두 오프라인으로 사용할 수 있습니다. [MCP](../mcp/README.md)로 Codex나 Claude에서 작업할 수도 있습니다.
 
-**v2.4.0 새 기능** · 입자가 겹치는 곳을 찾고 경량 버전을 비교하세요. 게임에서 멀리 있는 불꽃을 서서히 줄일 수 있습니다. Unity 내보내기는 Built-in, URP, HDRP를 지원합니다.
+**v2.5.0 새 기능** · 3D 미리 보기를 보면서 셰이더 노드를 연결하세요. 받는 사람이 다시 열어 편집할 수 있는 PNG로 작품을 공유하세요.
 
 ## 시작하기
 
@@ -23,7 +23,7 @@ WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어
 
 **편집기를 실행하셨나요?** 이 컴퓨터에서 예제를 열고 화면을 드래그해 시점을 돌려 보세요.
 
-[Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
 
 **소재만 필요하신가요?** 두 버전 모두 모든 파츠와 조합 예제를 포함합니다. [예제 24개를 한눈에 보거나](media/combinations.png) [편집 가능한 작품 144개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)를 내려받아 `index.ko.html`에서 골라 보세요. 이미지가 필요하면 각각 64프레임으로 구성된 [투명 PNG 시트 24개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 바로 쓸 수 있습니다.
 
@@ -39,6 +39,9 @@ WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어
 4. 스페이스바로 일시 정지한 뒤 **품질 검사**를 엽니다. 여섯 시점과 여섯 방향의 모습을 비교할 수 있습니다. 옆에서 잘 보이지 않는 평면 무늬에는 3D 표면을 적용해 보세요.
 5. **저장**을 누르면 다시 편집할 수 있는 `.tsubunova.json` 파일이 다운로드됩니다. 다른 작품으로 전환하기 전에 저장하세요. **열기**에서 기존 `.flux.json` 파일도 불러올 수 있습니다.
 
+<details>
+<summary>타이밍 조정, 두 버전 비교 및 Unity 내보내기</summary>
+
 꽃잎을 서서히 밝히려면 꽃잎 레이어에서 **연동 및 곡선 → 발광 및 밀도**를 열고 **페이드 인·아웃**을 선택하세요. 가운데 두 점을 움직여 밝기를 유지할 시간을 조절할 수 있습니다. 선택한 곡선이 교체되며 **실행 취소**로 되돌릴 수 있습니다.
 
 **카메라를 움직여 보세요.** ‘달의 정원’에서 **V**를 누르고 **예제 시점 불러오기** → **카메라 이동 재생**을 선택하세요. **1, 2, 3**을 누르면 각 시점에서 일시 정지합니다. 저장한 시점이 있다면 **열기**로 [MoonGarden.views.json](../examples/MoonGarden.views.json)을 불러와 교체할 수 있습니다. 세 시점은 이 브라우저의 모든 프로젝트에서 공유됩니다. FFmpeg로 [MP4를 렌더링](authoring.md#save-and-replay-camera-views)할 수 있습니다. 게임에서는 엔진의 카메라를 사용합니다.
@@ -50,6 +53,10 @@ WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어
 **조명 비교하기**　**Ember Cascade**에서 **A 고정**을 누르고 **렌더링 → 역광**을 선택한 뒤 **비교**를 누르세요. 조명은 바위, 파편, 볼륨 가스에 적용됩니다. **내보내기 → 플립북**에서 **가장자리 다듬기**를 2×2로, **모션 블러**를 2×로 설정하면 픽셀당 8회 샘플링하므로 시간이 더 걸립니다. 두 설정은 모두 선택 사항입니다.
 
 **Unity로 가져오기** · **내보내기 → Unity 6**에서 프로젝트의 렌더 파이프라인을 선택하세요. ZIP을 내려받고 `Assets/TsubuNova`를 프로젝트로 복사하세요. ZIP 하나는 파이프라인 하나에만 맞습니다. URP 또는 HDRP에서 배경을 굴절시키려면 ZIP의 `README.txt`에 나온 추가 설정을 따르세요.
+
+</details>
+
+**코드 없이 맥동 만들기** · **셰이더 추가 → 노드 → 패턴 불러오기… → 맥동**을 선택하세요. `intensity`의 `2.5`를 선택하고 아래 숫자를 `4`로 바꾼 후 **프로젝트에 적용**을 누르세요. **내보내기 → 편집 가능한 PNG**로 표지가 있는 프로젝트를 공유하세요. 셰이더 레이어와 바위 및 연기의 커스텀 머티리얼을 지원합니다. 다시 열면 노드가 자동 정렬됩니다. 노드 편집 시 소스가 다시 만들어져 기존 서식과 주석이 사라집니다.
 
 ## 무엇을 할 수 있나요?
 
@@ -81,6 +88,12 @@ WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어
 | 플립북 | 고정 시점의 투명 PNG 시트와 프레임 시간 정보가 담긴 JSON | [제작 가이드](authoring.md) |
 
 ## 직접 편집할 수 있는 예제
+
+![청록색과 금빛 띠가 보랏빛 별을 감싸는 Aurora Weave](../examples/AuroraWeave.tsubunova.png)
+
+**Aurora Weave** · [편집 가능한 PNG](../examples/AuroraWeave.tsubunova.png) · [프로젝트 JSON](../examples/AuroraWeave.tsubunova.json)
+
+**도움말 및 단축키 → Aurora Weave 열기**를 선택하면 8초짜리 효과가 반복 재생됩니다. **Silk → 셰이더 편집 → 노드**를 열고 하단 메뉴에서 `wave`를 선택하세요. 첫 번째 입력값을 `0.49`에서 `0.22`로 바꾸면 빛의 띠가 더 완만하게 휘어집니다.
 
 | **[Astral Bloom](../examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |

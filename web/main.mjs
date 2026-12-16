@@ -12,11 +12,12 @@ import {bindProjects} from './projects.mjs';
 import {editTargets,mergeEdit,lockLayers} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
 import {bindParts} from './parts-editor.mjs';
+import {bindNodes} from './node-editor.mjs';
 import {bindDialogs} from './dialogs.mjs';
 import {icon,decorate} from './icons.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {presets,makeLayer} from './presets.mjs';
-import {compileShader,starter,volumeStarter,rockStarter} from './shader.mjs';
+import {compileShader,starter,volumeStarter,rockStarter,shaderPlan} from './shader.mjs';
 import {lookDefaults,lookLimits,qualityNames,requireShader,globalLimits,limits,paths,shapes,surfaces,hasSurface,depthLimit,depthOf,total,validate,parseProject,handoff,serializeProject} from './project.mjs';
 
 const $=id=>document.getElementById(id);
@@ -53,12 +54,17 @@ try {
   throw e;
 }
 const demo=location.hash.slice(1);
-const examples={cascade:'EmberCascade',stone:'Stone',shader:'AstralBloom',helix:'AzureHelix',garden:'MoonGarden'};
-const example=Object.hasOwn(examples,demo)
-  ? validate(await (await fetch('/examples/'+examples[demo]+'.tsubunova.json')).json())
-  : null;
-const defaultPrompt=demo==='cascade'?'force.prompt':demo==='stone'?'main.stonePrompt':demo==='shader'?'main.shaderPrompt':'ui.defaultPrompt';
-if(demo==='stone'||demo==='shader') $('custom-shader').checked=true;
+const examples={
+  weave:['AuroraWeave','nodes.weavePrompt'],
+  cascade:['EmberCascade','force.prompt'],
+  stone:['Stone','main.stonePrompt'],
+  shader:['AstralBloom','main.shaderPrompt'],
+  helix:['AzureHelix','main.helixPrompt'],
+  garden:['MoonGarden','main.gardenPrompt']
+};
+const [exampleFile,defaultPrompt]=Object.hasOwn(examples,demo)?examples[demo]:[null,'ui.defaultPrompt'];
+const example=exampleFile?validate(await (await fetch('/examples/'+exampleFile+'.tsubunova.json')).json()):null;
+if(['stone','shader','weave'].includes(demo)) $('custom-shader').checked=true;
 $('prompt').value=tr(defaultPrompt);
 const presetTitle=p=>tr('preset.'+p.name.toLowerCase().replaceAll(' ','-'));
 $('language').onchange=()=>{
@@ -750,7 +756,7 @@ new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
 let last,fpsStart,frames=0;
 async function animate(now) {
   fpsStart??=now;
-  if($('dialog').open&&($('parts-editor')||$('card-editor')||$('export-name'))) {
+  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('card-editor')||$('export-name'))) {
     last=fpsStart=now;frames=0;
     requestAnimationFrame(animate);return;
   }
@@ -906,7 +912,6 @@ async function editShader(index) {
       if(gas&&layer.shader&&(!candidate.look||candidate.look.quality==='legacy')) candidate.look={...lookDefaults,...candidate.look,quality:'medium'};
       candidate.layers[index??candidate.layers.length]=layer;
       validate(candidate);
-      draw.prepare(candidate);
       if(rock) {
         const stone={...timeline(candidate.layers)[index],enabled:true,delay:0,trigger:-1,radius:0,height:0,gravity:0,offset:0};
         sample.layers=candidate.layers.map((l,i)=>i===index?stone:{...l,enabled:false});
@@ -920,7 +925,10 @@ async function editShader(index) {
         sample.span=layer.surface==='plane'?218:218*Math.max(1,depthOf(layer));
       }
       cam=camera(previewView,sample,400,400);
-      previewDraw.prepare(sample);previewCore.set(sample);
+      // Keep original layer indices for linked timing and random seeds.
+      // Compile only the isolated material while editing.
+      const visible={...sample,layers:sample.layers.filter(l=>l.enabled)};
+      previewDraw.prepare(visible);previewCore.set(sample,shaderPlan([visible]));
       lastTime=-1;
       status.textContent=layer.shader?tr('main.compiled',{count:compileShader(layer.shader,layer.motion).ops.length}):tr('main.defaultMaterial');status.className='ok';
       valid=true;apply.disabled=false;
@@ -945,6 +953,8 @@ async function editShader(index) {
   };
   apply.onclick=()=>{
     if(apply.disabled) return;
+    try {draw.prepare(candidate);}
+    catch(e) {failed(e);return;}
     selected=index??project.layers.length;
     project=candidate;
     const start=timeline(project.layers)[selected].delay??0;
@@ -953,6 +963,11 @@ async function editShader(index) {
     record();update();dialog.close();
     $('layers').children[selected]?.scrollIntoView({block:'nearest'});
   };
+  bindNodes({el,button,source:src,mode:layer.motion,onEdit:()=>{
+    // A numeric port can commit on blur just before the user clicks Apply.
+    // Validate that complete graph immediately. Only typed code needs a delay.
+    clearTimeout(timeout);check();
+  }});
   check();requestAnimationFrame(paint);
 }
 $('add-shader').onclick=()=>editShader();
@@ -989,6 +1004,7 @@ $('help').onclick=()=>modal(tr('help.title'),`
   <p><a class="accent" href="/#shader" target="_blank" rel="noopener">${tr('help.flower')}</a> ·
     <a class="accent" href="/#stone" target="_blank" rel="noopener">${tr('help.rock')}</a> ·
     <a class="accent" href="/#helix" target="_blank" rel="noopener">${tr('help.helix')}</a> ·
+    <a class="accent" href="/#weave" target="_blank" rel="noopener">${tr('nodes.weave')}</a> ·
     <a class="accent" href="/#cascade" target="_blank" rel="noopener">${tr('force.example')}</a> ·
     <a class="accent" href="/#garden" target="_blank" rel="noopener">${tr('help.garden')}</a></p>
   <p>${tr('help.curves')}</p>
