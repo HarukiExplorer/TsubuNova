@@ -1,6 +1,6 @@
 import {png} from '../mcp/preview.mjs';
 import {catalogs} from '../web/i18n.mjs';
-import {listParts,composeParts,parts} from '../web/parts.mjs';
+import {listParts,composeParts,parts,partAtlas} from '../web/parts.mjs';
 import {serializeProject} from '../web/project.mjs';
 import {flipbookFiles} from '../lib/flipbook.mjs';
 
@@ -19,13 +19,11 @@ const escape=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replace
 function page(code,rows) {
   const c=catalogs[code];
   const groups=[...new Set(['recipes',...rows.map(p=>p.group)])];
-  const count=Math.ceil(rows.length/4);
   const links=Object.entries(languages).map(([key,title])=>`<a lang="${key}" href="${index(key)}">${title}</a>`);
   const nav=groups.map(g=>`<a href="#${g}">${escape(c['parts.'+g])}</a>`);
   const sections=groups.map(g=>{
     const cards=rows.filter(p=>p.group===g).map(({id,file,i,layers,duration})=>{
-      const x=(i%4)*100/3,y=Math.floor(i/4)*100/Math.max(1,count-1);
-      return `<a download href="${file}"><span style="background-position:${x}% ${y}%"></span>
+      return `<a download href="${file}"><span style="background-position:${partAtlas.position(i)}"></span>
 <b>${escape(c['part.'+id])}</b><small>${layers} ${escape(c['ui.layers'])} · ${+duration.toFixed(2)} s</small></a>`;
     });
     return `<section id="${g}"><h2>${escape(c['parts.'+g])} <small>${cards.length}</small></h2><div>${cards.join('\n')}</div></section>`;
@@ -42,7 +40,7 @@ header,nav{display:flex;gap:.75rem 1.3rem;flex-wrap:wrap}header{color:#ffb177}h1
 p,small{color:#b7bccd}small{font-weight:400}nav{padding:1rem;background:#1c1e25;border-radius:12px}
 div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:14px}
 div a{display:block;border-radius:12px;overflow:hidden;border:1px solid #343844;background:#20222b;padding-bottom:.75rem}
-span{display:block;aspect-ratio:14/9;background:#08090b url(parts.png) no-repeat;background-size:400% ${count*100}%}
+span{display:block;aspect-ratio:14/9;background:#08090b url(parts.png) no-repeat;background-size:${partAtlas.size}}
 b,div small{display:block;padding:0 .85rem}b{margin-top:.6rem}
 </style><body><header>${links.join(' ')}</header>
 <h1>TsubuNova · ${escape(c['parts.title'])} <small>${rows.length}</small></h1>
@@ -68,12 +66,13 @@ export function partFiles({files,version}) {
 
 // Sample the shipped sheet itself, using the same time as the parts menu.
 // Atlas scanlines are unfiltered RGBA8 with a leading PNG filter byte.
+const previewColumns=8;
 function addPreview(result,at,grid,index,stride) {
   const {pixels,manifest:{tile,cells,width,padding}}=result;
   const cell=cells.reduce((a,b)=>Math.abs(a.time-at)<Math.abs(b.time-at)?a:b);
   for(let y=0;y<tile;y++) {
     let src=1+(cell.y-padding+y)*(4*width+1)+4*(cell.x-padding);
-    let dest=1+(Math.floor(index/4)*tile+y)*stride+3*tile*(index%4);
+    let dest=1+(Math.floor(index/previewColumns)*tile+y)*stride+3*tile*(index%previewColumns);
     for(let x=0;x<tile;x++,src+=4) {
       const a=pixels[src+3];
       for(let c=0;c<3;c++) grid[dest++]=Math.round((pixels[src+c]*a+9*(255-a))/255);
@@ -84,7 +83,7 @@ function addPreview(result,at,grid,index,stride) {
 export async function sheetFiles({files,version}) {
   const data=new Map([['LICENSE',files.get('LICENSE')]]);
   const recipes=listParts().filter(p=>p.recipe);
-  const tile=256,width=4*tile,height=Math.ceil(recipes.length/4)*tile,stride=width*3+1;
+  const tile=256,width=previewColumns*tile,height=Math.ceil(recipes.length/previewColumns)*tile,stride=width*3+1;
   const grid=Buffer.alloc(height*stride);
   const sheets=[];
   for(const {id,name} of recipes) {

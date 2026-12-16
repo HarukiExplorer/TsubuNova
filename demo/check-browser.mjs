@@ -68,6 +68,11 @@ try {
   await page.click('#parts');
   await page.waitForSelector('.part-tile');
   assert.equal(await page.locator('.part-tile').count(),144);
+  await page.selectOption('#parts-filters','recipes');
+  await page.fill('#part-search','silk-bloom');
+  await page.click('[data-part="moon-garden"] .part-tile');
+  assert.equal(await page.locator('.part-row').count(),3);
+  assert.ok(await page.isEnabled('#parts-apply'));
   await page.click('#parts-cancel');
   await page.click('.ai summary');
   await page.fill('#prompt','More sparks ✦');

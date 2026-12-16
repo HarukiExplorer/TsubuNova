@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {inflateSync} from 'node:zlib';
 import {catalogs} from '../web/i18n.mjs';
-import {parts,listParts,composeParts} from '../web/parts.mjs';
+import {parts,partAtlas,listParts,composeParts} from '../web/parts.mjs';
 import {presets} from '../web/presets.mjs';
 import {hasSurface,parseProject,serializeProject} from '../web/project.mjs';
 import {curve,fadeShape,smoothKeys,phase,timeline} from '../web/timing.mjs';
@@ -30,9 +30,13 @@ test('All local parts have unique editable data, translations, rendered tiles an
   assert.equal(new Set(parts.map(p=>p.group)).size,15);
   const unique=new Set();
   const png=readFileSync(new URL('../web/parts.png',import.meta.url));
-  assert.equal(png.readUInt32BE(16),224*4);
-  assert.equal(png.readUInt32BE(20),144*Math.ceil(parts.length/4));
-  const size=png.readUInt32BE(33),stride=1+224*4*3;
+  const {columns,rows,width,height}=partAtlas;
+  assert.equal(png.readUInt32BE(16),width*columns);
+  assert.equal(png.readUInt32BE(20),height*Math.ceil(parts.length/columns));
+  assert.equal(partAtlas.size,`${columns*100}% ${rows*100}%`);
+  assert.equal(partAtlas.position(0),'0% 0%');
+  assert.equal(partAtlas.position(columns*rows-1),'100% 100%');
+  const size=png.readUInt32BE(33),stride=1+width*columns*3;
   const pixels=inflateSync(png.subarray(41,41+size));
   for(const [i,part] of parts.entries()) {
     const {id,group,at}=part;
@@ -48,9 +52,9 @@ test('All local parts have unique editable data, translations, rendered tiles an
     assert.ok(p.layers.filter(hasSurface).every(l=>l.surface==='shell'||l.surface==='petals'));
     unique.add(JSON.stringify(p.layers.map(({name,...layer})=>layer)));
     let peak=0;
-    for(let y=0;y<144;y++) {
-      const start=(Math.floor(i/4)*144+y)*stride+1+224*3*(i%4);
-      for(let x=0;x<224*3;x++) peak=Math.max(peak,pixels[start+x]);
+    for(let y=0;y<height;y++) {
+      const start=(Math.floor(i/columns)*height+y)*stride+1+width*3*(i%columns);
+      for(let x=0;x<width*3;x++) peak=Math.max(peak,pixels[start+x]);
     }
     assert.ok(peak>40,'Missing thumbnail for '+id);
   }

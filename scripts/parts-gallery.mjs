@@ -2,7 +2,7 @@
 import {writeFileSync} from 'node:fs';
 import {png,getSimulation} from '../mcp/preview.mjs';
 import {camera,referenceFrame} from '../web/renderer.mjs';
-import {composeParts,parts} from '../web/parts.mjs';
+import {composeParts,parts,partAtlas} from '../web/parts.mjs';
 import {presets} from '../web/presets.mjs';
 
 async function bake(file,items,width,height,cols) {
@@ -31,4 +31,4 @@ await bake('presets.png',presets.map(project=>({
 
 await bake('parts.png',parts.map(({id,at})=>({
   project:composeParts([{id}]),at,yaw:.48,pitch:.32
-})),224,144,4);
+})),partAtlas.width,partAtlas.height,partAtlas.columns);

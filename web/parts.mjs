@@ -106,6 +106,14 @@ export const parts=library.map(({id,group,layers,at,span,items})=>({
   layers:layers.length,particles:layers.reduce((n,l)=>n+l.count,0),
   motions:[...new Set(layers.map(l=>l.motion))]
 }));
+// Use one set of tile coordinates for the browser and the offline catalog.
+const columns=8,rows=Math.ceil(parts.length/columns);
+export const partAtlas={
+  columns,rows,width:224,height:144,
+  size:`${columns*100}% ${rows*100}%`,
+  position:i=>`${(i%columns)*100/(columns-1)}% ${Math.floor(i/columns)*100/Math.max(1,rows-1)}%`
+};
+
 export const listParts=()=>parts.map(({id,group,layers,particles,motions,duration,maxScale,recipe})=>
   ({id,name:tr('part.'+id),group,layers,particles,motions:[...motions],duration,maxScale,
     ...(recipe?{recipe:structuredClone(recipe)}:{})}));
