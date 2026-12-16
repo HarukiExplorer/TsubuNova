@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 120 parts and 24 combinations work offline, with no coding, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v2.1.0** · Press **V** to save a shot or play a camera move. All six redesigned presets now have prebuilt thumbnails. Select **Frost Nova**, turn on **SE** and press Home to hear the ice crack as it forms. Sound starts muted and plays only in the editor. Project files and exports contain visuals only.
+**New in v2.2.0** · Time a whole group with one drag. **Pin A**, adjust a flash in **Tracks** and press **Compare** to see both versions from the same moving camera.
 
 ## Start the editor
 
@@ -42,6 +42,10 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 Want the petals to appear gradually? Select their layer, open **Timing & curves → Glow / density** and choose **Fade in & out**. Drag the two middle points to change how long the petals stay bright. This replaces the selected curve. Use **Undo** to go back.
 
 **Try a camera move.** In Moon Garden, press **V** → **Load sample views** → **Play camera move**. Press **1**, **2** or **3** to pause at each shot. Already have saved views? Use **Open** with [MoonGarden.views.json](examples/MoonGarden.views.json) to replace them. Views are shared across projects in this browser. [Render the move to MP4](docs/authoring.md#save-and-replay-camera-views) with FFmpeg. Your game keeps its own camera.
+
+**Time a part after applying it.** Press **T** and drag a bar, or use ← →. Shift moves a single layer. Drag the right edge to change its lifetime, or click a diamond to open curves. Check rows and enter a group name to move them together. **Solo** affects preview and sound only. Locks protect direct edits. Linked layers still follow parents when you move them manually.
+
+Set **AI edit** to a layer or group. The full project is sent for context. Partial edits and edits with locks must preserve layer names, order, global settings and timing outside the target. **Compare** follows the current project's framing and clock, holding A at its end. Press **J** to keep up to 32 named versions in this browser at this address. Download JSON for durable backups.
 
 ## What you can do
 
