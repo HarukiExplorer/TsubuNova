@@ -11,12 +11,12 @@ function chunk(name,data) {
   buf.writeUInt32BE(crc32(buf.subarray(4,-4)),buf.length-4);
   return buf;
 }
-export function png(width,size,scanlines,alpha=false) {
+export function png(width,size,scanlines,alpha=false,card) {
   const header=Buffer.alloc(13);
   header.writeUInt32BE(width);header.writeUInt32BE(size,4);
   header[8]=8;header[9]=alpha?6:2;
   return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',header),
-    chunk('IDAT',deflateSync(scanlines,{level:2})),chunk('IEND',Buffer.alloc(0))]);
+    chunk('IDAT',deflateSync(scanlines,{level:2})),...(card?[chunk('tnPJ',card)]:[]),chunk('IEND',Buffer.alloc(0))]);
 }
 export async function getSimulation(project) {
   const high=project?.look?.quality==='high'&&project.layers.some(l=>l.enabled&&l.motion==='volume');
