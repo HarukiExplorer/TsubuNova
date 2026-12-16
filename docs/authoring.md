@@ -201,15 +201,19 @@ Each row describes one 160 × 160 frame. `coverage` measures the fraction of pix
 
 ## Export and render
 
-Use **Export** to choose [Unreal Engine 5.8](../unreal/INSTALL.txt), [Unity 6 Built-in](../unity/INSTALL.txt), [Godot 4.8 .NET](../godot/INSTALL.txt) or a **Flipbook**. The engine packages contain source and generated libraries. Keep each package's files together. To combine effects in one engine library, pass the files in the desired Effect Index order.
+Use **Export** to choose [Unreal Engine 5.8](../unreal/INSTALL.txt), [Unity 6](../unity/INSTALL.txt), [Godot 4.8 .NET](../godot/INSTALL.txt) or a **Flipbook**. The engine packages contain source and generated libraries. Keep each package's files together. To combine effects in one engine library, pass the files in the desired Effect Index order.
 
 ```sh
 node scripts/export.mjs examples/AstralBloom.tsubunova.json examples/Stone.tsubunova.json
-node scripts/export.mjs --engine unity examples/AzureHelix.tsubunova.json
+node scripts/export.mjs --engine unity --pipeline urp examples/AzureHelix.tsubunova.json
 node scripts/export.mjs --engine godot examples/AstralBloom.tsubunova.json examples/Stone.tsubunova.json
 ```
 
 Without project arguments the command packages all six presets. The ZIPs are written to `output/`.
+
+For **Unity 6**, select **Export → Unity 6**, choose **Built-in**, **Universal (URP)** or **High Definition (HDRP)**, then download the ZIP. The CLI accepts `--engine unity --pipeline builtin`, `urp` or `hdrp`. Omit the pipeline to keep Built-in. The ZIP only includes the pass for the selected pipeline. Import into a project already configured to use it. Back up earlier exports before replacing the library.
+
+URP and HDRP draw the procedural lens without reading the background by default. To bend the scene through it, turn on **Sample Scene Color** on the effect. In URP, enable [Opaque Texture](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/universalrp-asset.html) and expect only opaque scenery in the sample. In HDRP, enable **Frame Settings → Rendering → Refraction** for the camera to sample the [color pyramid](https://github.com/Unity-Technologies/Graphics/blob/52dcb5726277b769559de8bf0155f7b021bea913/Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/HDRenderPipeline.RenderGraph.cs#L1083). Keep the switch off if that texture is unavailable. Bloom and exposure depend on the game camera. See the Unity 6 [render pipeline tags](https://docs.unity3d.com/6000.0/Documentation/Manual/SL-SubShaderTags.html), [URP pass tags](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/urp-shaders/urp-shaderlab-pass-tags.html) and [HDRP unlit passes](https://github.com/Unity-Technologies/Graphics/blob/52dcb5726277b769559de8bf0155f7b021bea913/Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Unlit/Unlit.shader).
 
 For **Godot**, extract the ZIP, build it with the .NET 10 SDK and open `project.godot` with Godot 4.8 .NET. Press F5 and drag to orbit. Use the arrow keys to switch effects. You can copy just `addons/tsubunova` into an existing .NET project and instance `TsubuNovaEffect.tscn`. Include `addons/tsubunova/*.bytes` in the non-resource export filters for baked volume data. The editor itself does not need Godot or .NET.
 
