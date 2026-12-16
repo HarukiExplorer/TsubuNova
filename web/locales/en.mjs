@@ -9,7 +9,7 @@ export default {
   "demo.project": "Project JSON",
   "demo.resume": "Continue editing in this browser or open the file in the downloaded editor.",
   "demo.local": "The web demo processes projects on this device. Save a file before clearing browser data or switching devices.",
-  "demo.more": "Download TsubuNova for game exports, flipbooks, quality checks, direct AI connections and MCP.",
+  "demo.more": "The downloaded editor can export VFX for Unreal Engine, Unity and Godot. It also supports flipbooks, quality checks, direct AI connections and MCP.",
   "demo.loadError": "Could not open that sample. Reload the page and try again.",
   "demo.cardError": "Could not render the PNG in this browser. Save the project as JSON instead.",
   "nodes.weavePrompt": "Make the turquoise ribbon ripple more gently. Keep the golden threads, the central star and the eight-second loop.",
