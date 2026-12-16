@@ -14,7 +14,7 @@ TsubuNova 在本机运行。120 个部件和 24 个组合示例都可以离线�
 
 **v2.5.0 新功能** · 连线编辑着色器节点，实时查看 3D 效果。将作品保存为可重新打开和编辑的 PNG。
 
-**网页体验版** · 拖动以旋转视角查看 [Aurora Weave](https://tsubunova-demo.h72067341.workers.dev/#weave)，或打开 [Astral Bloom](https://tsubunova-demo.h72067341.workers.dev/#shader) 编辑花瓣。用**部件**组合特效后，选择**保存**下载 JSON，或选择**导出 → 可编辑 PNG**。两种文件都能用下载版打开。
+**网页体验版** · 拖动以旋转视角查看 [Aurora Weave](https://tsubunova-demo.h72067341.workers.dev/#weave)，或打开 [Astral Bloom](https://tsubunova-demo.h72067341.workers.dev/#shader) 编辑花瓣。按**空格键**暂停特效，点击预览停止相机自动旋转，再拖动调整构图。选择**保存**下载 JSON，或选择**导出 → 可编辑 PNG**。两种文件都能用下载版打开。
 
 特效在本机渲染，自动保存的数据只保存在当前浏览器中。更换设备前请先保存文件。你可以复制指令到外部聊天。导出游戏资源和序列帧图集、质量检查、直连 AI 以及 MCP 需要下载版。
 
