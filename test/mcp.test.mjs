@@ -249,7 +249,7 @@ test('MCP analyzes and compares contact sheets and preserves the source when tun
 
 test('Flipbook export preserves straight alpha, frame bounds and timing through MCP and the browser',async t=>{
   const dir=temp(),{call,raw}=await connect(t,dir);
-  const options={frames:16,tile:128,start:.02,end:1.12,yaw:70,pitch:8,zoom:1.2,ortho:true};
+  const options={frames:16,tile:128,start:.02,end:1.12,yaw:70,pitch:8,zoom:1.2,ortho:true,scale:2,samples:2,shutter:.6};
   const id=(await call('list')).presets[0].id;
   const result=await call('export_flipbook',{id,...options});
   assert.equal(result.atlas.width,512);
@@ -264,6 +264,7 @@ test('Flipbook export preserves straight alpha, frame bounds and timing through 
   }
   assert.deepEqual(JSON.parse(files.get('Project.tsubunova.json')),presets[0]);
   const manifest=JSON.parse(files.get('Atlas.json'));
+  assert.deepEqual(manifest.sampling,{scale:2,samples:2,shutter:.6});
   const png=files.get('Atlas.png');
   assert.equal(png.readUInt32BE(16),512);
   assert.equal(png.readUInt32BE(20),512);
@@ -286,7 +287,7 @@ test('Flipbook export preserves straight alpha, frame bounds and timing through 
     assert.equal(cell.x,128*(i%4)+2);assert.equal(cell.y,128*Math.floor(i/4)+2);
     assert.equal(cell.time,options.start+(i+.5)*manifest.secondsPerFrame);
   }
-  for(const invalid of [{frames:512},{tile:12},{start:2,end:1},{id:'../../evil'}])
+  for(const invalid of [{frames:512},{tile:12},{start:2,end:1},{samples:9},{scale:0},{shutter:2},{id:'../../evil'}])
     assert.ok((await raw('export_flipbook',{id,...invalid})).isError);
   const app=server(workspace(dir),{}).listen(0,'127.0.0.1');
   await once(app,'listening');t.after(()=>app.close());
