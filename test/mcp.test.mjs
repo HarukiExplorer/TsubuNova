@@ -250,7 +250,12 @@ test('MCP analyzes and compares contact sheets and preserves the source when tun
 test('Flipbook export preserves straight alpha, frame bounds and timing through MCP and the browser',async t=>{
   const dir=temp(),{call,raw}=await connect(t,dir);
   const options={frames:16,tile:128,start:.02,end:1.12,yaw:70,pitch:8,zoom:1.2,ortho:true,scale:2,samples:2,shutter:.6};
-  const id=(await call('list')).presets[0].id;
+  // Exercise all eight samples on a small animated fixture, keeping the same
+  // RPC deadline as other calls even on shared CI runners.
+  const {id}=await call('create',{name:'Orbit atlas',layers:[
+    {name:'Halo',motion:'orbit',count:64,size:4,glow:1.5,radius:65,height:20,offset:74,turns:1,trail:.08}
+  ]});
+  const {project}=await call('get',{id});
   const result=await call('export_flipbook',{id,...options});
   assert.equal(result.atlas.width,512);
   assert.equal(result.atlas.fps,16/(options.end-options.start));
@@ -262,7 +267,7 @@ test('Flipbook export preserves straight alpha, frame bounds and timing through 
     i+=30+n;
     files.set(name,zip.subarray(i,i+size));i+=size;
   }
-  assert.deepEqual(JSON.parse(files.get('Project.tsubunova.json')),presets[0]);
+  assert.deepEqual(JSON.parse(files.get('Project.tsubunova.json')),project);
   const manifest=JSON.parse(files.get('Atlas.json'));
   assert.deepEqual(manifest.sampling,{scale:2,samples:2,shutter:.6});
   const png=files.get('Atlas.png');
@@ -293,7 +298,7 @@ test('Flipbook export preserves straight alpha, frame bounds and timing through 
   await once(app,'listening');t.after(()=>app.close());
   const origin='http://127.0.0.1:'+app.address().port;
   const req=options=>fetch(origin+'/api/export',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
-    body:JSON.stringify({engine:'flipbook',project:presets[0],options})});
+    body:JSON.stringify({engine:'flipbook',project,options})});
   assert.equal((await req({...options,frames:50000})).status,400);
   assert.equal((await req({...options,output:'wrong'})).status,400);
   const r=await req(options);
