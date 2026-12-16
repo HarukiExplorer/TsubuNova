@@ -99,6 +99,10 @@ Use `{"group":"recipes"}` for the 24 combinations. Send `{"parts":[{"id":"storm-
 
 Set `baseId` to append to a preset or revision. Without it, the parts form a separate project. The result includes a new immutable revision ID and the same six-direction check as `tsubunova_create`. Use that ID for preview, edits and export. Both tools run locally and need no provider key.
 
+## Light a scene
+
+Read the current `look` with `tsubunova_get` and copy it into `settings.look` for `tsubunova_edit`. Add `"rig":{"azimuth":109,"elevation":26,"fill":0.18,"key":1.75,"rim":2.14}` to backlight rocks, debris and volumetric gas. Add `point` (gain), `x`, `y`, `z`, `reach` (local cm) and `pulse` (Hz) for a local light. Rim lighting applies to meshes only. Clear overrides with `"rig":null`.
+
 ## Inspect depth
 
 To bend rain around an obstacle, patch a rain layer with `"physics":{"sphere":40,"z":92,"ground":true,"drag":0.1,"bounce":0.4}`. Use cm and seconds. Wind is acceleration, positive `pull` attracts, negative repels, `spin` circulates around Z, `gust` adds turbulence. The sphere shares the field center. Each edit replaces that physics object. Send `null` to clear it. Supported paths are vortex, orbit, burst, fountain, rain, drift, nova, arc and surge. See [Ember Cascade](../examples/EmberCascade.tsubunova.json).
@@ -130,7 +134,7 @@ To check another instant, call `tsubunova_preview_multiview` with the returned `
 | `tsubunova_analyze_quality` | Renders six times and six principal angles. Optional `time` pins the angles to one instant. Returns the sheet, statistics and warnings. |
 | `tsubunova_compare` | Shows `before` and `after` in two rows at matching relative times. Accepts up to four `times` from the first project. |
 | `tsubunova_optimize` | Tunes framing, brightness and timing. Optional `maxParticles` sets a budget. Inspect the result before using it. |
-| `tsubunova_export_flipbook` | Bakes one `id` to a transparent PNG atlas. Set `frames` to 16, 36 or 64 and `tile` to 128, 256 or 512. Optional `start` and `end` select a range. |
+| `tsubunova_export_flipbook` | Bakes one `id` to a transparent PNG atlas. Set `frames` to 16, 36 or 64 and `tile` to 128, 256 or 512. Optional `start` and `end` select a range. Set `scale: 2` for 2×2 antialiasing, `samples: 2` or `4` for motion blur. `shutter` is a fraction of a frame (0–1, default 0.5). Up to 16 samples per pixel. |
 | `tsubunova_export_ue` | Packs 1–64 unique `ids` into one Unreal Engine C++ plugin ZIP, in Effect Index order. |
 | `tsubunova_export_godot` | Exports 1–64 unique `ids` in order as a [Godot 4.8 .NET project](../godot/INSTALL.txt) with C# code, reusable scene, spatial shader and orbit preview. |
 | `tsubunova_export_unity` | Packs 1–64 unique `ids` into one Unity Built-in Render Pipeline ZIP in the same order. |

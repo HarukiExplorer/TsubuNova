@@ -3,6 +3,7 @@ import {review,referenceSheet} from './review.mjs';
 import {curves} from './curves.mjs';
 import {timeline,removeLayers,follows,continuous,previewStep} from './timing.mjs';
 import {createAudition} from './sound.mjs';
+import {rigDefaults,rigLimits,rigs} from './lighting.mjs';
 import {carriesForces} from './forces.mjs';
 import {forcePanel,drawGuides} from './force-panel.mjs';
 import {bindTracks} from './tracks.mjs';
@@ -380,7 +381,7 @@ function inspector(cue) {
   root.append(tabs);
   drawCurves=null;
   if(showCurves==='look') {
-    const look=project.look??{...lookDefaults,quality:'legacy',bloom:1,contrast:1};
+    let look=project.look??{...lookDefaults,quality:'legacy',bloom:1,contrast:1};
     const quality=el('select');
     for(const [k,v] of Object.entries(qualityNames)) {
       const option=new Option(tr(v),k);
@@ -389,10 +390,39 @@ function inspector(cue) {
     }
     quality.value=look.quality;
     const changed=()=>{project.look=look;sync();};
-    quality.onchange=()=>{look.quality=quality.value;changed();record();};
+    quality.onchange=()=>{look.quality=quality.value;changed();record();inspector();};
     field(tr('main.gasQuality'),quality);
     root.append(el('div','spatial-help',tr('main.globalQuality')));
     for(const [key,spec] of Object.entries(lookLimits)) root.append(slider(look,key,[tr(spec[0]),...spec.slice(1)],changed,record));
+    root.append(el('h3','force-heading',tr('rig.title')));
+    const lit=project.layers.some(l=>l.enabled&&(['rock','debris'].includes(l.motion)||
+      (l.motion==='volume'&&quality.value!=='legacy')));
+    root.append(el('p','spatial-help',tr(lit?'rig.help':'rig.none')));
+    const presets=el('div','force-presets');
+    function relight(rig,finish) {
+      const next={...look};
+      if(rig) next.rig=rig;
+      else delete next.rig;
+      try {validate({...project,look:next});}
+      catch(e) {notice(e.message);inspector();return;}
+      look=next;
+      changed();
+      if(finish) {
+        const y=root.scrollTop;
+        record();inspector();root.scrollTop=y;
+      }
+    }
+    for(const [key,rig] of Object.entries(rigs)) {
+      presets.append(button(tr(key==='pulse'?'rig.beacon':'rig.'+key),()=>relight({...rig},true)));
+    }
+    root.append(presets);
+    if(look.rig) {
+      const state={...rigDefaults,...look.rig};
+      for(const [key,spec] of Object.entries(rigLimits))
+        root.append(slider(state,key,[tr(spec[0]),...spec.slice(1)],
+          ()=>relight({...look.rig,[key]:state[key]}),record));
+      root.append(button(tr('rig.reset'),()=>relight(null,true),'code-edit'));
+    }
     root.append(button(tr('main.resetLook'),()=>{project.look={...lookDefaults};sync();record();inspector();},'code-edit'));
     return;
   }

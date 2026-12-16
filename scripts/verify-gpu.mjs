@@ -17,6 +17,7 @@ export async function verifyGPU(dawn) {
   core.set(p);
   try {
     for(const [n,t,yaw,ortho] of [[32,2.15,0,true],[64,3.24,2.21,false],[128,4.26,.46,false],[128,2.21,.46,false]]) {
+      if(n>=64) p.look.rig={azimuth:172,elevation:28,fill:.4,key:1.3,point:2.3,x:-12,y:58,z:63,pulse:1.6};
       const cam=camera({yaw,pitch:.27,zoom:1,ortho},p,w,h);
       const data=core.frame(p.seed,t,cam);
       const field=cam.field=await gpu.solver.solve(cam,n);

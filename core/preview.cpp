@@ -51,6 +51,10 @@ extern "C" {
         Layers[Slots++] = {Motion(Path), Shape(Style), Count, {R,G,B}, {R2,G2,B2},
                            Size, Glow, Life, Radius, Height, Turns, Spread, Trail, Gravity, Offset, Delay, Linger, Detail, Obstacle, Depth, Profile};
     }
+    void setLights(float X,float Y,float Z,float Key,float Fill,float Rim,float Power,
+                   float Px,float Py,float Pz,float Reach,float Pulse) {
+        if(Slots) Layers[Slots-1].Lights={X,Y,Z,Key,Fill,Rim,Power,Px,Py,Pz,Reach,Pulse};
+    }
     void setForces(float WindX,float WindY,float WindZ,float Drag,float Pull,float Spin,float Gust,float Range,
                    float X,float Y,float Z,float FloorZ,float Sphere,float Bounce,float Friction,float Ground) {
         if(!Slots) return;

@@ -254,7 +254,26 @@ void Step(Layer l,U32 seed) {
     }
     frame++;
 }
+// Directional diffuse, a soft grazing reflection and a fading point light.
+// Mesh brightness is encoded below 61 to keep adjacent material IDs disjoint.
+static float SurfaceLight(LightRig rig,V normal,V eye,V point,float time) {
+    V sun=P(rig.X,rig.Y,rig.Z);
+    float facing=1.0f-Clamp01(Abs(normal.Dot(eye)));
+    float facing2=facing*facing;
+    float spec=Clamp01(normal.Dot(Unit(sun+eye)));
+    spec=spec*spec;spec=spec*spec;spec=spec*spec;spec=spec*spec;
+    float brightness=0.086f*rig.Fill+rig.Key*(0.64f*Clamp01(normal.Dot(sun))+0.25f*spec)
+        +0.36f*rig.Rim*facing2*facing;
+    if(rig.Power>0.0f) {
+        V ray=P(rig.Px,rig.Py,rig.Pz)-point;
+        float q=Clamp01(1.0f-ray.Dot(ray)/(rig.Reach*rig.Reach));
+        float power=rig.Power*(0.68f+0.32f*Cos(6.2831853f*rig.Pulse*time));
+        brightness+=power*q*q*Clamp01(normal.Dot(Unit(ray)));
+    }
+    return Clamp01(brightness/(0.84f+brightness*0.68f))*0.99f;
+}
 void Draw(Layer l,U32 seed,float time,V right,V up) {
+    float sceneTime=time;
     float rawT=Clamp01((time-l.Delay)/l.Life);
     l=l.Animated(ref time);
     int count=Path(l)==17?1536:Path(l)==19?8*l.Count:l.Count;
@@ -315,6 +334,7 @@ void Draw(Layer l,U32 seed,float time,V right,V up) {
                 float key=.14f+.56f*Clamp01(outDir.Z*.88f-.37f*outDir.Y+.24f*outDir.X);
                 float bounce=.24f*Fade((1.0f-age)*2.8f)*Clamp01(-outDir.Dot(ex));
                 float style=60.0f+key+bounce;
+                if(l.Lights.Reach>0.0f) style=60.0f+SurfaceLight(l.Lights,outDir,Cross3(up,right),center+(x+y+top)*0.33333f,sceneTime);
                 Vertex A=Point(center+x,.23f+.025f*u,.44f,tint,energy,style);
                 Vertex B=Point(center+y,.61f+.12f*v,.23f,tint,energy,style);
                 Vertex C=Point(center+top,.69f+.08f*w,.79f,tint,energy,style);
@@ -341,6 +361,10 @@ void Draw(Layer l,U32 seed,float time,V right,V up) {
             int k=Corner(i);
             V normal=Unit(Cross3(world[k+18]-world[k],world[k+17]-world[k+1]));
             float light=0.07f+0.56f*Clamp01(normal.Dot(sun))+0.22f*(1.0f-Abs(normal.Dot(eye)));
+            if(l.Lights.Reach>0.0f) {
+                V point=origin+(world[k]+world[k+18])*(l.Size*0.5f);
+                light=SurfaceLight(l.Lights,normal,eye,point,sceneTime);
+            }
             float style=60.0f+light;
             if(Mode(l)>=128) {
                 tint=P(0,light,tintTime);

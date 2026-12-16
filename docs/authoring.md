@@ -90,6 +90,12 @@ Add a volume and choose a source such as fire, smoke, jet or dust. **Follow path
 
 **Look** controls exposure, bloom, contrast, firelight, shadows and turbulence. WebGPU supports smoke grids of 32³, 64³ and 128³. The browser uses a 32³ fallback when WebGPU is unavailable. The game runtimes play cached light and density, using 32³ at low and medium quality or 64³ at high quality. A particle-only look skips this cache. The engine's camera, exposure and bloom also influence the result.
 
+### Light the effect
+
+Open **Help → Open Ember Cascade**. Pause at a bright frame and press **Pin A**. In **Look**, choose **Backlight** or **Pulsing light**, then turn on **Compare**. Orbit both sides together. Adjust key direction in degrees and set the point position and radius in local centimeters. A pulse rate of zero keeps its intensity steady. **Remove lighting overrides** restores the original shading without changing exposure or bloom.
+
+The key and fill affect rocks, debris and ray-marched gas. Rim light follows the silhouette of a mesh. Custom rock materials must use the `light` input to respond. Gas stores its light in the export cache. Emissive particle colors are independent. These lights belong to the effect and do not illuminate the game world.
+
 ## Shape petals, ice and lightning
 
 - **Sakura Drift** uses the Petal shape. Try changing its spread while orbiting the preview. Each petal tips and turns around its own axes as it travels. Petals work on Vortex, Orbit, Fountain, Rain and Drift layers with trail set to zero.
@@ -196,6 +202,10 @@ node scripts/render.mjs examples/AstralBloom.tsubunova.json output/Bloom.mp4 --h
 ```
 
 The renderer protects existing videos unless you pass `--overwrite`. For volume rendering on supported hardware, see the [optional GPU setup](../CONTRIBUTING.md) and use `--gpu --quality high`.
+
+### Smooth a transparent atlas
+
+In **Export → Flipbook**, **Edge smoothing** at 2×2 averages four samples of brightness and coverage before tone mapping. **Motion blur** takes two or four centered samples across half a frame. Fast sparks leave short streaks. These options keep the same tile size and two-pixel gutter. Combining both can take up to 16 samples per pixel. Leave both at their defaults for the fastest export. When enabled, `Atlas.json` records the settings in `sampling`.
 
 ## Reproduce particle contacts
 

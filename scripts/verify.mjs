@@ -24,7 +24,11 @@ const profiles={...presets[0],layers:[
   {...examples[0].layers[1],surface:'plane',shape:'mist'},
   presets[0].layers[0]
 ]};
-const projects=[ore,...presets,...examples,profiles,hidden,forceFixture()];
+const illuminated=spatialFixture();
+illuminated.name='Moving light';
+illuminated.look.rig={azimuth:-72,elevation:18,point:1.8,pulse:1.1,x:-22,y:35,z:52,reach:200};
+illuminated.layers.push(makeLayer('Chips','debris','#ffa65c','#843c14',{count:5,gravity:-360}));
+const projects=[ore,...presets,...examples,profiles,hidden,forceFixture(),illuminated];
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});
 writeFileSync('.build/TsubuNovaLibrary.h',library(projects));

@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 120 parts and 24 combinations work offline, with no coding, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v2.2.0** · Time a whole group with one drag. **Pin A**, adjust a flash in **Tracks** and press **Compare** to see both versions from the same moving camera.
+**New in v2.3.0** · Make sparks bounce off a crystal in **Ember Cascade**, light the smoke from below and export the result with smoother edges and motion blur.
 
 ## Start the editor
 
@@ -46,6 +46,8 @@ Want the petals to appear gradually? Select their layer, open **Timing & curves 
 **Time a part after applying it.** Press **T** and drag a bar, or use ← →. Shift moves a single layer. Drag the right edge to change its lifetime, or click a diamond to open curves. Check rows and enter a group name to move them together. **Solo** affects preview and sound only. Locks protect direct edits. Linked layers still follow parents when you move them manually.
 
 Set **AI edit** to a layer or group. The full project is sent for context. Partial edits and edits with locks must preserve layer names, order, global settings and timing outside the target. **Compare** follows the current project's framing and clock, holding A at its end. Press **J** to keep up to 32 named versions in this browser at this address. Download JSON for durable backups.
+
+**Change the lighting.** In **Ember Cascade**, press **Pin A** and choose **Look → Backlight → Compare**. Lights affect rocks, debris and volumetric gas. In **Export → Flipbook**, try **Edge smoothing** at 2×2 and **Motion blur** at 2×. This samples each pixel eight times and takes longer. Both are optional.
 
 ## What you can do
 

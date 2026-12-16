@@ -19,6 +19,15 @@ namespace TsubuNova
         public float At, Value;
         public Key(int channel,float at,float value,int smooth) {Channel=channel;At=at;Value=value;Smooth=smooth;}
     }
+    internal struct LightRig
+    {
+        public float X, Y, Z, Key, Fill, Rim, Power, Px, Py, Pz, Reach, Pulse;
+        public LightRig(float x,float y,float z,float key,float fill,float rim,
+                        float power,float px,float py,float pz,float reach,float pulse)
+        {
+            X=x;Y=y;Z=z;Key=key;Fill=fill;Rim=rim;Power=power;Px=px;Py=py;Pz=pz;Reach=reach;Pulse=pulse;
+        }
+    }
     internal struct ForceField
     {
         public float WindX, WindY, WindZ, Drag, Pull, Spin, Gust, Range, X, Y, Z, FloorZ, Sphere, Bounce, Friction, Ground;
@@ -37,6 +46,7 @@ namespace TsubuNova
         public float Linger,Detail,Obstacle,Depth;
         public int Profile;
         public ForceField Forces;
+        public LightRig Lights;
         public int QuadCount {
             get {
                 if(Count==0) return 0;
@@ -89,9 +99,9 @@ namespace TsubuNova
     // END GENERATED ANIMATION
         public Layer(int motion,int sprite,int count,float r,float g,float b,float r2,float g2,float b2,
             float size,float glow,float life,float radius,float height,float turns,float spread,float trail,float gravity,float offset,float delay,float linger,float detail,float obstacle,
-            float depth,int profile,Key[] keys=null,ForceField forces=default(ForceField))
+            float depth,int profile,Key[] keys=null,ForceField forces=default(ForceField),LightRig lights=default(LightRig))
         {
-            Forces=forces;
+            Forces=forces;Lights=lights;
             Linger=linger;Detail=detail;Obstacle=obstacle;Depth=depth;Profile=profile;
             Keys=keys;KeyCount=keys==null?0:keys.Length;Scale=Thermal=1f;
             Path=motion; Sprite=sprite; Count=count;

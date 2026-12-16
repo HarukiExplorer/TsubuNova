@@ -58,6 +58,9 @@ enum class Motion : int { Vortex, Orbit, Burst, Fountain, Rain, Drift, Infall, H
                           Fireball, Ground, Ice, Bolt, Arc, Surge, Shader, Rock, Volume, Debris };
 enum class Shape : int { Spark, Star, Mist, Shard, Dust, Petal };
 struct Key { int Channel; float At,Value; int Smooth; };
+struct LightRig {
+    float X, Y, Z, Key, Fill, Rim, Power, Px, Py, Pz, Reach, Pulse;
+};
 struct ForceField {
     float WindX, WindY, WindZ, Drag, Pull, Spin, Gust, Range, X, Y, Z, FloorZ, Sphere, Bounce, Friction, Ground;
 };
@@ -73,6 +76,7 @@ struct Layer {
     const Key* Keys=nullptr;
     int KeyCount=0;
     ForceField Forces{};
+    LightRig Lights{};
     float Scale=1.f,Thermal=1.f;
     // BEGIN GENERATED ANIMATION
     // Normalized layer clock. End keys hold; a key's easing controls its

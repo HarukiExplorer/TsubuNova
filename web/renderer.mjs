@@ -4,6 +4,7 @@ import {optics} from './optics.mjs';
 import {volumePass} from './march.mjs';
 import {volumetric,integrate,portableField,browserSolver} from './volume.mjs';
 import {phase,curve,timeline,keyArgs} from './timing.mjs';
+import {lightValues} from './lighting.mjs';
 import {forceValues} from './forces.mjs';
 import {fields,maxQuads} from './project.mjs';
 
@@ -26,6 +27,7 @@ export function createKernel(module) {
       for(const [index,l] of timeline(project.layers).entries()) {
         if(l.motion==='volume'&&l.shader) materials.push({index,l,run:interpreter(plan.materials.get(l.shader),core)});
         core.addLayer(...fields(l,plan.slots.get(shaderKey(l)),project.look));
+        if(project.look?.rig&&['rock','debris'].includes(l.motion)) core.setLights(...lightValues(project.look.rig));
         if(l.physics) core.setForces(...forceValues(l.physics));
         for(const k of l.keys??[]) core.addKey(...keyArgs(k));
       }
@@ -590,14 +592,29 @@ export async function captureFrame(frame,cam,height,width,core,gpu,rgba=false) {
   const pass=await captureHDR(frame,cam,height,width,core,gpu);
   return composite(pass,height,width,cam,core,rgba);
 }
+// Reduce scene-linear radiance and coverage before the display transform.
+// This preserves dark occluders and avoids colored fringes on transparent sprites.
+function resolve2x(pass,width,height) {
+  const pixels=new Float32Array(3*width*height),mask=new Float32Array(width*height);
+  for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+    const a=4*y*width+2*x,b=a+2*width,j=y*width+x;
+    mask[j]=(pass.mask[a]+pass.mask[a+1]+pass.mask[b]+pass.mask[b+1])*.25;
+    for(let c=0;c<3;c++) {
+      const u=a*3+c,v=b*3+c,p=pass.pixels;
+      pixels[3*j+c]=(p[u]+p[u+3]+p[v]+p[v+3])*.25;
+    }
+  }
+  return {pixels,mask};
+}
 // Average light and opacity inside the shutter window before bloom and tone
 // mapping. Shared by offline movies and fixed-view spritesheet captures.
-export async function expose(core,width,height,samples,draw,gpu,rgba=true) {
+export async function expose(core,width,height,samples,draw,gpu,rgba=true,scale=1) {
   let sum,cam;
   for(let i=0;i<samples;i++) {
     const shot=draw((i+.5)/samples-.5);
     cam=shot.cam;
-    const pass=await captureHDR(shot.frame,cam,height,width,core,gpu);
+    const raw=await captureHDR(shot.frame,cam,height*scale,width*scale,core,gpu);
+    const pass=scale===2?resolve2x(raw,width,height):raw;
     if(!sum) {sum=pass;continue;}
     for(const key of ['mask','pixels']) {
       const src=pass[key],dst=sum[key];
