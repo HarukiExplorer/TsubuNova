@@ -120,6 +120,20 @@ On shaders, `shape` chooses the chart orientation. `spark` places it in XZ with 
 
 **Older projects.** Omitting `surface` selects `shell` and omitting `depth` selects 0.86 on shaders and 0.48 on waves. Opening an older project can therefore change its appearance. To restore a previous square shader or flat wave, choose **Plane (2D)**. Choose **Face camera** for a view-aligned shader. Re-export engine assets to include the new geometry.
 
+## Find expensive layers
+
+Open **Solar Vortex → Check quality → Performance**. The heatmap shows the busiest of the twelve samples. Orange tiles mark repeated drawing in the same region. The table ranks layers by their own peak coverage, which can occur at different moments. A layer covering half the frame twice counts as one screen. The reference renderer counts covered samples before depth rejection. The reported quad count includes geometry slots reserved for animation. Ray marching, bloom and other post effects are outside this count. For gas, the panel shows the uncompressed sequence size before cache encoding.
+
+Choose a target and press **Create lighter version**. Compare the sheets or select the original tab to go back. Performance variations preserve timing, layer order, locked layers and hidden alternatives. They reduce particle counts, compensate some lost brightness and can lower the shared gas quality. Use **Local adjustments** separately for cropping, excessive highlights or long tails.
+
+| Target | Enabled particles | Quads | Peak overlap | Maximum gas quality |
+| --- | ---: | ---: | ---: | --- |
+| Mobile | 1,200 | 6,000 | 2 screens | Low |
+| Balanced | 3,000 | 14,000 | 4 screens | Medium |
+| Desktop | 6,000 | 28,000 | 8 screens | High |
+
+These are starting points. Fixed meshes, locks and overlapping surfaces may keep a result above target. Recheck the silhouette and profile the exported effect on the target device. Sampling twelve images cannot predict frame time or catch every spike.
+
 ## Write or generate a shader
 
 Add a shader, select **Shell (3D)**, and try this glowing band. Its position varies with the signed depth of the surface.

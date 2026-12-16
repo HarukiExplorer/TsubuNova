@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 120 parts and 24 combinations work offline, with no coding, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v2.3.0** · Make sparks bounce off a crystal in **Ember Cascade**, light the smoke from below and export the result with smoother edges and motion blur.
+**New in v2.3.0** · Make sparks bounce off a crystal in **Ember Cascade**, light the crystal from below and export the result with smoother edges and motion blur.
 
 ## Start the editor
 
@@ -53,6 +53,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 
 | I want to… | Try this |
 | --- | --- |
+| Find expensive layers | In **Check quality → Performance**, inspect the overlap map. Choose **Mobile → Create lighter version** and compare the two sheets before applying. The 12 sampled views estimate draw work. Check frame times on your device. |
 | Deflect a shower of sparks | Open [Ember Cascade](examples/EmberCascade.tsubunova.json) and select **Cinders → Forces**. Set the sphere radius to 0, then undo. The floor and sphere affect particle centers on nine paths. They are independent of game scene geometry. |
 | Create a spell or shield | Pick from 120 parts in 14 categories, or start with one of 24 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
 | Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |

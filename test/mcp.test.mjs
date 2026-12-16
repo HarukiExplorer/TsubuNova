@@ -240,7 +240,11 @@ test('MCP analyzes and compares contact sheets and preserves the source when tun
   assert.deepEqual(c.frames.slice(6).map(f=>f.direction),['front','right','back','left','top','bottom']);
   assert.ok(c.summary.retention>0&&c.summary.retention<=1);
   assert.ok(c.summary.coverage>0);
-  const d=await client.call('optimize',{id,maxParticles:125});
+  assert.ok(c.performance.heat.peak>0);
+  assert.equal(c.performance.layers.length,presets[0].layers.length);
+  const d=await client.call('optimize',{id,maxParticles:125,profile:'mobile'});
+  assert.ok(d.before.quads>d.after.quads);
+  assert.ok((await client.raw('optimize',{id,profile:'other'})).isError);
   assert.ok(d.after.particles<=125);assert.notEqual(d.id,id);
   const pair=await client.call('compare',{before:id,after:d.id,times:[.2,.7]});
   assert.equal(pair.layout.rows,2);assert.equal(pair.frames.length,4);

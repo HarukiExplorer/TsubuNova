@@ -46,6 +46,8 @@ export function createKernel(module) {
       if(!volume&&!cam.layers?.some(l=>l.enabled&&['rock','debris'].includes(l.motion))) return out;
       // Draw opaque meshes into depth first; keep the painter order of translucent layers.
       const sorted=new Float32Array(out.length);
+      const ids=cam.draw?.indices;
+      if(ids) cam.draw.indices=new Uint8Array(ids.length);
       let end=0;
       for(let pass=0;pass<(volume?3:2);pass++) {
         for(let i=0;i<out.length;i+=40) {
@@ -54,6 +56,7 @@ export function createKernel(module) {
           const solid=(kind>=60&&kind<61)||(kind>=16&&kind<48&&programs[Math.floor(kind)-16]?.rock);
           const bucket=solid?0:volume&&!(kind>=11&&kind<12)?2:1;
           if(pass!==bucket) continue;
+          if(ids) cam.draw.indices[end/40]=ids[i/40];
           sorted.set(out.subarray(i,i+40),end);end+=40;
         }
         if(pass===0) cam.rockQuads=end/40;
@@ -407,6 +410,7 @@ function light(u,v,kind) {
   return trail?e*(1-y)*smooth(0,.055,y):e;
 }
 function* raster(data,cam,n,width,core) {
+  const draw=cam.draw;
   const peak=cam.cinematic?6:1;
   const pixels=new Float32Array(width*n*3);
   const mask=new Float32Array(width*n);
@@ -444,6 +448,7 @@ function* raster(data,cam,n,width,core) {
       const u=k*(wa*a.u+wb*b.u+wc*c.u),v=k*(wa*a.v+wb*b.v+wc*c.v),kind=data[i+9];
       
       const j=(y*width+x)*3;
+      if(draw) {draw.counts[draw.indices[i/40]]++;draw.pixels[j/3]++;}
       if(depth) {
         const z=k*(a.z*wa+b.z*wb+c.z*wc);
         if(z<=depth[j/3]) continue;
@@ -484,6 +489,7 @@ function* raster(data,cam,n,width,core) {
         if(budget<0) throw Error(tr('render.overdraw3d'));
         for(let x=x0;x<x1;x++) {
           const u=(x+.5-midX)/rx,j=(y*width+x)*3;
+          if(draw) {draw.counts[draw.indices[i/40]]++;draw.pixels[j/3]++;}
           if(depth&&a.z/a.k<=depth[j/3]) continue;
           const off=core.shade(u,v,data[i+9],data[i+8],data[i+5],data[i+6],data[i+7])>>>2;
           const pass=1-core.memory[off+3];

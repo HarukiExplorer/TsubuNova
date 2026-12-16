@@ -52,6 +52,7 @@ lib/export-worker.mjs
 lib/export.mjs
 lib/flipbook.mjs
 lib/gpu.mjs
+lib/performance.mjs
 lib/quality.mjs
 lib/settings.mjs
 lib/version.mjs
@@ -101,6 +102,7 @@ test/mcp.test.mjs
 test/optics.test.mjs
 test/owner-review.test.mjs
 test/parts.test.mjs
+test/performance.test.mjs
 test/providers.test.mjs
 test/review.test.mjs
 test/shader.test.mjs

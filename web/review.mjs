@@ -16,12 +16,68 @@ export function shellVariation(project,indices) {
   }
   return validate(next);
 }
+function showPerformance({project,report},base) {
+  const perf=report.performance,{heat,gas}=perf,frame=report.frames[perf.frame];
+  const fmt=n=>n.toLocaleString(language(),{maximumFractionDigits:2});
+  const change=(a,b)=>(a===b?'':fmt(a)+' → ')+fmt(b);
+  $('perf-summary').textContent=tr('perf.summary',{quads:change(base.quads,report.summary.quads),
+    screens:change(base.screens,perf.screens)});
+  const canvas=$('perf-map'),ctx=canvas.getContext('2d');
+  canvas.width=heat.cols*10;canvas.height=heat.rows*10;
+  // Stable logarithmic scale. The same color always represents the same fill.
+  heat.values.forEach((v,i)=>{
+    const t=Math.min(1,Math.log2(1+v)/6);
+    ctx.fillStyle=t===0?'#10121a':'hsl('+(220-204*t)+' 85% '+(19+t*49)+'%)';
+    ctx.fillRect(i%heat.cols*10,Math.floor(i/heat.cols)*10,10,10);
+  });
+  $('perf-caption').textContent=tr('perf.peak',{time:frame.time.toFixed(2),
+    view:frame.direction?tr('ui.'+frame.direction):tr('perf.oblique'),n:fmt(heat.peak)});
+  $('perf-gas').textContent=gas?tr('perf.gas',{n:gas.grid,frames:gas.frames,
+    size:change(base.cacheBytes/1048576,gas.rawBytes/1048576)}):'';
+  const body=$('perf-rows');
+  body.replaceChildren();
+  const rows=perf.layers.filter(l=>project.layers[l.index].enabled).sort((a,b)=>b.screens-a.screens||b.quads-a.quads);
+  for(const row of rows) {
+    const layer=project.layers[row.index],line=body.insertRow();
+    line.insertCell().textContent=(row.index+1)+' · '+layer.name;
+    line.insertCell().textContent=fmt(row.quads);
+    line.insertCell().textContent=layer.motion==='volume'&&gas&&!row.screens?'—':fmt(row.screens)+'×';
+  }
+  function target() {
+    const goal=perf.profiles[$('perf-profile').value];
+    $('perf-hint').textContent=tr('perf.target',{particles:fmt(goal.particles),quads:fmt(goal.quads),
+      screens:goal.screens,gas:tr('param.'+goal.gas)});
+  }
+  $('perf-profile').onchange=target;target();
+  $('performance').hidden=false;
+}
+
 export async function review({project,target,targets,reference,goal=tr('review.goal'),customShader=false,rounds=0,modal,post,apply,seek,prepare}) {
   modal(tr('ui.quality'),`
     <div id="review">
       <div class="review-title"><div id="versions"></div><button id="compare-view" aria-pressed="false" disabled>${tr('review.compare')}</button></div>
       <div id="sheets"></div>
       <div id="measures"></div>
+      <details id="performance" hidden>
+        <summary><b>${tr('perf.title')}</b> <span id="perf-summary"></span></summary>
+        <div class="perf-grid">
+          <figure>
+            <canvas id="perf-map" role="img" aria-label="${tr('perf.map')}"></canvas>
+            <div class="perf-ramp"><span>0×</span><span>1×</span><span>4×</span><span>16×</span><span>64×+</span></div>
+            <figcaption id="perf-caption"></figcaption>
+          </figure>
+          <div class="perf-table"><table><thead><tr><th>${tr('perf.layer')}</th><th>${tr('perf.quads')}</th><th>${tr('perf.fill')}</th></tr></thead><tbody id="perf-rows"></tbody></table></div>
+        </div>
+        <p class="hint" id="perf-gas"></p>
+        <p class="hint">${tr('perf.note')}</p>
+        <div class="perf-options">
+          <select id="perf-profile" aria-label="${tr('perf.targetLabel')}">
+            <option value="mobile">${tr('perf.mobile')}</option><option value="balanced" selected>${tr('perf.balanced')}</option><option value="desktop">${tr('perf.desktop')}</option>
+          </select>
+          <span id="perf-hint"></span>
+          <button id="perf-optimize">${tr('perf.apply')}</button>
+        </div>
+      </details>
       <div class="review-findings"><div id="diagnosis"></div><div id="warnings"></div></div>
       <button id="try-shell" hidden></button>
       <div class="review-controls">
@@ -53,6 +109,7 @@ export async function review({project,target,targets,reference,goal=tr('review.g
     tr(reference?'review.sendRef':'review.send',{name:target.label}):
     tr('review.noProvider');
   function buttons() {
+    $('perf-profile').disabled=$('perf-optimize').disabled=running||!history.length;
     $('tune').disabled=running||!history.length;
     $('try-shell').disabled=running||!history.length;
     $('refine').disabled=running||!target||!history.length;
@@ -108,6 +165,7 @@ export async function review({project,target,targets,reference,goal=tr('review.g
       cell.textContent=label;v.textContent=(selected&&a[key]!==b[key]?fmt(a[key])+' → ':'')+fmt(b[key]);
       cell.append(v);measures.append(cell);
     }
+    showPerformance(entry,a);
     $('diagnosis').textContent=entry.diagnosis??'';
     $('warnings').textContent=entry.report.warnings.map(w=>(w.time!=null?w.time.toFixed(2)+' s　':'')+w.message).join('\n')||tr('review.pass');
     const planes=entry.report.views.planes??[];
@@ -164,6 +222,12 @@ export async function review({project,target,targets,reference,goal=tr('review.g
     status.textContent=tr('review.capture');
     const data=await call('inspect',{project,time});
     if(insert(data,tr('review.shellVersion',{n:++pass}),selected===0)) status.textContent=tr('review.kept');
+  });
+  $('perf-optimize').onclick=()=>run(async()=>{
+    status.textContent=tr('review.busy');
+    const entry=history[selected],profile=$('perf-profile').value;
+    const data=await call('inspect',{project:entry.project,tune:true,profile,time:entry.report.views.time});
+    if(insert(data,tr('perf.'+profile)+' '+(++pass),true)) status.textContent=tr('review.kept');
   });
   $('tune').onclick=()=>run(async()=>{
     status.textContent=tr('review.busy');
