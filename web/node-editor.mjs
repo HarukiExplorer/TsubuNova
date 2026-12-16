@@ -3,7 +3,7 @@ import {shaderInputs} from './shader.mjs';
 import {addNode,connect,examples,formula,graphLayout,graphOrder,graphSource,headHeight,
   nodeHeight,nodeWidth,output,patterns,portHeight,readGraph,removeNode} from './graph.mjs';
 
-export function bindNodes({el,button,mode,source}) {
+export function bindNodes({el,button,mode,source,onEdit}) {
   const editor=document.getElementById('shader-editor'),code=source.parentElement;
   const tabs=el('div','graph-tabs'),panel=el('div','graph-panel');
   const sourceTab=button(tr('nodes.code'),()=>show(false));
@@ -78,7 +78,7 @@ export function bindNodes({el,button,mode,source}) {
     return structuredClone({graph,boxes,selected,port,text:source.value});
   }
   function write(text) {
-    if(text!==source.value) {source.value=text;source.oninput();}
+    if(text!==source.value) {source.value=text;onEdit();}
     lastSource=text;
   }
   function restore(state) {
@@ -173,7 +173,9 @@ export function bindNodes({el,button,mode,source}) {
     }),'trash');
     del.id='graph-remove';del.disabled=selected===output;
     const line=el('code','graph-formula',label(selected)+' = '+formula(node));
+    const active=inspector.contains(document.activeElement)?document.activeElement.id:null;
     inspector.replaceChildren(choose,slot,from,scalar,del,line);
+    if(active) document.getElementById(active)?.focus({preventScroll:true});
   }
 
   function place(name) {
@@ -233,25 +235,34 @@ export function bindNodes({el,button,mode,source}) {
     world.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
     scaleText.textContent=Math.round(scale*100)+'%';
   }
+  let fitted=false;
+  const observer=new ResizeObserver(()=>{
+    if(graph&&!panel.hidden&&fitted&&stage.clientWidth) fit();
+  });
+  observer.observe(stage);
+  editor.closest('dialog').addEventListener('close',()=>observer.disconnect(),{once:true});
   function fit() {
     const rows=graph.nodes.map(n=>({...boxes.get(n.name),height:nodeHeight(n)}));
     const minX=Math.min(...rows.map(p=>p.x)),minY=Math.min(...rows.map(p=>p.y));
     const w=Math.max(...rows.map(p=>p.x+nodeWidth))-minX;
     const h=Math.max(...rows.map(p=>p.y+p.height))-minY;
     const W=stage.clientWidth,H=stage.clientHeight;
+    if(W<=36||H<=36) return;
+    fitted=true;
     scale=Math.min(1,(W-36)/w,(H-36)/h);
     x=(W-w*scale)/2-minX*scale;y=(H-h*scale)/2-minY*scale;
     transform();
   }
   function focusBlock(name) {
     const p=boxes.get(name),h=nodeHeight(current(name));
-    scale=Math.max(.8,scale);
+    fitted=false;scale=Math.max(.8,scale);
     x=stage.clientWidth/2-(p.x+nodeWidth/2)*scale;
     y=stage.clientHeight/2-(p.y+h/2)*scale;
     transform();
   }
   function zoomAt(k,cx=stage.clientWidth/2,cy=stage.clientHeight/2) {
     const s=Math.min(2,Math.max(.06,scale*k));
+    fitted=false;
     x=cx-(cx-x)*s/scale;y=cy-(cy-y)*s/scale;scale=s;transform();
   }
   function drawWires() {
@@ -305,6 +316,7 @@ export function bindNodes({el,button,mode,source}) {
       if(drag.kind==='wire') {link=drag.id;highlight();}
     }
     const p=drag.pos;
+    fitted=false;
     if(drag.kind==='pan') {x=p.x+dx;y=p.y+dy;transform();}
     else if(drag.kind==='move') {
       boxes.set(drag.id,{x:p.x+dx/scale,y:p.y+dy/scale});
@@ -326,6 +338,19 @@ export function bindNodes({el,button,mode,source}) {
   stage.onpointercancel=cancel;
   stage.onlostpointercapture=()=>{if(drag) cancel();};
   stage.onpointerleave=()=>{if(drag&&!moved) drag=null;};
+  // Keep keyboard focus visible without letting the browser scroll the
+  // transformed plane independently of our pointer coordinates.
+  stage.addEventListener('focusin',e=>{
+    if(e.target===stage||!e.target.matches(':focus-visible')) return;
+    const node=e.target.closest('[data-block]');
+    if(!node) return;
+    if(scale<.65) focusBlock(node.dataset.block);
+    const box=e.target.getBoundingClientRect(),bounds=stage.getBoundingClientRect();
+    const shift=(a,b)=>a>0?a:b<0?b:0;
+    const dx=shift(bounds.left+12-box.left,bounds.right-12-box.right);
+    const dy=shift(bounds.top+12-box.top,bounds.bottom-12-box.bottom);
+    if(dx||dy) {fitted=false;x+=dx;y+=dy;transform();}
+  });
   panel.onkeydown=e=>{
     if(e.key==='Escape'&&link) {e.preventDefault();cancel();return;}
     if(e.target.matches('input,select')) return;
@@ -338,7 +363,7 @@ export function bindNodes({el,button,mode,source}) {
       else if(key==='+'||key==='=') zoomAt(1.22);
       else if(key==='-') zoomAt(1/1.22);
       else if(key.startsWith('arrow')) {
-        e.preventDefault();x+=({arrowleft:45,arrowright:-45}[key]??0);
+        e.preventDefault();fitted=false;x+=({arrowleft:45,arrowright:-45}[key]??0);
         y+=({arrowup:45,arrowdown:-45}[key]??0);transform();
       }
     }

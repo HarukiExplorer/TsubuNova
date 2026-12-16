@@ -27,7 +27,7 @@ export function createKernel(module) {
       materials=[];
       core.clearLayers();
       for(const [index,l] of timeline(project.layers).entries()) {
-        if(l.motion==='volume'&&l.shader) materials.push({index,l,run:interpreter(plan.materials.get(l.shader),core)});
+        if(l.enabled&&l.motion==='volume'&&l.shader) materials.push({index,l,run:interpreter(plan.materials.get(l.shader),core)});
         core.addLayer(...fields(l,plan.slots.get(shaderKey(l)),project.look));
         if(project.look?.rig&&['rock','debris'].includes(l.motion)) core.setLights(...lightValues(project.look.rig));
         if(l.physics) core.setForces(...forceValues(l.physics));

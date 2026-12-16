@@ -669,7 +669,7 @@ dialog:has(#shader-editor.nodes-active){width:min(1376px,98vw);max-height:96dvh;
 .graph-tool{height:29px;min-width:28px;padding:0 8px}
 .graph-tool:hover{background:#444750!important}
 .graph-scale{font:11px var(--mono);min-width:31px;text-align:center;color:#bdc1ce}
-.graph-stage{height:clamp(290px,calc(96dvh - 365px),596px);position:relative;overflow:hidden;
+.graph-stage{height:clamp(290px,calc(96dvh - 365px),596px);position:relative;overflow:clip;
   background:radial-gradient(#70768d4f .9px,transparent 1px) 0 0/18px 18px,#101217;
   border-radius:9px;box-shadow:inset 0 0 0 1px #373a42;touch-action:none;cursor:grab;user-select:none}
 .graph-stage:active{cursor:grabbing}

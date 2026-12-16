@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {presets} from '../web/presets.mjs';
-import {kernel} from '../web/renderer.mjs';
-import {compileShader,interpreter,starter,volumeStarter,rockStarter} from '../web/shader.mjs';
+import {presets,makeLayer} from '../web/presets.mjs';
+import {kernel,camera} from '../web/renderer.mjs';
+import {compileShader,interpreter,starter,volumeStarter,rockStarter,shaderPlan} from '../web/shader.mjs';
 import {patterns,examples,readGraph,graphSource,output,connect,addNode,removeNode,
   graphOrder,graphLayout,nodeHeight,nodeWidth} from '../web/graph.mjs';
 import {listParts,composeParts} from '../web/parts.mjs';
@@ -79,6 +79,23 @@ test('connections order dependencies and reject loops, non-finite numbers and mi
   assert.throws(()=>readGraph('return vec4(unknown,0,0,0);'));
   for(let i=0;i<14;i++) addNode(g,'cloud');
   assert.throws(()=>graphSource(g));
+});
+
+test('a single preview keeps original layer indices without compiling hidden materials',async()=>{
+  const core=await kernel(readFileSync(new URL('../web/tsubunova.wasm',import.meta.url)));
+  const p=JSON.parse(readFileSync(new URL('../examples/AuroraWeave.tsubunova.json',import.meta.url)));
+  const hidden=makeLayer('Mist','volume','#ffef9b','#d54b18',{enabled:false,count:16,life:1,shader:volumeStarter});
+  p.layers=[hidden,...p.layers.map((l,i)=>({...l,enabled:i===1}))];
+  const layer=p.layers[2];
+  assert.ok(layer.shader);
+  const plan=shaderPlan([{...p,layers:[layer]}]);
+  core.set(p,plan);
+  const view=camera({yaw:1,pitch:.42,zoom:1,ortho:false},p,400,400);
+  const vertices=core.frame(p.seed,1.2,view);
+  assert.ok(vertices.length>0);
+  assert.equal(view.programs.length,1);
+  assert.equal(view.programs[0].src,layer.shader);
+  assert.equal(view.gas.length,0);
 });
 
 test('node-authored shaders use the existing game export path',()=>{

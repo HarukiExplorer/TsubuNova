@@ -17,7 +17,7 @@ import {bindDialogs} from './dialogs.mjs';
 import {icon,decorate} from './icons.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {presets,makeLayer} from './presets.mjs';
-import {compileShader,starter,volumeStarter,rockStarter} from './shader.mjs';
+import {compileShader,starter,volumeStarter,rockStarter,shaderPlan} from './shader.mjs';
 import {lookDefaults,lookLimits,qualityNames,requireShader,globalLimits,limits,paths,shapes,surfaces,hasSurface,depthLimit,depthOf,total,validate,parseProject,handoff,serializeProject} from './project.mjs';
 
 const $=id=>document.getElementById(id);
@@ -751,7 +751,7 @@ new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
 let last,fpsStart,frames=0;
 async function animate(now) {
   fpsStart??=now;
-  if($('dialog').open&&($('parts-editor')||$('card-editor')||$('export-name'))) {
+  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('card-editor')||$('export-name'))) {
     last=fpsStart=now;frames=0;
     requestAnimationFrame(animate);return;
   }
@@ -907,7 +907,6 @@ async function editShader(index) {
       if(gas&&layer.shader&&(!candidate.look||candidate.look.quality==='legacy')) candidate.look={...lookDefaults,...candidate.look,quality:'medium'};
       candidate.layers[index??candidate.layers.length]=layer;
       validate(candidate);
-      draw.prepare(candidate);
       if(rock) {
         const stone={...timeline(candidate.layers)[index],enabled:true,delay:0,trigger:-1,radius:0,height:0,gravity:0,offset:0};
         sample.layers=candidate.layers.map((l,i)=>i===index?stone:{...l,enabled:false});
@@ -921,7 +920,10 @@ async function editShader(index) {
         sample.span=layer.surface==='plane'?218:218*Math.max(1,depthOf(layer));
       }
       cam=camera(previewView,sample,400,400);
-      previewDraw.prepare(sample);previewCore.set(sample);
+      // Keep original layer indices for linked timing and random seeds.
+      // Compile only the isolated material while editing.
+      const visible={...sample,layers:sample.layers.filter(l=>l.enabled)};
+      previewDraw.prepare(visible);previewCore.set(sample,shaderPlan([visible]));
       lastTime=-1;
       status.textContent=layer.shader?tr('main.compiled',{count:compileShader(layer.shader,layer.motion).ops.length}):tr('main.defaultMaterial');status.className='ok';
       valid=true;apply.disabled=false;
@@ -946,6 +948,8 @@ async function editShader(index) {
   };
   apply.onclick=()=>{
     if(apply.disabled) return;
+    try {draw.prepare(candidate);}
+    catch(e) {failed(e);return;}
     selected=index??project.layers.length;
     project=candidate;
     const start=timeline(project.layers)[selected].delay??0;
@@ -954,7 +958,11 @@ async function editShader(index) {
     record();update();dialog.close();
     $('layers').children[selected]?.scrollIntoView({block:'nearest'});
   };
-  bindNodes({el,button,source:src,mode:layer.motion});
+  bindNodes({el,button,source:src,mode:layer.motion,onEdit:()=>{
+    // A numeric port can commit on blur just before the user clicks Apply.
+    // Validate that complete graph immediately. Only typed code needs a delay.
+    clearTimeout(timeout);check();
+  }});
   check();requestAnimationFrame(paint);
 }
 $('add-shader').onclick=()=>editShader();
