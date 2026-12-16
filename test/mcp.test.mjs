@@ -83,6 +83,15 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   assert.equal((await call('list')).presets.length,6);
   assert.deepEqual((await call('get',{id:'solar-vortex'})).project,presets[0]);
 });
+test('MCP can narrow the offline catalog using multilingual names and recipe ingredients',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const filter={group:'recipes',query:'クラゲの傘 ＰＬＡＮＫＴＯＮ'};
+  assert.deepEqual((await call('list_parts',filter)).parts.map(p=>p.id),['lantern-jelly']);
+  assert.deepEqual((await call('list_parts',{...filter,group:'status'})).parts,[]);
+  assert.deepEqual((await call('list_parts',{group:'healing',query:'mending-signs'})).parts.map(p=>p.id),['mending-signs']);
+  assert.ok((await raw('list_parts',{query:'x'.repeat(121)})).isError);
+});
+
 test('MCP browses and assembles local parts without an AI provider',async t=>{
   const {call}=await connect(t,temp());
   const all=await call('list_parts',{});

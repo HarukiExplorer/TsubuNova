@@ -1,30 +1,11 @@
-import {tr,language,catalogs} from './i18n.mjs';
-import {parts,partAtlas,partControls,composeParts} from './parts.mjs';
+import {tr,language} from './i18n.mjs';
+import {parts,partAtlas,partControls,composeParts,matchingParts,partById as metadata} from './parts.mjs';
 import {camera,kernel,createRenderer} from './renderer.mjs';
 import {icon} from './icons.mjs';
 import {previewStep} from './timing.mjs';
 import {groupParts} from './editing.mjs';
 
 const label=id=>tr('part.'+id);
-const byId=new Map(parts.map(p=>[p.id,p]));
-const metadata=id=>byId.get(id);
-
-// Index once on first search. Include component IDs and translated categories
-// so an artist can find a combination using a name from another locale or MCP.
-let searchIndex;
-function matches(part,words) {
-  if(!words.length) return true;
-  searchIndex??=new Map(parts.map(p=>{
-    const sources=[p,...(p.recipe??[]).map(({id})=>metadata(id))];
-    const terms=[...p.motions,...sources.flatMap(s=>[s.id,s.group]),
-      ...Object.values(catalogs).flatMap(c=>[
-        ...sources.flatMap(s=>[c['part.'+s.id],c['parts.'+s.group]]),
-        ...p.motions.map(k=>c['motion.'+k])])];
-    return [p.id,terms.join(' ').toLowerCase().replaceAll('-',' ')];
-  }));
-  const text=searchIndex.get(part.id);
-  return words.every(word=>text.includes(word));
-}
 const $=id=>document.getElementById(id);
 
 export function bindParts({bytes,audition,bindSound,modal,button,el,current,apply,notice}) {
@@ -188,11 +169,12 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,appl
       if(Array.isArray(ids)) favorites=new Set(ids.filter(id=>metadata(id)));
     } catch {}
     function filter() {
-      const words=search.value.toLowerCase().split(/[\s-]+/).filter(Boolean);
+      const matches=matchingParts({query:search.value,group:group==='all'?undefined:group});
+      const ids=new Set(matches.map(p=>p.id));
       let count=0;
       for(const tile of gallery.children) {
-        const part=metadata(tile.dataset.part);
-        tile.hidden=(onlySaved&&!favorites.has(part.id))||(group!=='all'&&part.group!==group)||!matches(part,words);
+        const id=tile.dataset.part;
+        tile.hidden=(onlySaved&&!favorites.has(id))||!ids.has(id);
         if(!tile.hidden) count++;
       }
       gallery.scrollTop=0;
