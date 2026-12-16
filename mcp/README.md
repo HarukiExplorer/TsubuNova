@@ -99,6 +99,10 @@ Use `{"group":"recipes"}` for the 24 combinations. Send `{"parts":[{"id":"storm-
 
 Set `baseId` to append to a preset or revision. Without it, the parts form a separate project. The result includes a new immutable revision ID and the same six-direction check as `tsubunova_create`. Use that ID for preview, edits and export. Both tools run locally and need no provider key.
 
+## Preview distance detail
+
+Set `settings.lod` to `{"start":8,"end":28}` in `tsubunova_edit`. Send `distance: 28` to `tsubunova_preview` and compare with `distance: 0` using the same time and framing. All distances use meters. Use `settings.lod: null` to remove it. Dense particle layers lose up to three quarters of the particles over the authored distance. The near view is the default. The exported game camera controls the fade.
+
 ## Light a scene
 
 Read the current `look` with `tsubunova_get` and copy it into `settings.look` for `tsubunova_edit`. Add `"rig":{"azimuth":109,"elevation":26,"fill":0.18,"key":1.75,"rim":2.14}` to backlight rocks, debris and volumetric gas. Add `point` (gain), `x`, `y`, `z`, `reach` (local cm) and `pulse` (Hz) for a local light. Rim lighting applies to meshes only. Clear overrides with `"rig":null`.
