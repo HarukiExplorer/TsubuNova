@@ -96,6 +96,7 @@ test/fixtures.mjs
 test/forces.test.mjs
 test/godot.test.mjs
 test/i18n.test.mjs
+test/lighting.test.mjs
 test/mcp.test.mjs
 test/optics.test.mjs
 test/owner-review.test.mjs
@@ -142,6 +143,7 @@ web/gas.wgsl
 web/i18n.mjs
 web/icons.mjs
 web/index.html
+web/lighting.mjs
 web/locales/en.mjs
 web/locales/ja.mjs
 web/locales/ko.mjs
