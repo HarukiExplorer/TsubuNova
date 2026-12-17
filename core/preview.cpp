@@ -27,8 +27,10 @@ extern "C" const void* shade(float U,float V,float Kind,float Energy,float R,flo
 }
 namespace {
     constexpr int MaxSpatial=6;
+    constexpr int MaxTextures=3;
+    unsigned char Images[MaxTextures][3*(TextureSteps+1)*(TextureSteps+1)];
     Spatial State[MaxSpatial];
-    Vertex Output[(MaxParticles * TrailSteps + MaxSpatial * 3072 + MaxLayers * SurfaceQuads) * 4];
+    Vertex Output[(MaxParticles * TrailSteps + MaxSpatial * 3072 + MaxLayers * SurfaceQuads + MaxTextures * (2 * TextureQuads - SurfaceQuads)) * 4];
     Layer Layers[MaxLayers];
     Key Curves[MaxLayers][32];
     struct GasSample {Vec Center;float Radius;Vec Color;float Weight;Vec Velocity;float Heat;};
@@ -37,7 +39,7 @@ namespace {
     struct MeshBuffer { float Points[2048*3]; int Indices[3072*3]; };
     static_assert(sizeof(MeshBuffer)==(2048+3072)*3*4,"Unexpected mesh layout");
     MeshBuffer Models[MaxSpatial];
-    int Slots=0, Meshes=0;
+    int Slots=0, Meshes=0, Textures=0;
 }
 static_assert(sizeof(Vertex) == sizeof(float)*10, "Unexpected preview stride");
 extern "C" {
@@ -45,7 +47,15 @@ extern "C" {
     int gasCount() {return GasCount;}
     int gasEnd(int i) {return i>=0&&i<Slots?GasEnd[i]:0;}
     Vertex* buffer() { return Output; }
-    void clearLayers() { Slots=Meshes=0; }
+    void clearLayers() { Slots=Meshes=Textures=0; }
+    unsigned char* setTexture() {
+        if(Slots<1||Textures>=MaxTextures) return nullptr;
+        Layer& L=Layers[Slots-1];
+        if(L.Path!=Motion::Shader||L.Texture) return nullptr;
+        unsigned char* image=Images[Textures++];
+        L.Texture=image;
+        return image;
+    }
     // The caller supplies only normalized floats and local vertex indices.
     // Never accept a pointer or an offset from a project.
     float* setMesh(int points,int faces) {

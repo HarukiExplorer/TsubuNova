@@ -2,7 +2,7 @@
 import {spawnSync} from 'node:child_process';
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
-import {modelFixtures} from '../test/fixtures.mjs';
+import {modelFixtures,textureFixture} from '../test/fixtures.mjs';
 import {entries} from '../lib/export.mjs';
 import {lookDefaults,parseProject} from '../web/project.mjs';
 import {makeLayer,presets} from '../web/presets.mjs';
@@ -18,7 +18,7 @@ const lens={...gas,name:'Glass',layers:[makeLayer('Lens','horizon','#ff9236','#7
 mkdirSync('.build',{recursive:true});
 const dir=mkdtempSync(resolve('.build/godot-test-'));
 console.log('Godot test directory',dir);
-const clips=[...examples,gas,lens,...presets,...modelFixtures(),{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
+const clips=[...examples,gas,lens,...presets,...modelFixtures(),textureFixture(),{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
 for(const [file,bytes] of entries(clips,'godot')) {
   const target=join(dir,file);
   mkdirSync(dirname(target),{recursive:true});

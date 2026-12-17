@@ -206,6 +206,7 @@ web/review.mjs
 web/shader.mjs
 web/sound.mjs
 web/studio.css
+web/texture.mjs
 web/timing.mjs
 web/tracks.mjs
 web/tsubunova-hd.wasm

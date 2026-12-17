@@ -48,12 +48,14 @@ namespace TsubuNova
         public float[] MeshPoints;
         public int[] MeshIndices;
         public int MeshSize, MeshFaces;
+        public byte[] Texture;
         public ForceField Forces;
         public LightRig Lights;
         public int QuadCount {
             get {
                 if(Count==0) return 0;
                 if(MeshFaces>0) return MeshFaces;
+                if(Texture!=null) return Simulation.TextureQuads*(Profile==2?1:2);
                 if((Path==16||Path==8)&&Profile!=2) return Simulation.SurfaceQuads;
                 return Count*(Path==17?1536:Path==19||(Path==12&&Sprite==3)||Trail>0?Simulation.Steps:1);
             }
@@ -104,9 +106,10 @@ namespace TsubuNova
         public Layer(int motion,int sprite,int count,float r,float g,float b,float r2,float g2,float b2,
             float size,float glow,float life,float radius,float height,float turns,float spread,float trail,float gravity,float offset,float delay,float linger,float detail,float obstacle,
             float depth,int profile,Key[] keys=null,ForceField forces=default(ForceField),LightRig lights=default(LightRig),
-            float[] meshPoints=null,int[] meshIndices=null)
+            float[] meshPoints=null,int[] meshIndices=null,byte[] texture=null)
         {
             Forces=forces;Lights=lights;
+            Texture=texture;
             MeshPoints=meshPoints;MeshIndices=meshIndices;
             MeshSize=meshPoints==null?0:meshPoints.Length/3;
             MeshFaces=meshIndices==null?0:meshIndices.Length/3;
@@ -387,6 +390,47 @@ namespace TsubuNova
     internal const int SurfaceRings = 12;
     internal const int SurfaceQuads = 2*SurfaceSectors*SurfaceRings;
 
+    // Vertex colours carry the premultiplied drawing so one small RGB grid
+    // works in every player without extra samplers, file IO or image codecs.
+    internal const int TextureSteps = 64;
+    internal const int TextureQuads = TextureSteps*TextureSteps;
+
+    static Vertex TexturePoint(V center,V axisX,V axisY,V axisZ,V tint,
+            float energy,float style,int profile,float depth,float phase,
+            byte[] pixels,float side,int column,int row) {
+        float u=2.0f*column/TextureSteps-1.0f,v=1.0f-2.0f*row/TextureSteps;
+        int p=(row*(TextureSteps+1)+column)*3;
+        V rgb=new V(tint.X*pixels[p],tint.Y*pixels[p+1],tint.Z*pixels[p+2]);
+        float x=u,y=v,h=0.0f;
+        if(profile!=2) {
+            // Map the square to two hemispheres with a shared equator.
+            x*=Root(1.0f-0.5f*v*v);
+            y*=Root(1.0f-0.5f*u*u);
+            h=depth*side*Root((1.0f-u*u)*(1.0f-v*v));
+            if(profile==1) h*=0.65f+0.35f*Cos(7.0f*x+phase)*Sin(6.0f*y+phase);
+        }
+        V position=center+axisX*x+axisY*y+axisZ*h;
+        return new Vertex(position,u,v,rgb,energy,style);
+    }
+    static void TextureMesh(V center,V axisX,V axisY,V axisZ,V tint,float energy,float style,
+            int profile,float depth,float phase,float spin,byte[] pixels,Vertex[] vertices,ref int n) {
+        V hor=axisX*Cos(spin)+axisY*Sin(spin),ver=axisY*Cos(spin)-axisX*Sin(spin);
+        tint=tint*(1.0f/255.0f);
+        if(profile!=2) energy*=0.5f;
+        for(int side=profile==2?1:-1;side<=1;side+=2) {
+            for(int row=0;row<TextureSteps;row++) {
+                Vertex a=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row+1);
+                Vertex d=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row);
+                for(int column=1;column<=TextureSteps;column++) {
+                    Vertex b=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row+1);
+                    Vertex c=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row);
+                    vertices[n++]=a;vertices[n++]=b;vertices[n++]=c;vertices[n++]=d;
+                    a=b;d=c;
+                }
+            }
+        }
+    }
+
     static Vertex SurfacePoint(V center,V axisX,V axisY,V axisZ,V tint,
             float energy,float style,int profile,float depth,float phase,float spin,
             float side,int sector,int ring,bool shader) {
@@ -580,8 +624,13 @@ namespace TsubuNova
                     float energy=l.Glow*(custom?1f:horizon?Fade(mass*8f):ground?Fade(clock*9f)*Fade(d*1.6f):Fade(clock*45f)*d*d);
                     V tint=custom?new V(.5f,0,l.Curve(2,Clamp((time-l.Delay)/l.Life),clock)):l.Start*d+l.End*clock;
                     float kind=(custom?16f+l.Sprite%32:horizon?8f:ground?11f:l.Sprite==2?14f:9f)+clock*.875f*(horizon?Clamp(l.Life*.29f):1f);
-                    if(curved) {
+                    if(curved||l.Texture!=null) {
                         V axis=mount==3?new V(r,0,0):(mount==1||(l.Path==8&&l.Sprite!=2))?new V(0,0,r):new V(0,r,0);
+                        if(l.Texture!=null) {
+                            V color=l.Start*(1f-tint.Z)+l.End*tint.Z;
+                            TextureMesh(c,hor,ver,axis,color,energy,kind,l.Profile,l.Depth,clock*Tau,clock*Tau*l.Turns,l.Texture,vertices,ref n);
+                            continue;
+                        }
                         SurfaceMesh(c,hor,ver,axis,tint,energy,kind,l.Profile,l.Depth,clock*Tau,clock*Tau*l.Turns,custom,vertices,ref n);
                         continue;
                     }

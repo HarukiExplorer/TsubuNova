@@ -5,6 +5,46 @@
     SURFACE_CONSTANT int SurfaceRings = 12;
     SURFACE_CONSTANT int SurfaceQuads = 2*SurfaceSectors*SurfaceRings;
 
+    // Vertex colours carry the premultiplied drawing so one small RGB grid
+    // works in every player without extra samplers, file IO or image codecs.
+    SURFACE_CONSTANT int TextureSteps = 64;
+    SURFACE_CONSTANT int TextureQuads = TextureSteps*TextureSteps;
+
+    static Vertex TexturePoint(V center,V axisX,V axisY,V axisZ,V tint,
+            float energy,float style,int profile,float depth,float phase,
+            PIXEL_BUFFER pixels,float side,int column,int row) {
+        float u=2.0f*column/TextureSteps-1.0f,v=1.0f-2.0f*row/TextureSteps;
+        int p=(row*(TextureSteps+1)+column)*3;
+        V rgb=VECTOR(tint.X*pixels[p],tint.Y*pixels[p+1],tint.Z*pixels[p+2]);
+        float x=u,y=v,h=0.0f;
+        if(profile!=2) {
+            // Map the square to two hemispheres with a shared equator.
+            x*=Root(1.0f-0.5f*v*v);
+            y*=Root(1.0f-0.5f*u*u);
+            h=depth*side*Root((1.0f-u*u)*(1.0f-v*v));
+            if(profile==1) h*=0.65f+0.35f*Cos(7.0f*x+phase)*Sin(6.0f*y+phase);
+        }
+        V position=center+axisX*x+axisY*y+axisZ*h;
+        return MAKE_VERTEX(position,u,v,rgb,energy,style);
+    }
+    TEXTURE_SIGNATURE {
+        V hor=axisX*Cos(spin)+axisY*Sin(spin),ver=axisY*Cos(spin)-axisX*Sin(spin);
+        tint=tint*(1.0f/255.0f);
+        if(profile!=2) energy*=0.5f;
+        for(int side=profile==2?1:-1;side<=1;side+=2) {
+            for(int row=0;row<TextureSteps;row++) {
+                Vertex a=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row+1);
+                Vertex d=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row);
+                for(int column=1;column<=TextureSteps;column++) {
+                    Vertex b=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row+1);
+                    Vertex c=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row);
+                    EMIT_SURFACE
+                    a=b;d=c;
+                }
+            }
+        }
+    }
+
     static Vertex SurfacePoint(V center,V axisX,V axisY,V axisZ,V tint,
             float energy,float style,int profile,float depth,float phase,float spin,
             float side,int sector,int ring,bool shader) {

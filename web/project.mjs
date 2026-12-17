@@ -1,3 +1,4 @@
+import {readTexture,textureLength,textureLimit,textureQuads} from './texture.mjs';
 import {readMesh} from './geometry.mjs';
 import {tr} from './i18n.mjs';
 import {rigLimits} from './lighting.mjs';
@@ -12,9 +13,10 @@ export const depthLimit=['surface.depth',.1,1.5,.01,'×'];
 export const hasSurface=l=>l.motion==='shader'||l.motion==='wave';
 export const depthOf=l=>l.depth??(l.motion==='wave'?.48:.86);
 export const surfaceQuads=2*96*12;
-export const maxQuads=8192*8+6*3072+24*surfaceQuads;
+export const maxQuads=8192*8+6*3072+24*surfaceQuads+textureLimit*(2*textureQuads-surfaceQuads);
 export function quadCount(l) {
   if(!l.enabled) return 0;
+  if(l.texture) return textureQuads*(l.surface==='plane'?1:2);
   if(l.mesh) return readMesh(l.mesh).faces;
   if(hasSurface(l)&&l.surface!=='plane') return surfaceQuads;
   const crystal=l.motion==='ice'&&l.shape==='shard';
@@ -66,7 +68,9 @@ export const generationSchema = object({look,version:{type:'integer',enum:[1]},n
 
 // Older projects omit the start time. Keep their serialized representation and IDs stable.
 export const schema=structuredClone(generationSchema);
-Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,mesh:{type:'string',maxLength:40968,description:'Compact static geometry on rock layers, set in the editor.'}});
+Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
+  texture:{type:'string',maxLength:textureLength,description:'Embedded emissive drawing on a shader layer.'},
+  mesh:{type:'string',maxLength:40968,description:'Compact static geometry on rock layers, set in the editor.'}});
 // Runtime distances in meters. These are authored locally and inherited on AI edits.
 const meters={type:'number',minimum:0,maximum:1000};
 schema.properties.lod={anyOf:[object({start:meters,end:meters}),{type:'null'}]};
@@ -121,6 +125,12 @@ export function validate(p) {
   shaderPlan([p]);
   const spatial=p.layers.filter(l=>['rock','volume','debris'].includes(l.motion));
   if(spatial.length>6) throw Error(tr('project.spatial'));
+  const textures=p.layers.filter(l=>l.texture!==undefined);
+  if(textures.length>textureLimit) throw Error(tr('tex.count'));
+  for(const l of textures) {
+    if(l.motion!=='shader') throw Error(tr('tex.shader'));
+    readTexture(l.texture);
+  }
   for(const l of p.layers) if(l.mesh!==undefined) {
     if(l.motion!=='rock') throw Error(tr('model.rock'));
     readMesh(l.mesh);
@@ -165,8 +175,8 @@ export function requireShader(p,required) {
 }
 export function requestText(prompt,base,custom=false,targets) {
   const scope=targets?{editableLayerIndices:targets,editRule:'Zero-based indices. Return the complete project with the same layer count, order and names. Only edit the listed layers. Do not change global settings or timing inherited by other layers. Omit group and locked metadata in the response.'}:{};
-  // Geometry is retained by mergeEdit. Keep local mesh bytes out of prompts.
-  if(base?.layers.some(l=>l.mesh)) base={...base,layers:base.layers.map(({mesh,...layer})=>layer)};
+  // Local artwork is retained by mergeEdit. Keep mesh and image bytes out of prompts.
+  if(base?.layers.some(l=>l.mesh||l.texture)) base={...base,layers:base.layers.map(({mesh,texture,...layer})=>layer)};
   return JSON.stringify({request:prompt,...scope,...(custom?{requirement:"Write at least one original enabled motion shader layer or an original volume or rock material for this specific request, with a non-empty shader. Make it central to the effect."}:{}),...(base ? {currentProject:base} : {})});
 }
 export const handoff = (prompt,base,custom=false,targets) => instructions+'\nJSON Schema:\n'+JSON.stringify(schema)+'\nInput:\n'+requestText(prompt,base,custom,targets);
