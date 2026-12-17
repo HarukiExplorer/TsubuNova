@@ -5,7 +5,7 @@ import {validate} from '../web/project.mjs';
 import {rigs,lightValues,volumeLights} from '../web/lighting.mjs';
 import {kernel,camera} from '../web/renderer.mjs';
 import {portableField} from '../web/volume.mjs';
-import {library,unityLibrary} from '../lib/export.mjs';
+import {entries,library,unityLibrary} from '../lib/export.mjs';
 import {flipbookFiles} from '../lib/flipbook.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {spatialFixture} from './fixtures.mjs';
@@ -32,7 +32,8 @@ function single(motion) {
 test('lighting is optional, bounded and uses a world-space unit direction',()=>{
   const legacy=scene();
   assert.deepEqual(shot(legacy).frame,shot(scene(null)).frame);
-  for(const rig of [{power:2},{x:Infinity},{reach:0},{pulse:-1},{elevation:91},{key:4},[],'light'])
+  for(const rig of [{power:2},{x:Infinity},{reach:0},{pulse:-1},{elevation:91},{key:4},
+    {warmth:-1.01},{warmth:1.01},{softness:-.01},{softness:1.01},{warmth:'0'},[],'light'])
     assert.throws(()=>scene(rig));
   for(const rig of Object.values(rigs)) {
     const [x,y,z]=lightValues(rig);
@@ -76,6 +77,44 @@ test('volume lighting changes radiance but preserves density and simulation boun
   assert.notDeepEqual(a.bytes,b.bytes);
   for(let i=3;i<a.bytes.length;i+=4) assert.equal(a.bytes[i],b.bytes[i]);
   assert.deepEqual(a.bytes,field(null).bytes);
+});
+
+test('smoke warmth and filtered shadows affect light alone, including after a backwards seek',()=>{
+  const base={...rigs.under,pulse:1};
+  const field=(rig,t=.95)=>{
+    const {cam,frame}=shot(scene(rig),t);
+    const {bytes}=portableField(cam,core);
+    return {frame,bytes:bytes.slice()};
+  };
+  const plain=field(base);
+  assert.deepEqual(plain,field({...base,warmth:0,softness:0}));
+  const soft=field({...base,softness:1});
+  const cool=field({...base,warmth:-1}),warm=field({...base,warmth:1});
+  for(const sample of [soft,cool,warm]) {
+    assert.deepEqual(sample.frame,plain.frame);
+    assert.notDeepEqual(sample.bytes,plain.bytes);
+    for(let i=3;i<sample.bytes.length;i+=4) assert.equal(sample.bytes[i],plain.bytes[i]);
+  }
+  for(let i=0;i<plain.bytes.length;i+=4) {
+    assert.ok(cool.bytes[i]<=plain.bytes[i]&&warm.bytes[i]>=plain.bytes[i]);
+    assert.ok(cool.bytes[i+2]>=plain.bytes[i+2]&&warm.bytes[i+2]<=plain.bytes[i+2]);
+  }
+  const first=field(rigs.amber);
+  field(rigs.moon,3.2);
+  assert.deepEqual(first,field(rigs.amber));
+});
+
+test('all engine players receive the same relit volume cache',()=>{
+  const clip=scene(rigs.moon,single('volume'));
+  clip.look.quality='low';
+  clip.duration=.5;
+  const bake=(p,host)=>[...entries([p],host)].find(([name])=>name.endsWith('/Volume0.bytes'))[1];
+  const cold=bake(clip,'unreal');
+  assert.equal(cold.toString('ascii',0,4),'FLX2');
+  assert.deepEqual(bake(clip,'unity'),cold);
+  assert.deepEqual(bake(clip,'godot'),cold);
+  clip.look.rig={...rigs.moon,warmth:1};
+  assert.notDeepEqual(bake(clip,'unreal'),cold);
 });
 
 test('flipbook resolves coverage, keeps framing and respects a closed shutter',async()=>{
