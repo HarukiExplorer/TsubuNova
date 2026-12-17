@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v2.6.0** · Build a healing spell, a portal or a glowing jellyfish from 120 new parts. Each one appears in at least one of 48 new combinations.
+**New in v2.7.0** · Keep the parts you like. After applying a combination, reopen **Parts**, select a group and choose **Adjust** to change its hue or speed. Use **Replace** to try another part in its place. **Save selection** stores a combination as one part. **My parts** holds up to 24 in this browser. Download JSON to take them with you. Unlock a group and keep its timing links internal before replacing it.
 
 **Try Lantern Jelly.** Open **Parts → New effect → Combinations** and search for `jelly-bell`. Select **Lantern Jelly**, lower **Blue Plankton** to **0.4×** brightness and drag the preview to look underneath. Select **Apply** to edit the bell, tentacles and plankton as separate layers. Search matches ingredient names in all four languages, even when the editor is in English.
 
