@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {camera,kernel} from '../web/renderer.mjs';
+import {makeLayer,presets} from '../web/presets.mjs';
+import {parts,composeParts} from '../web/parts.mjs';
+import {buildShot} from '../web/action.mjs';
+import {spatialFixture} from './fixtures.mjs';
+
+const core=await kernel(readFileSync(new URL('../web/tsubunova.wasm',import.meta.url)));
+const eye={yaw:.787,pitch:-.625,zoom:1.3,ortho:false};
+const enabled=()=>true;
+function check(p,time) {
+  core.set(p);
+  const cam=camera(eye,p,800,450);
+  cam.distance=14;
+  const original=core.frame(p.seed,time,cam).slice();
+  const compact=core.frame(p.seed,time,cam,enabled);
+  const rows=cam.batches;
+  if(!rows) {assert.deepEqual(compact,original);return 0;}
+  assert.ok(rows.length<=2*p.layers.length);
+  let src=0,dst=0;
+  let difference=0;
+  function vertex(x,y,z,u,v,r,g,b,energy,style) {
+    const j=src;
+    const d=Math.max(Math.abs(x-original[j]),Math.abs(y-original[j+1]),Math.abs(z-original[j+2]),
+      Math.abs(u-original[j+3]),Math.abs(v-original[j+4]),Math.abs(r-original[j+5]),
+      Math.abs(g-original[j+6]),Math.abs(b-original[j+7]),Math.abs(energy-original[j+8]),Math.abs(style-original[j+9]));
+    difference=Math.max(d,difference);src+=10;
+  }
+  // The shader produces two triangles with corner order A, B, C, D.
+  for(let row=0;row<rows.length;row+=2) {
+    const mode=rows[row],end=rows[row+1]*10;
+    assert.ok(end>dst&&end<=compact.length);
+    while(dst<end) {
+      const j=dst;
+      if(!mode) {
+        // A regular surface can keep blank slots in a mixed frame.
+        if(compact[j+8]===0) {dst+=40;continue;}
+        while(src<original.length&&original[src+8]===0) src+=40;
+        for(let i=0;i<40;i++) difference=Math.max(difference,Math.abs(compact[j+i]-original[src+i]));
+        src+=40;dst+=40;
+      } else {
+        while(src<original.length&&original[src+8]===0) src+=40;
+        for(let corner=0;corner<4;corner++) {
+          const last=corner>=2,right=corner===1||corner===2,x=right?1:-1,y=last?1:-1;
+          if(mode===1) {
+            const point=a=>compact[j+a]+compact[j+3]*(x*cam.right[a]+y*cam.up[a]);
+            vertex(point(0),point(1),point(2),x,y,compact[j+5],compact[j+6],compact[j+7],compact[j+8],compact[j+9]);
+          } else {
+            const b=j+(last?10:0)+(right?5:0);
+            vertex(compact[b],compact[b+1],compact[b+2],x,compact[j+(last?4:3)],
+              compact[j+13],compact[j+14],compact[j+18],compact[j+8],compact[j+9]);
+          }
+        }
+        dst+=mode*10;
+      }
+    }
+  }
+  assert.equal(dst,compact.length);
+  for(;src<original.length;src+=40) assert.equal(original[src+8],0);
+  assert.equal(src,original.length);
+  assert.ok(difference<.001,p.name+' max delta '+difference);
+  return original.length-compact.length;
+}
+
+test('Compact records preserve billboard corners, ribbon joins, depth and layer order',()=>{
+  const projects=[...presets,buildShot({element:'storm'}).project,
+    ...parts.filter(p=>p.group==='recipes').map(({id})=>composeParts([{id}]))];
+  let saved=0;
+  for(const p of projects) saved+=check(p,Math.min(.85,p.duration*.42));
+  assert.ok(saved>100000);
+});
+
+test('Dense sprites transfer one record each, ribbons transfer two and diagnostics keep every vertex',()=>{
+  const sprite=makeLayer('Dust','drift','#ff8032','#ccddff',{count:4096,life:3,trail:0});
+  const p={...presets[0],layers:[sprite,{...sprite,trail:.4}],lod:{start:5,end:25}};
+  core.set(p);
+  const cam=camera(eye,p,640,360);
+  const raw=core.frame(p.seed,.33,cam);
+  assert.equal(raw.length,4096*9*40);
+  const packed=core.frame(p.seed,.33,cam,enabled);
+  assert.ok(packed.length<=4096*17*10);
+  assert.deepEqual([cam.batches[0],cam.batches[2]],[1,2]);
+  assert.ok(check(p,1.3)>0);
+  cam.draw={};
+  assert.equal(core.frame(p.seed,.33,cam,enabled).length,raw.length);
+  assert.equal(cam.batches,null);
+  assert.equal(check(spatialFixture(),.7),0);
+});

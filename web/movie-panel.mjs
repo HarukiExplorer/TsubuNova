@@ -90,7 +90,7 @@ export function moviePanel({project,view,slots,modal,download}) {
         const w=canvas.width=Math.round(plan.width*scale),h=canvas.height=Math.round(plan.height*scale);
         const eye=movieAt(plan,+time.value);
         const cam=camera(eye,project,w,h);
-        draw(core.frame(project.seed,eye.time,cam),cam,w,h,false);
+        draw(draw.sample(project.seed,eye.time,cam),cam,w,h,false);
         ctx.drawImage(surface,0,0,w,h);
       } catch {drawn=false;message.textContent=label('encode');}
     });
@@ -162,7 +162,9 @@ export function moviePanel({project,view,slots,modal,download}) {
           url=URL.createObjectURL(file);
           video.src=url;
           save.textContent=tr('movie.save',{format:plan.format.toUpperCase()});
-          state();summary();return;
+          state();summary();
+          if(data.backend) $('film-summary').textContent+=' · '+data.backend;
+          return;
         }
         progress.value=data.done;
         message.textContent=tr('movie.progress',{i:data.done,n:data.total});

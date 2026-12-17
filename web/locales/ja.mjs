@@ -1044,6 +1044,7 @@ export default {
   "movie.again": "設定を変更",
   "movie.progress": "全{n}フレーム中 {i} を描画中",
   "movie.preparing": "動画を準備中…",
+  "render.instances": "粒子のインスタンス描画",
   "parts.title": "パーツライブラリ",
   "parts.description": "パーツを選んで組み合わせます。AI や API キーは不要です。",
   "parts.search": "パーツを検索",

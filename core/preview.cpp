@@ -32,6 +32,15 @@ namespace {
     Spatial State[MaxSpatial];
     Vertex Output[(MaxParticles * TrailSteps + MaxSpatial * 3072 + MaxLayers * SurfaceQuads + MaxTextures * (2 * TextureQuads - SurfaceQuads)) * 4];
     Layer Layers[MaxLayers];
+    // Each pair is the draw mode and exclusive end in 40-byte records.
+    // A frame uses either these batches or the original four vertices per quad.
+    int Batches[MaxLayers*2],BatchCount;
+    int InstanceMode(const Layer& l) {
+        const auto path=l.Path;
+        if(l.Sprite==Shape::Petal || (path>Motion::Infall && path!=Motion::Nova &&
+           path!=Motion::Bolt && path!=Motion::Arc && path!=Motion::Surge)) return 0;
+        return l.Trail>0.f?2:1;
+    }
     Key Curves[MaxLayers][32];
     struct GasSample {Vec Center;float Radius;Vec Color;float Weight;Vec Velocity;float Heat;};
     GasSample Gas[MaxParticles];
@@ -47,6 +56,19 @@ extern "C" {
     int gasCount() {return GasCount;}
     int gasEnd(int i) {return i>=0&&i<Slots?GasEnd[i]:0;}
     Vertex* buffer() { return Output; }
+    const int* batches() {return Batches;}
+    int batchCount() {return BatchCount;}
+    int canInstance() {
+        int quads=0;
+        for(int i=0;i<Slots;i++) {
+            const Layer& L=Layers[i];
+            if(!L.Count) continue;
+            // Solid and gas layers need the depth-sorted, expanded stream.
+            if(L.Path>=Motion::Rock) return 0;
+            if(InstanceMode(L)) quads+=L.Count*(L.Trail>0.f?TrailSteps:1);
+        }
+        return quads>=128;
+    }
     void clearLayers() { Slots=Meshes=Textures=0; }
     void setTravel(float x,float y,float z,float tx,float ty,float tz,float lift) {
         if(Slots>0) Layers[Slots-1].Route={true,{x,y,z},{tx,ty,tz},lift};
@@ -110,7 +132,9 @@ extern "C" {
         }
         return total;
     }
-    int frame(unsigned Seed, float Time, float RX, float RY, float RZ, float UX, float UY, float UZ, float Lod) {
+    int frame(unsigned Seed, float Time, float RX, float RY, float RZ, float UX, float UY, float UZ, float Lod, int Compact) {
+        BatchCount=0;
+        if(Compact&&!canInstance()) Compact=0;
         int N = 0, Total = 0, Index=0;
         GasCount=0;
         const View Camera{{RX,RY,RZ}, {UX,UY,UZ}};
@@ -118,10 +142,22 @@ extern "C" {
         for (int I=0; I<Slots; ++I) {
             Total += Layers[I].Count;
             if (Total > MaxParticles) return 0;
-            auto emit=[&N](Vertex A,Vertex B,Vertex C,Vertex D) {
-                Output[N++]=A; Output[N++]=B; Output[N++]=C; Output[N++]=D;
-            };
             const Layer& L=Layers[I];
+            const int Mode=Compact?InstanceMode(L):0,Begin=N;
+            auto emit=[&](Vertex A,Vertex B,Vertex C,Vertex D) {
+                if(!Mode) {
+                    Output[N++]=A; Output[N++]=B; Output[N++]=C; Output[N++]=D;
+                } else if(A.Energy>0.f) {
+                    if(Mode==1) {
+                        const float Radius=(B.Position-A.Position).Dot(Camera.Right)*.5f;
+                        Output[N++]={(A.Position+C.Position)*.5f,Radius,0.f,A.Color,A.Energy,A.Style};
+                    } else {
+                        // Ribbons retain exact start/end edge positions at every joint.
+                        Output[N++]={A.Position,A.V,D.V,B.Position,A.Energy,A.Style};
+                        Output[N++]={D.Position,A.Color.X,A.Color.Y,C.Position,A.Color.Z,0.f};
+                    }
+                }
+            };
             unsigned id=Seed+unsigned(I)*1000003u;
             if(L.Path==Motion::Rock||L.Path==Motion::Volume||L.Path==Motion::Debris) {
                 if(Index>=MaxSpatial||L.Count>2048||(L.Path==Motion::Rock&&L.Count>1)) return 0;
@@ -141,6 +177,13 @@ extern "C" {
                     }
                 }
             } else Sample(L,id,Time,Camera,emit,Lod);
+            if(Compact && N>Begin) {
+                if(BatchCount==0||Batches[2*BatchCount-2]!=Mode) {
+                    Batches[2*BatchCount]=Mode;
+                    ++BatchCount;
+                }
+                Batches[2*BatchCount-1]=N;
+            }
             GasEnd[I]=GasCount;
         }
         return N;

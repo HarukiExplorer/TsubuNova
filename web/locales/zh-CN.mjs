@@ -1044,6 +1044,7 @@ export default {
   "movie.again": "修改设置",
   "movie.progress": "正在渲染第 {i} 帧，共 {n} 帧",
   "movie.preparing": "正在准备视频…",
+  "render.instances": "粒子实例化",
   "parts.title": "部件库",
   "parts.description": "选择部件进行组合，无需 AI 或 API 密钥。",
   "parts.search": "搜索部件",

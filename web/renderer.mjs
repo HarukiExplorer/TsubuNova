@@ -1,3 +1,4 @@
+import {instancePass} from './instances.mjs';
 import {readTexture} from './texture.mjs';
 import {readMesh} from './geometry.mjs';
 import {tr} from './i18n.mjs';
@@ -16,7 +17,7 @@ export async function kernel(bytes) {
 export function createKernel(module) {
   const {exports:core}=new WebAssembly.Instance(module,{env:{tsubunovaSin:Math.sin,tsubunovaCos:Math.cos}});
   const data = new Float32Array(core.memory.buffer,core.buffer());
-  let programs=[],shaders=[],materials=[],lod;
+  let programs=[],shaders=[],materials=[],lod,compact=false;
   return {
     native:core,
     lodCount:distance=>core.lodCount(lodFraction(lod,distance)),
@@ -49,12 +50,15 @@ export function createKernel(module) {
         if(l.physics) core.setForces(...forceValues(l.physics));
         for(const k of l.keys??[]) core.addKey(...keyArgs(k));
       }
+      compact=!!core.canInstance?.();
     },
-    frame(seed,time,cam) {
+    frame(seed,time,cam,instances) {
       const {right,up}=cam;
       illuminate(cam,time);
       cam.programs=programs;cam.shaders=shaders;
-      const n = core.frame(seed,time,...right,...up,lodFraction(lod,cam.distance));
+      const packed=!!(compact&&!cam.draw&&instances?.());
+      const n = core.frame(seed,time,...right,...up,lodFraction(lod,cam.distance),packed?1:0);
+      cam.batches=packed&&core.batchCount()?new Int32Array(core.memory.buffer,core.batches(),core.batchCount()*2):null;
       const out=data.subarray(0,n*10);
       cam.gas=new Float32Array(core.memory.buffer,core.gasBuffer(),core.gasCount()*12);
       for(const material of materials) applyMaterial(material,core,cam.gas,time);
@@ -284,12 +288,14 @@ export function createRenderer(canvas,core,{full=false}={}) {
   const render=(data,cam,w,h,grid)=>{
     if(volumetric(cam)&&!cam.field) cam.field=portableField(cam,core);
     if(draw&&!gl.isContextLost()) {
-      filterLights(data,cam,h);
+      if(!cam.batches) filterLights(data,cam,h);
       draw(data,cam,w,h,grid);
       if(canvas.width!==w||canvas.height!==h) { canvas.width=w;canvas.height=h; }
       ctx.drawImage(surface,0,0);
       return;
     }
+    // A GPU can disappear between sampling the frame and drawing it.
+    if(cam.batches) data=core.frame(cam.seed,cam.time,cam);
     // Bound the CPU fallback even on ultra-wide or high-DPI monitors.
     const scale=full?1:Math.min(1,400/Math.max(w,h));
     w=Math.max(64,Math.round(w*scale));h=Math.max(64,Math.round(h*scale));
@@ -297,9 +303,11 @@ export function createRenderer(canvas,core,{full=false}={}) {
     const rgb=referenceFrame(data,cam,h,w,core,true);
     ctx.putImageData(new ImageData(rgb,w,h),0,0);
   };
+  const canInstance=()=>draw&&!gl.isContextLost()&&draw.instances();
+  render.sample=(seed,time,cam)=>core.frame(seed,time,cam,canInstance);
   let compute,solver,cache;
   render.field=async(cam,revision)=>{
-    if(!volumetric(cam)) return '';
+    if(!volumetric(cam)) return cam.batches?'WebGL 2 · '+tr('render.instances'):'';
     if(cache?.revision===revision&&cache.time===cam.time) {
       cam.field=cache.field;
     } else {
@@ -351,7 +359,8 @@ function hardware(canvas,gl,core) {
     active=shader;current=programs;
     return shader;
   }
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  const vertices=gl.createBuffer(),elements=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,vertices);
   for(const [slot,n,offset] of [[0,3,0],[1,2,12],[2,3,20],[3,2,32]]) {
     gl.enableVertexAttribArray(slot);
     gl.vertexAttribPointer(slot,n,gl.FLOAT,false,40,offset);
@@ -361,7 +370,7 @@ function hardware(canvas,gl,core) {
     const a=i*4;
     indices.set([a,a+1,a+2,a,a+2,a+3],i*6);
   }
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
   const depth=gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D,depth);
@@ -375,7 +384,7 @@ function hardware(canvas,gl,core) {
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,scene,0);
-  let width,height;
+  let width,height,instanced;
   const halfFloat=!!gl.getExtension('EXT_color_buffer_float');
   const draw=(data,cam,w,h,grid)=>{
     const particles=prepare(cam.programs);
@@ -401,7 +410,8 @@ function hardware(canvas,gl,core) {
     if(rocks) {
       gl.enable(gl.DEPTH_TEST);batch(0,rocks);gl.depthMask(false);
     }
-    if(cam.field) {
+    if(cam.batches) instanced(cam.batches,cam,w,h,particles);
+    else if(cam.field) {
       batch(rocks,cam.underQuads);
       gl.disable(gl.DEPTH_TEST);
       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,null,0);
@@ -416,6 +426,17 @@ function hardware(canvas,gl,core) {
     gl.generateMipmap(gl.TEXTURE_2D);
     composite(cam,w/h,grid);
     gl.drawArrays(gl.TRIANGLES,0,3);
+  };
+  draw.instances=()=>{
+    if(instanced===undefined) {
+      try {instanced=instancePass(gl,program,fragment,vertices,elements);}
+      catch(e) {
+        gl.bindVertexArray(null);
+        instanced=null;
+        console.warn('Using the expanded particle buffer',e.message);
+      }
+    }
+    return !!instanced;
   };
   draw.prepare=prepare;
   return draw;

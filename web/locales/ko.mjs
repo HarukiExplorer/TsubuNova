@@ -1044,6 +1044,7 @@ export default {
   "movie.again": "설정 변경",
   "movie.progress": "{n}프레임 중 {i}번째 렌더링 중",
   "movie.preparing": "준비 중…",
+  "render.instances": "파티클 인스턴싱",
   "parts.title": "파츠 라이브러리",
   "parts.description": "파츠를 선택하고 조합하세요. AI나 API 키가 필요 없습니다.",
   "parts.search": "파츠 검색",
