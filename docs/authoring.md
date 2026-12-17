@@ -123,6 +123,17 @@ For a repeating motion, match the layer's cycles to the project duration and acc
 
 A project has 1–24 layers and a total particle budget of 8,192, including hidden layers. Keep the serialized project within 64 KiB. [The project schema](../web/project.mjs) defines limits for individual settings.
 
+## Bring in a static mesh
+
+Drag an OBJ or GLB file onto the editor, or use **Open**. Try **Prism**, **Alloy** and **Lava**. Drag the preview or use the arrow keys to inspect it from other angles. **Y up** starts on for GLB and off for OBJ. Apply adds a new 3D rock layer with the imported shape. Use the layer size, start position, spin, curves, material and lights to fit it into your effect.
+
+To change an existing rock, select it and choose **Load OBJ or GLB**. **Keep material** preserves its colors and shader. **Restore procedural rock** switches back to generated geometry. Changing motion type drops the custom geometry. Undo restores it. Use **Save mesh as OBJ** to get the centered shape in centimeters.
+
+- Use up to 4 MiB, 2,048 positions and 3,072 triangles per model. All referenced geometry in a GLB scene counts. A clip allows six spatial layers and 64 KiB of serialized data. A detailed mesh can use much of that budget.
+- Export triangles or convex faces for OBJ. Use glTF 2.0 GLB with embedded, uncompressed triangle data and a static scene. The loader applies node transforms, centers the result and fits it to a unit radius. It quantizes positions to 16 bits per axis and rebuilds flat normals. Zero-area triangles are rejected.
+- Only geometry is retained. No external buffers are fetched. Materials, UVs, textures, animation, skinning and morph targets are outside this import path. Gas attached to a mesh continues to use a sphere for collisions.
+- The encoded geometry travels with the project, editable PNG, saved parts and engine exports. Direct text prompts omit the vertex data. A review image can still show the shape. Share only assets you have permission to redistribute.
+
 ## Work with 3D meshes and smoke
 
 Open [Crystal Vein](../examples/Stone.tsubunova.json), pause it, and orbit the camera. The rock is a closed mesh with 3,072 triangles. Its shader uses local coordinates so the veins rotate with the surface. **Save rock as OBJ** exports a static mesh centered at the origin in centimeters.
