@@ -45,6 +45,14 @@ Open **Parts → New effect**. Leave the category on **All** to see individual p
 
 Each new category includes 15 parts. The rhythm parts use authored motion. The four-beat scale curve spans two seconds at 120 BPM. To match your own soundtrack, adjust the keys on the timeline.
 
+## Compare nine variations
+
+Open **Variations** with a project on screen. Nine thumbnails share one camera and time. Click one to play it, drag or use the arrow keys on the preview to orbit, then pause or scrub to update every thumbnail. **Original** temporarily shows the project as it was when you opened the panel. The editor changes only on **Apply**, which takes one undo step.
+
+Try **Astral Bloom**, switch off everything except **Color**, then choose **Frost**. **New seed** changes the mix without changing the particle seed. Strength runs from 5% to 100%. **Vary this one** uses the selected result as the starting point for the next nine. **Start over** goes back to the opening project and its seed. The preview can keep selected layers and groups fixed relative to the current starting point.
+
+Locked layers are always fixed. If a fixed layer inherits motion or timing, the generator also preserves the motion and timing of its parents. **Timing** adjusts individual bursts within the clip and keeps continuous loop periods. Some options can produce no change, such as timing alone on a continuous loop. A variation does not add layers, change particle counts or rewrite custom shaders. A shader can ignore color controls, so check the result in motion. Only applied project values are saved.
+
 ## Make a loop
 
 Start with **Solar Vortex** or drop [Azure Helix](../examples/AzureHelix.tsubunova.json) into the viewport. Pause the preview, select the first layer and adjust the start and end colors. Increase **Trail** a little to turn points into ribbons. If the center turns white, reduce **Glow** before adding particles.

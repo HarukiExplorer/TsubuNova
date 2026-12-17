@@ -11,6 +11,7 @@ import {maxCardBytes,parseCard} from './card.mjs';
 import {bindProjects} from './projects.mjs';
 import {editTargets,mergeEdit,lockLayers} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
+import {bindVariations} from './variant-panel.mjs';
 import {bindParts} from './parts-editor.mjs';
 import {bindNodes} from './node-editor.mjs';
 import {bindDialogs} from './dialogs.mjs';
@@ -788,7 +789,7 @@ new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
 let last,fpsStart,frames=0;
 async function animate(now) {
   fpsStart??=now;
-  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('card-editor')||$('export-name'))) {
+  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('card-editor')||$('export-name'))) {
     last=fpsStart=now;frames=0;
     requestAnimationFrame(animate);return;
   }
@@ -852,6 +853,10 @@ function modal(title,markup='') {
   if(!dialog.open) dialog.showModal();
 }
 bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin});
+bindVariations({bytes,modal,button,el,notice,current:()=>({project,view,time}),apply(p,base,cam,stamp) {
+  acceptEdit(p,base);
+  orbitMode(false);time=stamp;setView(cam);playing=false;updatePlay();tickTime();
+}});
 bindParts({bytes,audition,bindSound,modal,button,el,download,current:()=>project,selection:()=>selected,notice,apply(p,index,fresh) {
   validate(p);draw.prepare(p);
   if(fresh) resetCamera();

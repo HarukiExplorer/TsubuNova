@@ -432,7 +432,7 @@ dialog .buttons,.review-title,.review-controls>div>div{flex-wrap:wrap}
   .generate-row #generate{font-size:12px;padding-inline:4px}
   #quality{padding:0 6px;font-size:11px}
 }
-@media(min-width:881px) and (max-width:1010px){
+@media(min-width:881px) and (max-width:1190px){
   header .quiet span{display:none}
   .title input{max-width:16vw}
 }
@@ -741,4 +741,60 @@ dialog:has(#shader-editor.nodes-active){width:min(1376px,98vw);max-height:96dvh;
   dialog:has(#shader-editor.nodes-active){padding:12px}
   .graph-inspector{grid-template-columns:minmax(64px,1fr) 57px minmax(64px,1fr)}
   .graph-inspector input{grid-column:1/3}
+}
+
+/* Local variations share a single renderer and display nine stills. */
+#variations{color:#bbc5ff;background:#8296ff0f;border:1px solid #8296ff35}
+dialog:has(#variant-panel){width:min(1110px,96vw);padding:0;max-height:96dvh;overflow:auto;scrollbar-width:thin}
+dialog:has(#variant-panel)>.heading{padding:0 21px;height:50px;border-bottom:1px solid var(--border);margin:0}
+#variant-panel{display:grid;grid-template-columns:minmax(0,1.53fr) minmax(310px,1fr)}
+.variant-left,.variant-right{padding:17px 20px;min-width:0}
+.variant-right{background:#191a20;border-left:1px solid var(--border)}
+.variant-tools,.variant-tools label,.variant-heading,.variant-actions,.variant-scrub,.variant-foot,#var-switches,#var-groups,#variant-panel label{display:flex;align-items:center;gap:8px}
+.variant-tools{justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+#variant-panel label,#variant-panel summary{color:#c1c3cf;font-size:12px;cursor:pointer}
+#variant-panel button{font-size:12px}
+#var-seed{border:1px solid #40424b;background:#25272f;color:#eef0fc;font:12px var(--mono);border-radius:6px;width:88px;height:30px;padding:0 6px}
+#var-amount{width:clamp(74px,11vw,146px)}
+#variant-panel output{font:12px var(--mono);width:36px}
+#var-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#var-grid .var-card{overflow:hidden;height:auto;padding:0;display:block;color:#e1e2ea;border:1px solid #383b47;border-radius:9px;background:#262830}
+#var-grid .var-card:hover{border-color:#8c96c6}
+#var-grid .var-card[aria-pressed=true]{border-color:var(--accent);color:#ffb280;background:#372d29;box-shadow:0 0 0 1px var(--accent)}
+#var-grid canvas,#var-view{display:block;aspect-ratio:16/9;width:100%;height:auto;background:#07080d}
+.var-card span{display:flex;align-items:center;gap:5px;padding:7px 10px}
+.var-card i{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.var-card i:first-child{margin-left:auto}
+#var-switches,#var-groups{gap:10px 18px;flex-wrap:wrap;margin-top:14px}
+#var-groups label{overflow-wrap:anywhere}
+#var-hold{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+.variant-heading{justify-content:space-between;margin-bottom:14px}
+#var-title{font-size:15px;color:#ffb579}
+#var-original[aria-pressed=true]{color:#bec6ff;background:#333857}
+#var-view{border:1px solid #393b43;border-radius:10px;cursor:grab;touch-action:none}
+#var-view:active{cursor:grabbing}
+.variant-scrub{margin:9px 5px 9px 0}
+#var-time{min-width:34px;flex:1}
+#variant-panel #var-seconds{width:52px}
+#var-help,#var-status,.variant-foot span{font-size:12px;line-height:1.55;color:#afb3c6}
+#var-status{color:#8fdbc5;min-height:20px}
+#var-status.error{color:#ff927d}
+.variant-actions{justify-content:space-between;flex-wrap:wrap;margin-top:16px}
+.variant-foot{grid-column:1/-1;position:sticky;bottom:0;justify-content:end;background:#1e2027;border-top:1px solid var(--border);padding:12px 20px}
+.variant-foot span{margin-right:auto}
+@media(max-width:830px){
+  #variant-panel{grid-template-columns:minmax(0,1fr)}
+  .variant-right{border:0;border-top:1px solid var(--border)}
+  .variant-left,.variant-right{padding:14px}
+  #var-view{max-height:35vh;object-fit:contain}
+  #var-grid{gap:7px}
+}
+@media(max-width:500px){
+  .variant-foot{padding:9px 12px}
+  .variant-foot span,.var-card i{display:none}
+  .var-card span{justify-content:center;font-size:11px;padding:5px}
+  #var-switches{gap:8px}
+  #variant-panel label{gap:4px}
+  #var-amount{flex:1}
+  .variant-tools label:last-child{flex:1 0 100%}
 }

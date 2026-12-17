@@ -80,6 +80,22 @@ A direct `tsubunova_edit` request for the variation can use the following argume
 
 Layer indices are zero-based and refer to the source revision. Use the returned ID for follow-up calls. Times are seconds, distances are centimeters, angles are degrees, and Z is up. The two MCP resources are `tsubunova://studio/guide` and `tsubunova://studio/schema`.
 
+## Compare nine variations
+
+Call `tsubunova_variations` to generate a 3 × 3 PNG without creating revisions. For example, change only the colors on the first layer of a preset.
+
+```json
+{"id":"solar-vortex","indices":[0],"seed":17,"amount":0.8,"change":["palette"],"time":0.7,"yaw":26,"pitch":15}
+```
+
+Choose a slot from 0 (upper left) to 8 (lower right). Send the same project ID and generation settings to `tsubunova_apply_variation` with a slot. Omit the preview camera and time.
+
+```json
+{"id":"solar-vortex","indices":[0],"seed":17,"amount":0.8,"change":["palette"],"slot":1}
+```
+
+Omit `indices` for all unlocked layers. Defaults use the project seed, strength 0.85 (range 0.05 to 1) and all of `palette`, `motion`, `light` and `timing`. Locked indices are rejected. Timing keeps continuous loop periods. If `changed` is false, use another slot or change the options. A successful application returns a local revision and angle check. Use that revision as the next starting point to explore further.
+
 ## Reuse an edited layer group
 
 Give each new part a group name by passing `"grouped":true` to `tsubunova_compose`. Use `tsubunova_get` to find a member's zero-based layer index. To replace a group, pass that index as `replaceIndex` alongside `baseId`. The following call replaces the group containing layer 2 with the group containing layer 0 of a different revision. Substitute IDs from your own workspace.
@@ -152,6 +168,8 @@ To check another instant, call `tsubunova_preview_multiview` with the returned `
 | `tsubunova_render_sequence` | Shows up to 12 `times` in a contact sheet. |
 | `tsubunova_preview_multiview` | Shows one `time` from up to six `angles`, each with `yaw` and `pitch`. |
 | `tsubunova_analyze_quality` | Renders six times and six principal angles. Optional `time` pins the angles to one instant. Returns the sheet, statistics and warnings. `performance` includes a 32×18 overdraw heatmap, per-layer peak screen coverage, reserved quads and raw gas cache bytes. These are estimates, independent of hardware timings. |
+| `tsubunova_variations` | Compares nine local alternatives in a 3 × 3 PNG. Keeps the source and workspace unchanged. |
+| `tsubunova_apply_variation` | Saves a chosen slot as an editable revision with a six-axis check. |
 | `tsubunova_compare` | Shows `before` and `after` in two rows at matching relative times. Accepts up to four `times` from the first project. |
 | `tsubunova_optimize` | Tunes framing, brightness and timing. For a lighter variation without timing or framing edits, set `profile` to `mobile`, `balanced` or `desktop`. Optional `maxParticles` sets a hard budget including disabled layers. Profiles keep locked and hidden layers. Compare the result with the original. |
 | `tsubunova_export_card` | Saves one editable 1280 × 720 PNG for `id`. Set `time` in seconds, `yaw` and `pitch` in degrees, `zoom` and `ortho`. The file includes hidden layers and shader source. Send the original file for editing, or use `tsubunova_preview` for an image without the project. |
