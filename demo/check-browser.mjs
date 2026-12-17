@@ -9,6 +9,7 @@ import {demoFiles} from '../scripts/build-demo.mjs';
 import {checkRelease} from '../scripts/check-release.mjs';
 import {parseCard} from '../web/card.mjs';
 import {parseProject} from '../web/project.mjs';
+import {waveFile} from '../web/mix.mjs';
 
 const files=await demoFiles(checkRelease().files);
 const headers=Object.fromEntries(files.get('_headers').toString().trim().split('\n').slice(1)
@@ -261,6 +262,22 @@ try {
   assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
   await page.click('#undo');
   assert.deepEqual(parseProject((await download('#save')).toString()),cast);
+  await page.click('#mixer');
+  await page.waitForSelector('#mix-save:enabled');
+  const clip=Float32Array.from({length:4800},(_,i)=>Math.sin(Math.PI*i/50)*.2);
+  const file={name:'private-session-file.wav',mimeType:'audio/wav',buffer:Buffer.from(waveFile({channels:[clip,clip],layout:'stereo'}))};
+  await page.setInputFiles('#mix-file',file);
+  await page.waitForSelector('#mix-loop:visible');
+  await page.check('#mix-loop');
+  await page.waitForSelector('#mix-save:enabled');
+  await page.click('#mix-apply');
+  const rawSound=(await download('#save')).toString();
+  assert.doesNotMatch(rawSound,/private-session-file|audio\/wav/);
+  const linked=parseProject(rawSound).layers.find(l=>l.sfx?.voice==='sample').sfx;
+  assert.match(linked.sample,/^[a-f0-9]{64}$/);
+  assert.ok(linked.repeat);
+  await page.click('#undo');
+  assert.deepEqual(parseProject((await download('#save')).toString()),cast);
   await page.click('#undo');
   assert.deepEqual(parseProject((await download('#save')).toString()),jelly);
   await page.setViewportSize({width:390,height:844});
@@ -283,7 +300,7 @@ try {
   assert.ok(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await page.click('#var-cancel');
   assert.deepEqual(issues,[]);
-  console.log('Chrome verified samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, sound mixing and WAV export, chat handoff, languages and editable files.');
+  console.log('Chrome verified samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links and sound export, chat handoff, languages and editable files.');
 } finally {
   await browser?.close();
   site.close();

@@ -676,10 +676,11 @@ function inspector(cue) {
 $('name').onchange=()=>{project.name=cleanName($('name').value,project.name);$('name').value=project.name;record();};
 $('name').onkeydown=e=>{if(e.key==='Enter')$('name').blur();};
 
-const audition=createAudition({changed:showSound,failed:()=>{
+const audition=createAudition({changed:showSound,failed:e=>{
+  const message=e?.message===tr('sound.missing')?e.message:tr('sound.error');
   const error=$('parts-sound-error');
-  if(error&&dialog.open) error.textContent=tr('sound.error');
-  else notice(tr('sound.error'));
+  if(error&&dialog.open) error.textContent=message;
+  else notice(message);
 }});
 function showSound() {
   const {enabled,pending}=audition;

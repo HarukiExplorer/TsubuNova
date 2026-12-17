@@ -128,6 +128,7 @@ test/part-reuse.test.mjs
 test/parts.test.mjs
 test/performance.test.mjs
 test/providers.test.mjs
+test/recording.test.mjs
 test/review.test.mjs
 test/shader.test.mjs
 test/sound.test.mjs
@@ -211,6 +212,7 @@ web/project.mjs
 web/projects.mjs
 web/rays.wgsl
 web/recipes.mjs
+web/recording.mjs
 web/renderer.mjs
 web/review.mjs
 web/score.mjs

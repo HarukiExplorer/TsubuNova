@@ -227,6 +227,10 @@ test('MCP exports deterministic WAV mixes from trusted ids with no path inputs',
   const wav=await call('export_sound',{id:edited.id});
   assert.equal(wav.channels,2);
   assert.notEqual(output.sha256,wav.sha256);
+  const external=await call('edit',{id:args.id,changes:[{index:0,sfx:{voice:'sample',sample:'a'.repeat(64)}}]});
+  const missing=await raw('export_sound',{id:external.id});
+  assert.ok(missing.isError);
+  assert.match(missing.content[0].text,/editor/);
 });
 test('MCP publishes repeatable editable cards by id, separate from plain previews',async t=>{
   const {call,raw}=await connect(t,temp());
