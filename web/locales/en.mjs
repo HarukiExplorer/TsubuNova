@@ -1044,6 +1044,7 @@ export default {
   "movie.again": "Change settings",
   "movie.progress": "Rendering frame {i} of {n}",
   "movie.preparing": "Preparing the clip…",
+  "render.instances": "Instanced particles",
   "parts.title": "Parts library",
   "parts.description": "Choose parts to combine. No AI or API key required.",
   "parts.search": "Search parts",

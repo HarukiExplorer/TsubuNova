@@ -117,6 +117,7 @@ test/forces.test.mjs
 test/godot.test.mjs
 test/graph.test.mjs
 test/i18n.test.mjs
+test/instances.test.mjs
 test/lighting.test.mjs
 test/lod.test.mjs
 test/mcp.test.mjs
@@ -187,6 +188,7 @@ web/i18n.mjs
 web/icons.mjs
 web/image-import.mjs
 web/index.html
+web/instances.mjs
 web/lighting.mjs
 web/locales/en.mjs
 web/locales/ja.mjs

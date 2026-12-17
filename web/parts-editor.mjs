@@ -436,7 +436,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
         try {
           simulation.set(project);
           const cam=camera({yaw:.48,pitch:.3,zoom:1,ortho:false},project,224,144);
-          render(simulation.frame(project.seed,custom.get(id).at,cam),cam,224,144,false);
+          render(render.sample(project.seed,custom.get(id).at,cam),cam,224,144,false);
           cover.getContext('2d').drawImage(canvas,0,0,224,144);
         } catch(e) {tell(e.message,true);}
         if(candidate) {simulation.set(candidate);dirty=true;}
@@ -446,7 +446,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
         last=now;dirty=false;
         try {
           const cam=camera({yaw,pitch,zoom:1,ortho:false},candidate,544,306);
-          render(simulation.frame(candidate.seed,at,cam),cam,544,306,false);
+          render(render.sample(candidate.seed,at,cam),cam,544,306,false);
           seek.value=at;
           $('parts-seconds').textContent=at.toFixed(2)+' s';
         } catch(e) {fail(e);}

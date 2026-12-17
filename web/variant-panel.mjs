@@ -168,7 +168,7 @@ export function bindVariations({bytes,modal,el,button,current,apply,notice}) {
       const {width:w,height:h}=context.canvas;
       const cam=camera(shot,p,w,h);
       simulation.set(p);
-      render(simulation.frame(p.seed,time,cam),cam,w,h,false);
+      render(render.sample(p.seed,time,cam),cam,w,h,false);
       context.drawImage(surface,0,0,w,h);
     }
     function frame(now) {

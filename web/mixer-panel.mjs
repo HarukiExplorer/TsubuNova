@@ -361,7 +361,7 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
         try {
           const {width,height}=canvas;
           const projection=camera(cam,work,width,height);
-          render(core.frame(work.seed,time,projection),projection,width,height,false);
+          render(render.sample(work.seed,time,projection),projection,width,height,false);
           screen.drawImage(surface,0,0);lastDraw=time;
         } catch(e){render=null;error(e);}
       }

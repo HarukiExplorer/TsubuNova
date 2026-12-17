@@ -858,10 +858,10 @@ async function animate(now) {
     const stamp=revision,when=time,redrawAxes=dirty;
     dirty=false;
     try {
-      const vertices=core.frame(displayed.seed,when,cam);
+      const vertices=draw.sample(displayed.seed,when,cam);
       // Both views share B's framing and clock. Each owns independent shader and gas state.
       const a=comparing?{...camera(view,referenceA,w,h),span:cam.span,focus:cam.focus,distance:lodDistance}:null;
-      const before=a&&pair.core.frame(referenceA.seed,Math.min(when,referenceA.duration),a);
+      const before=a&&pair.draw.sample(referenceA.seed,Math.min(when,referenceA.duration),a);
       const [backend]=await Promise.all([draw.field(cam,stamp),a&&pair.draw.field(a,comparisonId)]);
       if(stamp===revision&&when===time) {
         if(a) pair.draw(before,a,w,h,grid);
@@ -1029,7 +1029,7 @@ async function editShader(index) {
       seek.value=position;
       const seconds=Math.min(.99999,position)*path.life+(gas?path.delay??0:0);
       $('shader-time').textContent=seconds.toFixed(2)+' s';
-      try {previewDraw(previewCore.frame(sample.seed,seconds,cam),cam,400,400,false);}
+      try {previewDraw(previewDraw.sample(sample.seed,seconds,cam),cam,400,400,false);}
       catch(e) {failed(e);}
     }
     requestAnimationFrame(paint);
