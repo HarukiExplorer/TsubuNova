@@ -53,12 +53,14 @@ jobs:
           git diff --exit-code --stat -- mcp/sdk.mjs mcp/THIRD-PARTY.txt
       - run: npm test
         if: runner.os != 'Windows'
-      # Cold PowerShell startup for DPAPI can time out when the software
-      # renderer saturates a hosted Windows runner. Keep the same test glob
-      # and production timeout, running one test file at a time here.
-      - name: Run Windows tests sequentially
+      # Start the same desktop PowerShell used by DPAPI before the test
+      # process starts its normal timeout on a fresh Windows runner.
+      - name: Run Windows tests with Windows PowerShell
         if: runner.os == 'Windows'
-        run: node --test --test-concurrency=1 test/*.test.mjs
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Security
+          node --test --test-concurrency=1 test/*.test.mjs
       - run: npm run test:mcp
       - name: Check part visibility from six directions
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
