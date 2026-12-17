@@ -860,3 +860,74 @@ dialog:has(#cast-panel){width:min(1030px,96vw);max-height:95dvh;overflow-y:auto}
 }
 @media(max-width:456px){header .brand{display:none}}
 @media(max-width:400px){header .quiet{padding-inline:4px}header{gap:3px}}
+
+/* Sound mixer */
+.playback #mixer{width:auto;padding:0 8px;gap:6px;color:#efb68b;border:1px solid #724b37;background:#332620}
+.playback #mixer:hover{background:#483026;color:#ffce9e}
+dialog:has(#mixer-panel){width:min(1090px,97vw);max-height:96dvh;overflow-y:auto;scrollbar-width:thin;padding:17px 22px}
+#mixer-panel{display:grid;grid-template-columns:minmax(0,1fr) 372px;column-gap:22px;align-items:start}
+.mix-stage,.mix-strip{min-width:0}
+.mix-stage{position:relative}
+#mix-view{background:#090b12;width:100%;height:auto;display:block;border-radius:9px 9px 0 0}
+.mix-scopes{display:flex;justify-content:space-between;position:absolute;top:0;left:0;right:0;padding:13px;gap:8px;pointer-events:none}
+.mix-scopes output{white-space:nowrap;font-size:12px;color:#d6d9e3;background:#14151dd1;border:1px solid #fff1;border-radius:6px;padding:4px 9px}
+#mix-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#mix-level{font:11px/18px var(--mono);color:#a1e6e1}
+.mix-wave{position:relative;border-radius:0 0 9px 9px;overflow:hidden;background:#101218;border-top:1px solid #363843}
+#mix-peaks{display:block;width:100%;height:70px}
+.mix-wave i,.mix-wave b{position:absolute;top:0;height:100%;pointer-events:none}
+#mix-head{border-left:2px solid white;left:0;box-shadow:0 0 8px #fff6}
+#mix-mark{border-left:1px dashed #ffc073}
+#mix-mark:before{content:'';position:absolute;left:-5px;top:0;border:5px solid transparent;border-top:7px solid #ffaf71}
+#mix-seek{position:absolute;inset:0;margin:0;width:100%;height:100%;cursor:crosshair;opacity:0}
+.mix-wave:focus-within{outline:1px solid var(--accent);outline-offset:2px}
+.mix-row,#mix-styles,.mix-take,.mix-check{display:flex;align-items:center;gap:7px;min-width:0}
+.mix-stage .mix-row{margin-top:10px}
+#mix-time{font:12px var(--mono);color:#ced1df;margin-left:4px}
+#mix-hint{margin-top:8px}
+#mixer-panel .mix-row button{height:32px;padding-inline:10px}
+#mixer-panel .mix-row [aria-pressed=true]{color:#ffc190;background:#452d24;box-shadow:inset 0 0 0 1px #aa6037}
+#mixer-panel #mix-play{min-width:69px;background:#ff9956;color:#27190f}
+.mix-row select{appearance:auto;height:32px;padding:0 7px;background:#121319;border:1px solid #393b44;border-radius:6px;font-size:12px}
+.mix-strip .mix-row{margin-bottom:7px}
+.mix-strip .mix-row>label:not(.mix-take){width:58px;flex:none}
+.mix-strip label{font-size:12px;color:#cacece}
+#mix-styles{flex:1;gap:4px}
+#mixer-panel #mix-styles button{padding-inline:6px;flex:1}
+.mix-check{margin-top:6px;cursor:pointer;width:fit-content}
+.mix-check input{margin:0}
+.mix-divider{margin:14px 0;border-bottom:1px solid #363844}
+#mix-layer,#mix-voice{flex:1}
+#mix-solo,#mix-jump{min-width:98px}
+#mixer-panel .params{min-height:34px;grid-template-columns:74px minmax(35px,1fr) 85px}
+#mix-status{color:#f6b38b;font-size:12px}
+#mix-footer{grid-column:1/-1;padding-top:6px;border-top:1px solid #363844;margin-top:10px}
+#mix-notice{font-size:12px;min-height:21px;text-align:right;color:#9ed8ca}
+#mix-notice.error{color:#ffac8e}
+#mixer-panel #mix-apply{padding-inline:16px}
+@media(max-width:1100px){
+  .playback #mixer{width:31px;padding:0}
+  #mixer span{display:none}
+  #mixer-panel{grid-template-columns:minmax(0,1fr) 335px;column-gap:15px}
+}
+@media(max-width:852px){
+  #mixer-panel{grid-template-columns:minmax(0,1fr);max-width:610px;margin:auto}
+  .mix-strip{margin-top:15px}
+  dialog:has(#mixer-panel){padding:13px}
+  #mix-footer{position:sticky;bottom:-13px;background:#1d1e24;padding-bottom:10px}
+  #mix-footer .mix-row{flex-wrap:wrap}
+  #mix-footer .spacer{flex-basis:5px}
+  #mix-peaks{height:54px}
+}
+@media(max-width:520px){
+  .mix-stage .mix-row{flex-wrap:wrap}
+  #mixer-panel .mix-row button{padding-inline:7px;font-size:11px}
+  #mix-time{font-size:11px}
+  #mix-styles{gap:3px}
+  #mix-footer .mix-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #mix-footer .spacer,#mix-notice:empty{display:none}
+  #mix-layout{width:100%}
+  .mix-strip .mix-row>label:not(.mix-take){width:50px}
+  #mixer-panel #mix-play{min-width:56px}
+  .playback .time{margin-left:3px;gap:4px;font-size:11px}
+}
