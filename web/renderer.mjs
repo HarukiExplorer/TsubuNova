@@ -1,3 +1,4 @@
+import {readTexture} from './texture.mjs';
 import {readMesh} from './geometry.mjs';
 import {tr} from './i18n.mjs';
 import {shaderPlan,shaderKey,browserShader,interpreter} from './shader.mjs';
@@ -30,6 +31,12 @@ export function createKernel(module) {
       for(const [index,l] of timeline(project.layers).entries()) {
         if(l.enabled&&l.motion==='volume'&&l.shader) materials.push({index,l,run:interpreter(plan.materials.get(l.shader),core)});
         core.addLayer(...fields(l,plan.slots.get(shaderKey(l)),project.look));
+        if(l.texture) {
+          const pixels=readTexture(l.texture);
+          const offset=core.setTexture();
+          if(!offset) throw Error(tr('tex.count'));
+          new Uint8Array(core.memory.buffer,offset,pixels.length).set(pixels);
+        }
         if(l.mesh) {
           const {points,faces,xyz,ids}=readMesh(l.mesh);
           const offset=core.setMesh(points,faces);
@@ -445,7 +452,7 @@ function* raster(data,cam,n,width,core) {
     const den=cam.span-dot(cam.eye)*cam.perspective;
     if(den<.01) return null;
     const k=n/den;
-    return {localZ:k*data[i+5],z:k*dot(cam.eye),x:width/2+k*dot(cam.right),y:n/2-k*dot(cam.up),u:k*data[i+3],v:k*data[i+4],k};
+    return {localZ:k*data[i+5],green:k*data[i+6],blue:k*data[i+7],z:k*dot(cam.eye),x:width/2+k*dot(cam.right),y:n/2-k*dot(cam.up),u:k*data[i+3],v:k*data[i+4],k};
   }
   function triangle(a,b,c,i,excludeDiagonal) {
     const x0=Math.max(0,Math.floor(Math.min(a.x,b.x,c.x)));
@@ -458,6 +465,7 @@ function* raster(data,cam,n,width,core) {
     budget-=(x1-x0)*(y1-y0);
     const slot=data[i+9]>=48?-1:Math.floor(data[i+9]+.01)-16;
     const rock=slot>=0&&cam.programs[slot].rock;
+    const image=slot>=0&&cam.programs[slot].texture;
     // Budget actual fragment invocations. Thin triangles near a silhouette
     // have large bounding boxes but often cover only a handful of pixels.
     const cost=slot>=0?cam.programs[slot].cost:0;
@@ -479,7 +487,9 @@ function* raster(data,cam,n,width,core) {
       if(kind>=8) {
         if((shaderBudget-=cost)<0) throw Error(tr('render.shaderBudget'));
         const channel=slot>=0?k*(a.localZ*wa+b.localZ*wb+c.localZ*wc):data[i+5];
-        const pixels4=slot>=0 ? cam.shaders[slot](u,v,(kind-16-slot)/.875,data[i+8],channel,data[i+6],data[i+7]) : core.memory;
+        const green=image?k*(a.green*wa+b.green*wb+c.green*wc):data[i+6];
+        const blue=image?k*(a.blue*wa+b.blue*wb+c.blue*wc):data[i+7];
+        const pixels4=slot>=0 ? cam.shaders[slot](u,v,(kind-16-slot)/.875,data[i+8],channel,green,blue) : core.memory;
         const off=slot>=0 ? 0 : core.shade(u,v,kind,data[i+8],data[i+5],data[i+6],data[i+7])>>>2;
         const pass=1-pixels4[off+3];
         mask[j/3]=1-pass*(1-mask[j/3]);

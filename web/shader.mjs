@@ -116,7 +116,7 @@ export function compileShader(src,mode=false) {
 
 // Mesh vertices carry depth and tint phase. Key the compiled palette and
 // material type too, so sharing code never aliases a rock and an emissive shell.
-export const shaderKey=l=>l.shader?JSON.stringify([l.motion,l.shader,l.color,l.endColor]):l.shader;
+export const shaderKey=l=>l.texture?'image:'+l.shader:l.shader?JSON.stringify([l.motion,l.shader,l.color,l.endColor]):l.shader;
 const toRGB=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 export function shaderPlan(projects) {
   const programs=[],slots=new Map(),materials=new Map();
@@ -140,7 +140,7 @@ export function shaderPlan(projects) {
       if(volume) {materials.set(l.shader,program);return;}
       const key=shaderKey(l);
       if(!slots.has(key)) {
-        program={...program,key,start:toRGB(l.color),end:toRGB(l.endColor)};
+        program=l.texture?{...program,key,texture:true}:{...program,key,start:toRGB(l.color),end:toRGB(l.endColor)};
         slots.set(key,programs.length);programs.push(program);
       }
     });

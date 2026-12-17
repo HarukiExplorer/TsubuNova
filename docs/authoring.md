@@ -123,6 +123,15 @@ For a repeating motion, match the layer's cycles to the project duration and acc
 
 A project has 1–24 layers and a total particle budget of 8,192, including hidden layers. Keep the serialized project within 64 KiB. [The project schema](../web/project.mjs) defines limits for individual settings.
 
+## Draw with your own image
+
+Open or drop a still PNG, WebP or simple SVG. Try a bold glyph on a transparent background. Drag the preview and pick a shell for a rounded shape, petals for a moving fold, or a plane for a flat mark. Select **Original**, **Scan** or **Ember**, then apply. On a shader layer, **Load PNG, WebP or SVG** can also replace a drawing. Use **Keep material** to retain a custom shader. Removing the image resets the shader, so use Undo to bring both back.
+
+- Black contributes no light. **Alpha mask** uses just the silhouette so you can color a black icon. To color it over time, change the two layer colors or add color keys. In the shader, `red`, `green` and `blue` include the source pixel, alpha and layer tint. Coordinates `x` and `y` range from −1 to 1 and `z` is 0 for this material.
+- Use up to 4096 × 4096 and 4 MiB per still. The SVG subset accepts UTF-8 up to 128 KiB, a viewBox or numeric width and height, groups, basic paths, polygons, lines, rectangles, ellipses and solid fill or stroke. Flatten transforms and convert text to paths first. For styles, filters, gradients, embedded content or animation, render a PNG first.
+- The editor fits each drawing to a 65 × 65 RGB grid with a dark border. Use broad strokes and check the result at game size. One grid uses about 17 KB of the 64 KiB project budget. Up to three fit if other content leaves space. A shell or folded drawing adds 8,192 quads and a plane adds 4,096. Original files and paths stay out of the project.
+- TsubuNova includes the grid in projects, editable cards, saved parts and engine libraries. Direct generation prompts omit the grid, but reference and review images can show the result. Make sure you can share the artwork before publishing. An editable TsubuNova PNG opens as a project when it still has its project data.
+
 ## Bring in a static mesh
 
 Drag an OBJ or GLB file onto the editor, or use **Open**. Try **Prism**, **Alloy** and **Lava**. Drag the preview or use the arrow keys to inspect it from other angles. **Y up** starts on for GLB and off for OBJ. Apply adds a new 3D rock layer with the imported shape. Use the layer size, start position, spin, curves, material and lights to fit it into your effect.

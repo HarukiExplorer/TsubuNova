@@ -1,6 +1,6 @@
 // Compile the actual embedded and Unity fragment sources outside either engine.
 // Assets and engine-specific importer code still need a host project test.
-import {modelFixtures} from '../test/fixtures.mjs';
+import {modelFixtures,textureFixture} from '../test/fixtures.mjs';
 import {entries} from '../lib/export.mjs';
 import {presets} from '../web/presets.mjs';
 import {rockStarter} from '../web/shader.mjs';
@@ -13,7 +13,7 @@ const dxc=process.env.DXC||(existsSync(root)&&readdirSync(root).sort().reverse()
 mkdirSync('.build',{recursive:true});
 const clips=['Stone','AstralBloom','AzureHelix','MoonGarden','AuroraWeave'].map(k=>JSON.parse(readFileSync('examples/'+k+'.tsubunova.json','utf8')));
 clips[0].layers.find(l=>l.motion==='rock').shader=rockStarter;
-clips.push(...presets,...modelFixtures());
+clips.push(...presets,...modelFixtures(),textureFixture());
 const ue=entries(clips),unity=entries(clips,'unity');
 const read=(archive,name)=>[...archive].find(([key])=>key.endsWith('/'+name))[1].toString('utf8').replaceAll('\r','');
 const body=read(ue,'TsubuNovaEditor.cpp').split('+ ShaderText + TEXT(')[1].split(');");')[0]+');"';

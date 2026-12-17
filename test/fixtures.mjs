@@ -1,3 +1,4 @@
+import {textureLength,storePixels} from '../web/texture.mjs';
 import {packMesh} from '../web/geometry.mjs';
 import {finishes} from '../web/model-panel.mjs';
 import {makeLayer} from '../web/presets.mjs';
@@ -40,4 +41,14 @@ export function modelFixtures() {
     layers:[makeLayer(name,'rock',style.color,style.endColor,
       {count:1,size:65,turns:.5,offset:70,radius:0,height:0,mesh,...style})]
   }));
+}
+export function textureFixture(surface='shell') {
+  const pixels=new Uint8ClampedArray(textureLength);
+  for(let i=0;i<pixels.length;i+=4)
+    pixels.set([i%256,Math.floor(i/65)%256,190,i%239],i);
+  return validate({version:1,name:'Sketch',duration:3,span:180,focus:70,seed:172,loop:true,
+    layers:[makeLayer('Sketch','shader','#fff0cd','#82edff',{
+      count:1,offset:70,life:2.5,radius:69,turns:.18,surface,texture:storePixels(pixels),
+      shader:'return vec4(red,green,blue,0);'
+    })]});
 }

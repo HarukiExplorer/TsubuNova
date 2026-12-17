@@ -81,6 +81,7 @@ struct Layer {
     const float* MeshPoints=nullptr;
     const int* MeshIndices=nullptr;
     int MeshSize=0, MeshFaces=0;
+    const unsigned char* Texture=nullptr;
     // BEGIN GENERATED ANIMATION
     // Normalized layer clock. End keys hold; a key's easing controls its
     // outgoing segment. Playback time is warped without changing the seed.
@@ -141,6 +142,47 @@ struct Vertex {
     constexpr int SurfaceSectors = 96;
     constexpr int SurfaceRings = 12;
     constexpr int SurfaceQuads = 2*SurfaceSectors*SurfaceRings;
+
+    // Vertex colours carry the premultiplied drawing so one small RGB grid
+    // works in every player without extra samplers, file IO or image codecs.
+    constexpr int TextureSteps = 64;
+    constexpr int TextureQuads = TextureSteps*TextureSteps;
+
+    inline Vertex TexturePoint(Vec center,Vec axisX,Vec axisY,Vec axisZ,Vec tint,
+            float energy,float style,int profile,float depth,float phase,
+            const unsigned char* pixels,float side,int column,int row) {
+        float u=2.0f*column/TextureSteps-1.0f,v=1.0f-2.0f*row/TextureSteps;
+        int p=(row*(TextureSteps+1)+column)*3;
+        Vec rgb=Vec{tint.X*pixels[p],tint.Y*pixels[p+1],tint.Z*pixels[p+2]};
+        float x=u,y=v,h=0.0f;
+        if(profile!=2) {
+            // Map the square to two hemispheres with a shared equator.
+            x*=Root(1.0f-0.5f*v*v);
+            y*=Root(1.0f-0.5f*u*u);
+            h=depth*side*Root((1.0f-u*u)*(1.0f-v*v));
+            if(profile==1) h*=0.65f+0.35f*Cos(7.0f*x+phase)*Sin(6.0f*y+phase);
+        }
+        Vec position=center+axisX*x+axisY*y+axisZ*h;
+        return Vertex{position,u,v,rgb,energy,style};
+    }
+    template<class Sink> inline void TextureMesh(Vec center,Vec axisX,Vec axisY,Vec axisZ,Vec tint,float energy,float style,
+            int profile,float depth,float phase,float spin,const unsigned char* pixels,Sink& Emit) {
+        Vec hor=axisX*Cos(spin)+axisY*Sin(spin),ver=axisY*Cos(spin)-axisX*Sin(spin);
+        tint=tint*(1.0f/255.0f);
+        if(profile!=2) energy*=0.5f;
+        for(int side=profile==2?1:-1;side<=1;side+=2) {
+            for(int row=0;row<TextureSteps;row++) {
+                Vertex a=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row+1);
+                Vertex d=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row);
+                for(int column=1;column<=TextureSteps;column++) {
+                    Vertex b=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row+1);
+                    Vertex c=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row);
+                    Emit(a,b,c,d);
+                    a=b;d=c;
+                }
+            }
+        }
+    }
 
     inline Vertex SurfacePoint(Vec center,Vec axisX,Vec axisY,Vec axisZ,Vec tint,
             float energy,float style,int profile,float depth,float phase,float spin,
@@ -497,7 +539,8 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
     const bool Wave = L.Path == Motion::Wave;
     const bool Curved = (Custom || Wave) && L.Profile != 2;
     const bool Crystal = L.Path==Motion::Ice && L.Sprite==Shape::Shard;
-    const int Quads = Curved && L.Count>0 ? SurfaceQuads : L.Count*((Ribbon||Crystal)?TrailSteps:1);
+    const int Quads = L.Texture && L.Count>0 ? TextureQuads*(Curved?2:1) :
+                      Curved && L.Count>0 ? SurfaceQuads : L.Count*((Ribbon||Crystal)?TrailSteps:1);
     if (!Quads) return;
     const bool Ground=L.Path==Motion::Ground, Fire=L.Path==Motion::Fireball, Ice=L.Path==Motion::Ice;
     const bool Bolt=L.Path==Motion::Bolt, Flight=L.Path==Motion::Arc || L.Path==Motion::Surge;
@@ -525,8 +568,13 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
         const Vec Tint = Custom ? Vec{.5f,0,TintTime} : L.Start*D+L.End*Clock;
         // Shader layers store their compiled program index in the sprite slot.
         const float Style = (Custom ? 16.f+float(static_cast<int>(L.Sprite)%32) : Horizon ? 8.f : Ground ? 11.f : L.Sprite==Shape::Mist ? 14.f : 9.f)+Clock*.875f*(Horizon?Clamp01(L.Life*.29f):1.f);
-        if(Curved) {
+        if(Curved || L.Texture) {
             const Vec Z = Mount==3 ? Vec{R,0,0} : (Mount==1 || (Wave&&L.Sprite!=Shape::Mist)) ? Vec{0,0,R} : Vec{0,R,0};
+            if(L.Texture) {
+                const Vec Color=L.Start*(1.f-TintTime)+L.End*TintTime;
+                TextureMesh(C,X,Y,Z,Color,E,Style,L.Profile,L.Depth,Clock*Tau,Clock*Tau*L.Turns,L.Texture,Emit);
+                return;
+            }
             SurfaceMesh(C,X,Y,Z,Tint,E,Style,L.Profile,L.Depth,Clock*Tau,Clock*Tau*L.Turns,Custom,Emit);
             return;
         }
