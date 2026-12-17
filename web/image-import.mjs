@@ -5,7 +5,7 @@ export const imageBytes=4*1024*1024;
 const bad=()=>{throw Error(tr('tex.format'));};
 const tooBig=()=>{throw Error(tr('tex.limit'));};
 const bounds=(w,h)=>{
-  if(!Number.isFinite(w+h)||Math.min(w,h)<=0||Math.max(w,h)>4096) tooBig();
+  if(!Number.isFinite(w+h)||Math.min(w,h)<.01||Math.max(w,h)>4096) tooBig();
   return [w,h];
 };
 
@@ -64,7 +64,7 @@ const tags=['path','line','circle','ellipse','rect','polygon','polyline'];
 const attributes=new Set(('xmlns version width height viewBox id fill stroke stroke-width stroke-linecap stroke-linejoin fill-rule '+
   'opacity d points cx cy r rx ry x y x1 y1 x2 y2').split(' '));
 const scalar=value=>{
-  if(!/^-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d{1,2})?$/i.test(value)||Math.abs(+value)>65536) bad();
+  if(value.length>32||!/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d{1,2})?$/i.test(value)||Math.abs(+value)>65536) bad();
   return +value;
 };
 const coords=value=>(value??'').trim().split(/[\s,]+/).map(scalar);
@@ -74,7 +74,7 @@ function primitive(name,attrs) {
     const d=attrs.d;
     if(!d||!/^([Mm])[-\dMmZzLlHhVvCcSsQqTtAaEe+.,\s]+$/.test(d)) bad();
     if(d.length>32768) bad();
-    for(const token of d.matchAll(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g)) scalar(token[0].replace(/^\+/,''));
+    for(const token of d.matchAll(/[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?/g)) scalar(token[0].replace(/^\+/,''));
     return new Path2D(d);
   }
   const shape=new Path2D();
