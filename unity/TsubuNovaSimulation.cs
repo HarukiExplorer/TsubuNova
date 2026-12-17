@@ -43,8 +43,9 @@ namespace TsubuNova
         public bool Active;
         public V From,To;
         public float Lift;
+        public bool AimedArc;
         public Travel(float x,float y,float z,float tx,float ty,float tz,float lift) {
-            Active=true;From=new V(x,y,z);To=new V(tx,ty,tz);Lift=lift;
+            Active=true;AimedArc=false;From=new V(x,y,z);To=new V(tx,ty,tz);Lift=lift;
         }
     }
     internal struct Layer
@@ -149,13 +150,15 @@ namespace TsubuNova
         public readonly int VertexCount;
         public readonly bool Baked;
         public readonly float Turbulence;
-        public readonly float LodStart,LodEnd;
+        public readonly float LodStart,LodEnd,Focus;
+        public readonly bool Cast;
         public float DistanceLod(float meters) {
             return LodEnd>LodStart&&meters>LodStart?Math.Min(1f,(meters-LodStart)/(LodEnd-LodStart)):0f;
         }
         public readonly Spatial[] Fields;
-        public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f,float lodStart=0f,float lodEnd=0f)
+        public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f,float lodStart=0f,float lodEnd=0f,float focus=0f,bool cast=false)
         {
+            Focus=focus;Cast=cast;
             Baked=baked;Turbulence=turbulence;LodStart=lodStart;LodEnd=lodEnd;
             Seed=seed; Duration=duration; Loop=loop; Layers=layers;
             Fields=new Spatial[layers.Length];
@@ -163,6 +166,50 @@ namespace TsubuNova
                 var l=layers[i];
                 VertexCount+=l.QuadCount*4;
             }
+        }
+    }
+    // Per instance, shared by both managed players. Invalid vector updates
+    // leave the entire previous value intact.
+    internal sealed class Controls
+    {
+        public V Tint = new V(1f,1f,1f);
+        public float Intensity = 1f, Radius = 1f;
+        static bool Finite(float n) {return !float.IsNaN(n)&&!float.IsInfinity(n);}
+        public static bool Valid(float x,float y,float z) {return Finite(x)&&Finite(y)&&Finite(z);}
+        static float Color(float n) {return Math.Max(0f,Math.Min(4f,n));}
+        public void SetColor(float x,float y,float z) {
+            if(Valid(x,y,z)) Tint=new V(Color(x),Color(y),Color(z));
+        }
+        public void SetIntensity(float n) {if(Finite(n)) Intensity=Math.Max(0f,Math.Min(16f,n));}
+        public void SetRadius(float n) {if(Finite(n)) Radius=Math.Max(.01f,Math.Min(100f,n));}
+        public void Reset() {Tint=new V(1f,1f,1f);Intensity=Radius=1f;}
+    }
+    // See Placement in TsubuNovaCore.h. Apply to instance vertices only.
+    internal struct Placement
+    {
+        readonly float radius;
+        readonly V offset,launch,side;
+        readonly bool aim;
+        public Placement(float scale,Clip clip,bool targeted,V target)
+        {
+            radius=scale;
+            aim=clip.Cast&&targeted;
+            offset=targeted?target-new V(0,0,clip.Focus*scale):new V(0,0,clip.Focus*(1f-scale));
+            launch=aim?target*(-1f/scale):new V();
+            float d=(float)Math.Sqrt(target.X*target.X+target.Y*target.Y);
+            side=d>.001f?new V(-target.Y/d,target.X/d,0):new V(0,1,0);
+        }
+        public V Point(V p) {return p*radius+offset;}
+        public Layer Bind(Layer l,int index)
+        {
+            if(!aim||index>=5) return l;
+            if(index<3) {
+                l.Route.From=launch;
+                l.Route.To=index<2?launch:new V();
+            } else {
+                l.Route=new Travel {AimedArc=true,From=launch,To=side};
+            }
+            return l;
         }
     }
     internal struct Vertex
@@ -218,7 +265,11 @@ namespace TsubuNova
                         break;
                     case 13:
                         return BoltPoint(t,clock,l.Radius,l.Height,l.Offset,s,Phase,Direction,Radial,Noise);
-                    case 14:return new V(l.Radius*(t-1f),l.Radius*s*Noise*.17f,l.Offset+4f*t*(1f-t)*l.Height*(1f+.26f*Noise*s));
+                    case 14:
+                        if(l.Route.AimedArc)
+                            return l.Route.From*(1f-t)+l.Route.To*(l.Radius*s*Noise*.17f)+
+                                new V(0,0,l.Offset+4f*t*(1f-t)*l.Height*(1f+.26f*Noise*s));
+                        return new V(l.Radius*(t-1f),l.Radius*s*Noise*.17f,l.Offset+4f*t*(1f-t)*l.Height*(1f+.26f*Noise*s));
                     case 15:
                         a=Tau*(Band+.08f*s*Noise+t*l.Turns);
                         r*=1f-.94f*t*t;
@@ -596,12 +647,12 @@ namespace TsubuNova
     // END GENERATED SURFACES
 
         [ThreadStatic] static V[] forcePoints;
-        public static void Sample(Clip clip,float time,V right,V up,Vertex[] vertices,Spatial[] states=null,bool baked=false,float lod=0f)
+        public static void Sample(Clip clip,float time,V right,V up,Vertex[] vertices,Spatial[] states=null,bool baked=false,float lod=0f,Placement placement=default(Placement))
         {
             int n=0;
             for(int k=0;k<clip.Layers.Length;k++)
             {
-                Layer l=clip.Layers[k];
+                Layer l=placement.Bind(clip.Layers[k],k);
                 uint seed=clip.Seed+(uint)k*1000003u;
                 if(l.Path==17||l.Path==18||l.Path==19) {
                     if(baked&&l.Path==18&&l.Sprite!=0) {Array.Clear(vertices,n,l.Count*4);n+=l.Count*4;continue;}
@@ -741,7 +792,7 @@ namespace TsubuNova
             }
             int first=0;
             for(int k=0;k<clip.Layers.Length;k++) {
-                Layer layer=clip.Layers[k];
+                Layer layer=placement.Bind(clip.Layers[k],k);
                 int end=first+4*layer.QuadCount;
                 if(layer.Route.Active) {
                     V move=layer.Translation(time);

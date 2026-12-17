@@ -16,6 +16,33 @@ class CompareTsubuNova {
                     }
                 }
             }
+            var controls=new Controls();
+            controls.SetRadius(-1f);
+            controls.SetIntensity(99f);
+            controls.SetColor(-1f,.7f,10f);
+            controls.SetRadius(float.NaN);
+            controls.SetIntensity(float.PositiveInfinity);
+            controls.SetColor(1f,1f,float.NaN);
+            if(controls.Radius!=.01f||controls.Intensity!=16f||
+                controls.Tint.X!=0f||controls.Tint.Y!=.7f||controls.Tint.Z!=4f) throw new System.Exception("Overrides");
+            controls.Reset();
+            if(controls.Radius!=1f||controls.Intensity!=1f||controls.Tint.Y!=1f) throw new System.Exception("Reset");
+            var shot=Library.Clips[1];
+            if(!shot.Cast) throw new System.Exception("Missing Cast");
+            var vertices=new Vertex[shot.VertexCount];
+            foreach(var target in new[]{new V(40,315,143),new V(-165,174,-75),new V(0,0,245),new V()}) {
+                var p=new Placement(1.5f,shot,true,target);
+                foreach(float time in new[]{.25f,.65f,.95f,1.2f,1.5f}) {
+                    Simulation.Sample(shot,time,new V(1,0,0),new V(0,-.6f,.8f),vertices,null,false,0f,p);
+                    foreach(var v in vertices) {
+                        var point=p.Point(v.Position);
+                        output.Write(point.X);output.Write(point.Y);output.Write(point.Z);
+                        output.Write(v.U);output.Write(v.TexV);
+                        output.Write(v.RGB.X);output.Write(v.RGB.Y);output.Write(v.RGB.Z);
+                        output.Write(v.Energy);output.Write(v.Style);
+                    }
+                }
+            }
         }
     }
 }

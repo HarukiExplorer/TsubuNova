@@ -68,6 +68,7 @@ struct Travel {
     bool Active;
     Vec From, To;
     float Lift;
+    bool AimedArc=false;
 };
 struct Layer {
     Motion Path;
@@ -137,6 +138,36 @@ struct Layer {
         return l;
     }
     // END GENERATED ANIMATION
+};
+// Local centimetres, with Z pointing up. Never mutate the shared library.
+// A targeted Cast starts at the instance origin. Its impact and the focus
+// of any other effect follow the target even when the radius changes.
+struct Placement {
+    float Radius;
+    Vec Offset, Launch{}, Side{};
+    bool Aim;
+    Placement(float Scale,float Focus,bool Cast,bool Targeted,Vec Target)
+        : Radius(Scale), Aim(Cast&&Targeted) {
+        Offset=Targeted?Target-Vec{0,0,Focus*Scale}:Vec{0,0,Focus*(1.f-Scale)};
+        if(Aim) {
+            Launch=Target*(-1.f/Scale);
+            const float D=Root(Target.X*Target.X+Target.Y*Target.Y);
+            Side=D>.001f?Vec{-Target.Y/D,Target.X/D,0}:Vec{0,1,0};
+        }
+    }
+    Vec Point(Vec P) const {return P*Radius+Offset;}
+    Layer Bind(Layer L,int Index) const {
+        if(!Aim||Index>=5) return L;
+        if(Index<3) {
+            L.Route.From=Launch;
+            L.Route.To=Index<2?Launch:Vec{};
+        } else {
+            // Trail samples each have their own age. Bend the centreline
+            // before building camera-facing edges to keep their width.
+            L.Route={false,Launch,Side,0.f,true};
+        }
+        return L;
+    }
 };
 struct View { Vec Right, Up; };
 constexpr Vec DiskAxis{-.2471f,-.1224f,.9612f};
@@ -417,6 +448,10 @@ struct Particle {
         case Motion::Bolt:
             return BoltPoint(T,Clock,L.Radius,L.Height,L.Offset,S,Phase,Direction,Radial,Noise);
         case Motion::Arc:
+            if(L.Route.AimedArc) {
+                return L.Route.From*(1.f-T)+L.Route.To*(L.Radius*S*Noise*.17f)+
+                    Vec{0,0,L.Offset+4.f*T*(1.f-T)*L.Height*(1.f+.26f*Noise*S)};
+            }
             return {L.Radius*(T-1.f),L.Radius*S*Noise*.17f,
                     L.Offset+4.f*T*(1.f-T)*L.Height*(1.f+.26f*Noise*S)};
         case Motion::Surge:
