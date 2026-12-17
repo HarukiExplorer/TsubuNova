@@ -173,7 +173,7 @@ function finish(bus,gain) {
   }
 }
 
-export function mixSound(project,bank,{layout='stereo',mix={},yaw=0,samples=new Map(),match=true,solo}={}) {
+export function mixSound(project,bank,{layout='stereo',mix={},yaw=0,samples=new Map(),match=project.audio?.match??true,solo}={}) {
   const channels=counts[layouts.indexOf(layout)];
   if(!channels||!Number.isFinite(yaw)||!Number.isFinite(project.duration)||project.duration<.5||
     project.duration>30||project.layers.length>24) throw Error('Invalid mix size.');
@@ -182,7 +182,7 @@ export function mixSound(project,bank,{layout='stereo',mix={},yaw=0,samples=new 
   const output=Array.from({length:channels},()=>new Float32Array(n));
   const roomInput=new Float32Array(n);
   const cam={yaw,focus:project.focus};
-  const events=score(project,mix).filter(c=>solo===undefined||c.index===solo);
+  const events=score(project,mix,solo);
   for(const e of events) {
     const src=e.custom?samples.get(e.name):[bank[e.name]];
     if(!src?.[0]) throw Error('missing-sample');

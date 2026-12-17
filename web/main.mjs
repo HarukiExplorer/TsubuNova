@@ -12,6 +12,7 @@ import {bindProjects} from './projects.mjs';
 import {editTargets,mergeEdit,lockLayers} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
 import {imageHeader} from './image-import.mjs';
+import {bindMixer} from './mixer-panel.mjs';
 import {bindCast,editTravel} from './action-panel.mjs';
 import {bindAssets} from './model-panel.mjs';
 import {readMesh} from './geometry.mjs';
@@ -826,7 +827,7 @@ new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
 let last,fpsStart,frames=0;
 async function animate(now) {
   fpsStart??=now;
-  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('cast-panel')||$('model-panel')||$('card-editor')||$('export-name'))) {
+  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('cast-panel')||$('mixer-panel')||$('model-panel')||$('card-editor')||$('export-name'))) {
     last=fpsStart=now;frames=0;
     requestAnimationFrame(animate);return;
   }
@@ -890,6 +891,8 @@ function modal(title,markup='') {
   if(!dialog.open) dialog.showModal();
 }
 bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin});
+bindMixer({bytes,modal,button,el,slider,download,current:()=>project,selection:()=>selected,
+  cameraView:()=>({...view}),apply:p=>commit(p)});
 bindCast({bytes,modal,button,el,slider,current:()=>project,apply:p=>{replace(p);choose(2);},audition,bindSound});
 const openAsset=bindAssets({bytes,modal,button,el,notice,current:()=>project,snapshot,apply(next,i) {
   draw.prepare(next);

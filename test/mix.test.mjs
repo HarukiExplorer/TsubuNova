@@ -64,6 +64,25 @@ test('Seeded scheduling repeats exactly and styles remain comparable at a fixed 
   assert.throws(()=>mixSound({...p,duration:31},bank));
 });
 
+test('Solo can expose a quiet duplicate, obeys muted layers and can bypass matching',()=>{
+  const p=cast('storm');
+  const first=p.layers[9];
+  first.trigger=-1;
+  p.layers=[first,structuredClone(first)];
+  validate(p);
+  assert.ok(score(p).every(e=>e.index===0));
+  const isolated=mixSound(p,bank,{solo:1});
+  assert.equal(isolated.events,3);
+  assert.ok(isolated.level>-24);
+  p.audio={match:false};
+  p.layers[1].sfx={gain:-20};
+  const quiet=mixSound(validate(p),bank,{solo:1});
+  assert.ok(quiet.level<isolated.level-12);
+  p.layers[1].enabled=false;
+  assert.equal(mixSound(p,bank,{solo:1}).events,0);
+  assert.throws(()=>validate({...p,audio:{match:1}}));
+});
+
 test('PCM WAV uses little-endian 24-bit samples and channels in mask order',()=>{
   const p=cast('frost');
   for(const [i,layout] of layouts.entries()) {

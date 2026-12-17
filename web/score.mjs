@@ -56,7 +56,7 @@ function projectile(l) {
   }
 }
 export const styles=['natural','cinematic','game'];
-export const mixDefaults={style:'cinematic',take:0,attack:1,body:1,detail:1,space:1};
+export const mixDefaults={match:true,style:'cinematic',take:0,attack:1,body:1,detail:1,space:1};
 export const cueDefaults={voice:'auto',gain:0,pitch:0,delay:0,pan:0};
 export const soundLimits={gain:[-36,6,.5],pitch:[-12,12,.5],delay:[-.5,3,.005],pan:[-1,1,.01]};
 export const layouts=['stereo','5.1','7.1.4'];
@@ -99,7 +99,7 @@ export function suggestVoice(l,{leaves=false,fire=false}={}) {
 
 const weight=['thunder','ice','fireball','explosion','flight','charge','leaves','stone','nova','water','rain','sparkle','impact','bloom','rush','swirl','flame','wind','orbit','embers'];
 const sustain=new Set(['rain','leaves','water','flame','embers','orbit','wind','swirl','bloom','charge','flight','electric']);
-export function cueSheet(project) {
+export function cueSheet(project,solo) {
   const layers=timeline(project.layers);
   const enabled=layers.filter(l=>l.enabled);
   const leaves=enabled.some(l=>l.shape==='petal');
@@ -107,7 +107,7 @@ export function cueSheet(project) {
   const events=[];
   layers.forEach((l,index)=>{
     const s=l.sfx;
-    if(!l.enabled||s?.voice==='silent') return;
+    if(!l.enabled||s?.voice==='silent'||(solo!==undefined&&index!==solo)) return;
     const kind=s?.voice&&s.voice!=='auto'?s.voice:suggestVoice(l,{leaves,fire});
     const start=Math.max(0,(l.delay??0)+(s?.delay??0));
     if(start>=project.duration) return;
@@ -147,11 +147,11 @@ const profile={
   game:[1.13,.61,.96,1.3,.18]
 };
 
-export function score(project,mix={}) {
+export function score(project,mix={},solo) {
   const options={...mixDefaults,...project.audio,...mix};
   const [a,b,d,tune,space]=profile[options.style];
   const result=[];
-  for(const c of cueSheet(project)) {
+  for(const c of cueSheet(project,solo)) {
     const l=project.layers[c.index],s={...cueDefaults,...l.sfx};
     const seed=(project.seed??0)+c.index*89;
     const accent=s.voice==='auto'&&(c.kind==='charge'||c.kind==='flight')?projectile(l):null;

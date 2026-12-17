@@ -195,6 +195,7 @@ web/march.mjs
 web/mark.svg
 web/mesh.mjs
 web/mix.mjs
+web/mixer-panel.mjs
 web/model-import.mjs
 web/model-panel.mjs
 web/node-editor.mjs

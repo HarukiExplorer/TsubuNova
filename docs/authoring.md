@@ -12,6 +12,11 @@ The editor combines 42 short field recordings and edits into 24 sound types. Eac
 
 ### Save a sound effect
 
+1. Open **Mix** beside **SE**. Press **Play** to hear a stereo loop. The two waveform lanes show left and right. Drag along them to seek. The amber marker shows the selected layer's cue.
+2. Pick **Natural**, **Cinematic** or **Game** and one of eight takes. Compare **A · Original** and **B · Edit** at the same instant. Editing a control returns to B. **Match loudness** is on by default. Turn it off when adjusting levels across projects.
+3. Change the attack, body, detail or room. Choose a layer, then pick an explicit sound or mute it. Set gain in dB, pitch in semitones, offset in seconds and stereo pan. Hidden layers are silent. Locked layers must be unlocked in Tracks before editing. **Solo** isolates a layer, including automatic sounds that normally share a cue.
+4. Choose the channel count and **Save WAV**. This exports the mix you are listening to, including A/B and Solo. **Apply mix** commits B to your project in one undo step. Solo and channel count are temporary. Closing the mixer discards uncommitted settings. Playback in the main editor keeps its own mute state.
+
 Use [MCP](../mcp/README.md) to call `tsubunova_export_sound` with `{"id":"frost-nova","style":"cinematic","take":0,"layout":"stereo"}`. Try the same id with `natural` or `game`. The export runs locally on the bundled sounds. The WAV is 48 kHz, 24-bit PCM and lasts exactly one project pass at normal speed. Import it separately in the game editor. The video game packages and PNGs do not play it automatically.
 
 Choose stereo for headphones. For multichannel playback select `5.1` or `7.1.4` with matching speakers. The channel order is front left, front right, center, LFE, back left and back right, followed in 7.1.4 by side left, side right, top front left, top front right, top back left and top back right. These files use WAVEFORMATEXTENSIBLE with fixed channels and contain no Dolby Atmos metadata. Loudness matching aims for about −21 LUFS with a peak ceiling. It is an aid for comparisons and does not certify a delivery format.

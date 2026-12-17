@@ -1,4 +1,5 @@
 const paths = {
+  mix:'M2 9v6M6 5v14M10 2v20M14 7v10M18 4v16M22 9v6',
   tracks:'M3 5h10v4H3zM8 12h13v4H8zM3 19h8M17 3v18',
   lock:'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
   pin:'M8 4h8M9 4v6l-4 4v1h14v-1l-4-4V4M12 15v6',

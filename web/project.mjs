@@ -73,7 +73,7 @@ Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
   travel:object(Object.fromEntries(travelKeys.map(k=>[k,{type:'number',minimum:-1000,maximum:1000}]))),
   texture:{type:'string',maxLength:textureLength,description:'Embedded emissive drawing on a shader layer.'},
   mesh:{type:'string',maxLength:40968,description:'Compact static geometry on rock layers, set in the editor.'}});
-const audio=object({style:{type:'string',enum:styles},take:{type:'integer',minimum:0,maximum:7},
+const audio=object({match:bool,style:{type:'string',enum:styles},take:{type:'integer',minimum:0,maximum:7},
   ...Object.fromEntries(['attack','body','detail','space'].map(key=>[key,{type:'number',minimum:0,maximum:2}]))});
 const sfx=object({voice:{type:'string',enum:['auto','silent',...Object.keys(gestures)]},
   ...Object.fromEntries(Object.entries(soundLimits).map(([k,[minimum,maximum]])=>[k,{type:'number',minimum,maximum}]))});
