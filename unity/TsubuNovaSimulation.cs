@@ -45,11 +45,15 @@ namespace TsubuNova
         public float Size, Glow, Life, Radius, Height, Turns, Spread, Trail, Gravity, Offset, Delay;
         public float Linger,Detail,Obstacle,Depth;
         public int Profile;
+        public float[] MeshPoints;
+        public int[] MeshIndices;
+        public int MeshSize, MeshFaces;
         public ForceField Forces;
         public LightRig Lights;
         public int QuadCount {
             get {
                 if(Count==0) return 0;
+                if(MeshFaces>0) return MeshFaces;
                 if((Path==16||Path==8)&&Profile!=2) return Simulation.SurfaceQuads;
                 return Count*(Path==17?1536:Path==19||(Path==12&&Sprite==3)||Trail>0?Simulation.Steps:1);
             }
@@ -99,9 +103,13 @@ namespace TsubuNova
     // END GENERATED ANIMATION
         public Layer(int motion,int sprite,int count,float r,float g,float b,float r2,float g2,float b2,
             float size,float glow,float life,float radius,float height,float turns,float spread,float trail,float gravity,float offset,float delay,float linger,float detail,float obstacle,
-            float depth,int profile,Key[] keys=null,ForceField forces=default(ForceField),LightRig lights=default(LightRig))
+            float depth,int profile,Key[] keys=null,ForceField forces=default(ForceField),LightRig lights=default(LightRig),
+            float[] meshPoints=null,int[] meshIndices=null)
         {
             Forces=forces;Lights=lights;
+            MeshPoints=meshPoints;MeshIndices=meshIndices;
+            MeshSize=meshPoints==null?0:meshPoints.Length/3;
+            MeshFaces=meshIndices==null?0:meshIndices.Length/3;
             Linger=linger;Detail=detail;Obstacle=obstacle;Depth=depth;Profile=profile;
             Keys=keys;KeyCount=keys==null?0:keys.Length;Scale=Thermal=1f;
             Path=motion; Sprite=sprite; Count=count;
