@@ -78,6 +78,9 @@ struct Layer {
     ForceField Forces{};
     LightRig Lights{};
     float Scale=1.f,Thermal=1.f;
+    const float* MeshPoints=nullptr;
+    const int* MeshIndices=nullptr;
+    int MeshSize=0, MeshFaces=0;
     // BEGIN GENERATED ANIMATION
     // Normalized layer clock. End keys hold; a key's easing controls its
     // outgoing segment. Playback time is warped without changing the seed.

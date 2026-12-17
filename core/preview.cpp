@@ -28,13 +28,16 @@ extern "C" const void* shade(float U,float V,float Kind,float Energy,float R,flo
 namespace {
     constexpr int MaxSpatial=6;
     Spatial State[MaxSpatial];
-    Vertex Output[(MaxParticles * TrailSteps + MaxSpatial * 1536 + MaxLayers * SurfaceQuads) * 4];
+    Vertex Output[(MaxParticles * TrailSteps + MaxSpatial * 3072 + MaxLayers * SurfaceQuads) * 4];
     Layer Layers[MaxLayers];
     Key Curves[MaxLayers][32];
     struct GasSample {Vec Center;float Radius;Vec Color;float Weight;Vec Velocity;float Heat;};
     GasSample Gas[MaxParticles];
     int GasCount=0, GasEnd[MaxLayers]={};
-    int Slots = 0;
+    struct MeshBuffer { float Points[2048*3]; int Indices[3072*3]; };
+    static_assert(sizeof(MeshBuffer)==(2048+3072)*3*4,"Unexpected mesh layout");
+    MeshBuffer Models[MaxSpatial];
+    int Slots=0, Meshes=0;
 }
 static_assert(sizeof(Vertex) == sizeof(float)*10, "Unexpected preview stride");
 extern "C" {
@@ -42,7 +45,18 @@ extern "C" {
     int gasCount() {return GasCount;}
     int gasEnd(int i) {return i>=0&&i<Slots?GasEnd[i]:0;}
     Vertex* buffer() { return Output; }
-    void clearLayers() { Slots = 0; }
+    void clearLayers() { Slots=Meshes=0; }
+    // The caller supplies only normalized floats and local vertex indices.
+    // Never accept a pointer or an offset from a project.
+    float* setMesh(int points,int faces) {
+        if(Slots<1||Meshes>=MaxSpatial||points<3||points>2048||faces<1||faces>3072) return nullptr;
+        Layer& L=Layers[Slots-1];
+        if(L.Path!=Motion::Rock||L.MeshFaces) return nullptr;
+        MeshBuffer& M=Models[Meshes++];
+        L.MeshPoints=M.Points;L.MeshSize=points;
+        L.MeshIndices=M.Indices;L.MeshFaces=faces;
+        return M.Points;
+    }
     void addLayer(int Path, int Style, int Count, float R, float G, float B, float R2, float G2, float B2,
                   float Size, float Glow, float Life, float Radius, float Height, float Turns, float Spread,
                   float Trail, float Gravity, float Offset, float Delay, float Linger, float Detail, float Obstacle,

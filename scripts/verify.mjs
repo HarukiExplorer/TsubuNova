@@ -6,6 +6,7 @@ import { strict as assert } from 'node:assert';
 import { library,unityLibrary } from '../lib/export.mjs';
 import { presets,makeLayer } from '../web/presets.mjs';
 import { parseProject } from '../web/project.mjs';
+import {packMesh} from '../web/geometry.mjs';
 import { kernel } from '../web/renderer.mjs';
 
 import {rockStarter,shaderPlan} from '../web/shader.mjs';
@@ -28,7 +29,14 @@ const illuminated=spatialFixture();
 illuminated.name='Moving light';
 illuminated.look.rig={azimuth:-72,elevation:18,point:1.8,pulse:1.1,x:-22,y:35,z:52,reach:200};
 illuminated.layers.push(makeLayer('Chips','debris','#ffa65c','#843c14',{count:5,gravity:-360}));
-const projects=[ore,...presets,...examples,profiles,hidden,forceFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
+const imported=structuredClone(ore);
+imported.name='Faceted prism';
+imported.layers[1].mesh=packMesh([[0,0,1],[.8,.6,0],[-.8,.6,0],[0,-1,.1]],
+  [0,1,2,0,2,3,0,3,1,1,3,2]);
+const solid=structuredClone(imported);
+delete solid.layers[1].shader;
+solid.look.rig=illuminated.look.rig;
+const projects=[imported,solid,ore,...presets,...examples,profiles,hidden,forceFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});
 writeFileSync('.build/TsubuNovaLibrary.h',library(projects));

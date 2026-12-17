@@ -798,3 +798,17 @@ dialog:has(#variant-panel)>.heading{padding:0 21px;height:50px;border-bottom:1px
   #var-amount{flex:1}
   .variant-tools label:last-child{flex:1 0 100%}
 }
+
+/* Geometry import */
+dialog:has(#model-panel){width:min(560px,96vw)}
+#model-view{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border);cursor:grab;touch-action:none}
+#model-view:active{cursor:grabbing}
+.model-row,#model-actions,#model-styles,.model-row label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.model-row{margin-block:14px;justify-content:space-between;font-size:12px;color:#d8d9e2}
+.model-row label{cursor:pointer}
+#model-actions{justify-content:end;margin-top:15px}
+#model-actions .quiet{margin-right:auto}
+#model-styles{margin-bottom:13px}
+#model-styles button{flex:1;justify-content:center;font-size:12px}
+#model-actions [aria-pressed=true],#model-styles [aria-pressed=true]{color:#ffa76b;background:#48332a}
+#model-note{font-size:12px;color:#ffa18e}

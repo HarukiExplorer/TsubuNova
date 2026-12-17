@@ -1,3 +1,4 @@
+import {readMesh} from './geometry.mjs';
 import {tr} from './i18n.mjs';
 import {shaderPlan,shaderKey,browserShader,interpreter} from './shader.mjs';
 import {optics} from './optics.mjs';
@@ -29,6 +30,13 @@ export function createKernel(module) {
       for(const [index,l] of timeline(project.layers).entries()) {
         if(l.enabled&&l.motion==='volume'&&l.shader) materials.push({index,l,run:interpreter(plan.materials.get(l.shader),core)});
         core.addLayer(...fields(l,plan.slots.get(shaderKey(l)),project.look));
+        if(l.mesh) {
+          const {points,faces,xyz,ids}=readMesh(l.mesh);
+          const offset=core.setMesh(points,faces);
+          if(!offset) throw Error(tr('model.limit'));
+          new Float32Array(core.memory.buffer,offset,xyz.length).set(xyz);
+          new Int32Array(core.memory.buffer,offset+2048*3*4,ids.length).set(ids);
+        }
         if(project.look?.rig&&['rock','debris'].includes(l.motion)) core.setLights(...lightValues(project.look.rig));
         if(l.physics) core.setForces(...forceValues(l.physics));
         for(const k of l.keys??[]) core.addKey(...keyArgs(k));

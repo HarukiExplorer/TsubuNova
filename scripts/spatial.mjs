@@ -7,7 +7,7 @@ export function buildSpatial() {
   const fields={
     V:{pos:2048,prev:2048,velocity:2048,world:2048,grid:5832},
     float:{born:2048,temp:2048,weight:5832,heat:5832,pressure:5832,divergence:5832},
-    int:{head:256,next:2048}
+    int:{head:256,next:3072}
   };
   for(const cs of [false,true]) {
     const target=cs?'unity/TsubuNovaSimulation.cs':'unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaCore.h';

@@ -13,7 +13,8 @@ export function rockOBJ(core,project,index) {
   }
   for(let i=0;i<frame.length;i+=40) {
     const a=point(i),b=point(i+10),c=point(i+20),d=point(i+30);
-    faces.push('f '+[a,b,c].join(' '),'f '+[a,c,d].join(' '));
+    faces.push('f '+[a,b,c].join(' '));
+    if(c!==d) faces.push('f '+[a,c,d].join(' '));
   }
   return [...lines,'s off',...faces,''].join('\n');
 }

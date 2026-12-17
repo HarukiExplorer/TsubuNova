@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v2.8.0** · Compare nine versions of your effect without an API key. Open **Variations**, leave just **Color** on and try **Frost**. Pause or scrub to compare a single instant. **Vary this one** explores a favorite. **Apply** takes one undo step. Locked layers stay fixed and continuous loops keep their period.
+**New in v2.9.0** · Drop an OBJ or static GLB onto the editor to add a 3D model. Try **Prism**, **Alloy** or **Lava** and drag to inspect the shape. To replace a rock, select it and choose **Load OBJ or GLB**. Geometry only, up to 4 MiB, 2,048 vertices and 3,072 triangles per model. The project still needs to fit in 64 KiB.
 
 **Try Lantern Jelly.** Open **Parts → New effect → Combinations** and search for `jelly-bell`. Select **Lantern Jelly**, lower **Blue Plankton** to **0.4×** brightness and drag the preview to look underneath. Select **Apply** to edit the bell, tentacles and plankton as separate layers. Search matches ingredient names in all four languages, even when the editor is in English.
 
@@ -75,6 +75,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Find expensive layers | In **Check quality → Performance**, inspect the overlap map. Choose **Mobile → Create lighter version** and compare the two sheets before applying. The 12 sampled views estimate draw work. Check frame times on your device. |
 | Deflect a shower of sparks | Open [Ember Cascade](examples/EmberCascade.tsubunova.json) and select **Cinders → Forces**. Set the sphere radius to 0, then undo. The floor and sphere affect particle centers on nine paths. They are independent of game scene geometry. |
 | Create a spell or shield | Pick from 240 parts in 22 categories, or start with one of 72 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
+| Compare alternatives | Open **Variations**, choose what to change and compare nine views at one time. **Vary this one** explores a favorite before you apply it. |
 | Reuse a group | In **Parts**, save a selection to **My parts** (up to 24 per browser). Reopen **Parts** to adjust or replace a group. Download JSON to keep a copy. |
 | Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |
 | Add atmosphere to a scene | Layer rain and drifting petals, or try **Fault Line**. Orbit the rock as its cracks light up and it settles back into the dust. |

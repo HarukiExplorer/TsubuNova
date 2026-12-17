@@ -24,7 +24,7 @@ float heat[5832];
 float pressure[5832];
 float divergence[5832];
 int head[256];
-int next[2048];
+int next[3072];
 Layer lastLayer;
 U32 lastSeed;
 int frame;
@@ -70,14 +70,17 @@ void Sort(int i,float depth){
     next[i]=head[bucket];head[bucket]=i;
 }
 static int Corner(int i) {return (i/256)*289+((i%256)/16)*17+i%16;}
-void Spin(Layer l,float t,V eye) {
+void Rotate(Layer l,float t,int n) {
     float a=6.28318530718f*t*l.Turns;
     float ca=Cos(a),sa=Sin(a),cb=Cos(0.73f*a),sb=Sin(0.73f*a);
-    for(int i=0;i<1734;i++) {
+    for(int i=0;i<n;i++) {
         V p=pos[i];
         float x=ca*p.X-sa*p.Z;
         world[i]=P(x*cb-p.Y*sb,x*sb+p.Y*cb,sa*p.X+ca*p.Z);
     }
+}
+void Spin(Layer l,float t,V eye) {
+    Rotate(l,t,1734);
     for(int i=0;i<1536;i++) {
         int k=Corner(i);
         V sum=world[k]+world[k+1]+world[k+17]+world[k+18];
@@ -264,7 +267,7 @@ template<class Sink> void Render(Layer l,U32 seed,float time,V right,V up,Sink E
     float sceneTime=time;
     float rawT=Clamp01((time-l.Delay)/l.Life);
     l=l.Animated(time);
-    int count=Path(l)==17?1536:Path(l)==19?8*l.Count:l.Count;
+    int count=Path(l)==17?(l.MeshFaces>0?l.MeshFaces:1536):Path(l)==19?8*l.Count:l.Count;
     if(l.Count==0) return;
     float t=(time-l.Delay)/l.Life;
     float linger=Path(l)==18?l.Linger:0.0f;
@@ -328,6 +331,42 @@ template<class Sink> void Render(Layer l,U32 seed,float time,V right,V up,Sink E
                 Vertex C=Point(center+top,.69f+.08f*w,.79f,tint,energy,style);
                 Emit(A,B,C,C);
             }
+        }
+        return;
+    }
+    if(Path(l)==17&&l.MeshFaces>0) {
+        // Imported triangle positions are normalized once on import. Use the
+        // same spin, path, material, lighting and paint order as a rock.
+        valid=false;
+        for(int i=0;i<256;i++) head[i]=-1;
+        V modelEye=Cross3(up,right),modelOrigin=Origin(l,t);
+        for(int i=0;i<l.MeshSize;i++) {
+            V p=P(l.MeshPoints[3*i],l.MeshPoints[3*i+1],l.MeshPoints[3*i+2]);
+            pos[i]=p;
+            born[i]=Noise3(p*2.75f,seed+87u);
+            temp[i]=Noise3(p*3.8f,seed+267u);
+        }
+        Rotate(l,t,l.MeshSize);
+        for(int i=0;i<l.MeshFaces;i++) {
+            int a=l.MeshIndices[3*i],b=l.MeshIndices[3*i+1],c=l.MeshIndices[3*i+2];
+            if(a<0||b<0||c<0||a>=l.MeshSize||b>=l.MeshSize||c>=l.MeshSize) continue;
+            Sort(i,0.16f*(world[a]+world[b]+world[c]).Dot(modelEye));
+        }
+        V baseTint=l.Start*(1.0f-t)+l.End*t;
+        float materialTime=l.Curve(2,rawT,t);
+        V sunDir=Unit(P(0.38f,-0.51f,0.84f));
+        for(int bin=0;bin<256;bin++) for(int face=head[bin];face>=0;face=next[face]) {
+            int a=l.MeshIndices[3*face],b=l.MeshIndices[3*face+1],c=l.MeshIndices[3*face+2];
+            V normal=Unit(Cross3(world[b]-world[a],world[c]-world[a]));
+            float diffuse=0.07f+0.56f*Clamp01(normal.Dot(sunDir))+0.22f*(1.0f-Abs(normal.Dot(modelEye)));
+            if(l.Lights.Reach>0.0f) {
+                V samplePoint=modelOrigin+(world[a]+world[b]+world[c])*(l.Size/3.0f);
+                diffuse=SurfaceLight(l.Lights,normal,modelEye,samplePoint,sceneTime);
+            }
+            float material=Mode(l)>=128?16.0f+(Mode(l)-128)+0.875f*Clamp01(t):60.0f+diffuse;
+            V color=Mode(l)>=128?P(0,diffuse,materialTime):baseTint;
+            Vertex last=RockVertex(c,modelOrigin,l,color,material);
+            Emit(RockVertex(a,modelOrigin,l,color,material),RockVertex(b,modelOrigin,l,color,material),last,last);
         }
         return;
     }
