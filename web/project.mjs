@@ -75,7 +75,8 @@ Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
   mesh:{type:'string',maxLength:40968,description:'Compact static geometry on rock layers, set in the editor.'}});
 const audio=object({match:bool,style:{type:'string',enum:styles},take:{type:'integer',minimum:0,maximum:7},
   ...Object.fromEntries(['attack','body','detail','space'].map(key=>[key,{type:'number',minimum:0,maximum:2}]))});
-const sfx=object({voice:{type:'string',enum:['auto','silent',...Object.keys(gestures)]},
+const sfx=object({voice:{type:'string',enum:['auto','silent','sample',...Object.keys(gestures)]},
+  sample:{type:'string',pattern:'^[a-f0-9]{64}$'},repeat:bool,
   ...Object.fromEntries(Object.entries(soundLimits).map(([k,[minimum,maximum]])=>[k,{type:'number',minimum,maximum}]))});
 audio.required=[];sfx.required=[];
 schema.properties.audio=audio;
@@ -125,6 +126,10 @@ export function lodFraction(lod,distance) {
 export const total = p => p.layers.reduce((n,l)=>n+l.count,0);
 export function validate(p) {
   check(p,schema,'VFX');
+  for(const {sfx} of p.layers) if(sfx) {
+    const linked=sfx.voice==='sample';
+    if(linked!==Object.hasOwn(sfx,'sample')||(!linked&&sfx.repeat!==undefined)) throw Error(tr('sound.badLink'));
+  }
   if(p.lod&&p.lod.end-p.lod.start<.1-1e-8) throw Error(tr('lod.range'));
   if(p.layers.some(l=>l.physics&&!carriesForces(l))) throw Error(tr('force.unsupported'));
   if(p.layers.some(l=>l.shape==='dust'&&l.motion!=='volume')) throw Error(tr('project.dust'));

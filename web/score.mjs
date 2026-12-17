@@ -111,7 +111,7 @@ export function cueSheet(project,solo) {
     const kind=s?.voice&&s.voice!=='auto'?s.voice:suggestVoice(l,{leaves,fire});
     const start=Math.max(0,(l.delay??0)+(s?.delay??0));
     if(start>=project.duration) return;
-    const loop=sustain.has(kind);
+    const loop=kind==='sample'?!!s?.repeat:sustain.has(kind);
     const end=continuous(l)&&loop?project.duration:Math.min(project.duration,start+l.life+(l.linger??0));
     events.push({index,start,end,kind,loop,gain:10**((s?.gain??0)/20),explicit:!!s,rank:weight.indexOf(kind)});
   });
@@ -167,7 +167,7 @@ export function score(project,mix={},solo) {
       const rand=random(seed+i*133+1027*step)-.5;
       const start=c.start+delay+(i===2?.028*(rand+.5):0);
       if(start>=c.end) continue;
-      const loop=!!recordings[name]?.[2];
+      const loop=custom?c.loop:!!recordings[name]?.[2];
       const rate=2**((pitch+s.pitch+(custom?0:tune+rand*(i===0?.72:1.54)))/12);
       const stretch=flight&&!loop&&(name==='charge'||name==='pass'||name==='gust'||name==='vacuum')?
         limit((recordings[name][1]/48000)/(c.end-c.start),.62,1.82)*2**(s.pitch/12):rate;
@@ -175,7 +175,7 @@ export function score(project,mix={},solo) {
       if(!vol) continue;
       // A visual flash can last only a few frames. Let a recorded strike
       // decay after it while always respecting the end of the project.
-      const tail=custom?project.duration:c.loop||loop?c.end:
+      const tail=custom?(loop?c.end:project.duration):c.loop||loop?c.end:
         Math.max(c.end,start+(options.style==='game'?.67:recordings[name][1]/(48000*stretch)));
       result.push({name,custom,index:c.index,start,end:Math.min(tail,project.duration),loop,
         rate:stretch,gain:custom?vol:vol*limit(1+rand*(i===2?.29:.09),.8,1.2),

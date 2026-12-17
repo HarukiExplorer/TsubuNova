@@ -49,7 +49,8 @@ function voice(bus,send,source,l,cue,cam,span) {
   const length=left.length;
   const duration=Math.min(n-first,frames(cue.end)-first,cue.loop?Infinity:Math.floor((length-1)/cue.rate));
   if(duration<=1) return;
-  const start=cue.loop?((cue.seed*2654435761)>>>0)%length:0;
+  const xfade=cue.loop&&cue.custom?Math.min(Math.floor(length*.1),576):0;
+  const start=cue.loop&&!cue.custom?((cue.seed*2654435761)>>>0)%length:0;
   const attack=Math.min(frames(cue.loop?.035:.0015),duration*.2);
   const fade=Math.min(frames(cue.loop?.105:.047),duration*.32);
   const prev=new Float32Array(bus.length),next=prev.slice();
@@ -60,13 +61,18 @@ function voice(bus,send,source,l,cue,cam,span) {
     const end=Math.min(duration,i+step);
     levels(next,cue,l,cue.start+end/rate,cam,span);
     for(let j=i;j<end;j++,pos+=cue.rate) {
-      if(pos>=length) pos-=length;
+      if(pos>=length) pos-=length-xfade;
       const index=Math.floor(pos),b=index+1===length?0:index+1;
       const f=pos-index;
       const wet=Math.min(1,j/attack,(duration-1-j)/fade);
       const envelope=cue.gain*wet*wet*(3-2*wet);
-      const x=(left[index]+f*(left[b]-left[index]))*envelope;
-      const y=left===right?x:(right[index]+f*(right[b]-right[index]))*envelope;
+      let x=(left[index]+f*(left[b]-left[index]))*envelope;
+      let y=left===right?x:(right[index]+f*(right[b]-right[index]))*envelope;
+      if(xfade&&index>=length-xfade) {
+        const k=index-length+xfade,w=(k+f)/xfade;
+        x+=((left[k]+f*(left[k+1]-left[k]))*envelope-x)*w;
+        y+=((right[k]+f*(right[k+1]-right[k]))*envelope-y)*w;
+      }
       const center=(x+y)*.5,side=(x-y)*.5;
       const dst=first+j,t=(j-i)/(end-i);
       for(let c=0;c<bus.length;c++) {
