@@ -443,8 +443,8 @@ function inspector(cue) {
     root.append(el('div','spatial-help',tr('main.globalQuality')));
     for(const [key,spec] of Object.entries(lookLimits)) root.append(slider(look,key,[tr(spec[0]),...spec.slice(1)],changed,record));
     root.append(el('h3','force-heading',tr('rig.title')));
-    const lit=project.layers.some(l=>l.enabled&&(['rock','debris'].includes(l.motion)||
-      (l.motion==='volume'&&quality.value!=='legacy')));
+    const smoke=quality.value!=='legacy'&&project.layers.some(l=>l.enabled&&l.motion==='volume');
+    const lit=smoke||project.layers.some(l=>l.enabled&&['rock','debris'].includes(l.motion));
     root.append(el('p','spatial-help',tr(lit?'rig.help':'rig.none')));
     const presets=el('div','force-presets');
     function relight(rig,finish) {
@@ -461,14 +461,18 @@ function inspector(cue) {
       }
     }
     for(const [key,rig] of Object.entries(rigs)) {
+      if(!smoke&&rig.warmth!==undefined) continue;
       presets.append(button(tr(key==='pulse'?'rig.beacon':'rig.'+key),()=>relight({...rig},true)));
     }
     root.append(presets);
     if(look.rig) {
+      if(smoke) root.append(el('p','spatial-help',tr('rig.smokeHelp')));
       const state={...rigDefaults,...look.rig};
-      for(const [key,spec] of Object.entries(rigLimits))
+      for(const [key,spec] of Object.entries(rigLimits)) {
+        if(!smoke&&(key==='warmth'||key==='softness')) continue;
         root.append(slider(state,key,[tr(spec[0]),...spec.slice(1)],
           ()=>relight({...look.rig,[key]:state[key]}),record));
+      }
       root.append(button(tr('rig.reset'),()=>relight(null,true),'code-edit'));
     }
     root.append(button(tr('main.resetLook'),()=>{project.look={...lookDefaults};sync();record();inspector();},'code-edit'));
