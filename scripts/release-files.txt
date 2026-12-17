@@ -120,6 +120,7 @@ test/i18n.test.mjs
 test/lighting.test.mjs
 test/lod.test.mjs
 test/mcp.test.mjs
+test/mix.test.mjs
 test/model.test.mjs
 test/optics.test.mjs
 test/owner-review.test.mjs
@@ -165,6 +166,7 @@ unreal/TsubuNova/TsubuNova.uplugin
 web/SOUND-CREDITS.md
 web/action-panel.mjs
 web/action.mjs
+web/audio-worker.mjs
 web/card-frame.mjs
 web/card-panel.mjs
 web/card.mjs
@@ -172,6 +174,8 @@ web/collections.mjs
 web/curves.mjs
 web/dialogs.mjs
 web/editing.mjs
+web/foley.mjs
+web/foley.wav
 web/force-panel.mjs
 web/forces.mjs
 web/gas.wgsl
@@ -190,6 +194,7 @@ web/main.mjs
 web/march.mjs
 web/mark.svg
 web/mesh.mjs
+web/mix.mjs
 web/model-import.mjs
 web/model-panel.mjs
 web/node-editor.mjs
@@ -201,13 +206,13 @@ web/parts.png
 web/patterns.mjs
 web/presets.mjs
 web/presets.png
-web/preview-se.mp3
 web/project.mjs
 web/projects.mjs
 web/rays.wgsl
 web/recipes.mjs
 web/renderer.mjs
 web/review.mjs
+web/score.mjs
 web/shader.mjs
 web/sound.mjs
 web/studio.css

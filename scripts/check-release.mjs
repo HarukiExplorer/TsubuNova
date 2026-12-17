@@ -28,8 +28,8 @@ function readSource(name) {
   assert.ok(lstatSync(dir).isFile(),name);
   const data=readFileSync(dir);
   assert.ok(data.length>0,'Empty file '+name);
-  if(name==='web/preview-se.mp3') {
-    assert.equal(createHash('sha256').update(data).digest('hex'),'2442d1cddf20f2cc839a2ffcbb039553ba5283cd2195a216a8d3e5d74ef2fbec','Unexpected preview audio');
+  if(name==='web/foley.wav') {
+    assert.equal(createHash('sha256').update(data).digest('hex'),'f64188475c3d81298b65e1c9f2fba209083535477a26343ba6989120429bfda2','Unexpected preview audio');
     return data;
   }
   if(name.endsWith('.gif')||name.endsWith('.png')||name.endsWith('.wasm')) return data;

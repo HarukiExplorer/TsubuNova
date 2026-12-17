@@ -193,7 +193,7 @@ export function bindCast({bytes,modal,button,el,slider,current,apply,audition,bi
           if(guide.checked) guides(ctx,cam,shot,scene.layers[2],time,pan);
           dirty=false;
         }
-        if(scene&&audition.enabled) audition.sync(scene,revision,time,1,playing&&!document.hidden);
+        if(scene&&audition.enabled) audition.sync(scene,revision,time,1,playing&&!document.hidden,yaw);
       } catch(e) {fail(e);}
       requestAnimationFrame(frame);
     }

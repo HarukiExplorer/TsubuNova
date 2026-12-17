@@ -75,7 +75,7 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   const {rpc,call}=await connect(t,temp());
   assert.deepEqual(await rpc('ping'),{});
   const {tools}=await rpc('tools/list');
-  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_variation','tsubunova_cast','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_variation','tsubunova_cast','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_sound','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
   const resources=await rpc('resources/list');
   assert.equal(resources.resources.length,2);
@@ -208,6 +208,25 @@ test('Two separate clients share immutable revisions and preserve original layer
   }
   assert.ok((await b.raw('export_unity',{ids:[x.id],pipeline:'other'})).isError);
   assert.deepEqual(zip.effects.map(e=>e.name),['Emerald',azure.name,'Solar Vortex']);
+});
+test('MCP exports deterministic WAV mixes from trusted ids with no path inputs',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const args={id:'solar-vortex',layout:'5.1',style:'game',take:7,yaw:45};
+  const output=await call('export_sound',args);
+  assert.match(output.path,/TsubuNova-[a-f0-9]{20}\.wav$/);
+  const bytes=readFileSync(output.path);
+  assert.equal(bytes.length,output.bytes);
+  assert.equal(bytes.subarray(0,4).toString(),'RIFF');
+  assert.deepEqual([bytes.readUInt16LE(22),bytes.readUInt32LE(24),bytes.readUInt16LE(34)],[6,48000,24]);
+  assert.ok(output.events>0&&output.lufs<0);
+  assert.deepEqual(await call('export_sound',args),output);
+  assert.deepEqual((await call('get',{id:args.id})).project,presets[0]);
+  for(const invalid of [{layout:'atmos'},{take:8},{style:'none'},{yaw:361},{path:'x.wav'},{id:'../foley'}])
+    assert.equal((await raw('export_sound',{...args,...invalid})).isError,true);
+  const edited=await call('edit',{id:args.id,settings:{audio:{take:7,style:'natural'}},changes:[{index:0,sfx:{voice:'ice'}}]});
+  const wav=await call('export_sound',{id:edited.id});
+  assert.equal(wav.channels,2);
+  assert.notEqual(output.sha256,wav.sha256);
 });
 test('MCP publishes repeatable editable cards by id, separate from plain previews',async t=>{
   const {call,raw}=await connect(t,temp());

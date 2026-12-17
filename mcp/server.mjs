@@ -12,6 +12,7 @@ import {workspace,presetIds,summary} from '../lib/workspace.mjs';
 import {variations,dimensions} from '../web/variations.mjs';
 import {variationSheet,sheet,sequence,multiviewSheet,checkAngles,inspect,compare,tune} from '../lib/quality.mjs';
 import {preview} from './preview.mjs';
+import {layouts,styles} from '../web/score.mjs';
 
 const object=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
 const list=(items,maxItems=24)=>({type:'array',items,minItems:1,maxItems});
@@ -27,6 +28,7 @@ const design=instructions.slice(instructions.indexOf('Design for a camera'),inst
 const guide=`Design VFX directly with TsubuNova tools. No API key or external generation call is needed.
 For local parts, browse tsubunova_list_parts and use tsubunova_compose with a list of part ids and transforms. For a layered preset, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_get to inspect layer indices.
 For linked charging, projectile flight and contact events call tsubunova_cast. Pass impactId to reuse an unlocked effect on a hit. Preview times are in seconds, distances in centimeters. The target is a preview guide only.
+Use tsubunova_export_sound with one id for a separate 48 kHz WAV. Use settings.audio and layer sfx in tsubunova_edit for a persistent mix. Never send audio files or local paths.
 For nine local alternatives call tsubunova_variations. Save one with tsubunova_apply_variation using the same options and its zero-based slot.
 Use tsubunova_create with custom layers or tsubunova_edit on any existing id. Both return an immutable local revision with a preliminary local viewCheck. Review warnings before export.
 Inspect new effects using tsubunova_analyze_quality. Its 3-column, 4-row image shows six times, then front, right, back, left, top and bottom at a detected problem time or the strongest sampled moment. The viewCheck.planes array lists active planar shader and wave indices at a warning. Unless flatness is intentional, try tsubunova_edit with surface shell or petals on those layers and compare at the same time. Keep the main form visible from every angle unless a flat asset is requested. For more context use tsubunova_preview_multiview or tsubunova_render_sequence. Evaluate silhouette, timing and depth yourself; warnings are heuristics. Improve via tsubunova_edit, compare with tsubunova_compare and keep the best revision. Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++, tsubunova_export_unity for Unity C# or tsubunova_export_godot for a Godot 4.8 .NET scene. For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.
@@ -250,6 +252,11 @@ function buildServer() {
       const b=await inspect(candidate,{time:profile?a.meta.views.time:undefined});
       return {...store.save(candidate),baseId:id,before:a.meta.summary,after:b.meta.summary,warnings:b.meta.warnings};
     });
+  tool('export_sound','Export a synchronized sound effect',
+    'Mix the local sound bank to a separate 24-bit WAV in the workspace. Stereo by default. Optional overrides do not edit the project. Surround is channel-based PCM. No file inputs, audio uploads or remote calls.',
+    object({id,layout:{type:'string',enum:layouts},style:{type:'string',enum:styles},
+      take:{type:'integer',minimum:0,maximum:7,description:'Zero-based variation.'},yaw},['id']),
+    false,({id,...options})=>store.exportSound(id,options));
   tool('export_card','Export an editable PNG',
     'Write a local 1280 by 720 PNG that opens as a project in TsubuNova. Includes all layers (even hidden ones), names, shader code and one camera mark at full detail. No upload. Use preview for a plain image.',
     object({id,time,yaw,pitch,zoom,ortho:{type:'boolean'}},['id']),false,({id,...view})=>store.exportCard(id,view));

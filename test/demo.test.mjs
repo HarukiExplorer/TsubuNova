@@ -20,8 +20,8 @@ test('the demo bundles only published assets and excludes the local server and i
   files.set('examples/MyEffect.tsubunova.json',Buffer.from('unlisted'));
   const out=await demoFiles(files);
   assert.deepEqual([...out.keys()].sort(),[
-    '_headers','LICENSE.txt','SOUND-CREDITS.txt','main.js','card.js','gas.wgsl','mark.svg','parts.png',
-    'presets.png','preview-se.mp3','index.html','studio.css','tsubunova.wasm','tsubunova-hd.wasm',
+    '_headers','LICENSE.txt','SOUND-CREDITS.txt','main.js','card.js','audio.js','gas.wgsl','mark.svg','parts.png',
+    'presets.png','foley.wav','index.html','studio.css','tsubunova.wasm','tsubunova-hd.wasm',
     'examples/MoonGarden.views.json',...['AstralBloom','AuroraWeave','EmberCascade','MoonGarden','AzureHelix','Stone']
       .map(s=>'examples/'+s+'.tsubunova.json')
   ].sort());
@@ -32,7 +32,7 @@ test('the demo bundles only published assets and excludes the local server and i
   assert.match(headers,/script-src 'self' 'wasm-unsafe-eval'/);
   assert.match(headers,/connect-src 'self';/);
   assert.match(headers,/X-TsubuNova-Demo: v1-[a-f0-9]{64}\n$/);
-  for(const name of ['main.js','card.js'])
+  for(const name of ['main.js','card.js','audio.js'])
     assert.doesNotMatch(out.get(name).toString(),/\/api\/|CLOUDFLARE_|api\.cloudflare\.com|127\.0\.0\.1/);
   for(const data of out.values()) assert.ok(data.length>0&&data.length<=25*1024*1024);
   const config=JSON.parse(read('demo/wrangler.json'));

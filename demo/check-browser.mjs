@@ -14,7 +14,7 @@ const files=await demoFiles(checkRelease().files);
 const headers=Object.fromEntries(files.get('_headers').toString().trim().split('\n').slice(1)
   .map(line=>[line.slice(0,line.indexOf(':')).trim(),line.slice(line.indexOf(':')+1).trim()]));
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.wasm':'application/wasm',
-  '.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.mp3':'audio/mpeg','.json':'application/json'};
+  '.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.wav':'audio/wav','.json':'application/json'};
 const site=createServer((req,res)=>{
   const path=req.url==='/'?'index.html':req.url.slice(1);
   if(!files.has(path)||path==='_headers') return res.writeHead(404).end();
@@ -28,7 +28,8 @@ let browser;
 try {
   browser=await chromium.launch({channel:'chrome'});
   const page=await browser.newPage({viewport:{width:1080,height:720}});
-  const issues=[];
+  const issues=[],audioRequests=[];
+  page.on('response',res=>{const file=new URL(res.url()).pathname;if(['/audio.js','/foley.wav'].includes(file)) audioRequests.push(file);});
   page.on('pageerror',e=>{console.error(e.message);issues.push(e.message);});
   page.on('console',m=>{if(m.type()==='error') {console.error(m.text());issues.push(m.text());}});
   page.on('response',r=>{if(!r.ok()&&r.status()!==304) issues.push([r.status(),r.url()]);});
@@ -49,6 +50,13 @@ try {
   assert.ok(Number(await page.inputValue('#scrub'))>Number(time));
   assert.equal(await page.inputValue('#name'),'Aurora Weave');
   assert.equal(await page.locator('#provider,#quality,#mcp,#iterations,#reference').count(),0);
+  assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
+  assert.deepEqual(audioRequests,[]);
+  await page.click('#sound');
+  await page.waitForSelector('#sound[aria-busy="false"][aria-pressed="true"]',{timeout:15000});
+  await page.clock.runFor(48);
+  assert.deepEqual(audioRequests,['/audio.js','/foley.wav']);
+  await page.click('#sound');
   assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
   await page.click('#play');
   assert.equal(await page.getAttribute('#play','aria-label'),'Play');

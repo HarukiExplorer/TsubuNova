@@ -848,7 +848,7 @@ async function animate(now) {
     $('angle').value='custom';dirty=true;
   }
   last=now;
-  if(audition.enabled) audition.sync(displayed,revision,time,parseFloat($('speed').value),playing&&!document.hidden&&!dialog.open);
+  if(audition.enabled) audition.sync(displayed,revision,time,parseFloat($('speed').value),playing&&!document.hidden&&!dialog.open,view.yaw);
   if(playing||dirty) {
     const ratio=Math.min(Math.max(devicePixelRatio,1.5),2,Math.sqrt((comparing?1036800:2073600)/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
     const w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));

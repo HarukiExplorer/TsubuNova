@@ -1,171 +1,125 @@
-import {continuous,timeline} from './timing.mjs';
+import {tr} from './i18n.mjs';
 
-// One local stereo recording, split into six-second sounds. Each cell has
-// half a second of padding on both sides. All offsets are in seconds.
-const cells=['thunder','ice','leaves','water','stone','rain','impact','flame','embers','rush','orbit','sparkle','wind','swirl','bloom'];
-const single=new Set(['thunder','ice','stone','impact','rush']);
-const priority=['thunder','ice','leaves','water','stone','rain','impact','bloom','swirl','flame','embers','orbit','rush','sparkle','wind'];
-const levels={thunder:.73,ice:.94,leaves:.62,water:.53,stone:.79,rain:1,impact:.72,flame:.94,embers:1,rush:.71,orbit:.74,sparkle:.76,wind:.64,swirl:.84,bloom:.72};
-
-function warm(l) {
-  return [l.color,l.endColor].some(color=>{
-    const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
-    return r>b*1.65&&g>b*1.12&&r>g;
+// Keep recording decode, playback and file export off the UI thread. No
+// worker, samples or audio context are requested until an explicit gesture.
+let worker,serial=0;
+const requests=new Map();
+function broken() {
+  worker?.terminate();worker=undefined;
+  for(const {reject} of requests.values()) reject(Error(tr('sound.error')));
+  requests.clear();
+}
+export function soundJob(type,project,options) {
+  return new Promise((resolve,reject)=>{
+    if(!worker) {
+      worker=new Worker(import.meta.webDemo?'/audio.js':'/audio-worker.mjs',{type:'module'});
+      worker.onerror=broken;
+      worker.onmessageerror=broken;
+      worker.onmessage=({data:{key,error,data}})=>{
+        const pending=requests.get(key);
+        if(!pending) return;
+        requests.delete(key);
+        if(error) pending.reject(Error(tr(error)));
+        else pending.resolve(data);
+      };
+    }
+    const key=++serial;
+    worker.postMessage({key,type,project,options});
+    requests.set(key,{resolve,reject});
   });
 }
-
-function voice(layer,theme) {
-  const {motion,shape}=layer;
-  if(shape==='petal') return 'leaves';
-  switch(motion) {
-    case 'bolt':return 'thunder';
-    case 'ice':return 'ice';
-    case 'fireball':case 'burst':case 'nova':return 'impact';
-    case 'debris':case 'rock':return 'stone';
-    case 'surge':case 'arc':case 'wave':return 'rush';
-    case 'vortex':return theme.leaves?'wind':'swirl';
-    case 'volume':return shape==='dust'?'stone':warm(layer)?'flame':'wind';
-    case 'fountain':return warm(layer)?'embers':'water';
-    case 'rain':return warm(layer)?'embers':'rain';
-    case 'orbit':case 'shader':
-      if(theme.fire&&warm(layer)) return 'flame';
-      if(layer.surface==='petals') return 'bloom';
-      if(shape==='star'&&motion==='orbit') return 'sparkle';
-      return theme.leaves?'wind':'orbit';
-    case 'drift':return shape==='star'?'sparkle':theme.fire&&warm(layer)?'embers':'wind';
-    case 'ground':return 'embers';
-    default:return 'orbit';
-  }
+export function playbackBuffer(ctx,{channels,rate}) {
+  const buffer=ctx.createBuffer(channels.length,channels[0].length,rate);
+  channels.forEach((c,i)=>buffer.copyToChannel(c,i));
+  return buffer;
+}
+async function prepare(ctx) {
+  await soundJob('ready');
+  return async(project,yaw)=>playbackBuffer(ctx,await soundJob('mix',project,{yaw}));
 }
 
-// Work from enabled layers and resolved trigger times, independently of
-// file names or UI language. Limit the mix to three distinct textures.
-export function cueSheet(project) {
-  const layers=timeline(project.layers).filter(l=>l.enabled&&(l.delay??0)<project.duration);
-  const leaves=layers.some(l=>l.shape==='petal');
-  const fire=!leaves&&layers.some(l=>['rain','volume','vortex','fireball'].includes(l.motion)&&warm(l));
-  const sounds=layers.map(l=>voice(l,{leaves,fire}));
-  const order=priority.filter(k=>sounds.includes(k));
-  const excluded=order.includes('ice')?['impact','orbit']:order.includes('thunder')?['impact','stone']:[];
-  const mix=order.filter(k=>!excluded.includes(k)).slice(0,3);
-  const cues=[];
-  for(const [index,kind] of mix.entries()) {
-    const gain=levels[kind]*(mix.length===1?1:[.9,.49,.27][index]);
-    const loop=!single.has(kind);
-    const events=layers.filter((_,i)=>sounds[i]===kind).sort((a,b)=>(a.delay??0)-(b.delay??0));
-    let last;
-    for(const layer of events) {
-      const start=layer.delay??0;
-      const end=continuous(layer)?project.duration:Math.min(project.duration,start+layer.life+(layer.linger??0));
-      // Consolidate simultaneous bursts without bridging silent gaps.
-      if(last&&start<=last.end&&(loop||start-last.start<.12)) {
-        last.end=Math.max(end,last.end);
-        continue;
-      }
-      if(last&&!loop) last.end=Math.min(start,last.end);
-      last={kind,gain,start,end,loop,offset:cells.indexOf(kind)*7+.5};
-      cues.push(last);
-    }
-  }
-  return cues.sort((a,b)=>a.start-b.start);
-}
-
-async function loadBank(ctx) {
-  const response=await fetch('/preview-se.mp3');
-  if(!response.ok) throw Error('Audio unavailable');
-  const bank=await ctx.decodeAudioData(await response.arrayBuffer());
-  if(Math.abs(bank.duration-7*cells.length)>.12||bank.numberOfChannels!==2) throw Error('Unexpected audio format');
-  return bank;
-}
-
-// The visual timeline is authoritative. Only re-schedule on a cut, speed
-// change, loop or observable drift, never once per animation frame.
-export function createAudition({open=()=>new AudioContext(),read=loadBank,changed=()=>{},failed=()=>{}}={}) {
-  let context,bank,loading,pending=false,enabled=false,active,revision=0;
-  const voices=new Set();
-  function stop() {
+// The visual timeline owns the clock. The most recent playhead wins while
+// rendering, and scrubs and speed changes can reuse the exact same buffer.
+export function createAudition({open=()=>new AudioContext(),read=prepare,changed=()=>{},failed=()=>{}}={}) {
+  let context,render,loading,pending=false,enabled=false,revision=0;
+  let active,requested,cache,busy;
+  function silence() {
+    if(!active) return;
+    const {source,volume}=active;
     active=undefined;
-    if(!voices.size) return;
     const now=context.currentTime;
-    for(const {source,volume} of voices) {
-      const level=volume.gain.value;
-      volume.gain.cancelScheduledValues(now);
-      volume.gain.setValueAtTime(level,now);
-      volume.gain.linearRampToValueAtTime(0,now+.014);
-      source.stop(now+.018);
-    }
-    voices.clear();
+    volume.gain.cancelScheduledValues(now);
+    volume.gain.setValueAtTime(volume.gain.value,now);
+    volume.gain.linearRampToValueAtTime(0,now+.012);
+    source.stop(now+.016);
   }
+  function stop() {requested=undefined;silence();}
   function mute() {
-    enabled=pending=false;
-    revision++;
+    enabled=pending=false;revision++;
     stop();changed();
   }
-  function error() {
-    mute();failed();
-  }
+  function error(e) {mute();failed(e);}
   async function toggle() {
     if(enabled) {mute();return false;}
     const request=++revision;
     enabled=pending=true;
     try {
-      // This is the only context creation and resume path. It is called
-      // directly by a user gesture, including in the parts dialog.
       context??=open();
       const ready=context.resume();
-      if(!bank) loading??=read(context).finally(()=>{loading=undefined;});
+      if(!render) loading??=read(context).finally(()=>{loading=undefined;});
       changed();
-      const [,decoded]=await Promise.all([ready,bank??loading]);
-      bank=decoded;
+      const [,decoded]=await Promise.all([ready,render??loading]);
+      render=decoded;
       if(request!==revision) return false;
-      pending=false;
-      changed();
-      return true;
-    } catch {
-      if(request===revision) error();
+      pending=false;changed();return true;
+    } catch(e) {
+      if(request===revision) error(e);
       return false;
     }
   }
-  function play(cue,time,rate,now) {
-    const from=Math.max(cue.start,time);
-    const until=cue.loop?cue.end:Math.min(cue.end,cue.start+6);
-    if(from>=until) return;
-    const begin=now+(from-time)/rate,finish=now+(until-time)/rate;
-    const source=context.createBufferSource(),volume=context.createGain();
-    source.buffer=bank;
-    source.playbackRate.value=rate;
-    source.loop=cue.loop;
-    source.loopStart=cue.offset;
-    source.loopEnd=cue.offset+6;
-    const fade=Math.min(.012,(finish-begin)/3);
-    volume.gain.value=0;
-    volume.gain.setValueAtTime(0,begin);
-    volume.gain.linearRampToValueAtTime(cue.gain,begin+fade);
-    volume.gain.setValueAtTime(cue.gain,finish-fade);
-    volume.gain.linearRampToValueAtTime(0,finish);
-    source.connect(volume);volume.connect(context.destination);
-    const handle={source,volume};
-    voices.add(handle);
-    source.onended=()=>{
-      source.disconnect();volume.disconnect();voices.delete(handle);
-    };
-    source.start(begin,cue.offset+(from-cue.start)%6);
-    source.stop(finish);
+  function same(a,b) {
+    return !!a&&!!b&&a.project===b.project&&a.stamp===b.stamp&&a.yaw===b.yaw;
   }
-  function sync(project,stamp,time,rate,playing) {
+  function play(state) {
+    const {time,rate}=state,now=context.currentTime;
+    const left=(cache.buffer.duration-time)/rate;
+    if(left<=.0005) return;
+    const source=context.createBufferSource(),volume=context.createGain();
+    source.buffer=cache.buffer;
+    source.playbackRate.value=rate;
+    source.connect(volume);volume.connect(context.destination);
+    const fade=Math.min(.003,left*.3);
+    volume.gain.setValueAtTime(0,now);
+    volume.gain.linearRampToValueAtTime(1,now+fade);
+    volume.gain.setValueAtTime(1,now+left-fade);
+    volume.gain.linearRampToValueAtTime(0,now+left);
+    source.onended=()=>{source.disconnect();volume.disconnect();};
+    source.start(now,time);source.stop(now+left);
+    active={...state,at:now,source,volume,last:time};
+  }
+  function sync(project,stamp,time,rate,playing,yaw=0) {
     if(!enabled||pending||!playing||!project||context.state!=='running') {stop();return;}
+    // Hold the listening direction for a take. A new loop or manual seek
+    // uses the new camera without restarting during an orbit.
+    const sameClip=requested?.project===project&&requested.stamp===stamp&&time>=requested.time;
+    const state={project,stamp,time,rate,yaw:sameClip?requested.yaw:yaw};
+    requested=state;
     const now=context.currentTime;
-    if(active?.project===project&&active.stamp===stamp&&rate===active.rate&&time>=active.last&&
-        Math.abs(active.time+(now-active.at)*rate-time)<.075*rate) {
-      active.last=time;
+    if(same(active,state)&&rate===active.rate&&time>=active.last&&Math.abs(active.time+(now-active.at)*rate-time)<.075*rate) {
+      active.last=time;return;
+    }
+    silence();
+    if(same(cache,state)) {
+      try {play(state);} catch(e) {error(e);}
       return;
     }
-    stop();
-    try {
-      const cues=cueSheet(project);
-      active={project,stamp,at:now,time,last:time,rate};
-      for(const cue of cues) play(cue,time,rate,now);
-    } catch {error();}
+    if(busy) return busy;
+    busy=render(project,state.yaw).then(buffer=>{
+      if(!same(requested,state)||!enabled||context.state!=='running') return;
+      cache={...state,buffer};
+      play(requested);
+    }).catch(e=>{if(same(requested,state)) error(e);}).finally(()=>{busy=undefined;});
+    return busy;
   }
   return {toggle,stop,mute,sync,get enabled(){return enabled;},get pending(){return pending;}};
 }

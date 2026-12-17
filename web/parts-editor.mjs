@@ -451,7 +451,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
           $('parts-seconds').textContent=at.toFixed(2)+' s';
         } catch(e) {fail(e);}
       }
-      if(audition.enabled) audition.sync(candidate,0,at,1,playing&&!document.hidden);
+      if(audition.enabled) audition.sync(candidate,0,at,1,playing&&!document.hidden,yaw);
       handle=requestAnimationFrame(paint);
     }
     dialog.addEventListener('close',()=>{
