@@ -3,7 +3,8 @@ import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
 import {schema,validate,instructions,lookDefaults} from '../web/project.mjs';
 import {carriesForces} from '../web/forces.mjs';
 import {shiftLayers} from '../web/editing.mjs';
-import {removeLayers,timeline} from '../web/timing.mjs';
+import {buildShot,elements,shotLimits,shotDefaults} from '../web/action.mjs';
+import {carriesTravel,removeLayers,timeline} from '../web/timing.mjs';
 import {parts,listParts,composeParts,localPart} from '../web/parts.mjs';
 import {extractPart} from '../web/part-reuse.mjs';
 import {makeLayer} from '../web/presets.mjs';
@@ -25,6 +26,7 @@ const design=instructions.slice(instructions.indexOf('Design for a camera'),inst
   instructions.slice(instructions.indexOf('Centimeters'),instructions.indexOf('Include every key.'));
 const guide=`Design VFX directly with TsubuNova tools. No API key or external generation call is needed.
 For local parts, browse tsubunova_list_parts and use tsubunova_compose with a list of part ids and transforms. For a layered preset, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_get to inspect layer indices.
+For linked charging, projectile flight and contact events call tsubunova_cast. Pass impactId to reuse an unlocked effect on a hit. Preview times are in seconds, distances in centimeters. The target is a preview guide only.
 For nine local alternatives call tsubunova_variations. Save one with tsubunova_apply_variation using the same options and its zero-based slot.
 Use tsubunova_create with custom layers or tsubunova_edit on any existing id. Both return an immutable local revision with a preliminary local viewCheck. Review warnings before export.
 Inspect new effects using tsubunova_analyze_quality. Its 3-column, 4-row image shows six times, then front, right, back, left, top and bottom at a detected problem time or the strongest sampled moment. The viewCheck.planes array lists active planar shader and wave indices at a warning. Unless flatness is intentional, try tsubunova_edit with surface shell or petals on those layers and compare at the same time. Keep the main form visible from every angle unless a flat asset is requested. For more context use tsubunova_preview_multiview or tsubunova_render_sequence. Evaluate silhouette, timing and depth yourself; warnings are heuristics. Improve via tsubunova_edit, compare with tsubunova_compare and keep the best revision. Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++, tsubunova_export_unity for Unity C# or tsubunova_export_godot for a Godot 4.8 .NET scene. For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.
@@ -77,6 +79,8 @@ async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shif
     if(patch.motion==='volume') Object.assign(l,{count:1000,trail:0});
     if(patch.motion&&patch.motion!==l.motion) {
       delete l.shader;delete l.surface;delete l.depth;
+      delete l.mesh;delete l.texture;
+      if(!carriesTravel(patch)) delete l.travel;
       if(!carriesForces(patch)) delete l.physics;
       if(patch.motion!=='volume') {
         if(l.shape==='dust') l.shape='mist';
@@ -153,6 +157,16 @@ function buildServer() {
     'Combine part ids or copy layers from sourceId. Set grouped to name each instance, then use baseId and replaceIndex to swap an unlocked group with no external links. The original stays unchanged. Up to 24 layers, 8192 particles, 6 spatial layers and 8 shaders. Returns an immutable revision and a six-angle check.',
     object({name:globals.name,baseId:id,replaceIndex:index,grouped:{type:'boolean'},parts:list(component)},['parts']),
     false,args=>compose(store,args));
+  const castFields=Object.fromEntries(Object.entries(shotLimits).map(([key,[minimum,maximum,step]])=>
+    [key,{type:step>=1?'integer':'number',minimum,maximum,default:shotDefaults[key]}]));
+  tool('cast','Build a projectile effect',
+    'Create a linked charge, flight and impact. Distance, lateral offset, arc and target radius are cm. Speed is horizontal cm/s and charge is seconds. '+
+    'A miss omits the impact. Optionally supply impactId for an unlocked effect on contact. Returns the revision, shot.launch and shot.end in seconds, hit flag and target relative to contact. No game scene objects are added.',
+    object({element:{type:'string',enum:Object.keys(elements)},impactId:id,...castFields}),
+    false,async({impactId,...options})=>{
+      const {project,shot}=buildShot(options,impactId?store.read(impactId):undefined);
+      return {...await saveWithCheck(store,project),shot};
+    });
   tool('get','Get project','Get complete project JSON and zero-based layer order for a preset or saved effect.',
     object({id},['id']),true,({id})=>({id,project:store.read(id)}));
   tool('create','Create effect',

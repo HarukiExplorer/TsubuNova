@@ -5,7 +5,7 @@ import {shaderPlan,shaderKey,browserShader,interpreter} from './shader.mjs';
 import {optics} from './optics.mjs';
 import {volumePass} from './march.mjs';
 import {volumetric,integrate,portableField,browserSolver} from './volume.mjs';
-import {phase,curve,timeline,keyArgs} from './timing.mjs';
+import {phase,curve,timeline,keyArgs,travelValues} from './timing.mjs';
 import {lightValues} from './lighting.mjs';
 import {forceValues} from './forces.mjs';
 import {fields,maxQuads,lodFraction} from './project.mjs';
@@ -31,6 +31,7 @@ export function createKernel(module) {
       for(const [index,l] of timeline(project.layers).entries()) {
         if(l.enabled&&l.motion==='volume'&&l.shader) materials.push({index,l,run:interpreter(plan.materials.get(l.shader),core)});
         core.addLayer(...fields(l,plan.slots.get(shaderKey(l)),project.look));
+        if(l.travel) core.setTravel(...travelValues(l.travel));
         if(l.texture) {
           const pixels=readTexture(l.texture);
           const offset=core.setTexture();

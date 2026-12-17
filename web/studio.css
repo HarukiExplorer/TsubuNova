@@ -813,3 +813,50 @@ dialog:has(#model-panel){width:min(560px,96vw)}
 #model-styles button{flex:1;justify-content:center;font-size:12px}
 #model-actions [aria-pressed=true],#model-styles [aria-pressed=true]{color:#ffa76b;background:#48332a}
 #model-note{font-size:12px;color:#ffa18e}
+/* Cast a projectile against a guide sphere and inspect each event. */
+#cast{color:#85e1d1;background:#56c3b80d;border:1px solid #56c3b83a}
+.path-block{border-bottom:1px solid var(--border);margin-bottom:9px;padding-bottom:6px}
+.path-block summary{font-size:12px;color:#bfccdf;cursor:pointer;padding:6px 0}
+dialog:has(#cast-panel){width:min(1030px,96vw);max-height:95dvh;overflow-y:auto}
+#cast-panel{display:grid;grid-template-columns:minmax(0,1fr) 333px;gap:20px}
+#cast-panel section{min-width:0;padding:0;border:0}
+#cast-view{display:block;width:100%;height:auto;cursor:grab;touch-action:none;border:1px solid var(--border);border-radius:10px}
+#cast-view:active{cursor:grabbing}
+#cast-panel label:not(.control-value),#cast-options,#cast-marks,.cast-transport,#cast-actions{display:flex;align-items:center;gap:7px}
+#cast-panel label:not(.control-value){cursor:pointer;font-size:12px;color:#d2d7e3}
+#cast-options button,#cast-marks button{flex:1;justify-content:center;padding:0 7px;font-size:12px;background:#2c2e37}
+#cast-options button[aria-pressed=true]{color:#ffb380;border-color:#ff924c75;background:#432d26}
+#cast-marks{margin:10px 0 8px}
+#cast-marks button{--line:#9ca6ef;height:42px;flex-basis:70px;gap:3px;flex-direction:column;border-bottom:2px solid var(--line)}
+#cast-marks .flight{--line:#f19f61}
+#cast-marks .hit{--line:#68d2c1}
+#cast-marks .miss{--line:#ff8c70}
+#cast-marks small,#cast-seconds{font:11px var(--mono)}
+#cast-marks [aria-pressed=true]{color:var(--line);background:#393c49}
+#cast-params,.cast-transport{margin-block:10px}
+.cast-transport .quiet{padding:0 9px;font-size:12px}
+#cast-time{min-width:48px;flex:1}
+#cast-params .params{grid-template-columns:92px minmax(45px,1fr) 86px}
+#cast-note{font-size:12px;line-height:1.55;color:#b8bbc6;min-height:58px;margin:12px 0}
+#cast-actions{justify-content:end}
+@media(max-width:1300px){header #cast span{display:none}}
+@media(max-width:925px){
+  #cast-panel{grid-template-columns:minmax(0,1fr);gap:14px}
+  #cast-view{max-height:42dvh;width:auto;max-width:100%;margin:auto}
+  #cast-note{min-height:0;margin:8px 0}
+  #cast-params .params{min-height:33px}
+}
+@media(max-width:510px){
+  #cast-panel{gap:6px}
+  .cast-transport{flex-wrap:wrap}
+  #cast-marks,.cast-transport{margin:6px 0}
+  #cast-params{margin:4px 0}
+  #cast-params .params{min-height:30px}
+  #cast-actions{position:sticky;bottom:-12px;padding:5px 0;background:#1e1f25}
+  #cast-time{flex-basis:100%;order:-1}
+  #cast-seconds{margin-left:auto}
+  #cast-options button{white-space:normal;padding:0 3px}
+  #cast-panel label:not(.control-value){font-size:11px}
+}
+@media(max-width:456px){header .brand{display:none}}
+@media(max-width:400px){header .quiet{padding-inline:4px}header{gap:3px}}

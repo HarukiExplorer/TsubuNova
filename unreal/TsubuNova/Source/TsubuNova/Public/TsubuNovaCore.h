@@ -64,6 +64,11 @@ struct LightRig {
 struct ForceField {
     float WindX, WindY, WindZ, Drag, Pull, Spin, Gust, Range, X, Y, Z, FloorZ, Sphere, Bounce, Friction, Ground;
 };
+struct Travel {
+    bool Active;
+    Vec From, To;
+    float Lift;
+};
 struct Layer {
     Motion Path;
     Shape Sprite;
@@ -82,6 +87,7 @@ struct Layer {
     const int* MeshIndices=nullptr;
     int MeshSize=0, MeshFaces=0;
     const unsigned char* Texture=nullptr;
+    Travel Route{};
     // BEGIN GENERATED ANIMATION
     // Normalized layer clock. End keys hold; a key's easing controls its
     // outgoing segment. Playback time is warped without changing the seed.
@@ -100,6 +106,15 @@ struct Layer {
             previous=i;
         }
         return previous<0?fallback:Keys[previous].Value;
+    }
+    // Travel moves the whole emitter. Keep it on the unwarped event clock
+    // so a progress curve on a spark cannot move the point of contact.
+    Vec Translation(float time) const {
+        float u=(time-Delay)/Life;
+        u=u<0.0f?0.0f:u>1.0f?1.0f:u;
+        Vec p=Route.From*(1.0f-u)+Route.To*u;
+        p.Z+=4.0f*Route.Lift*u*(1.0f-u);
+        return p;
     }
     Layer Animated(float& time) const {
         Layer l=*this;
@@ -525,7 +540,15 @@ inline Vec Side(Vec Delta, View Camera) {
 // A fixed number of vertices per layer lets the UE renderer reuse the index buffer.
 // U spans the width. V is [-1,1] for billboards or [0,1] for the whole ribbon.
 template<class Sink>
-inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, Sink&& Emit, float Lod=0.f) {
+inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, Sink&& Draw, float Lod=0.f) {
+    const Vec Move=source.Route.Active?source.Translation(Time):Vec{};
+    auto Emit=[&](Vertex A,Vertex B,Vertex C,Vertex D) {
+        if(source.Route.Active && A.Energy!=0.f) {
+            A.Position=A.Position+Move; B.Position=B.Position+Move;
+            C.Position=C.Position+Move; D.Position=D.Position+Move;
+        }
+        Draw(A,B,C,D);
+    };
     const float TimeBeforeKeys=Time;
     const Layer L=source.Animated(Time);
     const bool Ribbon = L.Trail > 0.f;

@@ -1,6 +1,15 @@
 import {tr} from './i18n.mjs';
 // UI, rendering, diagnostics, MCP and exporters all use the same event graph.
 // Layer indices never depend on visibility. Resolve once per edit, not per vertex.
+export const travelKeys=['x','y','z','toX','toY','toZ','lift'];
+export const travelValues=t=>travelKeys.map(k=>t[k]);
+export const carriesTravel=l=>!['rock','volume','debris','horizon'].includes(l.motion);
+export function positionAt(l,time) {
+  if(!l.travel) return [0,0,0];
+  const t=Math.max(0,Math.min(1,(time-(l.delay??0))/l.life)),d=1-t;
+  const {x,y,z,toX,toY,toZ,lift}=l.travel;
+  return [d*x+t*toX,d*y+t*toY,d*z+t*toZ+4*lift*d*t];
+}
 export const channels={glow:'channel.glow',scale:'channel.scale',color:'channel.color',progress:'channel.progress',heat:'channel.heat'};
 export const events={start:'event.start',end:'event.end',follow:'event.follow'};
 export const continuous=l=>['vortex','orbit','rain','drift','fountain'].includes(l.motion);

@@ -80,6 +80,12 @@ A direct `tsubunova_edit` request for the variation can use the following argume
 
 Layer indices are zero-based and refer to the source revision. Use the returned ID for follow-up calls. Times are seconds, distances are centimeters, angles are degrees, and Z is up. The two MCP resources are `tsubunova://studio/guide` and `tsubunova://studio/schema`.
 
+## Build a projectile and attach an impact
+
+Call `tsubunova_cast` with `{"element":"frost","impactId":"frost-nova","charge":0.5,"distance":300,"speed":400,"radius":40,"arc":0}`. The new id contains a five-layer cast and a copy of the source impact. Preview it at `shot.launch` and just after `shot.end` (1.15 s in this example). The source stays unchanged.
+
+Choose `flame`, `frost` or `storm`. Distance, arc, radius and lateral offset are centimeters. Speed is horizontal cm/s. Omit `impactId` for the built-in impact, or try `{"lateral":80}` for a miss without impact layers. Using an impact id requires an unlocked source and a hit. The exported clip has the resolved trajectory and linked delays. The preview sphere is not a runtime collider.
+
 ## Compare nine variations
 
 Call `tsubunova_variations` to generate a 3 × 3 PNG without creating revisions. For example, change only the colors on the first layer of a preset.
@@ -168,6 +174,7 @@ To check another instant, call `tsubunova_preview_multiview` with the returned `
 | `tsubunova_render_sequence` | Shows up to 12 `times` in a contact sheet. |
 | `tsubunova_preview_multiview` | Shows one `time` from up to six `angles`, each with `yaw` and `pitch`. |
 | `tsubunova_analyze_quality` | Renders six times and six principal angles. Optional `time` pins the angles to one instant. Returns the sheet, statistics and warnings. `performance` includes a 32×18 overdraw heatmap, per-layer peak screen coverage, reserved quads and raw gas cache bytes. These are estimates, independent of hardware timings. |
+| `tsubunova_cast` | Creates a charge, projectile and optional impact with first contact time and an angle check. |
 | `tsubunova_variations` | Compares nine local alternatives in a 3 × 3 PNG. Keeps the source and workspace unchanged. |
 | `tsubunova_apply_variation` | Saves a chosen slot as an editable revision with a six-axis check. |
 | `tsubunova_compare` | Shows `before` and `after` in two rows at matching relative times. Accepts up to four `times` from the first project. |

@@ -75,7 +75,7 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   const {rpc,call}=await connect(t,temp());
   assert.deepEqual(await rpc('ping'),{});
   const {tools}=await rpc('tools/list');
-  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_variation','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_variation','tsubunova_cast','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
   const resources=await rpc('resources/list');
   assert.equal(resources.resources.length,2);
@@ -274,6 +274,23 @@ test('Browser shares opt-in copies with MCP, and can load the resulting draft',a
   assert.equal((await (await fetch(url+'/'+edited)).json()).name,'TsubuNova test');
   assert.deepEqual(await (await fetch(url+'/'+id)).json(),azure);
   assert.equal((await fetch(url+'/abc/..%2f.env')).status,404);
+});
+
+test('Cast returns editable timeline links and the contact event without mutating its impact',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const impactId='frost-nova';
+  const source=await call('get',{id:impactId});
+  const result=await call('cast',{element:'frost',distance:300,arc:0,radius:40,charge:.5,speed:400,impactId});
+  assert.equal(result.shot.hit,true);
+  assert.equal(result.shot.end,1.15);
+  const {project}=await call('get',{id:result.id});
+  assert.equal(project.layers.length,source.project.layers.length+5);
+  assert.equal(project.layers[2].travel.x,-260);
+  assert.deepEqual(source,await call('get',{id:impactId}));
+  const missed=await call('cast',{lateral:-90});
+  assert.equal(missed.shot.hit,false);
+  assert.ok((await raw('cast',{radius:0})).isError);
+  assert.ok((await raw('cast',{impactId,lateral:80})).isError);
 });
 
 test('MCP previews nine candidates without saving, then saves only the requested slot',async t=>{

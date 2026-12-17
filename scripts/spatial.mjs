@@ -13,6 +13,8 @@ export function buildSpatial() {
     const target=cs?'unity/TsubuNovaSimulation.cs':'unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaCore.h';
     const animation=readFileSync('core/animation.inc','utf8').trimEnd()
       .replace('CURVE_SIGNATURE', (cs?'public ':'')+'float Curve(int channel,float t,float fallback)'+(cs?'':' const'))
+      .replace('TRAVEL_SIGNATURE',cs?'public V Translation(float time)':'Vec Translation(float time) const')
+      .replace('TRAVEL_VECTOR',cs?'V':'Vec')
       .replace('ANIMATE_SIGNATURE',cs?'public Layer Animated(ref float time)':'Layer Animated(float& time) const')
       .replace('SELF',cs?'this':'*this').replace('PATH_VALUE',cs?'Path':'static_cast<int>(Path)');
     const args='V center,V axisX,V axisY,V axisZ,V tint,float energy,float style,\n            int profile,float depth,float phase,float spin,bool shader,';

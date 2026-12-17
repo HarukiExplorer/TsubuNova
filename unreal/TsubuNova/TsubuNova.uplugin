@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
-  "Version": 14,
-  "VersionName": "2.9.0",
+  "Version": 15,
+  "VersionName": "3.0.0",
   "FriendlyName": "TsubuNova",
   "Description": "Runtime for C++ effects authored in TsubuNova",
   "Category": "Rendering",

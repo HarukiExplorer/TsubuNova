@@ -3,7 +3,7 @@ import {readMesh} from './geometry.mjs';
 import {tr} from './i18n.mjs';
 import {rigLimits} from './lighting.mjs';
 import {carriesForces,forceLimits} from './forces.mjs';
-import {channels,events,timeline,continuous} from './timing.mjs';
+import {travelKeys,carriesTravel,channels,events,timeline,continuous} from './timing.mjs';
 import {shaderGuide,shaderPlan} from './shader.mjs';
 export const paths = {vortex:'motion.vortex', orbit:'motion.orbit', burst:'motion.burst', fountain:'motion.fountain', rain:'motion.rain', drift:'motion.drift',infall:'motion.infall',horizon:'motion.horizon',wave:'motion.wave',nova:'motion.nova',fireball:'motion.fireball',ground:'motion.ground',ice:'motion.ice',bolt:'motion.bolt',arc:'motion.arc',surge:'motion.surge',shader:'motion.shader',rock:'motion.rock',volume:'motion.volume',debris:'motion.debris'};
 export const shapes = {spark:'shape.spark',star:'shape.star',mist:'shape.mist',shard:'shape.shard',dust:'shape.dust',petal:'shape.petal'};
@@ -69,6 +69,7 @@ export const generationSchema = object({look,version:{type:'integer',enum:[1]},n
 // Older projects omit the start time. Keep their serialized representation and IDs stable.
 export const schema=structuredClone(generationSchema);
 Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
+  travel:object(Object.fromEntries(travelKeys.map(k=>[k,{type:'number',minimum:-1000,maximum:1000}]))),
   texture:{type:'string',maxLength:textureLength,description:'Embedded emissive drawing on a shader layer.'},
   mesh:{type:'string',maxLength:40968,description:'Compact static geometry on rock layers, set in the editor.'}});
 // Runtime distances in meters. These are authored locally and inherited on AI edits.
@@ -125,6 +126,7 @@ export function validate(p) {
   shaderPlan([p]);
   const spatial=p.layers.filter(l=>['rock','volume','debris'].includes(l.motion));
   if(spatial.length>6) throw Error(tr('project.spatial'));
+  if(p.layers.some(l=>l.travel&&!carriesTravel(l))) throw Error(tr('travel.invalid'));
   const textures=p.layers.filter(l=>l.texture!==undefined);
   if(textures.length>textureLimit) throw Error(tr('tex.count'));
   for(const l of textures) {

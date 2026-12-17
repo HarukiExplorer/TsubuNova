@@ -38,6 +38,15 @@ namespace TsubuNova
             X=x;Y=y;Z=z;FloorZ=floorZ;Sphere=sphere;Bounce=bounce;Friction=friction;Ground=ground;
         }
     }
+    internal struct Travel
+    {
+        public bool Active;
+        public V From,To;
+        public float Lift;
+        public Travel(float x,float y,float z,float tx,float ty,float tz,float lift) {
+            Active=true;From=new V(x,y,z);To=new V(tx,ty,tz);Lift=lift;
+        }
+    }
     internal struct Layer
     {
         public int Path, Sprite, Count;
@@ -49,6 +58,7 @@ namespace TsubuNova
         public int[] MeshIndices;
         public int MeshSize, MeshFaces;
         public byte[] Texture;
+        public Travel Route;
         public ForceField Forces;
         public LightRig Lights;
         public int QuadCount {
@@ -82,6 +92,15 @@ namespace TsubuNova
         }
         return previous<0?fallback:Keys[previous].Value;
     }
+    // Travel moves the whole emitter. Keep it on the unwarped event clock
+    // so a progress curve on a spark cannot move the point of contact.
+    public V Translation(float time) {
+        float u=(time-Delay)/Life;
+        u=u<0.0f?0.0f:u>1.0f?1.0f:u;
+        V p=Route.From*(1.0f-u)+Route.To*u;
+        p.Z+=4.0f*Route.Lift*u*(1.0f-u);
+        return p;
+    }
     public Layer Animated(ref float time) {
         Layer l=this;
         if(KeyCount==0||time<Delay) return l;
@@ -106,10 +125,10 @@ namespace TsubuNova
         public Layer(int motion,int sprite,int count,float r,float g,float b,float r2,float g2,float b2,
             float size,float glow,float life,float radius,float height,float turns,float spread,float trail,float gravity,float offset,float delay,float linger,float detail,float obstacle,
             float depth,int profile,Key[] keys=null,ForceField forces=default(ForceField),LightRig lights=default(LightRig),
-            float[] meshPoints=null,int[] meshIndices=null,byte[] texture=null)
+            float[] meshPoints=null,int[] meshIndices=null,byte[] texture=null,Travel route=default(Travel))
         {
             Forces=forces;Lights=lights;
-            Texture=texture;
+            Texture=texture;Route=route;
             MeshPoints=meshPoints;MeshIndices=meshIndices;
             MeshSize=meshPoints==null?0:meshPoints.Length/3;
             MeshFaces=meshIndices==null?0:meshIndices.Length/3;
@@ -719,6 +738,18 @@ namespace TsubuNova
                         start=end;edge=next;
                     }
                 }
+            }
+            int first=0;
+            for(int k=0;k<clip.Layers.Length;k++) {
+                Layer layer=clip.Layers[k];
+                int end=first+4*layer.QuadCount;
+                if(layer.Route.Active) {
+                    V move=layer.Translation(time);
+                    for(int i=first;i<end;i+=4)
+                        if(vertices[i].Energy!=0f)
+                            for(int j=i;j<i+4;j++) vertices[j].Position+=move;
+                }
+                first=end;
             }
         }
     }

@@ -48,6 +48,9 @@ extern "C" {
     int gasEnd(int i) {return i>=0&&i<Slots?GasEnd[i]:0;}
     Vertex* buffer() { return Output; }
     void clearLayers() { Slots=Meshes=Textures=0; }
+    void setTravel(float x,float y,float z,float tx,float ty,float tz,float lift) {
+        if(Slots>0) Layers[Slots-1].Route={true,{x,y,z},{tx,ty,tz},lift};
+    }
     unsigned char* setTexture() {
         if(Slots<1||Textures>=MaxTextures) return nullptr;
         Layer& L=Layers[Slots-1];
