@@ -852,10 +852,9 @@ function modal(title,markup='') {
   if(!dialog.open) dialog.showModal();
 }
 bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin});
-bindParts({bytes,audition,bindSound,modal,button,el,current:()=>project,notice,apply(p,index) {
+bindParts({bytes,audition,bindSound,modal,button,el,download,current:()=>project,selection:()=>selected,notice,apply(p,index,fresh) {
   validate(p);draw.prepare(p);
-  const added=index>0;
-  if(!added) resetCamera();
+  if(fresh) resetCamera();
   const start=timeline(p.layers)[index].delay??0;
   tracks.reset();project=p;selected=index;time=Math.min(start+.05,p.duration);
   playing=true;repeatPreview=false;
