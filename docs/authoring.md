@@ -6,9 +6,15 @@
 
 Start a preview and select **SE** beside the playback controls. In **Frost Nova**, press Home to replay the crack as the ice appears. In **Parts**, try **Storm Engine**. Change the lightning start time and replay the combination to hear the difference.
 
-The editor starts muted on every page load. The two buttons share a setting. The first click loads the [local recordings](../web/SOUND-CREDITS.md) and starts playback at the playhead. Select **SE** again to mute. Pause or scrub to stop the sound. Playback speed also changes pitch. Hiding the tab stops the sound until you return.
+The editor starts muted on every page load. The timeline, Parts and Cast share a setting. The first click loads the [local recordings](../web/SOUND-CREDITS.md) and starts playback at the playhead. Select **SE** again to mute. Pause or scrub to stop the sound. Playback speed also changes pitch. Hiding the tab stops the sound until you return.
 
-Enabled layers determine the mix. The editor uses their motions, shapes, colors and resolved trigger times to choose up to three sound types. Simultaneous sounds of the same type can share a cue. These sounds help you judge timing in the editor. Saved projects, engine packages and PNG sheets contain visuals only.
+The editor combines 42 short field recordings and edits into 24 sound types. Each sound can layer an attack, a body and a detail. Simultaneous automatic cues can share a sound. In **Cast**, compare **Ember shot**, **Frost lance** and **Storm bolt** from the first spark through the impact. The listener faces the current camera direction at the start of each pass, so orbiting during playback will not restart a sound.
+
+### Save a sound effect
+
+Use [MCP](../mcp/README.md) to call `tsubunova_export_sound` with `{"id":"frost-nova","style":"cinematic","take":0,"layout":"stereo"}`. Try the same id with `natural` or `game`. The export runs locally on the bundled sounds. The WAV is 48 kHz, 24-bit PCM and lasts exactly one project pass at normal speed. Import it separately in the game editor. The video game packages and PNGs do not play it automatically.
+
+Choose stereo for headphones. For multichannel playback select `5.1` or `7.1.4` with matching speakers. The channel order is front left, front right, center, LFE, back left and back right, followed in 7.1.4 by side left, side right, top front left, top front right, top back left and top back right. These files use WAVEFORMATEXTENSIBLE with fixed channels and contain no Dolby Atmos metadata. Loudness matching aims for about −21 LUFS with a peak ceiling. It is an aid for comparisons and does not certify a delivery format.
 
 ## Build from parts
 

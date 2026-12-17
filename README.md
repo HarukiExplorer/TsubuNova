@@ -86,6 +86,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Check how an effect looks in play | Pause at the moment of impact, orbit the effect and compare six views. Spot a pattern that disappears when seen from the side. |
 | Revisit a shot after an edit | Pause and press **Shift + 1**. Change the glow, orbit, then press **1** to compare at the same angle, zoom and time. |
 | Check the timing by ear | In **Parts**, enable **SE**, choose **Storm Engine** and adjust when the lightning strikes. Play it again to hear the change. |
+| Save sound for a game | Open **Cast**, enable **SE** and compare **Storm bolt** with **Frost lance**. From MCP, use `tsubunova_export_sound` on the result. Import the 48 kHz WAV separately from the effect. |
 | Ask AI for a variation | Describe the change in your own words. Use Codex or Claude via MCP to preview and compare versions, then finish the details yourself. |
 
 ![The same spark cascade from the front, above and behind](docs/media/ember-cascade.png)

@@ -452,7 +452,7 @@ export default {
   "help.flower": "Open Astral Bloom",
   "help.rock": "Open Crystal Vein",
   "help.garden": "Open Moon Garden",
-  "help.sound": "SE previews sound effects in the editor. Each session starts muted. Exports contain visuals only.",
+  "help.sound": "SE starts muted. Enable it to hear charge, flight and impact. The separate MCP WAV export uses bundled sounds.",
   "help.helix": "Open Azure Helix",
   "help.curves": "Use Timing & curves to make smoke follow a mesh or start when another layer ends. Adjust smoke resolution and shading in Look.",
   "help.quality": "Check quality compares times and views. Select a frame to jump to it. AI refinement sends your project and previews to the provider. Local tuning needs no key.",
