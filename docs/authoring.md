@@ -192,6 +192,12 @@ Add a volume and choose a source such as fire, smoke, jet or dust. **Follow path
 
 **Look** controls exposure, bloom, contrast, firelight, shadows and turbulence. WebGPU supports smoke grids of 32³, 64³ and 128³. The browser uses a 32³ fallback when WebGPU is unavailable. The game runtimes play cached light and density, using 32³ at low and medium quality or 64³ at high quality. A particle-only look skips this cache. The engine's camera, exposure and bloom also influence the result.
 
+### Particle and smoke quality
+
+- Open **Parts → New effect → Combinations**, search for `sleet-squall`, apply it and orbit the preview. On WebGL 2 the status shows **Instanced particles** when TsubuNova sends a compact set of sparks and trails to the GPU. The C++ simulation still determines each particle's position, width, light and timing.
+- This path starts at 128 eligible quads. Solid meshes, debris, gas, diagnostics and CPU rendering keep the expanded buffer. Rendering automatically falls back if instancing is unavailable. Engine exports retain their own players.
+- Try **Storm Engine** (`storm-engine`) for smoke. Set **Look → High** and render a short video around a bright frame. When the clip contains a volume, its summary also shows the last active smoke grid. WebGPU supports 32³, 64³ and 128³ depending on quality. Without WebGPU, a high-quality movie uses a 64³ Wasm grid. The live portable preview and other movie quality levels use 32³. A larger grid takes more memory and time.
+
 ### Light the effect
 
 Open **Help → Open Ember Cascade**. Pause at a bright frame and press **Pin A**. In **Look**, choose **Backlight** or **Pulsing light**, then turn on **Compare**. Orbit both sides together. Adjust key direction in degrees and set the point position and radius in local centimeters. A pulse rate of zero keeps its intensity steady. **Remove lighting overrides** restores the original shading without changing exposure or bloom.
