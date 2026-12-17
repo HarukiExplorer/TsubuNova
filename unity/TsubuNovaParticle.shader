@@ -1,6 +1,10 @@
 Shader "TsubuNova/Particle"
 {
-    Properties { [NoScaleOffset] _TsubuNovaVolume ("Volume atlas", 2D) = "white" {} }
+    Properties
+    {
+        [NoScaleOffset] _TsubuNovaVolume ("Volume atlas", 2D) = "white" {}
+        [HideInInspector] _TsubuNovaResponse ("RGB gain and coverage", Vector) = (1,1,1,1)
+    }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
@@ -23,6 +27,7 @@ Shader "TsubuNova/Particle"
 
             sampler2D _TsubuNovaScene;
             float _TsubuNovaSlope;
+            float4 _TsubuNovaResponse;
             struct Input {
                 float4 pos : POSITION;
                 float2 uv : TEXCOORD0;
@@ -44,12 +49,12 @@ Shader "TsubuNova/Particle"
                 return o;
             }
             float4 frag(Output i) : SV_Target {
-                if(i.info.y>=62.) return fxSlice(float3(i.uv,i.info.x),i.tint.rgb,(i.info.y-62.)*(30./.875),_TsubuNovaVolume);
+                if(i.info.y>=62.) return _TsubuNovaResponse*fxSlice(float3(i.uv,i.info.x),i.tint.rgb,(i.info.y-62.)*(30./.875),_TsubuNovaVolume);
                 if(i.info.y>=8.) {
-                    float4 f=fxSurface(i.uv.x,i.uv.y,i.info.y,i.info.x,i.tint.r,i.tint.g,i.tint.b,_TsubuNovaSlope);
+                    float4 f=_TsubuNovaResponse*fxSurface(i.uv.x,i.uv.y,i.info.y,i.info.x,i.tint.r,i.tint.g,i.tint.b,_TsubuNovaSlope);
                     if(i.info.y<9.) {
                         float d=length(i.uv);
-                        float k=(1.-smoothstep(.33,1.,d))*smoothstep(.20,.26,d);
+                        float k=_TsubuNovaResponse.a*(1.-smoothstep(.33,1.,d))*smoothstep(.20,.26,d);
                         if(k>0.) {
                             float2 offset=-i.uv*.056*k/max(.25,d);
                             #if UNITY_UV_STARTS_AT_TOP
@@ -62,7 +67,7 @@ Shader "TsubuNova/Particle"
                     }
                     return f;
                 }
-                return fxSprite(i.uv,i.info,i.tint.rgb);
+                return _TsubuNovaResponse*fxSprite(i.uv,i.info,i.tint.rgb);
             }
             ENDCG
         }

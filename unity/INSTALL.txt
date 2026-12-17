@@ -32,3 +32,28 @@ open its JSON file from Projects in TsubuNova.
 For projects with distance fade, Use Particle Lod follows the camera distance
 from the effect origin. Author its start and end in meters in TsubuNova.
 Disable it to keep full particle detail. The volume slice control is separate.
+
+Control one instance during play
+On a TsubuNova.TsubuNovaEffect component named fx, call these from C#.
+If you override the shader, keep the _TsubuNovaResponse vector.
+
+fx.SetColor(new Color(0.5f, 0.85f, 1f));
+fx.SetIntensity(1.4f);
+fx.SetRadius(1.25f);
+fx.SetTargetLocation(fx.transform.position + new Vector3(2.4f, 0.3f, 0f));
+fx.Play();
+
+Color multiplies linear RGB (0 to 4 per channel, alpha ignored). Intensity
+ranges from 0 to 16. Values below 1 fade coverage and refraction as well.
+Radius scales the effect around its focus from 0.01 to 100 times its size.
+The default multiplier is 1 for each value. Changes take effect on the next
+frame. Play rewinds while keeping these settings. Call ResetParameters()
+before reusing a pooled instance with the original settings.
+
+SetTargetLocation takes a world position in metres. For clips marked [Cast]
+in the effect list, the projectile starts at the instance origin and follows
+its arc to that position. Keep the five Cast layers in their original order
+and preserve their paths and links. Other clips place their focus at the
+target. Call the method again to track a moving point. ClearTargetLocation()
+restores the original path. Timing and hit or miss effects stay as authored.
+Your game handles collisions, damage and sound playback.
