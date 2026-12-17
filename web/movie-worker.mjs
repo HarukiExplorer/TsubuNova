@@ -1,0 +1,89 @@
+import {validate} from './project.mjs';
+import {camera,createRenderer,kernel} from './renderer.mjs';
+import {codecOptions,movieAt,moviePlan,movieSound} from './movie.mjs';
+import {muxMovie,maxMovieBytes} from './movie-mux.mjs';
+
+// Only the current frame and encoder queue are live as uncompressed
+// pictures. Closing the dialog terminates this dedicated worker.
+async function movie({project,view,slots,options,channels}) {
+  validate(project);
+  const plan=moviePlan(project.duration,view,slots,options);
+  const config=await codecOptions(plan);
+  if(!config) throw Error('movie.unsupported');
+  const response=await fetch('/tsubunova.wasm');
+  if(!response.ok) throw Error('movie.encode');
+  const core=await kernel(await response.arrayBuffer());
+  const {width:w,height:h,frames,fps}=plan;
+  const canvas=new OffscreenCanvas(w,h),ctx=canvas.getContext('2d',{alpha:false});
+  const fine=plan.quality==='fine',scale=fine&&Math.max(w,h)<=1280?2:1;
+  const surface=new OffscreenCanvas(w*scale,h*scale),draw=createRenderer(surface,core,{full:true});
+  draw.prepare(project);core.set(project);
+  ctx.imageSmoothingQuality='high';
+  const video=[],audio=[],meta={vp8:config.video.codec==='vp8'};
+  let total=0,issue,encoder,sound;
+  function output(track,list) {
+    return (chunk,info)=>{
+      if(issue) return;
+      total+=chunk.byteLength;
+      if(total>maxMovieBytes) {issue=Error('movie.size');return;}
+      const config=info?.decoderConfig?.description;
+      if(config) {
+        const data=new Uint8Array(config).slice();
+        if(meta[track]&&(meta[track].length!==data.length||meta[track].some((x,i)=>x!==data[i]))) {
+          issue=Error('movie.encode');return;
+        }
+        meta[track]=data;
+      }
+      const bytes=new Uint8Array(chunk.byteLength);chunk.copyTo(bytes);
+      list.push({time:chunk.timestamp,key:chunk.type==='key',bytes});
+    };
+  }
+  function error() {issue??=Error('movie.encode');}
+  function check() {if(issue) throw issue;}
+  function picture(index,offset,opacity) {
+    const eye=movieAt(plan,index,offset);
+    const cam=camera(eye,project,w*scale,h*scale);
+    draw(core.frame(project.seed,eye.time,cam),cam,w*scale,h*scale,false);
+    ctx.globalAlpha=opacity;
+    ctx.drawImage(surface,0,0,w,h);
+  }
+  try {
+    encoder=new VideoEncoder({output:output('video',video),error});
+    encoder.configure(config.video);
+    if(plan.sound) {
+      const pcm=movieSound(plan,channels);
+      sound=new AudioEncoder({output:output('audio',audio),error});
+      sound.configure(config.audio);
+      const track=new AudioData({format:'f32-planar',sampleRate:48000,numberOfChannels:2,
+        timestamp:0,numberOfFrames:pcm.frames,data:pcm.data});
+      try {sound.encode(track);} finally {track.close();}
+      await sound.flush();check();
+    }
+    const stamp=i=>Math.round(i*1e6/fps);
+    for(let i=0;i<frames;i++) {
+      if(fine) {picture(i,-.125,1);picture(i,.125,.5);}
+      else picture(i,0,1);
+      const frame=new VideoFrame(canvas,{timestamp:stamp(i),duration:stamp(i+1)-stamp(i)});
+      try {encoder.encode(frame,{keyFrame:i%fps===0});} finally {frame.close();}
+      if((i+1)%fps===0||i===frames-1) await encoder.flush();
+      else if(encoder.encodeQueueSize>6) {
+        // Recheck at task boundaries so an encoder failure cannot strand a waiter.
+        const end=performance.now()+30000;
+        while(!issue&&encoder.encodeQueueSize>4) {
+          if(performance.now()>end) throw Error('movie.encode');
+          await new Promise(r=>setTimeout(r,4));
+        }
+      }
+      check();
+      if(i===0||(i+1)%3===0||i===frames-1) self.postMessage({done:i+1,total:frames});
+    }
+    return muxMovie(plan,video,audio,meta);
+  } finally {
+    if(encoder?.state==='configured') encoder.close();
+    if(sound?.state==='configured') sound.close();
+  }
+}
+self.onmessage=async({data})=>{
+  try {self.postMessage({file:await movie(data)});}
+  catch(e) {self.postMessage({error:['movie.size','movie.options','movie.unsupported'].includes(e.message)?e.message:'movie.encode'});}
+};
