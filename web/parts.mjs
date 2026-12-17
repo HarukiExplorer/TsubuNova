@@ -90,6 +90,7 @@ function endTime(layers) {
 function maxScale(layers) {
   let max=partControls.scale.max;
   for(const layer of layers) {
+    for(const value of Object.values(layer.travel??{})) if(value) max=Math.min(max,1000/Math.abs(value));
     for(const key of ['size','height','radius','gravity']) {
       const value=layer[key];
       if(value) max=Math.min(max,limits[key][value<0?1:2]/value);
@@ -195,6 +196,9 @@ export function composeParts(items,{base,name,replaceIndex,custom,grouped=false}
       if(l.trigger>=0) l.trigger+=first;
       else if(!saved||start) l.delay=+((l.delay??0)+start).toFixed(5);
       for(const key of ['radius','height','gravity']) l[key]=Math.round(l[key]*scale);
+      if(l.travel&&scale!==1) {
+        for(const key of Object.keys(l.travel)) l.travel[key]=+(l.travel[key]*scale).toFixed(6);
+      }
       l.offset=Math.round(p.focus+lift+l.offset*scale);
       if(!saved||scale!==1) l.size=Math.max(limits.size[1],+(l.size*scale).toFixed(4));
       if(!saved||intensity!==1) l.glow=Math.max(limits.glow[1],Math.min(limits.glow[2],+(l.glow*intensity).toFixed(4)));

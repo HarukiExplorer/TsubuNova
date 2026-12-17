@@ -16,6 +16,15 @@
         }
         return previous<0?fallback:Keys[previous].Value;
     }
+    // Travel moves the whole emitter. Keep it on the unwarped event clock
+    // so a progress curve on a spark cannot move the point of contact.
+    TRAVEL_SIGNATURE {
+        float u=(time-Delay)/Life;
+        u=u<0.0f?0.0f:u>1.0f?1.0f:u;
+        TRAVEL_VECTOR p=Route.From*(1.0f-u)+Route.To*u;
+        p.Z+=4.0f*Route.Lift*u*(1.0f-u);
+        return p;
+    }
     ANIMATE_SIGNATURE {
         Layer l=SELF;
         if(KeyCount==0||time<Delay) return l;
