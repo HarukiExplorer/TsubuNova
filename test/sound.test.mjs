@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
 import {server} from '../server.mjs';
-import {cueSheet,createAudition} from '../web/sound.mjs';
+import {createAudition} from '../web/sound.mjs';
+import {cueSheet,score,gestures} from '../web/score.mjs';
+import {unpackBank,recordings} from '../web/foley.mjs';
 import {makeLayer,presets} from '../web/presets.mjs';
 import {parts,composeParts} from '../web/parts.mjs';
 import {parseProject,serializeProject} from '../web/project.mjs';
@@ -15,21 +17,29 @@ test('Every preset, example, part and combination has a bounded, non-destructive
   const examples=['AstralBloom','AzureHelix','Stone','MoonGarden'].map(name=>parseProject(
     readFileSync(new URL('../examples/'+name+'.tsubunova.json',import.meta.url),'utf8')));
   const library=parts.map(({id})=>composeParts([{id}],{name:id}));
-  const kinds=new Map();
+  const kinds=new Set();
   for(const p of [...presets,...examples,...library]) {
     const original=serializeProject(p);
     const cues=cueSheet(p);
     assert.ok(cues.length>0,p.name);
-    assert.ok(new Set(cues.map(c=>c.kind)).size<=3);
-    for(const {kind,start,end,offset,gain} of cues) {
+    assert.ok(cues.length<=p.layers.length);
+    const events=score(p);
+    assert.ok(events.length>0&&events.length<=3*cues.length);
+    for(const e of events) {
+      assert.ok(Object.hasOwn(recordings,e.name));
+      assert.ok(e.start<e.end&&e.end<=p.duration&&e.rate>0&&e.gain>0);
+    }
+    for(const {kind,start,end,gain} of cues) {
       assert.ok(start>=0&&start<end&&end<=p.duration,p.name);
       assert.ok(gain>0&&gain<=1);
-      assert.ok(offset>=.5&&offset+6<=105);
-      kinds.set(kind,offset);
+      assert.ok(Object.hasOwn(gestures,kind));
+      kinds.add(kind);
     }
     assert.equal(serializeProject(p),original);
   }
-  assert.equal(new Set(kinds.values()).size,15);
+  assert.ok(kinds.size>=15);
+  const attacks=['fireball','burst','nova'].map(motion=>score(project(layer(motion)))[0].name);
+  assert.equal(new Set(attacks).size,3);
 });
 
 test('Triggers use the effective end, suppress duplicate impacts and preserve gaps',()=>{
@@ -55,7 +65,7 @@ function device() {
     },
     createGain(){return {...node,gain:{setValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){}}};}
   };
-  return {ctx,sources,open:()=>ctx,read:async()=>({})};
+  return {ctx,sources,open:()=>ctx,read:async()=>async p=>({duration:p.duration})};
 }
 
 test('Stays muted until a gesture and never starts after a cancelled or failed load',async()=>{
@@ -105,37 +115,34 @@ test('Rapidly re-enabling shares one decode and discards the stale start',async(
 test('Timeline schedules once and follows speed, pause, seek, edits, clock drift and loops',async()=>{
   const d=device(),a=createAudition(d);
   const p=project(layer('rain',{delay:1}));
-  const offset=cueSheet(p)[0].offset;
   await a.toggle();
-  a.sync(p,0,0,2,true);
+  await a.sync(p,0,0,2,true);
   const first=d.sources[0];
-  assert.deepEqual(first.started,[2.5,offset]);
+  assert.deepEqual(first.started,[2,0]);
   assert.equal(first.stopped,8);
   assert.equal(first.playbackRate.value,2);
-  assert.ok(first.loop);
-  assert.equal(first.loopStart,offset);
-  assert.equal(first.loopEnd,offset+6);
+  assert.ok(!first.loop);
   d.ctx.currentTime=2.5;
-  a.sync(p,0,1,2,true);
+  await a.sync(p,0,1,2,true);
   assert.equal(d.sources.length,1);
-  a.sync(p,0,1,2,false);
+  await a.sync(p,0,1,2,false);
   assert.ok(first.stopped<2.52);
   first.onended();
-  a.sync(p,0,8,.5,true);
-  assert.deepEqual(d.sources.at(-1).started,[2.5,offset+1]);
-  a.sync(p,1,8,.5,true);
-  a.sync(p,1,8,1,true);
-  a.sync(p,1,0,1,true);
+  await a.sync(p,0,8,.5,true);
+  assert.deepEqual(d.sources.at(-1).started,[2.5,8]);
+  await a.sync(p,1,8,.5,true);
+  await a.sync(p,1,8,1,true);
+  await a.sync(p,1,0,1,true);
   d.ctx.currentTime=2.75;
-  a.sync(p,1,.11,1,true);
+  await a.sync(p,1,.11,1,true);
   assert.equal(d.sources.length,6);
   d.ctx.state='suspended';
-  a.sync(p,1,.2,1,true);
+  await a.sync(p,1,.2,1,true);
   assert.ok(d.sources.at(-1).stopped<2.77);
   d.ctx.state='running';
-  a.sync(project(layer('ice',{life:10})),0,7,1,true);
-  assert.equal(d.sources.length,6,'never play into a neighboring cell');
-  a.sync(p,1,.2,1,true);
+  await a.sync(project(layer('ice',{life:10})),0,12,1,true);
+  assert.equal(d.sources.length,6,'never play beyond the last frame');
+  await a.sync(p,1,.2,1,true);
   a.mute();
   assert.equal(a.enabled,false);
   assert.ok(d.sources.at(-1).stopped<2.77);
@@ -146,24 +153,39 @@ test('Local playback serves just the expected files and rejects invalid audio',a
   await once(app,'listening');
   t.after(()=>app.close());
   const origin='http://127.0.0.1:'+app.address().port;
-  const res=await fetch(origin+'/preview-se.mp3');
+  const res=await fetch(origin+'/foley.wav');
   assert.equal(res.status,200);
-  assert.equal(res.headers.get('content-type'),'audio/mpeg');
+  assert.equal(res.headers.get('content-type'),'audio/wav');
   const audio=Buffer.from(await res.arrayBuffer());
-  assert.deepEqual(audio,readFileSync(new URL('../web/preview-se.mp3',import.meta.url)));
+  assert.deepEqual(audio,readFileSync(new URL('../web/foley.wav',import.meta.url)));
   assert.equal((await fetch(origin+'/sound.mjs')).status,200);
-  assert.equal((await fetch(origin+'/other.mp3')).status,404);
+  assert.equal((await fetch(origin+'/other.wav')).status,404);
   assert.equal((await fetch(origin+'/SOUND-CREDITS.md')).status,404);
-  const d=device();
-  let decoded=0;
-  d.ctx.decodeAudioData=async bytes=>{
-    assert.equal(bytes.byteLength,audio.length);
-    return {duration:++decoded===1?2:105,numberOfChannels:2};
-  };
-  const get=globalThis.fetch;
-  t.mock.method(globalThis,'fetch',url=>get(origin+url));
-  const a=createAudition({open:d.open});
-  assert.equal(await a.toggle(),false);
-  assert.equal(await a.toggle(),true);
-  assert.equal(decoded,2);
+  assert.equal((await fetch(origin+'/audio-worker.mjs')).status,200);
+  assert.equal(Object.keys(unpackBank(audio)).length,42);
+  assert.throws(()=>unpackBank(audio.subarray(0,audio.length-1)));
+  audio[0]=0;
+  assert.throws(()=>unpackBank(audio));
+});
+
+test('Render latency follows the latest playhead and never unmutes on completion',async()=>{
+  const d=device(),wait=Promise.withResolvers(),renders=[];
+  const a=createAudition({...d,read:async()=>async(p,yaw)=>{renders.push(yaw);await wait.promise;return {duration:p.duration};}});
+  const p=project(layer('bolt'));
+  await a.toggle();
+  const pending=a.sync(p,1,.25,1,true,.72);
+  a.sync(p,1,.73,2,true,.92);
+  wait.resolve();
+  await pending;
+  assert.deepEqual(d.sources[0].started,[2,.73]);
+  assert.equal(d.sources[0].playbackRate.value,2);
+  assert.deepEqual(renders,[.72]);
+  const stale=a.sync(p,1,0,1,true,.92);
+  a.stop();
+  await stale;
+  assert.equal(d.sources.length,1);
+  const away=a.sync(p,2,0,1,true);
+  a.mute();
+  await away;
+  assert.equal(d.sources.length,1);
 });
