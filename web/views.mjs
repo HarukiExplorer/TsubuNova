@@ -226,5 +226,5 @@ export function bindViews({button,el,notice,download,current,duration,recall}) {
     show(true);
     commit(rows,0,'views.loaded');
   }
-  return {refresh,keydown,load,get open(){return !panel.hidden;}};
+  return {refresh,keydown,load,snapshot:()=>structuredClone(slots),get open(){return !panel.hidden;}};
 }

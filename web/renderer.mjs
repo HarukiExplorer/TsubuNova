@@ -273,10 +273,10 @@ function filterLights(data,cam,h) {
   }
 }
 
-export function createRenderer(canvas,core) {
+export function createRenderer(canvas,core,{full=false}={}) {
   // A separate render surface lets us switch to the same CPU renderer as MCP
   // without invalidating pointer handlers if a GPU context is lost.
-  const surface=document.createElement('canvas');
+  const surface=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');
   const ctx=canvas.getContext('2d',{alpha:false});
   const gl=surface.getContext('webgl2',{alpha:false,depth:false,antialias:false,powerPreference:'high-performance'});
   let draw;
@@ -291,7 +291,7 @@ export function createRenderer(canvas,core) {
       return;
     }
     // Bound the CPU fallback even on ultra-wide or high-DPI monitors.
-    const scale=Math.min(1,400/Math.max(w,h));
+    const scale=full?1:Math.min(1,400/Math.max(w,h));
     w=Math.max(64,Math.round(w*scale));h=Math.max(64,Math.round(h*scale));
     if(canvas.width!==w||canvas.height!==h) { canvas.width=w;canvas.height=h; }
     const rgb=referenceFrame(data,cam,h,w,core,true);

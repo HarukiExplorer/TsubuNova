@@ -61,7 +61,7 @@ const examples={
 if(import.meta.webDemo) {
   document.body.inert=true;
   const {bindDemo}=await import('../demo/editor.mjs');
-  bindDemo({modal,notice,download,current:()=>project,shot:()=>captureView(view,time),load:loadSample});
+  bindDemo({modal,notice,download,shots:()=>views.snapshot(),current:()=>project,shot:()=>captureView(view,time),load:loadSample});
 }
 translatePage();
 decorate();
@@ -828,7 +828,7 @@ new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
 let last,fpsStart,frames=0;
 async function animate(now) {
   fpsStart??=now;
-  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('cast-panel')||$('mixer-panel')||$('model-panel')||$('card-editor')||$('export-name'))) {
+  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('cast-panel')||$('mixer-panel')||$('movie-panel')||$('model-panel')||$('card-editor')||$('export-name'))) {
     last=fpsStart=now;frames=0;
     requestAnimationFrame(animate);return;
   }
@@ -1208,7 +1208,7 @@ if(!import.meta.webDemo) $('mcp').onclick=()=>{
   $('refresh').onclick=()=>refresh();
   refresh();
 };
-const aiTarget=import.meta.webDemo?null:bindDialogs({modal,post,notice,download,current:()=>project,shot:()=>captureView(view,time),camera:()=>({yaw:(view.yaw*180/Math.PI)%360,pitch:view.pitch*180/Math.PI,zoom:view.zoom,ortho:view.ortho}),icon});
+const aiTarget=import.meta.webDemo?null:bindDialogs({modal,post,notice,download,shots:()=>views.snapshot(),current:()=>project,shot:()=>captureView(view,time),camera:()=>({yaw:(view.yaw*180/Math.PI)%360,pitch:view.pitch*180/Math.PI,zoom:view.zoom,ortho:view.ortho}),icon});
 let reference;
 function referencePreview(data) {
   reference=data;

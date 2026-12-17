@@ -115,6 +115,29 @@ try {
   await page.click('.target[value=card]');
   const png=await download('#card-download');
   assert.deepEqual(parseCard(png).project,project);
+  await page.click('#export');
+  await page.click('.target[value=movie]');
+  await page.selectOption('#film-format','webm');
+  await page.selectOption('#film-mode','orbit');
+  await page.selectOption('#film-sizeLabel',{value:'360'});
+  await page.selectOption('#film-ratio','vertical');
+  await page.selectOption('#film-rate',{value:'24'});
+  await page.fill('#film-end','0.25');
+  await page.check('#film-sound');
+  await page.waitForSelector('#film-start:enabled');
+  await page.click('#film-start');
+  await page.waitForSelector('#film-save:visible');
+  await page.waitForFunction(()=>document.getElementById('film-result').readyState>=2);
+  const video=await page.locator('#film-result').evaluate(v=>[v.videoWidth,v.videoHeight,v.duration]);
+  assert.deepEqual(video.slice(0,2),[360,640]);
+  assert.ok(Math.abs(video[2]-.25)<.01);
+  const encoded=await download('#film-save');
+  assert.equal(encoded.readUInt32BE(0),0x1a45dfa3);
+  assert.ok(encoded.includes('A_OPUS'));
+  await page.click('#film-again');
+  await page.fill('#film-startTime','1');
+  assert.ok(await page.isDisabled('#film-start'));
+  await page.click('#film-cancel');
   await page.selectOption('#sample','garden');
   await page.waitForFunction(()=>document.querySelector('#name').value==='Moon Garden');
   await page.setInputFiles('#file',{name:'saved.tsubunova.png',mimeType:'image/png',buffer:png});
@@ -300,7 +323,7 @@ try {
   assert.ok(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await page.click('#var-cancel');
   assert.deepEqual(issues,[]);
-  console.log('Chrome verified samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links and sound export, chat handoff, languages and editable files.');
+  console.log('Chrome verified samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links, sound export and vertical WebM playback, chat handoff, languages and editable files.');
 } finally {
   await browser?.close();
   site.close();

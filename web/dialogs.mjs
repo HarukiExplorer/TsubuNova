@@ -1,8 +1,9 @@
+import {moviePanel,movieButton} from './movie-panel.mjs';
 import {cardPanel} from './card-panel.mjs';
 import {tr,language} from './i18n.mjs';
 const $=id=>document.getElementById(id);
 
-export function bindDialogs({modal,post,notice,download,current,camera,shot,icon}) {
+export function bindDialogs({modal,post,notice,download,current,camera,shot,shots,icon}) {
   let config,active='external';
   const dialog=$('dialog');
   const labels={openai:'OpenAI',claude:'Claude',gemini:'Gemini',get external(){return tr('ui.chat');}};
@@ -184,6 +185,7 @@ export function bindDialogs({modal,post,notice,download,current,camera,shot,icon
           <span><strong>Godot 4.8 .NET</strong><small>${tr('export.godot')}</small></span></button>
         <button class="target" value="flipbook" aria-expanded="false" aria-controls="flip-options"><span class="engine-icon">PNG</span>
           <span><strong>${tr('export.flipbook')}</strong><small>${tr('export.atlas')}</small></span></button>
+        ${movieButton()}
         <button class="target" value="card"><span class="engine-icon">PNG</span>
           <span><strong>${tr('card.title')}</strong><small>${tr('card.hint')}</small></span></button>
       </div>
@@ -279,6 +281,7 @@ export function bindDialogs({modal,post,notice,download,current,camera,shot,icon
     for(const b of buttons) {
       b.insertAdjacentHTML('beforeend',icon('export',19));
       b.onclick=()=>{
+        if(b.value==='movie') return moviePanel({project:p,view:mark,slots:shots(),modal,download});
         if(b.value==='card') return cardPanel({project:p,view:mark,modal,notice,download,
           renderCard:async(project,options,signal)=>(await post('export',{engine:'card',project,options},signal)).blob()});
         if(!['flipbook','unity'].includes(b.value)) return run(b.value);

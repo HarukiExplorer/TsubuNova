@@ -113,7 +113,18 @@ The browser shares these slots across projects at the same local address. Use **
 
 Open [Moon Garden](../examples/MoonGarden.tsubunova.json), press **V**, choose **Load sample views**, then **Play camera move**. The sample button appears only when all slots are empty. It fits the motion to the current duration. For the exact original times, open [its camera file](../examples/MoonGarden.views.json). The Windows ZIP keeps both files under `app/examples/`. The other downloads of the editor use `examples/`.
 
-To render the same 5.5-second move as a silent MP4, install FFmpeg with libx264 and run this from the project root or the Node.js download.
+## Render a video
+
+1. Open **Export → Video** in the demo or downloaded editor. Start with a short 720p clip at 30 fps. Choose 16:9, 9:16 or 1:1 and scrub to check the edges of the frame. The output includes the effect on its dark background, without controls or guides.
+2. Keep the current angle, choose **Orbit** and enter a signed turn in degrees, or choose **Saved views** to follow the [camera move](#save-and-replay-camera-views). Saved views set the start and end times. For the other modes you can trim both ends. Leave at least 0.05 seconds. Each pass rounds to the nearest whole frame.
+3. Turn on **Include stereo sound effects** to use the applied [mix](#listen-while-editing). Reconnect any linked recordings first. Panning follows the camera. Sound is off by default and independent of the preview mute button.
+4. Choose **Render video**, play the result, then save it. To compare another angle, change settings and render again. Stopping or closing the window discards the unsaved clip.
+
+Rendering uses WebCodecs on your device. Try WebM if MP4 is unavailable, lower the resolution or switch browsers. Video uses H.264 or VP9/VP8 with optional 48 kHz AAC or Opus stereo. Choose 360p, 720p or 1080p at 24, 30 or 60 fps. **Fine · motion blur** samples the action twice per frame and also draws at double resolution for 360p and 720p. It takes longer. Up to four repeats fit within 30 seconds and a 128 MiB limit on encoded samples. For transparency use a flipbook in the downloaded editor.
+
+### Render from the command line
+
+To render the same 5.5-second Moon Garden move as a silent MP4, install FFmpeg with libx264 and run this from the project root or the Node.js download.
 
 ```sh
 node scripts/render.mjs examples/MoonGarden.tsubunova.json output/Garden.mp4 --views examples/MoonGarden.views.json --height 720 --fps 30 --samples 2

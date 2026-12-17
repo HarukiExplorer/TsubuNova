@@ -3,6 +3,7 @@
 import {sampleRate as rate} from './foley.mjs';
 import {positionAt,timeline} from './timing.mjs';
 import {layouts,score} from './score.mjs';
+import {movieView} from './movie.mjs';
 
 const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
 const frames=s=>Math.round(s*rate);
@@ -21,7 +22,7 @@ function levels(out,cue,l,now,cam,span) {
   const angle=t*2*Math.PI*l.turns+.43;
   const px=x+(orbit?l.radius*.68*Math.cos(angle):0);
   const py=y+(orbit?l.radius*.68*Math.sin(angle):0);
-  const u=cam.yaw??0;
+  const u=cam.move?movieView(cam.move,now).yaw:(cam.yaw??0);
   const pan=clamp(cue.pan+(px*Math.cos(u)+py*Math.sin(u))*2/span+cue.sweep*t,-1,1);
   if(out.length===2) {
     out[0]=Math.sqrt(.5-.5*pan);out[1]=Math.sqrt(.5+.5*pan);return;
@@ -179,7 +180,7 @@ function finish(bus,gain) {
   }
 }
 
-export function mixSound(project,bank,{layout='stereo',mix={},yaw=0,samples=new Map(),match=project.audio?.match??true,solo}={}) {
+export function mixSound(project,bank,{layout='stereo',mix={},yaw=0,move,samples=new Map(),match=project.audio?.match??true,solo}={}) {
   const channels=counts[layouts.indexOf(layout)];
   if(!channels||!Number.isFinite(yaw)||!Number.isFinite(project.duration)||project.duration<.5||
     project.duration>30||project.layers.length>24) throw Error('Invalid mix size.');
@@ -187,7 +188,7 @@ export function mixSound(project,bank,{layout='stereo',mix={},yaw=0,samples=new 
   const layers=timeline(project.layers);
   const output=Array.from({length:channels},()=>new Float32Array(n));
   const roomInput=new Float32Array(n);
-  const cam={yaw,focus:project.focus};
+  const cam={yaw,focus:project.focus,move};
   const events=score(project,mix,solo);
   for(const e of events) {
     const src=e.custom?samples.get(e.name):[bank[e.name]];
