@@ -351,6 +351,24 @@ node scripts/render.mjs examples/AstralBloom.tsubunova.json output/Bloom.mp4 --h
 
 The renderer protects existing videos unless you pass `--overwrite`. For volume rendering on supported hardware, see the [optional GPU setup](../CONTRIBUTING.md) and use `--gpu --quality high`.
 
+### Control an effect in a game
+
+Export a fresh ZIP and follow its `README.txt` to install the player and matching shader. Try **Cast → Storm bolt** in the downloaded editor. Place the exported player at the caster's hand and call these methods on that instance. For a second player, try a different color and size. Each keeps its own settings.
+
+| Method | Effect |
+| --- | --- |
+| `SetColor(color)` | Multiply linear RGB by the supplied values, each clamped to 0–4. Alpha is ignored. |
+| `SetIntensity(1.4f)` | Increase brightness. The range is 0–16 and values below 1 also fade coverage and refraction. |
+| `SetRadius(1.5f)` | Draw at 1.5 times the original size. The range is 0.01–100. |
+| `SetTargetLocation(point)` | Set the world-space destination in engine units. Unreal uses centimeters. Unity and Godot use meters. |
+| `Play()` | Restart with the current settings. |
+| `ClearTargetLocation()` | Restore the authored path while keeping the other changes. |
+| `ResetParameters()` | Clear the target and reset the color, intensity and radius multipliers to 1. |
+
+The player applies changes on the next frame. For a moving destination, pass an updated point each frame. A clip marked `[Cast]` in the ZIP launches at the player origin and bends the trail to reach the target. Keep the first five Cast layers in order with their original path and trigger links. Other clips place their focus at the destination. Scaling preserves that point. The action keeps its original duration and hit or miss animation. Implement collisions, damage and sound in your game.
+
+See the code examples for [Unreal C++ and Blueprint](../unreal/INSTALL.txt), [Unity C#](../unity/INSTALL.txt) and [Godot .NET](../godot/INSTALL.txt). When upgrading in Unreal, run `TsubuNova.InstallMaterial` and assign the new versioned material from the ZIP instructions.
+
 ### Smooth a transparent atlas
 
 In **Export → Flipbook**, **Edge smoothing** at 2×2 averages four samples of brightness and coverage before tone mapping. **Motion blur** takes two or four centered samples across half a frame. Fast sparks leave short streaks. These options keep the same tile size and two-pixel gutter. Combining both can take up to 16 samples per pixel. Leave both at their defaults for the fastest export. When enabled, `Atlas.json` records the settings in `sampling`.
