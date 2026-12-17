@@ -160,6 +160,23 @@ try {
   assert.notDeepEqual(variant,jelly);
   await page.click('#undo');
   assert.deepEqual(parseProject((await download('#save')).toString()),jelly);
+  // Opening a model adds an editable layer only after preview and confirmation.
+  const meshFile={name:'example.obj',mimeType:'text/plain',
+    buffer:Buffer.from('v 0 0 1\nv 0 -1 0\nv 1 0 0\nv -1 1 0\nf 1 2 3\nf 1 3 4\nf 1 4 2\nf 2 4 3')};
+  await page.setInputFiles('#file',meshFile);
+  await page.waitForSelector('#model-view');
+  await page.check('#model-y');
+  for(const style of ['lava','prism','alloy']) {
+    await page.click('#model-styles button[value='+style+']');
+    assert.ok(await page.isEnabled('#model-apply'));
+  }
+  await page.click('#model-apply');
+  const imported=parseProject((await download('#save')).toString());
+  assert.equal(imported.layers.length,jelly.layers.length+1);
+  assert.ok(imported.layers.at(-1).mesh);
+  assert.ok(imported.layers.at(-1).shader);
+  await page.click('#undo');
+  assert.deepEqual(parseProject((await download('#save')).toString()),jelly);
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.click('#parts');
@@ -172,7 +189,7 @@ try {
   assert.ok(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await page.click('#var-cancel');
   assert.deepEqual(issues,[]);
-  console.log('Chrome verified samples, camera controls, parts, variations, chat handoff, languages and editable files.');
+  console.log('Chrome verified samples, camera controls, parts, variations, mesh import, chat handoff, languages and editable files.');
 } finally {
   await browser?.close();
   site.close();

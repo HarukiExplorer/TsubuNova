@@ -1,3 +1,5 @@
+import {packMesh} from '../web/geometry.mjs';
+import {finishes} from '../web/model-panel.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {lookDefaults,validate} from '../web/project.mjs';
 
@@ -29,4 +31,13 @@ export function forceFixture() {
     layer('drift',{shape:'petal',trail:0,physics:{spin:-110,pull:-48,gust:66,drag:.72,windZ:6},
       keys:[{channel:'scale',at:.5,value:.8,ease:'linear'}]})
   ]});
+}
+
+export function modelFixtures() {
+  const mesh=packMesh([[0,0,1],[.8,.6,0],[-.8,.6,0],[0,-1,.1]],[0,1,2,0,2,3,0,3,1,1,3,2]);
+  return Object.entries(finishes).map(([name,style])=>validate({
+    version:1,name,duration:3,span:180,focus:70,seed:172,loop:true,
+    layers:[makeLayer(name,'rock',style.color,style.endColor,
+      {count:1,size:65,turns:.5,offset:70,radius:0,height:0,mesh,...style})]
+  }));
 }

@@ -11,6 +11,8 @@ import {maxCardBytes,parseCard} from './card.mjs';
 import {bindProjects} from './projects.mjs';
 import {editTargets,mergeEdit,lockLayers} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
+import {bindModels} from './model-panel.mjs';
+import {readMesh} from './geometry.mjs';
 import {bindVariations} from './variant-panel.mjs';
 import {bindParts} from './parts-editor.mjs';
 import {bindNodes} from './node-editor.mjs';
@@ -547,6 +549,7 @@ function inspector(cue) {
         else replacement.shape='spark';
       }
       if(key==='motion') {
+        if(replacement.motion!=='rock') delete replacement.mesh;
         if(!carriesForces(replacement)) delete replacement.physics;
         if(replacement.motion==='ice') {replacement.shape='shard';replacement.trail=0;}
         if(['wave','horizon','ground','shader'].includes(replacement.motion)) {replacement.trail=0;replacement.count=1;}
@@ -580,14 +583,28 @@ function inspector(cue) {
     field(key==='shape'&&layer.motion==='shader'?tr('main.orientation'):key==='shape'&&layer.motion==='volume'?tr('main.emission'):label,select);
   }
   const stone=layer.motion==='rock',gas=layer.motion==='volume';
-  if(stone) root.append(button(tr('main.obj'),async()=>{
+  if(stone) {
+    const file=el('input');
+    file.type='file';file.id='model-file';file.hidden=true;file.accept='.obj,.glb';
+    file.onchange=()=>{openModel(file.files[0],selected);file.value='';};
+    root.append(file,button(tr('model.replace'),()=>file.click(),'code-edit','open'));
+    if(layer.mesh) {
+      const {points,faces}=readMesh(layer.mesh);
+      root.append(el('div','spatial-help',tr('model.stats',{points,faces})),button(tr('model.restore'),()=>{
+        const next=structuredClone(project);
+        delete next.layers[selected].mesh;
+        commit(next);
+      },'code-edit','undo'));
+    }
+  }
+  if(stone) root.append(button(tr(layer.mesh?'model.obj':'main.obj'),async()=>{
     try {
       const {rockOBJ}=await import('./mesh.mjs');
       const text=rockOBJ(await kernel(bytes),project,selected);
       download(new Blob([text],{type:'text/plain'}),'.obj',layer.name);
     } catch(e) {notice(e.message);}
   },'code-edit','rock'));
-  if(stone||gas) root.append(el('div','spatial-help',stone?tr('main.meshHelp'):tr('main.smokeHelp')));
+  if((stone&&!layer.mesh)||gas) root.append(el('div','spatial-help',stone?tr('main.meshHelp'):tr('main.smokeHelp')));
   if(stone) root.append(button(layer.shader?tr('main.editRock'):tr('main.addRock'),()=>editShader(selected),'code-edit','shader'));
   if(gas) root.append(button(layer.shader?tr('main.editSmoke'):tr('main.addSmoke'),()=>editShader(selected),'code-edit','shader'));
   if(layer.motion==='shader') root.append(button(tr('main.editShader'),()=>editShader(selected),'code-edit','shader'));
@@ -610,6 +627,7 @@ function inspector(cue) {
   if(curved) root.append(slider(layer,'depth',[tr(depthLimit[0]),...depthLimit.slice(1)],sync,record,depthOf(layer)));
   const single=['ground','horizon','wave','shader'].includes(layer.motion);
   for(const key of ['delay','life',...Object.keys(limits).filter(k=>k!=='delay'&&k!=='life')]) {
+    if(layer.mesh&&key==='spread') continue;
     if(follows(layer)&&['life','height','radius','offset','gravity'].includes(key)) continue;
     if(single&&!(curved&&key==='turns')&&!['delay','life','radius','glow','offset'].includes(key)) continue;
     if((stone||gas||layer.motion==='debris'||layer.shape==='petal')&&key==='trail'||stone&&key==='count') continue;
@@ -789,7 +807,7 @@ new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
 let last,fpsStart,frames=0;
 async function animate(now) {
   fpsStart??=now;
-  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('card-editor')||$('export-name'))) {
+  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('model-panel')||$('card-editor')||$('export-name'))) {
     last=fpsStart=now;frames=0;
     requestAnimationFrame(animate);return;
   }
@@ -853,6 +871,14 @@ function modal(title,markup='') {
   if(!dialog.open) dialog.showModal();
 }
 bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin});
+const openModel=bindModels({bytes,modal,button,el,notice,current:()=>project,snapshot,apply(next,i) {
+  draw.prepare(next);
+  orbitMode(false);
+  time=Math.min((timeline(next.layers)[i].delay??0)+.04,next.duration);
+  playing=true;showCurves=false;
+  commit(next,i);
+  $('layers').children[i]?.scrollIntoView({block:'nearest'});
+}});
 bindVariations({bytes,modal,button,el,notice,current:()=>({project,view,time}),apply(p,base,cam,stamp) {
   acceptEdit(p,base);
   orbitMode(false);time=stamp;setView(cam);playing=false;updatePlay();tickTime();
@@ -1047,6 +1073,7 @@ $('help').onclick=()=>modal(tr('help.title'),`
   <p>${tr('help.curves')}</p>
   <p>${tr(import.meta.webDemo?'demo.local':'help.quality')}</p>
   <p>${tr('help.files')}</p>
+  <p>${tr('model.info')}</p>
   <p>${tr(import.meta.webDemo?'demo.more':'help.export')}</p>`);
 
 function download(blob,extension,name=project.name) {
@@ -1059,6 +1086,7 @@ $('save').onclick=()=>download(new Blob([JSON.stringify(project,null,2)],{type:'
 $('open').onclick=()=>$('file').click();
 async function readFile(file) {
   if(!file) return;
+  if(/\.(obj|glb)$/i.test(file.name)) return openModel(file);
   try {
     if(/\.png$/i.test(file.name)||file.type==='image/png') {
       if(file.size>maxCardBytes) throw Error(tr('card.invalid'));

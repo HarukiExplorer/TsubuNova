@@ -119,6 +119,7 @@ test/i18n.test.mjs
 test/lighting.test.mjs
 test/lod.test.mjs
 test/mcp.test.mjs
+test/model.test.mjs
 test/optics.test.mjs
 test/owner-review.test.mjs
 test/part-reuse.test.mjs
@@ -170,6 +171,7 @@ web/editing.mjs
 web/force-panel.mjs
 web/forces.mjs
 web/gas.wgsl
+web/geometry.mjs
 web/graph.mjs
 web/i18n.mjs
 web/icons.mjs
@@ -183,6 +185,8 @@ web/main.mjs
 web/march.mjs
 web/mark.svg
 web/mesh.mjs
+web/model-import.mjs
+web/model-panel.mjs
 web/node-editor.mjs
 web/optics.mjs
 web/part-reuse.mjs
