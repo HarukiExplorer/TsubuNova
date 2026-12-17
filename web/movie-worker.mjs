@@ -10,7 +10,8 @@ async function movie({project,view,slots,options,channels}) {
   const plan=moviePlan(project.duration,view,slots,options);
   const config=await codecOptions(plan);
   if(!config) throw Error('movie.unsupported');
-  const response=await fetch('/tsubunova.wasm');
+  const hd=project.look?.quality==='high'&&project.layers.some(l=>l.enabled&&l.motion==='volume');
+  const response=await fetch(hd?'/tsubunova-hd.wasm':'/tsubunova.wasm');
   if(!response.ok) throw Error('movie.encode');
   const core=await kernel(await response.arrayBuffer());
   const {width:w,height:h,frames,fps}=plan;
@@ -20,7 +21,7 @@ async function movie({project,view,slots,options,channels}) {
   draw.prepare(project);core.set(project);
   ctx.imageSmoothingQuality='high';
   const video=[],audio=[],meta={vp8:config.video.codec==='vp8'};
-  let total=0,issue,encoder,sound;
+  let total=0,issue,encoder,sound,backend='';
   function output(track,list) {
     return (chunk,info)=>{
       if(issue) return;
@@ -40,10 +41,12 @@ async function movie({project,view,slots,options,channels}) {
   }
   function error() {issue??=Error('movie.encode');}
   function check() {if(issue) throw issue;}
-  function picture(index,offset,opacity) {
+  async function picture(index,offset,opacity) {
     const eye=movieAt(plan,index,offset);
     const cam=camera(eye,project,w*scale,h*scale);
-    draw(core.frame(project.seed,eye.time,cam),cam,w*scale,h*scale,false);
+    const data=draw.sample(project.seed,eye.time,cam);
+    if(cam.gas.length) backend=await draw.field(cam,1);
+    draw(data,cam,w*scale,h*scale,false);
     ctx.globalAlpha=opacity;
     ctx.drawImage(surface,0,0,w,h);
   }
@@ -61,8 +64,8 @@ async function movie({project,view,slots,options,channels}) {
     }
     const stamp=i=>Math.round(i*1e6/fps);
     for(let i=0;i<frames;i++) {
-      if(fine) {picture(i,-.125,1);picture(i,.125,.5);}
-      else picture(i,0,1);
+      if(fine) {await picture(i,-.125,1);await picture(i,.125,.5);}
+      else await picture(i,0,1);
       const frame=new VideoFrame(canvas,{timestamp:stamp(i),duration:stamp(i+1)-stamp(i)});
       try {encoder.encode(frame,{keyFrame:i%fps===0});} finally {frame.close();}
       if((i+1)%fps===0||i===frames-1) await encoder.flush();
@@ -77,13 +80,13 @@ async function movie({project,view,slots,options,channels}) {
       check();
       if(i===0||(i+1)%3===0||i===frames-1) self.postMessage({done:i+1,total:frames});
     }
-    return muxMovie(plan,video,audio,meta);
+    return {file:muxMovie(plan,video,audio,meta),backend};
   } finally {
     if(encoder?.state==='configured') encoder.close();
     if(sound?.state==='configured') sound.close();
   }
 }
 self.onmessage=async({data})=>{
-  try {self.postMessage({file:await movie(data)});}
+  try {self.postMessage(await movie(data));}
   catch(e) {self.postMessage({error:['movie.size','movie.options','movie.unsupported'].includes(e.message)?e.message:'movie.encode'});}
 };
