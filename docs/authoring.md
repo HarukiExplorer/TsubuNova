@@ -53,6 +53,16 @@ Try **Astral Bloom**, switch off everything except **Color**, then choose **Fros
 
 Locked layers are always fixed. If a fixed layer inherits motion or timing, the generator also preserves the motion and timing of its parents. **Timing** adjusts individual bursts within the clip and keeps continuous loop periods. Some options can produce no change, such as timing alone on a continuous loop. A variation does not add layers, change particle counts or rewrite custom shaders. A shader can ignore color controls, so check the result in motion. Only applied project values are saved.
 
+## Cast a projectile
+
+Click **Cast**, pick **Ember shot**, **Frost lance** or **Storm bolt** and select **Flight**. Use the time slider to inspect the trail, drag the preview to orbit, and choose **Fire again** to start over. The three time buttons show when the charge, flight and impact or miss begin. The **SE** button follows this timeline. The sphere and path are preview guides. Uncheck **Show target and path** to hide them.
+
+Try **Range** 300 cm, **Speed** 400 cm/s, **Arc height** 0, **Target radius** 40 cm and **Charge** 0.5 s. At zero offset the point projectile touches the near side at 1.15 s. Change **Target offset** to 41 cm to miss. The solver finds the first contact of a parabolic path with one stationary sphere. Speed is horizontal. A miss has no impact layers. The shot ends its flight at the target's horizontal distance.
+
+Use **Use current effect on hit** to copy your project as the impact. The shot adds five layers and links root delays to the end of the projectile. Inner links stay intact. Unlock all layers first and leave room within 24 layers, 8,192 particles, eight different shaders, 30 seconds and 64 KiB. This option requires a hit. **Use this shot** creates editable layers and Undo brings your work back. The target and collision solver are only for authoring. Exported clips replay the resolved shot.
+
+The **Emitter path** section in the inspector moves a layer from its start to its end over its lifetime. Coordinates are local offsets in centimeters, with Z up and extra arc height at the midpoint. Particle motion and forces remain relative to the moving emitter. Progress curves can retime particles without changing the travel clock. This control excludes rocks, volumes, debris and the lens. A path applies once, even if particles cycle.
+
 ## Make a loop
 
 Start with **Solar Vortex** or drop [Azure Helix](../examples/AzureHelix.tsubunova.json) into the viewport. Pause the preview, select the first layer and adjust the start and end colors. Increase **Trail** a little to turn points into ribbons. If the center turns white, reduce **Glow** before adding particles.
