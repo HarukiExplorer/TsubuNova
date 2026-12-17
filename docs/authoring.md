@@ -20,6 +20,14 @@ Open **Parts**. Choose **Add to project** to keep the current layers, or **New e
 
 The library contains 240 parts in 22 categories and 72 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
 
+### Save, adjust and replace parts
+
+1. Apply **Lantern Jelly**. Reopen **Parts**. The numbered selector shows the groups or individual layers in the current project. Choose **Silk Tentacles → Adjust**. Change **Hue** or **Speed** and choose **Replace**. Speed divides layer lifetimes, relative delays and linger. The Start control still adds seconds after retiming. A fixed-color custom shader may ignore the layer palette.
+2. Choose **Save part** to keep a named copy of a group from the current project. **Save selection** combines the staged parts as a single reusable asset instead. These two actions save to the browser immediately, even if you cancel the draft. Open **My parts** to download a JSON file, import an existing project as one part, or delete a copy. Keep downloaded copies before clearing site data. Each browser origin holds up to 24 entries. The normal 64 KiB project limit applies to each file.
+3. Choose **Replace** and pick the target group. Click the new part, or drag it into the selection. Dropping onto a staged row replaces that draft row. **Replace** in the footer commits the whole change in one undo step. Locked targets and groups with timing links to other groups cannot be replaced. To save a child, include its timing parents in the group. A replacement starts where the first selected layer was. Unchanged layers keep their settings and mutual timing links. A change in layer order can change particle placement.
+
+Saved parts use the destination project's seed, focus, view size and look when added. They keep their own relative heights and timing. Keep a copy of the original project for exact playback. [MCP can reuse a group in a shared revision](../mcp/README.md#reuse-an-edited-layer-group).
+
 ### Find a part by the effect you want
 
 Open **Parts → New effect**. Leave the category on **All** to see individual parts and example combinations together. Select **Combinations** to see just the examples. Try `jelly-bell`, `クラゲの傘` or `plankton jelly`. Search matches every word across the four languages, including the names and IDs of the parts in a combination. Use the star to keep the ones you use often.

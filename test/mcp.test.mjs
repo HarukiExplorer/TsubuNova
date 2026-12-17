@@ -119,6 +119,23 @@ test('MCP browses and assembles local parts without an AI provider',async t=>{
   const file=await call('export_godot',{ids:[updated.id]});
   assert.deepEqual(readFileSync(file.path),archive([q],'godot'));
 });
+test('MCP reuses groups from saved revisions and replaces them without opening paths',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const source=await call('compose',{grouped:true,parts:[{id:'jelly-bell'},{id:'mist-trail'}]});
+  const original=(await call('get',{id:source.id})).project;
+  const result=await call('compose',{baseId:source.id,replaceIndex:0,
+    parts:[{sourceId:source.id,sourceIndex:2,hue:60,speed:2}]});
+  const p=(await call('get',{id:result.id})).project;
+  assert.equal(p.layers.length,6);
+  assert.equal(p.layers[1].trigger,0);
+  assert.equal(p.layers[4].trigger,3);
+  assert.equal(p.layers[0].life,original.layers[1].life/2);
+  assert.notEqual(p.layers[0].group,p.layers[3].group);
+  assert.deepEqual((await call('get',{id:source.id})).project,original);
+  for(const item of [{sourceId:'../x'},{sourceId:source.id,id:'stardust'},{sourceIndex:0},{sourceId:source.id,sourceIndex:20}])
+    assert.ok((await raw('compose',{parts:[item]})).isError);
+  assert.ok((await raw('compose',{replaceIndex:0,parts:[{id:'stardust'}]})).isError);
+});
 test('MCP creates, edits, previews and exports shader layers without a provider key',async t=>{
   const {call,raw}=await connect(t,temp());
   const shader='return vec4(r,t,1-t,0);';

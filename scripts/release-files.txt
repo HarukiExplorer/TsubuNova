@@ -121,6 +121,7 @@ test/lod.test.mjs
 test/mcp.test.mjs
 test/optics.test.mjs
 test/owner-review.test.mjs
+test/part-reuse.test.mjs
 test/parts.test.mjs
 test/performance.test.mjs
 test/providers.test.mjs
@@ -183,6 +184,7 @@ web/mark.svg
 web/mesh.mjs
 web/node-editor.mjs
 web/optics.mjs
+web/part-reuse.mjs
 web/parts-editor.mjs
 web/parts.mjs
 web/parts.png

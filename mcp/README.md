@@ -80,6 +80,20 @@ A direct `tsubunova_edit` request for the variation can use the following argume
 
 Layer indices are zero-based and refer to the source revision. Use the returned ID for follow-up calls. Times are seconds, distances are centimeters, angles are degrees, and Z is up. The two MCP resources are `tsubunova://studio/guide` and `tsubunova://studio/schema`.
 
+## Reuse an edited layer group
+
+Give each new part a group name by passing `"grouped":true` to `tsubunova_compose`. Use `tsubunova_get` to find a member's zero-based layer index. To replace a group, pass that index as `replaceIndex` alongside `baseId`. The following call replaces the group containing layer 2 with the group containing layer 0 of a different revision. Substitute IDs from your own workspace.
+
+```json
+{
+  "baseId": "fx-01234567890123456789",
+  "replaceIndex": 2,
+  "parts": [{ "sourceId": "fx-12345678901234567890", "sourceIndex": 0, "hue": 80, "speed": 1.2 }]
+}
+```
+
+Omit `sourceIndex` to copy a whole project. Use either a library `id` or a `sourceId` for each item. Copies use the destination's focus, seed, framing and look. Target groups must be unlocked, with all timing links internal. A copied group must include any parents it needs. A replacement starts at the first selected layer and preserves the order of other layers. Changing layer order can change particle placement. Multi-layer sources become one group by default on copy or replacement. Existing revisions are immutable. Browser-only parts must first be opened as projects and shared with MCP.
+
 ## Combine local parts
 
 Call `tsubunova_list_parts` with `{}` or a category such as `{"group":"magic"}`. Each row gives the stable part ID, maximum scale, layer count and particle cost. Pass an ordered list to `tsubunova_compose`.
@@ -128,7 +142,7 @@ To check another instant, call `tsubunova_preview_multiview` with the returned `
 | Tool | Inputs and result |
 | --- | --- |
 | `tsubunova_list_parts` | Lists 240 offline parts and 72 combinations. Filter by `group`, `query` or both. |
-| `tsubunova_compose` | Combines `parts` with optional `name` and `baseId`. Each item takes `id` and optional `start` in seconds, `lift` in cm, `scale` and `intensity`. |
+| `tsubunova_compose` | Combines `parts` with optional `name` and `baseId`. Each item takes `id` and optional `start` in seconds, `lift` in cm, `scale`, `intensity`, `hue` (−180° to 180°) and `speed` (0.5× to 2×). Can also [reuse a group](#reuse-an-edited-layer-group) with `sourceId` or `replaceIndex`. |
 | `tsubunova_list` | Lists presets and shared revisions. Use `offset` and `limit` to page. |
 | `tsubunova_get` | Returns the full project and layer order for an `id`. |
 | `tsubunova_create` | Takes a `name` and either `preset` or `layers`. A new layer needs a name and motion, plus shader code for a shader layer. |
