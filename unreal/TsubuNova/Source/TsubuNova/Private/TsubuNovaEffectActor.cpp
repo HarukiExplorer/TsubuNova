@@ -69,9 +69,54 @@ void ATsubuNovaEffectActor::RestartEffect()
     SetActorTickEnabled(EffectMaterial != nullptr);
 }
 
+void ATsubuNovaEffectActor::Play()
+{
+    RestartEffect();
+}
+
+void ATsubuNovaEffectActor::SetColor(FLinearColor Color)
+{
+    if(!FMath::IsFinite(Color.R)||!FMath::IsFinite(Color.G)||!FMath::IsFinite(Color.B)) return;
+    RuntimeColor=FLinearColor(FMath::Clamp(Color.R,0.f,4.f),FMath::Clamp(Color.G,0.f,4.f),
+                              FMath::Clamp(Color.B,0.f,4.f),1.f);
+    bParametersDirty=true;
+}
+
+void ATsubuNovaEffectActor::SetIntensity(float Multiplier)
+{
+    if(!FMath::IsFinite(Multiplier)) return;
+    RuntimeIntensity=FMath::Clamp(Multiplier,0.f,16.f);
+    bParametersDirty=true;
+}
+
+void ATsubuNovaEffectActor::SetRadius(float Multiplier)
+{
+    if(FMath::IsFinite(Multiplier)) RadiusScale=FMath::Clamp(Multiplier,.01f,100.f);
+}
+
+void ATsubuNovaEffectActor::SetTargetLocation(FVector Point)
+{
+    if(Point.ContainsNaN()) return;
+    WorldTarget=Point;
+    bTargeted=true;
+}
+
+void ATsubuNovaEffectActor::ClearTargetLocation()
+{
+    bTargeted=false;
+}
+
+void ATsubuNovaEffectActor::ResetParameters()
+{
+    ClearTargetLocation();
+    SetColor(FLinearColor::White);
+    SetIntensity(1.f);
+    SetRadius(1.f);
+}
+
 bool ATsubuNovaEffectActor::UpdateVolume(int32 Selected)
 {
-    if(!bUseVolumeCache || !TsubuNova::Library[Selected].Baked) return false;
+    if(!InstanceMaterial || !bUseVolumeCache || !TsubuNova::Library[Selected].Baked) return false;
     if(!SpatialState) SpatialState=MakeShared<FTsubuNovaSpatialState>();
     auto& S=*SpatialState;
     auto& B=S.Bake;
@@ -87,16 +132,12 @@ bool ATsubuNovaEffectActor::UpdateVolume(int32 Selected)
                 VolumeAtlas->Filter=TF_Bilinear;
                 VolumeAtlas->AddressX=TA_Clamp;VolumeAtlas->AddressY=TA_Clamp;
                 VolumeAtlas->UpdateResource();
-                VolumeMaterial=UMaterialInstanceDynamic::Create(EffectMaterial,this);
-                if(VolumeMaterial) {
-                    VolumeMaterial->SetTextureParameterValue(TEXT("TsubuNovaVolume"),VolumeAtlas);
-                    Surface->SetMaterial(0,VolumeMaterial);
-                }
+                InstanceMaterial->SetTextureParameterValue(TEXT("TsubuNovaVolume"),VolumeAtlas);
             }
         }
-        if(!VolumeMaterial) UE_LOG(LogTemp,Warning,TEXT("TsubuNova: cannot open volume cache. Using live particles."));
+        if(!VolumeAtlas) UE_LOG(LogTemp,Warning,TEXT("TsubuNova: cannot open volume cache. Using live particles."));
     }
-    if(!VolumeMaterial || !VolumeAtlas) return false;
+    if(!VolumeAtlas) return false;
     uint8* Upload=static_cast<uint8*>(FMemory::Malloc(B.Bytes));
     if(!B.Sample(Elapsed,Upload,S.Temp.GetData())) {
         FMemory::Free(Upload);
@@ -119,9 +160,17 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
     {
         ActiveIndex = Selected;
         SpatialState.Reset();
-        VolumeAtlas=nullptr;VolumeMaterial=nullptr;
-        Surface->SetMaterial(0,EffectMaterial);
+        VolumeAtlas=nullptr;
+        InstanceMaterial=UMaterialInstanceDynamic::Create(EffectMaterial,this);
+        if(InstanceMaterial) Surface->SetMaterial(0,InstanceMaterial);
+        else Surface->SetMaterial(0,EffectMaterial);
+        bParametersDirty=true;
         Elapsed = 0.f;
+    }
+    if(bParametersDirty && InstanceMaterial) {
+        InstanceMaterial->SetVectorParameterValue(TEXT("TsubuNovaColor"),RuntimeColor);
+        InstanceMaterial->SetScalarParameterValue(TEXT("TsubuNovaIntensity"),RuntimeIntensity);
+        bParametersDirty=false;
     }
     const TsubuNova::Clip& Effect = TsubuNova::Library[Selected];
     if (Elapsed >= Effect.Duration)
@@ -147,8 +196,13 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
     Positions.Reset(); Colors.Reset(); UV.Reset(); Params.Reset(); PhaseUV.Reset();
     const bool bCached=UpdateVolume(Selected);
     const float Slope=TsubuNova::DiskSlope(View);
-    auto Append = [this,Slope](TsubuNova::Vertex V) {
-        Positions.Emplace(V.Position.X,V.Position.Y,V.Position.Z);
+    const FVector Local=bTargeted?GetActorTransform().InverseTransformPosition(WorldTarget):FVector::ZeroVector;
+    const TsubuNova::Vec Target{float(Local.X),float(Local.Y),float(Local.Z)};
+    const bool bValidTarget=bTargeted&&FMath::IsFinite(Target.X)&&FMath::IsFinite(Target.Y)&&FMath::IsFinite(Target.Z);
+    const TsubuNova::Placement Placement(RadiusScale,Effect.Focus,Effect.Cast,bValidTarget,Target);
+    auto Append = [this,Slope,&Placement](TsubuNova::Vertex V) {
+        const auto P=Placement.Point(V.Position);
+        Positions.Emplace(P.X,P.Y,P.Z);
         UV.Emplace(V.U,V.V);
         // Keep the animated part near zero on meshes with half-precision UVs.
         const float Kind = FMath::FloorToFloat(V.Style);
@@ -182,7 +236,7 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
     };
     for (int32 I=0; I<Effect.LayerCount; ++I)
     {
-        const auto& L=Effect.Layers[I];
+        const auto L=Placement.Bind(Effect.Layers[I],I);
         const unsigned Seed=Effect.Seed+unsigned(I)*1000003u;
         auto Emit=[&Append](TsubuNova::Vertex A,TsubuNova::Vertex B,TsubuNova::Vertex C,TsubuNova::Vertex D) {
             Append(A); Append(B); Append(C); Append(D);

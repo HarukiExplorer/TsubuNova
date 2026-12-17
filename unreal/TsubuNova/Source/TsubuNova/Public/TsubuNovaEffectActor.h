@@ -45,6 +45,31 @@ public:
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     void RestartEffect();
 
+    /** Rewind using this instance's current overrides. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    void Play();
+
+    /** Linear RGB multipliers from 0 to 4. Alpha is ignored. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    void SetColor(FLinearColor Color);
+
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    void SetIntensity(float Multiplier);
+
+    /** Uniform scale around the focus or target. 1 keeps the authored size. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    void SetRadius(float Multiplier);
+
+    /** World space in cm. Casts launch from this actor. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    void SetTargetLocation(FVector Point);
+
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    void ClearTargetLocation();
+
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    void ResetParameters();
+
     virtual void OnConstruction(const FTransform& Transform) override;
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
@@ -54,7 +79,13 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UTexture2D> VolumeAtlas;
     UPROPERTY(Transient)
-    TObjectPtr<UMaterialInstanceDynamic> VolumeMaterial;
+    TObjectPtr<UMaterialInstanceDynamic> InstanceMaterial;
+    FLinearColor RuntimeColor = FLinearColor::White;
+    float RuntimeIntensity = 1.f;
+    float RadiusScale = 1.f;
+    bool bTargeted = false;
+    bool bParametersDirty = true;
+    FVector WorldTarget = FVector::ZeroVector;
     float Elapsed = 0.f;
     int32 ActiveIndex = INDEX_NONE;
     int32 VertexCount = 0;
