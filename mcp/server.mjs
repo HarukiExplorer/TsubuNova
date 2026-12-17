@@ -4,7 +4,8 @@ import {schema,validate,instructions,lookDefaults} from '../web/project.mjs';
 import {carriesForces} from '../web/forces.mjs';
 import {shiftLayers} from '../web/editing.mjs';
 import {removeLayers,timeline} from '../web/timing.mjs';
-import {parts,listParts,composeParts} from '../web/parts.mjs';
+import {parts,listParts,composeParts,localPart} from '../web/parts.mjs';
+import {extractPart} from '../web/part-reuse.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {workspace,presetIds,summary} from '../lib/workspace.mjs';
 import {sheet,sequence,multiviewSheet,checkAngles,inspect,compare,tune} from '../lib/quality.mjs';
@@ -87,6 +88,24 @@ async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shif
   if(!p.look&&p.layers.some(l=>l.motion==='volume'&&l.shader)) p.look={...lookDefaults};
   return {...await saveWithCheck(store,p),baseId:id};
 }
+function compose(store,{name,baseId,replaceIndex,grouped,parts:items}) {
+  if(replaceIndex!==undefined&&!baseId) throw Error('replaceIndex requires baseId.');
+  const base=baseId?store.read(baseId):undefined;
+  const custom=new Map();
+  const inputs=items.map(({sourceId,sourceIndex,...input},i)=>{
+    if(sourceId===undefined) {
+      if(sourceIndex!==undefined||!input.id) throw Error('Choose a part id or sourceId.');
+      return input;
+    }
+    if(input.id) throw Error('Use either id or sourceId.');
+    const source=store.read(sourceId);
+    const project=sourceIndex===undefined?source:extractPart(source,sourceIndex);
+    const key='revision-'+i;
+    custom.set(key,localPart(key,project));
+    return {...input,id:key};
+  });
+  return saveWithCheck(store,composeParts(inputs,{name,base,replaceIndex,custom,grouped:grouped??(replaceIndex!==undefined||custom.size>0)}));
+}
 function result(data,image) {
   const content=[{type:'text',text:JSON.stringify(data)}];
   if(image) content.push({type:'image',mimeType:'image/png',data:image.toString('base64')});
@@ -119,15 +138,19 @@ function buildServer() {
     }),true,({group,query})=>({parts:listParts({group,query})}));
   const component=object({
     id:{type:'string',enum:parts.map(p=>p.id),description:'Part id from tsubunova_list_parts.'},
+    sourceId:{...id,description:'Instead of id, copy this revision or preset as a part.'},
+    sourceIndex:{...index,description:'With sourceId, copy only this layer or its complete group.'},
+    hue:number(-180,180,'Rotate the two layer colors by degrees.'),
+    speed:number(.5,2,'Scale playback speed, including relative trigger delays.'),
     scale:number(.5,1.5,'Uniform multiplier, up to maxScale for this part. Default 1.'),
     start:number(0,12,'Start time in seconds. Default 0.'),
     lift:{type:'integer',minimum:-150,maximum:150,description:'Vertical shift in cm relative to project focus.'},
     intensity:number(.25,2,'Brightness multiplier. Default 1.')
-  },['id']);
+  });
   tool('compose','Combine local VFX parts',
-    'Create a new editable 3D effect by combining local parts in order, or append them to an optional baseId. No external generation. Up to 24 total layers, 8192 particles, 6 spatial layers and 8 shaders. Returns an immutable revision and a six-angle check.',
-    object({name:globals.name,baseId:id,parts:list(component)},['parts']),false,
-    ({name,baseId,parts:items})=>saveWithCheck(store,composeParts(items,{name,base:baseId?store.read(baseId):undefined})));
+    'Combine part ids or copy layers from sourceId. Set grouped to name each instance, then use baseId and replaceIndex to swap an unlocked group with no external links. The original stays unchanged. Up to 24 layers, 8192 particles, 6 spatial layers and 8 shaders. Returns an immutable revision and a six-angle check.',
+    object({name:globals.name,baseId:id,replaceIndex:index,grouped:{type:'boolean'},parts:list(component)},['parts']),
+    false,args=>compose(store,args));
   tool('get','Get project','Get complete project JSON and zero-based layer order for a preset or saved effect.',
     object({id},['id']),true,({id})=>({id,project:store.read(id)}));
   tool('create','Create effect',
