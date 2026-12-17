@@ -12,7 +12,9 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v3.1.0** · Open **Mix** beside **SE**. Compare eight takes against the picture, isolate a layer and choose **Save WAV**. Try **Link WAV…** with a recording or a generated effect. The audio stays in the current tab. Relink the same file after reloading. [Mix a sound](docs/authoring.md#listen-while-editing)
+**New in v3.2.0** · Choose **Export → Video**, set **Orbit** or **Saved views**, then turn on **Include stereo sound effects** to hear your mix. Preview and save a landscape, square or vertical clip in the demo or download. Up to 30 seconds. MP4 and WebM depend on your browser. [Render a video](docs/authoring.md#render-a-video)
+
+**Mix your own sound.** Open **Mix** beside **SE**. Compare eight takes against the picture, isolate a layer and choose **Save WAV**. Try **Link WAV…** with a recording or a generated effect. The audio stays in the current tab. Relink the same file after reloading. [Mix a sound](docs/authoring.md#listen-while-editing)
 
 **Time a projectile.** Choose **Cast** and fire an Ember shot, Frost lance or Storm bolt. Drag the view, adjust the target offset and jump straight to impact. Turn on **Use current effect on hit** to turn your own VFX into the landing effect. Apply to get editable layers or use `tsubunova_cast` from MCP. Leave five layers free and keep the shot within 30 seconds. The target sphere is a preview guide. [Try a cast](docs/authoring.md#cast-a-projectile)
 
