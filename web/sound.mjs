@@ -2,7 +2,11 @@ import {tr} from './i18n.mjs';
 
 // Keep recording decode, playback and file export off the UI thread. No
 // worker, samples or audio context are requested until an explicit gesture.
-let worker,serial=0;
+let worker,serial=0,context;
+export function soundContext() {
+  if(!context||context.state==='closed') context=new AudioContext();
+  return context;
+}
 const requests=new Map();
 function broken() {
   worker?.terminate();worker=undefined;
@@ -40,7 +44,7 @@ async function prepare(ctx) {
 
 // The visual timeline owns the clock. The most recent playhead wins while
 // rendering, and scrubs and speed changes can reuse the exact same buffer.
-export function createAudition({open=()=>new AudioContext(),read=prepare,changed=()=>{},failed=()=>{}}={}) {
+export function createAudition({open=soundContext,read=prepare,changed=()=>{},failed=()=>{}}={}) {
   let context,render,loading,pending=false,enabled=false,revision=0;
   let active,requested,cache,busy;
   function silence() {
