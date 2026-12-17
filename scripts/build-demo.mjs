@@ -32,7 +32,7 @@ export async function demoFiles(files) {
   outputs.set('studio.css',Buffer.concat([get('web/studio.css'),get('demo/demo.css')]));
   const result=await build({
     absWorkingDir:root,
-    entryPoints:{main:'web/main.mjs',audio:'web/audio-worker.mjs',card:'demo/card-worker.mjs'},
+    entryPoints:{main:'web/main.mjs',audio:'web/audio-worker.mjs',movie:'web/movie-worker.mjs',card:'demo/card-worker.mjs'},
     bundle:true,write:false,format:'esm',target:'es2022',outdir:'public',
     define:{'import.meta.webDemo':'true'},minify:true,
     plugins:[{name:'public-modules',setup(builder) {
@@ -46,7 +46,7 @@ export async function demoFiles(files) {
   });
   for(const file of result.outputFiles) {
     const name=relative(join(root,'public'),file.path);
-    if(!['main.js','card.js','audio.js'].includes(name)) throw Error('Unexpected output '+name);
+    if(!['main.js','card.js','audio.js','movie.js'].includes(name)) throw Error('Unexpected output '+name);
     if(file.text.includes('/api/')) throw Error('Local API dependency in '+name);
     outputs.set(name,Buffer.from(file.contents));
   }

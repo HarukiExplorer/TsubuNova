@@ -122,6 +122,7 @@ test/lod.test.mjs
 test/mcp.test.mjs
 test/mix.test.mjs
 test/model.test.mjs
+test/movie.test.mjs
 test/optics.test.mjs
 test/owner-review.test.mjs
 test/part-reuse.test.mjs
@@ -199,6 +200,10 @@ web/mix.mjs
 web/mixer-panel.mjs
 web/model-import.mjs
 web/model-panel.mjs
+web/movie-mux.mjs
+web/movie-panel.mjs
+web/movie-worker.mjs
+web/movie.mjs
 web/node-editor.mjs
 web/optics.mjs
 web/part-reuse.mjs
