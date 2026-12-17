@@ -115,6 +115,7 @@ export function buildShot(options={},impact) {
   const span=Math.max(impact?.span??0,400,Math.ceil(length*1.92+116));
   const project={version:1,name:tr('action.'+element),seed:impact?.seed??17341,duration:round(end+(impact?.duration??(hit?1.55:.35))),
     span,focus,loop:false,look:structuredClone(impact?.look??lookDefaults),layers};
+  if(impact?.audio) project.audio={...impact.audio};
   if(impact?.lod) project.lod={...impact.lod};
   if(impact&&!impact.look) delete project.look;
   if(project.duration>30||layers.length>24) throw Error(tr('action.limit'));

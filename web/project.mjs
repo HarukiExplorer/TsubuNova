@@ -1,3 +1,4 @@
+import {gestures,styles,soundLimits} from './score.mjs';
 import {readTexture,textureLength,textureLimit,textureQuads} from './texture.mjs';
 import {readMesh} from './geometry.mjs';
 import {tr} from './i18n.mjs';
@@ -72,6 +73,13 @@ Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
   travel:object(Object.fromEntries(travelKeys.map(k=>[k,{type:'number',minimum:-1000,maximum:1000}]))),
   texture:{type:'string',maxLength:textureLength,description:'Embedded emissive drawing on a shader layer.'},
   mesh:{type:'string',maxLength:40968,description:'Compact static geometry on rock layers, set in the editor.'}});
+const audio=object({style:{type:'string',enum:styles},take:{type:'integer',minimum:0,maximum:7},
+  ...Object.fromEntries(['attack','body','detail','space'].map(key=>[key,{type:'number',minimum:0,maximum:2}]))});
+const sfx=object({voice:{type:'string',enum:['auto','silent',...Object.keys(gestures)]},
+  ...Object.fromEntries(Object.entries(soundLimits).map(([k,[minimum,maximum]])=>[k,{type:'number',minimum,maximum}]))});
+audio.required=[];sfx.required=[];
+schema.properties.audio=audio;
+schema.properties.layers.items.properties.sfx=sfx;
 // Runtime distances in meters. These are authored locally and inherited on AI edits.
 const meters={type:'number',minimum:0,maximum:1000};
 schema.properties.lod={anyOf:[object({start:meters,end:meters}),{type:'null'}]};
@@ -177,6 +185,10 @@ export function requireShader(p,required) {
 }
 export function requestText(prompt,base,custom=false,targets) {
   const scope=targets?{editableLayerIndices:targets,editRule:'Zero-based indices. Return the complete project with the same layer count, order and names. Only edit the listed layers. Do not change global settings or timing inherited by other layers. Omit group and locked metadata in the response.'}:{};
+  if(base?.audio||base?.layers.some(l=>l.sfx)) {
+    const {audio,...visual}=base;
+    base={...visual,layers:base.layers.map(({sfx,...l})=>l)};
+  }
   // Local artwork is retained by mergeEdit. Keep mesh and image bytes out of prompts.
   if(base?.layers.some(l=>l.mesh||l.texture)) base={...base,layers:base.layers.map(({mesh,texture,...layer})=>layer)};
   return JSON.stringify({request:prompt,...scope,...(custom?{requirement:"Write at least one original enabled motion shader layer or an original volume or rock material for this specific request, with a non-empty shader. Make it central to the effect."}:{}),...(base ? {currentProject:base} : {})});
