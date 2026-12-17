@@ -7,7 +7,7 @@ import {validate,serializeProject,parseProject} from '../web/project.mjs';
 import {camera,kernel} from '../web/renderer.mjs';
 import {textureFixture,spatialFixture} from './fixtures.mjs';
 import {mergeEdit} from '../web/editing.mjs';
-import {entries} from '../lib/export.mjs';
+import {entries,castRig,library,unityLibrary} from '../lib/export.mjs';
 const near=(a,b,e=.00001)=>assert.ok(Math.abs(a-b)<e,a+' != '+b);
 const wasm=readFileSync(new URL('../web/tsubunova.wasm',import.meta.url));
 
@@ -95,4 +95,45 @@ test('Travel rejects unsupported motions, missing axes and out-of-range coordina
   l.travel.toY=0;
   l.motion='rock';
   assert.throws(()=>validate(p));
+});
+
+test('An exported Cast binds the five launch layers without depending on translated names',()=>{
+  for(const element of Object.keys(elements)) {
+    const p=buildShot({element}).project;
+    for(const l of p.layers) {l.name='雪';l.group='Mixed';}
+    assert.ok(castRig(p));
+    assert.match(library([p]),/84\.0f, true\}/);
+    assert.match(unityLibrary([p]),/84\.0f, true\)/);
+    const edited=structuredClone(p);
+    edited.layers[4].travel.toZ=1;
+    assert.equal(castRig(edited),false);
+    edited.layers.splice(1,1);
+    assert.equal(castRig(edited),false);
+  }
+  const source=textureFixture();
+  assert.equal(castRig(source),false);
+  assert.equal(castRig(buildShot({arc:0},source).project),true);
+});
+
+test('Every engine exposes per-instance controls and shades final color without changing packed material data',()=>{
+  const p=buildShot({element:'storm'}).project;
+  const fixed=serializeProject(p);
+  for(const [engine,pipeline] of [['unreal'],['unity','builtin'],['unity','urp'],['unity','hdrp'],['godot']]) {
+    const files=entries([p],engine,pipeline?{pipeline}:{});
+    const read=suffix=>[...files].find(([name])=>name.endsWith('/'+suffix))[1].toString();
+    const ue=engine==='unreal';
+    const player=read(ue?'TsubuNovaEffectActor.h':'TsubuNovaEffect.cs');
+    for(const fn of ['SetColor','SetIntensity','SetRadius','SetTargetLocation','ClearTargetLocation','ResetParameters','Play'])
+      assert.ok(player.includes('void '+fn+'('),fn);
+    if(ue) {
+      assert.match(read('TsubuNovaEditor.cpp'),/response\*F\.fxSlice/);
+      assert.match(read('TsubuNovaEffectActor.cpp'),/SetVectorParameterValue/);
+    } else if(engine==='unity') {
+      assert.match(read('TsubuNovaParticle.shader'),/_TsubuNovaResponse/);
+    } else assert.match(read('TsubuNova.gdshader'),/pixel \*= runtime_response/);
+    const guide=files.get('README.txt').toString();
+    assert.match(guide,/SetTargetLocation/);
+    assert.ok(guide.includes(p.name+'   [Cast]'));
+    assert.equal(files.get('Projects/0.tsubunova.json').toString(),fixed);
+  }
 });

@@ -39,6 +39,36 @@ namespace TsubuNova
         private static readonly StringName Slope = "disk_slope";
         private static readonly StringName VolumeMap = "volume_map";
 
+        private readonly Controls controls = new Controls();
+        private bool targeted;
+        private Vector3 target;
+        private static readonly StringName Response = "runtime_response";
+
+        /// <summary>Linear RGB multipliers, 0–4. Alpha is ignored.</summary>
+        public void SetColor(Color color) { controls.SetColor(color.R,color.G,color.B); }
+        public void SetIntensity(float multiplier) { controls.SetIntensity(multiplier); }
+        public void SetRadius(float multiplier) { controls.SetRadius(multiplier); }
+        /// <summary>World space. Casts launch from this instance and land at point.</summary>
+        public void SetTargetLocation(Vector3 point)
+        {
+            if (!Controls.Valid(point.X,point.Y,point.Z)) return;
+            target = point;
+            targeted = true;
+        }
+        public void ClearTargetLocation() { targeted = false; }
+        public void ResetParameters() { controls.Reset(); ClearTargetLocation(); }
+        public void Play() { Paused = false; Restart(); }
+
+        private Placement PrepareFrame()
+        {
+            float gain = controls.Intensity;
+            var tint = controls.Tint * gain;
+            material.SetShaderParameter(Response, new Vector4(tint.X, tint.Y, tint.Z, Mathf.Min(1f, gain)));
+            var localPoint = targeted ? ToLocal(target) : Vector3.Zero;
+            var point = Axis(localPoint) * 100f;
+            return new Placement(controls.Radius, clip, targeted && Controls.Valid(point.X,point.Y,point.Z), point);
+        }
+
         public override void _Ready()
         {
             if (ParticleShader == null) {
@@ -138,7 +168,9 @@ namespace TsubuNova
             material.SetShaderParameter(Slope, Simulation.DiskSlope(right, up));
             bool baked = cache != null && cache.Sample(Seconds);
             float distance = GlobalPosition.DistanceTo(camera.GlobalPosition);
-            Simulation.Sample(clip, Seconds, right, up, frame, states, baked, UseParticleLod ? clip.DistanceLod(distance) : 0f);
+            var placement = PrepareFrame();
+            Simulation.Sample(clip, Seconds, right, up, frame, states, baked,
+                              UseParticleLod ? clip.DistanceLod(distance) : 0f, placement);
             if (baked && cache.Span > 0f) {
                 atlas.SetData(cache.N, cache.N * cache.N, false, Image.Format.Rgba8, cache.Pixels);
                 volume.Update(atlas);
@@ -150,11 +182,11 @@ namespace TsubuNova
             Vector3 lo = Vector3.Zero, hi = Vector3.Zero;
             for (int i = 0; i < frame.Length; i++) {
                 Vertex v = frame[order[i / 4] + (i % 4)];
-                V p = v.Position;
+                V p = placement.Point(v.Position);
                 Vector3 position = new Vector3(p.X, p.Z, p.Y) * .01f;
                 positions[i] = position;
-                lo = lo.Min(position);
-                hi = hi.Max(position);
+                lo = i == 0 ? position : lo.Min(position);
+                hi = i == 0 ? position : hi.Max(position);
                 int k = stride * i;
                 attributes[k + uvOffset] = v.U;
                 attributes[k + uvOffset + 1] = v.TexV;
