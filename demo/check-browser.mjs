@@ -140,6 +140,26 @@ try {
   assert.deepEqual(swapped.layers.slice(1),jelly.layers.slice(1));
   await page.click('#undo');
   assert.deepEqual(parseProject((await download('#save')).toString()),jelly);
+  // Compare the same project without saving or modifying the editor until Apply.
+  await page.click('#variations');
+  await page.waitForSelector('.var-card');
+  assert.equal(await page.locator('.var-card').count(),9);
+  await page.click('#var-hold summary');
+  await page.locator('#var-groups input').first().check();
+  await page.fill('#var-seed','-1');
+  assert.ok(await page.isDisabled('#var-apply'));
+  await page.fill('#var-seed','246');
+  await page.click('.var-card:nth-child(4)');
+  await page.click('#var-original');
+  assert.ok(await page.isDisabled('#var-apply'));
+  await page.click('#var-original');
+  await page.click('#var-derive');
+  await page.click('#var-apply');
+  const variant=parseProject((await download('#save')).toString());
+  assert.deepEqual(variant.layers[0],jelly.layers[0]);
+  assert.notDeepEqual(variant,jelly);
+  await page.click('#undo');
+  assert.deepEqual(parseProject((await download('#save')).toString()),jelly);
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.click('#parts');
@@ -147,8 +167,12 @@ try {
   assert.ok(await page.isEnabled('#parts-apply'));
   assert.ok(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await page.click('#parts-cancel');
+  await page.click('#variations');
+  await page.waitForSelector('.var-card');
+  assert.ok(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+  await page.click('#var-cancel');
   assert.deepEqual(issues,[]);
-  console.log('Chrome verified samples, camera controls, parts, chat handoff, languages and editable files.');
+  console.log('Chrome verified samples, camera controls, parts, variations, chat handoff, languages and editable files.');
 } finally {
   await browser?.close();
   site.close();
