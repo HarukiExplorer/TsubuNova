@@ -7,6 +7,8 @@ import {makeLayer,presets} from './presets.mjs';
 import {rockStarter,starter} from './shader.mjs';
 import {lookDefaults,limits,validate} from './project.mjs';
 import {continuous,timeline} from './timing.mjs';
+import {groupParts} from './editing.mjs';
+import {replacement,rotateHue} from './part-reuse.mjs';
 
 function fromPreset(name,...indices) {
   const effect=presets.find(p=>p.name===name);
@@ -76,7 +78,9 @@ export const partControls={
   scale:{min:.5,max:1.5,step:.05,initial:1,unit:'×'},
   start:{min:0,max:12,step:.05,initial:0,unit:'s'},
   lift:{min:-150,max:150,step:1,initial:0,unit:'cm'},
-  intensity:{min:.25,max:2,step:.05,initial:1,unit:'×'}
+  intensity:{min:.25,max:2,step:.05,initial:1,unit:'×'},
+  hue:{min:-180,max:180,step:1,initial:0,unit:'°'},
+  speed:{min:.5,max:2,step:.05,initial:1,unit:'×'}
 };
 function endTime(layers) {
   return +Math.max(...timeline(layers).map(l=>(l.delay??0)+l.life+(l.linger??0))).toFixed(5);
@@ -140,16 +144,33 @@ export const listParts=options=>matchingParts(options).map(({id,group,layers,par
   ({id,name:tr('part.'+id),group,layers,particles,motions:[...motions],duration,maxScale,
     ...(recipe?{recipe:structuredClone(recipe)}:{})}));
 
+// Saved projects keep their normal schema on disk. Resolve focus-relative
+// offsets only for composition, exactly as for the built-in library.
+export function localPart(id,project) {
+  const p=structuredClone(validate(project));
+  const layers=p.layers;
+  for(const layer of layers) {
+    layer.offset-=p.focus;
+    delete layer.group;
+  }
+  const at=Math.min(p.duration,Math.min(...timeline(layers).map(l=>(l.delay??0)+l.life*.38)));
+  return {id,name:p.name,span:p.span,at,layers,maxScale:maxScale(layers),color:layers[0].color};
+}
+
 // Work on a copy so a budget/validation error leaves the original project
 // untouched. Only roots get a delay. The event graph supplies child delays.
-export function composeParts(items,{base,name}={}) {
+export function composeParts(items,{base,name,replaceIndex,custom,grouped=false}={}) {
   if(!Array.isArray(items)||!items.length||items.length>24) throw Error(tr('parts.count'));
   const p=base?structuredClone(validate(base)):{
     version:1,name:'New composition',seed:6401,duration:.5,loop:true,focus:80,span:60,look:{...lookDefaults},layers:[]
   };
+  const swap=replaceIndex!==undefined?replacement(p,replaceIndex):null;
+  if(swap) p.layers=swap.layers;
+  const kept=p.layers.length,groups=[];
   if(name!==undefined) p.name=name;
   for(const item of items) {
-    const source=library.find(part=>part.id===item?.id);
+    const saved=custom?.get(item?.id);
+    const source=saved??library.find(part=>part.id===item?.id);
     if(!source||Object.keys(item).some(k=>k!=='id'&&!Object.hasOwn(partControls,k))) throw Error(tr('parts.invalid'));
     const options={};
     for(const [key,{initial,min,max}] of Object.entries(partControls)) {
@@ -158,25 +179,35 @@ export function composeParts(items,{base,name}={}) {
         throw Error(tr('parts.range',{key:tr('parts.'+key),min,max}));
       options[key]=value;
     }
-    const {scale,start,lift,intensity}=options;
+    const {scale,start,lift,intensity,hue,speed}=options;
+    if(grouped) groups.push({name:saved?.name??tr('part.'+source.id),count:source.layers.length});
     const max=maxScale(source.layers);
     if(scale>max) throw Error(tr('parts.range',{key:tr('parts.scale'),min:partControls.scale.min,max}));
     const first=p.layers.length;
     if(first+source.layers.length>24) throw Error(tr('parts.layersLimit'));
     for(const l of structuredClone(source.layers)) {
+      if(speed!==1) {
+        l.life=+(l.life/speed).toFixed(6);
+        if(l.delay) l.delay=+(l.delay/speed).toFixed(6);
+        if(l.linger) l.linger=+(l.linger/speed).toFixed(6);
+      }
+      if(hue) for(const key of ['color','endColor']) l[key]=rotateHue(l[key],hue);
       if(l.trigger>=0) l.trigger+=first;
-      else l.delay=+((l.delay??0)+start).toFixed(5);
+      else if(!saved||start) l.delay=+((l.delay??0)+start).toFixed(5);
       for(const key of ['radius','height','gravity']) l[key]=Math.round(l[key]*scale);
       l.offset=Math.round(p.focus+lift+l.offset*scale);
-      l.size=Math.max(limits.size[1],+(l.size*scale).toFixed(4));
-      l.glow=Math.max(limits.glow[1],Math.min(limits.glow[2],+(l.glow*intensity).toFixed(4)));
+      if(!saved||scale!==1) l.size=Math.max(limits.size[1],+(l.size*scale).toFixed(4));
+      if(!saved||intensity!==1) l.glow=Math.max(limits.glow[1],Math.min(limits.glow[2],+(l.glow*intensity).toFixed(4)));
       p.layers.push(l);
     }
     const added=p.layers.slice(first);
     if(!base) p.span=Math.max(p.span,Math.ceil(source.span*scale+2*Math.abs(lift)));
-    if(!base||added.some(l=>!continuous(l))) p.duration=Math.max(p.duration,+(start+endTime(source.layers)).toFixed(5));
-    else if(start>=p.duration) p.duration=+(start+endTime(source.layers)).toFixed(5);
+    if(!base||added.some(l=>!continuous(l))||start>=p.duration||saved||speed!==1) {
+      const local=added.map(l=>l.trigger>=0?{...l,trigger:l.trigger-first}:l);
+      p.duration=Math.max(p.duration,endTime(local));
+    }
     if(!p.look&&added.some(l=>l.motion==='volume')) p.look={...lookDefaults};
   }
-  return validate(p);
+  const next=grouped?groupParts(p,kept,groups):validate(p);
+  return swap?swap.restore(next):next;
 }
