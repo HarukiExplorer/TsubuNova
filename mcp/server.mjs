@@ -8,7 +8,8 @@ import {parts,listParts,composeParts,localPart} from '../web/parts.mjs';
 import {extractPart} from '../web/part-reuse.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {workspace,presetIds,summary} from '../lib/workspace.mjs';
-import {sheet,sequence,multiviewSheet,checkAngles,inspect,compare,tune} from '../lib/quality.mjs';
+import {variations,dimensions} from '../web/variations.mjs';
+import {variationSheet,sheet,sequence,multiviewSheet,checkAngles,inspect,compare,tune} from '../lib/quality.mjs';
 import {preview} from './preview.mjs';
 
 const object=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
@@ -24,6 +25,7 @@ const design=instructions.slice(instructions.indexOf('Design for a camera'),inst
   instructions.slice(instructions.indexOf('Centimeters'),instructions.indexOf('Include every key.'));
 const guide=`Design VFX directly with TsubuNova tools. No API key or external generation call is needed.
 For local parts, browse tsubunova_list_parts and use tsubunova_compose with a list of part ids and transforms. For a layered preset, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_get to inspect layer indices.
+For nine local alternatives call tsubunova_variations. Save one with tsubunova_apply_variation using the same options and its zero-based slot.
 Use tsubunova_create with custom layers or tsubunova_edit on any existing id. Both return an immutable local revision with a preliminary local viewCheck. Review warnings before export.
 Inspect new effects using tsubunova_analyze_quality. Its 3-column, 4-row image shows six times, then front, right, back, left, top and bottom at a detected problem time or the strongest sampled moment. The viewCheck.planes array lists active planar shader and wave indices at a warning. Unless flatness is intentional, try tsubunova_edit with surface shell or petals on those layers and compare at the same time. Keep the main form visible from every angle unless a flat asset is requested. For more context use tsubunova_preview_multiview or tsubunova_render_sequence. Evaluate silhouette, timing and depth yourself; warnings are heuristics. Improve via tsubunova_edit, compare with tsubunova_compare and keep the best revision. Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++, tsubunova_export_unity for Unity C# or tsubunova_export_godot for a Godot 4.8 .NET scene. For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.
 `+design;
@@ -195,6 +197,22 @@ function buildServer() {
   const width={type:'integer',enum:[192,256,320,384,512]};
   const yaw=number(-360,360,'Degrees'),pitch=number(-90,90,'Degrees'),zoom=number(.1,5,'Zoom multiplier');
   const time=number(0,30,'Seconds within the clip');
+  const variationOptions={id,seed:{type:'integer',minimum:0,maximum:999999,description:'Variation seed. Defaults to the project seed.'},
+    amount:number(.05,1,'Strength. Default 0.85.'),indices:list(index),
+    change:list({type:'string',enum:dimensions},dimensions.length)};
+  tool('variations','Preview nine variations',
+    'Render a read-only 3 by 3 PNG. Compare different colors, movement, glow and burst timing. By default all unlocked layers and all four options vary. Optionally supply zero-based indices and a change list. Keep the same options to save a slot via tsubunova_apply_variation.',
+    object({...variationOptions,time,yaw,pitch,zoom},['id']),true,args=>{
+      const project=store.read(args.id);
+      return variationSheet(project,variations(project,args),args);
+    });
+  tool('apply_variation','Save one variation',
+    'Create an immutable local revision from a 0–8 slot in tsubunova_variations using the same id, seed, amount, indices and change options. The source stays unchanged. Camera and preview time are display-only.',
+    object({...variationOptions,slot:{type:'integer',minimum:0,maximum:8}},['id','slot']),false,async args=>{
+      const entry=variations(store.read(args.id),args)[args.slot];
+      if(!entry.changed) throw Error(entry.error??'This slot is unchanged.');
+      return {...await saveWithCheck(store,entry.project),slot:entry.slot,theme:entry.id};
+    });
   tool('render_sequence','Render frame sequence','Render a local contact sheet in row-major order. Specify up to twelve times in seconds. Defaults to six frames around the main event.',
     object({id,times:list(time,12),width,yaw,pitch,zoom},['id']),true,args=>{
       const p=store.read(args.id);

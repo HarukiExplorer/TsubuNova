@@ -11,6 +11,7 @@ import {inflateSync} from 'node:zlib';
 import {workspace} from '../lib/workspace.mjs';
 import {archive} from '../lib/export.mjs';
 import {parseCard} from '../web/card.mjs';
+import {variations} from '../web/variations.mjs';
 import {composeParts} from '../web/parts.mjs';
 import {presets} from '../web/presets.mjs';
 import {server} from '../server.mjs';
@@ -74,7 +75,7 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   const {rpc,call}=await connect(t,temp());
   assert.deepEqual(await rpc('ping'),{});
   const {tools}=await rpc('tools/list');
-  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_variation','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
   const resources=await rpc('resources/list');
   assert.equal(resources.resources.length,2);
@@ -273,6 +274,29 @@ test('Browser shares opt-in copies with MCP, and can load the resulting draft',a
   assert.equal((await (await fetch(url+'/'+edited)).json()).name,'TsubuNova test');
   assert.deepEqual(await (await fetch(url+'/'+id)).json(),azure);
   assert.equal((await fetch(url+'/abc/..%2f.env')).status,404);
+});
+
+test('MCP previews nine candidates without saving, then saves only the requested slot',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const options={id:'solar-vortex',seed:1618,amount:.8,indices:[0],change:['palette']};
+  const original=await call('list');
+  const response=await raw('variations',{...options,yaw:45,pitch:30,time:.2});
+  assert.ok(!response.isError,response.content[0].text);
+  assert.equal(response.content[1].mimeType,'image/png');
+  const {slots,layout}=response.structuredContent;
+  assert.equal(layout.columns,3);assert.equal(layout.rows,3);
+  assert.equal(slots.length,9);
+  assert.equal(slots[4].frame.time,.2);
+  assert.equal(slots[4].frame.yaw,45);
+  assert.deepEqual(original,await call('list'));
+  const made=await call('apply_variation',{...options,slot:4});
+  const {project}=await call('get',{id:made.id});
+  assert.equal(made.theme,slots[4].theme);
+  assert.deepEqual(project,variations(presets[0],options)[4].project);
+  assert.equal(made.id,(await call('apply_variation',{...options,slot:4})).id);
+  assert.ok((await raw('apply_variation',{...options,slot:9})).isError);
+  assert.ok((await raw('variations',{...options,time:30})).isError);
+  assert.ok((await raw('variations',{...options,indices:[0,0]})).isError);
 });
 
 test('MCP analyzes and compares contact sheets and preserves the source when tuning',async t=>{
