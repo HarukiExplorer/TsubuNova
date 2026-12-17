@@ -16,10 +16,10 @@ float refraction = .5+.5*sin(9*z+4*y+5*t);
 return vec4(.15*facet+red*flare+glint+.28*refraction, .78*facet+green*flare+.68*glint, 1.23*facet+blue*flare+glint+.15*refraction,1);`},
   alloy:{color:'#ffe6a4',endColor:'#a5d2ff',glow:.82,shader:`float slope = light+.16*sin(z*3+y*.85+.7*t);
 float edge = abs(.44-slope);
-float specular = 1.5*exp(-212*edge*edge)+.84*exp(-1540*abs(slope-.75));
+float specular = 1.2*exp(-212*edge*edge)+.84*exp(-1540*abs(slope-.75));
 float grain = noise(x*32+y,z*114);
 float trim = glow*exp(-72*abs(z-.21*sin(2*a)-.14));
-float metal = (.18+1.28*light*light)*(.78+.22*grain)+specular;
+float metal = (.41+.84*light*light)*(.78+.22*grain)+specular;
 return vec4(red*metal+trim,green*metal+.75*trim,blue*metal+.43*trim,1);`},
   lava:{color:'#ffac54',endColor:'#c94e19',glow:.65,shader:''}
 };

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {importModel,modelBytes} from '../web/model-import.mjs';
 import {packMesh,readMesh} from '../web/geometry.mjs';
-import {spatialFixture} from './fixtures.mjs';
+import {checkAngles} from '../lib/quality.mjs';
+import {modelFixtures,spatialFixture} from './fixtures.mjs';
 import {kernel} from '../web/renderer.mjs';
 import {rockOBJ} from '../web/mesh.mjs';
 import {entries} from '../lib/export.mjs';
@@ -112,5 +113,13 @@ test('All three exports carry a native mesh, an editable project and the same OB
     const lib=[...files].find(([k])=>/TsubuNovaLibrary\.(cs|h)$/.test(k))[1].toString();
     assert.match(lib,engine==='unreal'?/Mesh0_1XYZ/:/meshPoints: new float/);
     assert.ok(!lib.includes(one));
+  }
+});
+
+test('Each starting material keeps an imported solid visible from all six principal directions',async()=>{
+  for(const project of modelFixtures()) {
+    const result=await checkAngles(project);
+    assert.deepEqual(result.warnings,[],project.name);
+    assert.ok(result.retention>=.18,project.name);
   }
 });
