@@ -89,7 +89,7 @@ export function moveKeys(p,i,at,seconds) {
 
 export function editTargets(p,scope='all',index=0) {
   if(!p) return undefined;
-  if(scope==='all'&&!p.layers.some(l=>l.locked)) return undefined;
+  if(scope==='all'&&!p.layers.some(l=>l.locked||l.mesh)) return undefined;
   const indices=scope==='all'?p.layers.map((_,i)=>i):scope==='group'?members(p,index):[index];
   const targets=indices.filter(i=>!p.layers[i]?.locked);
   if(!targets.length) throw Error(tr('tracks.protected'));
@@ -108,8 +108,12 @@ export function mergeEdit(base,candidate,indices) {
   const next=structuredClone(targets?base:candidate);
   if(base?.lod) next.lod={...base.lod};
   for(const i of targets??candidate.layers.keys()) {
-    const {group,locked,...data}=structuredClone(candidate.layers[i]);
+    const {group,locked,mesh,...data}=structuredClone(candidate.layers[i]);
     const old=base?.layers[i];
+    if(old?.mesh) {
+      if(data.motion!=='rock') throw Error(tr('model.rock'));
+      data.mesh=old.mesh;
+    }
     if(old?.group&&old.name===data.name) data.group=old.group;
     next.layers[i]=data;
   }
