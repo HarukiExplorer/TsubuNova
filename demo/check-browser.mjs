@@ -208,8 +208,35 @@ try {
     await page.click('#undo');
   }
   assert.deepEqual(parseProject((await download('#save')).toString()),jelly);
+  await page.click('#cast');
+  await page.waitForSelector('#cast-marks .hit');
+  await page.click('#cast-options button[value=frost]');
+  await page.click('#cast-marks .flight');
+  const setOffset=async v=>{
+    const input=page.locator('#cast-lateral input[type=number]');
+    await input.fill(String(v));await input.press('Enter');
+  };
+  await setOffset(78);
+  assert.ok(await page.isVisible('#cast-marks .miss'));
+  await page.check('#cast-attach');
+  assert.ok(await page.isDisabled('#cast-apply'));
+  await setOffset(3);
+  assert.ok(await page.isEnabled('#cast-apply'));
+  await page.click('#cast-marks .hit');
+  await page.clock.runFor(32);
+  await page.click('#cast-apply');
+  const cast=parseProject((await download('#save')).toString());
+  assert.equal(cast.layers.length,5+jelly.layers.length);
+  assert.ok(cast.layers[2].travel.x<0);
+  assert.equal(cast.layers[5].trigger,2);
+  await page.click('#undo');
+  assert.deepEqual(parseProject((await download('#save')).toString()),jelly);
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.click('#cast');
+  await page.waitForSelector('#cast-marks .hit');
+  assert.ok(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+  await page.click('#cast-cancel');
   await page.click('#parts');
   await page.click('#reuse-adjust');
   assert.ok(await page.isEnabled('#parts-apply'));
@@ -220,7 +247,7 @@ try {
   assert.ok(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await page.click('#var-cancel');
   assert.deepEqual(issues,[]);
-  console.log('Chrome verified samples, camera controls, parts, variations, mesh and texture import, chat handoff, languages and editable files.');
+  console.log('Chrome verified samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, chat handoff, languages and editable files.');
 } finally {
   await browser?.close();
   site.close();

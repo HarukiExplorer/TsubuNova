@@ -1,7 +1,7 @@
 import {language,languageKey,setLanguage,tr,translatePage} from './i18n.mjs';
 import {review,referenceSheet} from './review.mjs';
 import {curves} from './curves.mjs';
-import {timeline,removeLayers,follows,continuous,previewStep} from './timing.mjs';
+import {timeline,removeLayers,follows,continuous,previewStep,carriesTravel} from './timing.mjs';
 import {createAudition} from './sound.mjs';
 import {rigDefaults,rigLimits,rigs} from './lighting.mjs';
 import {carriesForces} from './forces.mjs';
@@ -12,6 +12,7 @@ import {bindProjects} from './projects.mjs';
 import {editTargets,mergeEdit,lockLayers} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
 import {imageHeader} from './image-import.mjs';
+import {bindCast,editTravel} from './action-panel.mjs';
 import {bindAssets} from './model-panel.mjs';
 import {readMesh} from './geometry.mjs';
 import {bindVariations} from './variant-panel.mjs';
@@ -552,6 +553,7 @@ function inspector(cue) {
       if(key==='motion') {
         if(replacement.motion!=='rock') delete replacement.mesh;
         if(replacement.motion!=='shader') delete replacement.texture;
+        if(!carriesTravel(replacement)) delete replacement.travel;
         if(!carriesForces(replacement)) delete replacement.physics;
         if(replacement.motion==='ice') {replacement.shape='shard';replacement.trail=0;}
         if(['wave','horizon','ground','shader'].includes(replacement.motion)) {replacement.trail=0;replacement.count=1;}
@@ -639,6 +641,7 @@ function inspector(cue) {
     box.append(input,hex);colors.append(box);
   }
   paint();root.append(colors,ramp);
+  if(carriesTravel(layer)) editTravel(root,layer,project,{button,slider,el,sync,record,refresh:inspector,notice});
   const curved=hasSurface(layer)&&layer.surface!=='plane';
   if(curved) root.append(slider(layer,'depth',[tr(depthLimit[0]),...depthLimit.slice(1)],sync,record,depthOf(layer)));
   const single=['ground','horizon','wave','shader'].includes(layer.motion);
@@ -823,7 +826,7 @@ new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
 let last,fpsStart,frames=0;
 async function animate(now) {
   fpsStart??=now;
-  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('model-panel')||$('card-editor')||$('export-name'))) {
+  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('cast-panel')||$('model-panel')||$('card-editor')||$('export-name'))) {
     last=fpsStart=now;frames=0;
     requestAnimationFrame(animate);return;
   }
@@ -887,6 +890,7 @@ function modal(title,markup='') {
   if(!dialog.open) dialog.showModal();
 }
 bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin});
+bindCast({bytes,modal,button,el,slider,current:()=>project,apply:p=>{replace(p);choose(2);},audition,bindSound});
 const openAsset=bindAssets({bytes,modal,button,el,notice,current:()=>project,snapshot,apply(next,i) {
   draw.prepare(next);
   orbitMode(false);

@@ -163,6 +163,7 @@ unreal/TsubuNova/Source/TsubuNovaEditor/Private/TsubuNovaSlice.inl
 unreal/TsubuNova/Source/TsubuNovaEditor/TsubuNovaEditor.Build.cs
 unreal/TsubuNova/TsubuNova.uplugin
 web/SOUND-CREDITS.md
+web/action-panel.mjs
 web/action.mjs
 web/card-frame.mjs
 web/card-panel.mjs

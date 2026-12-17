@@ -85,7 +85,7 @@ test('The compressed editor boots and exports outside a checkout with no package
     const status=await (await fetch(origin+'/api/config')).json();
     assert.equal(status.version,release.version);
     assert.ok(data.has('web/SOUND-CREDITS.md'));
-    for(const path of ['/','/views.mjs','/sound.mjs','/preview-se.mp3','/examples/MoonGarden.tsubunova.json','/examples/MoonGarden.views.json','/parts.png','/part-reuse.mjs','/variations.mjs','/variant-panel.mjs','/geometry.mjs','/model-import.mjs','/action.mjs','/model-panel.mjs','/texture.mjs','/image-import.mjs','/presets.png','/recipes.mjs','/tsubunova.wasm','/locales/ja.mjs']) {
+    for(const path of ['/','/views.mjs','/sound.mjs','/preview-se.mp3','/examples/MoonGarden.tsubunova.json','/examples/MoonGarden.views.json','/parts.png','/part-reuse.mjs','/variations.mjs','/variant-panel.mjs','/geometry.mjs','/model-import.mjs','/action.mjs','/action-panel.mjs','/model-panel.mjs','/texture.mjs','/image-import.mjs','/presets.png','/recipes.mjs','/tsubunova.wasm','/locales/ja.mjs']) {
       const r=await fetch(origin+path);
       assert.equal(r.status,200,path);
       await r.arrayBuffer();
