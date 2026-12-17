@@ -2,14 +2,14 @@ import {tr} from './i18n.mjs';
 
 // Keep recording decode, playback and file export off the UI thread. No
 // worker, samples or audio context are requested until an explicit gesture.
-let worker,serial=0,context;
+let worker,serial=0,context,library=0;
 export function soundContext() {
   if(!context||context.state==='closed') context=new AudioContext();
   return context;
 }
 const requests=new Map();
 function broken() {
-  worker?.terminate();worker=undefined;
+  worker?.terminate();worker=undefined;library++;
   for(const {reject} of requests.values()) reject(Error(tr('sound.error')));
   requests.clear();
 }
@@ -24,12 +24,15 @@ export function soundJob(type,project,options) {
         if(!pending) return;
         requests.delete(key);
         if(error) pending.reject(Error(tr(error)));
-        else pending.resolve(data);
+        else {
+          if(pending.type==='link'||pending.type==='forget') library++;
+          pending.resolve(data);
+        }
       };
     }
     const key=++serial;
-    worker.postMessage({key,type,project,options});
-    requests.set(key,{resolve,reject});
+    worker.postMessage({key,type,project,options},type==='link'?[options.bytes.buffer]:[]);
+    requests.set(key,{type,resolve,reject});
   });
 }
 export function playbackBuffer(ctx,{channels,rate}) {
@@ -82,7 +85,7 @@ export function createAudition({open=soundContext,read=prepare,changed=()=>{},fa
     }
   }
   function same(a,b) {
-    return !!a&&!!b&&a.project===b.project&&a.stamp===b.stamp&&a.yaw===b.yaw;
+    return !!a&&!!b&&a.project===b.project&&a.stamp===b.stamp&&a.yaw===b.yaw&&a.library===b.library;
   }
   function play(state) {
     const {time,rate}=state,now=context.currentTime;
@@ -106,7 +109,7 @@ export function createAudition({open=soundContext,read=prepare,changed=()=>{},fa
     // Hold the listening direction for a take. A new loop or manual seek
     // uses the new camera without restarting during an orbit.
     const sameClip=requested?.project===project&&requested.stamp===stamp&&time>=requested.time;
-    const state={project,stamp,time,rate,yaw:sameClip?requested.yaw:yaw};
+    const state={project,stamp,time,rate,library,yaw:sameClip?requested.yaw:yaw};
     requested=state;
     const now=context.currentTime;
     if(same(active,state)&&rate===active.rate&&time>=active.last&&Math.abs(active.time+(now-active.at)*rate-time)<.075*rate) {

@@ -1,6 +1,7 @@
 import {tr} from './i18n.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {validate} from './project.mjs';
+import {fileBudget} from './recording.mjs';
 import {soundContext,soundJob,playbackBuffer} from './sound.mjs';
 import {cueDefaults,cueSheet,gestures,layouts,mixDefaults,styles,soundLimits} from './score.mjs';
 
@@ -81,7 +82,11 @@ function transport(duration,report) {
 
 export function bindMixer({bytes,modal,button,el,slider,current,selection,cameraView,apply,download}) {
   let core,render,surface;
+  // Keep the friendly names in memory only. A project carries a content
+  // fingerprint, never the filename or the original sound.
+  const names=new Map();
   $('mixer').onclick=async()=>{
+    let rack=[],linking=false;
     const original=current(),work=structuredClone(original),cam=cameraView();
     const {duration}=work;
     let index=selection(),solo=false,before=false,rendering=false,writing=false,ready=false;
@@ -119,7 +124,17 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
             <label for="mix-voice">${label('voice')}</label>
             <select id="mix-voice"></select><button id="mix-jump">${label('cue')}</button>
           </div>
-          <div id="mix-controls"></div><div id="mix-assets"></div>
+          <div id="mix-controls"></div>
+          <div id="mix-assets">
+            <div class="mix-row">
+              <input id="mix-file" type="file" accept=".wav,audio/wav,audio/x-wav" hidden>
+              <button id="mix-link"></button>
+              <label class="mix-check" id="mix-repeat"><input id="mix-loop" type="checkbox">${tr('sound.repeat')}</label>
+              <div class="spacer"></div>
+              <button id="mix-forget" class="plain">${tr('sound.forget')}</button>
+            </div>
+            <div id="mix-local" class="hint">${tr('sound.local')}</div>
+          </div>
           <div class="mix-row"><small id="mix-status"></small><div class="spacer"></div><button id="mix-reset" class="plain">${label('reset')}</button></div>
         </div>
         <div id="mix-footer">
@@ -145,12 +160,12 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
     const add=(parent,text,value)=>parent.append(new Option(text,value));
     const press=(node,active)=>node.setAttribute('aria-pressed',active);
     const updateButtons=()=>{
-      save.disabled=writing||!ready;
+      save.disabled=linking||writing||!ready;
       save.textContent=label(solo?'saveSolo':'save');
       play.disabled=!ready&&!player.playing;
       press($('mix-a'),before);press($('mix-b'),!before);press($('mix-solo'),solo);
       for(const item of $('mix-styles').children) press(item,item.value===settings.style);
-      $('mix-apply').disabled=writing||before;
+      $('mix-apply').disabled=linking||writing||before;
     };
     const updateCue=()=>{
       const cue=currentCue();
@@ -206,13 +221,75 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
       }
       const auto=cueSheet({...work,layers:work.layers.map((v,i)=>i===index?{...v,sfx:undefined}:v)},index)[0];
       voice.options[0].textContent=label('auto')+(auto?' · '+label(auto.kind):'');
-      voice.value=params.voice;voice.disabled=disabled;
-      voice.onchange=()=>{params.voice=voice.value;update();controls();};
-      $('mix-reset').disabled=disabled;
+      for(const item of Array.from(voice.options)) if(item.dataset.wav) item.remove();
+      const linked=params.voice==='sample',missing=linked&&!rack.some(x=>x.id===params.sample);
+      const option=(id,text)=>{
+        const node=new Option(text,id);node.dataset.wav='1';voice.append(node);
+      };
+      for(const item of rack) option(item.id,(names.get(item.id)||item.id.slice(0,10))+' · '+item.seconds.toFixed(2)+' s');
+      if(missing) option(params.sample,tr('sound.sample')+' · '+params.sample.slice(0,10));
+      voice.value=linked?params.sample:params.voice;
+      voice.disabled=disabled||linking;
+      voice.onchange=()=>{
+        if(voice.selectedOptions[0]?.dataset.wav) {
+          params.voice='sample';params.sample=voice.value;
+        } else {
+          params.voice=voice.value;delete params.sample;delete params.repeat;
+        }
+        update();controls();
+      };
+      const link=$('mix-link'),loop=$('mix-loop'),forget=$('mix-forget');
+      link.textContent=tr(missing?'sound.relink':'sound.file');
+      link.title=tr('sound.size')+' '+tr('sound.format');
+      link.disabled=linking||(disabled&&!missing);
+      loop.checked=!!params.repeat;loop.disabled=disabled||linking;
+      loop.onchange=()=>{params.repeat=loop.checked;update();};
+      $('mix-repeat').hidden=!linked;
+      $('mix-local').hidden=!linked;
+      forget.hidden=!linked||missing;
+      forget.disabled=linking;
+      forget.onclick=async()=>{
+        if(!confirm(tr('sound.forgetConfirm'))) return;
+        try {
+          await soundJob('forget',null,{id:params.sample});
+          names.delete(params.sample);
+          rack=rack.filter(x=>x.id!==params.sample);
+          if(alive()) {controls();refresh();}
+        } catch(e) {error(e);}
+      };
+      $('mix-reset').disabled=disabled||linking;
       $('mix-reset').onclick=()=>{delete l.sfx;controls();refresh(true);};
       $('mix-status').textContent=l.locked?tr('tracks.protected'):l.enabled?'':label('disabled');
       updateCue();
     }
+    const file=$('mix-file');
+    $('mix-link').onclick=()=>file.click();
+    file.onchange=async()=>{
+      const wav=file.files[0];
+      file.value='';
+      if(!wav||linking) return;
+      const l=work.layers[index],old=l.sfx?.sample;
+      const expected=old&&!rack.some(x=>x.id===old)?old:undefined;
+      if((!l.enabled||l.locked)&&!expected) return;
+      linking=true;layer.disabled=true;
+      updateButtons();controls();
+      info.className='';info.textContent=tr('sound.linking');
+      try {
+        if(wav.size>fileBudget) throw Error(tr('sound.size'));
+        const bytes=new Uint8Array(await wav.arrayBuffer());
+        if(!alive()) return;
+        const item=await soundJob('link',null,{bytes,expected});
+        if(!alive()) return;
+        if(!rack.some(x=>x.id===item.id)) rack.push(item);
+        names.set(item.id,wav.name);
+        if(!expected) l.sfx={...l.sfx,voice:'sample',sample:item.id};
+        refresh(true);
+      } catch(e) {error(e);}
+      finally {
+        linking=false;
+        if(alive()) {layer.disabled=false;controls();updateButtons();}
+      }
+    };
     $('mix-name').textContent=title;
     for(const s of styles) {
       const node=button(label(s),()=>{settings.style=s;master();});
@@ -263,6 +340,11 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
       document.removeEventListener('visibilitychange',onVisibility);
       player.stop();player.update(null);
     },{once:true});
+    try {rack=await soundJob('clips');}
+    catch(e) {error(e);}
+    if(!alive()) return;
+    const missing=work.layers.findIndex(l=>l.enabled&&l.sfx?.sample&&!rack.some(x=>x.id===l.sfx.sample));
+    if(missing>=0) {index=missing;layer.value=index;}
     controls();refresh();
     // Start the first pass at zero so the leading edge of the first hit
     // cannot be lost when the selected layer belongs to a later event.

@@ -1,7 +1,9 @@
 import {unpackBank} from './foley.mjs';
 import {mixSound,waveFile} from './mix.mjs';
 import {validate} from './project.mjs';
+import {clipRack} from './recording.mjs';
 
+const rack=clipRack();
 let bank;
 async function load() {
   const response=await fetch('/foley.wav');
@@ -11,15 +13,26 @@ async function load() {
 
 self.onmessage=async({data:{key,type,project,options}})=>{
   try {
+    if(type==='clips') return self.postMessage({key,data:rack.list()});
+    if(type==='link') {
+      const item=await rack.link(options.bytes,options.expected);
+      return self.postMessage({key,data:item});
+    }
+    if(type==='forget') {
+      rack.forget(options.id);
+      return self.postMessage({key});
+    }
     bank??=load().catch(error=>{bank=undefined;throw error;});
     const sources=await bank;
     if(type==='ready') return self.postMessage({key});
-    const result=mixSound(validate(project),sources,options);
+    const result=mixSound(validate(project),sources,{...options,samples:rack.samples});
     if(type==='wav') {
       const bytes=waveFile(result);
       self.postMessage({key,data:{bytes,level:result.level}},[bytes.buffer]);
     } else self.postMessage({key,data:result},result.channels.map(v=>v.buffer));
   } catch(e) {
-    self.postMessage({key,error:e.message==='missing-sample'?'sound.missing':'sound.error'});
+    const error=['sound.format','sound.size','sound.full','sound.other'].includes(e.message)?
+      e.message:e.message==='missing-sample'?'sound.missing':'sound.error';
+    self.postMessage({key,error});
   }
 };
