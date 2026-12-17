@@ -14,6 +14,8 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 
 **New in v2.9.0** · Drop an OBJ or static GLB onto the editor to add a 3D model. Try **Prism**, **Alloy** or **Lava** and drag to inspect the shape. To replace a rock, select it and choose **Load OBJ or GLB**. Geometry only, up to 4 MiB, 2,048 vertices and 3,072 triangles per model. The project still needs to fit in 64 KiB.
 
+**Bring your own artwork.** Drop a still PNG, WebP or simple SVG on the editor. Wrap it around a shell or fold it into petals, try **Scan** and drag to orbit. Use **Alpha mask** for black icons. Each image becomes a 65 × 65 grid. Up to three fit within the project limit. [Image formats and limits](docs/authoring.md#draw-with-your-own-image)
+
 **Try Lantern Jelly.** Open **Parts → New effect → Combinations** and search for `jelly-bell`. Select **Lantern Jelly**, lower **Blue Plankton** to **0.4×** brightness and drag the preview to look underneath. Select **Apply** to edit the bell, tentacles and plankton as separate layers. Search matches ingredient names in all four languages, even when the editor is in English.
 
 You can mix categories. Each project has room for 24 layers and 8,192 particles. A single part can use several layers. The rhythm effects use editable timing curves with a fixed beat.
