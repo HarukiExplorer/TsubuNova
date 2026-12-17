@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_premul_alpha, fog_disabled;
 
 uniform float disk_slope;
+uniform vec4 runtime_response = vec4(1.0);
 uniform sampler2D volume_map : filter_linear, repeat_disable;
 #ifdef TSUBUNOVA_REFRACTION
 uniform sampler2D scene_map : hint_screen_texture, filter_linear, repeat_disable;
@@ -61,18 +62,19 @@ void fragment() {
         pixel = fxSlice(vec3(UV, UV2.x), tsubu_tint, (UV2.y-62.0)*(30.0/0.875));
     } else if (UV2.y >= 8.0) {
         pixel = fxSurface(UV.x, UV.y, UV2.y, UV2.x, tsubu_tint.r, tsubu_tint.g, tsubu_tint.b, disk_slope);
-#ifdef TSUBUNOVA_REFRACTION
-        if (UV2.y < 9.0) {
-            float d = length(UV);
-            float k = (1.0-smoothstep(0.33,1.0,d))*smoothstep(0.20,0.26,d);
-            vec2 offset = vec2(-UV.x, UV.y)*0.056*k/max(0.25,d);
-            pixel.rgb += textureLod(scene_map, SCREEN_UV+offset, 0.0).rgb*k*(1.0-pixel.a);
-            pixel.a += k*(1.0-pixel.a);
-        }
-#endif
     } else {
         pixel = vec4(tsubu_tint * fxParticle(UV, UV2.y) * UV2.x, 0.0);
     }
+    pixel *= runtime_response;
+#ifdef TSUBUNOVA_REFRACTION
+    if (UV2.y >= 8.0 && UV2.y < 9.0) {
+        float d = length(UV);
+        float k = runtime_response.a*(1.0-smoothstep(0.33,1.0,d))*smoothstep(0.20,0.26,d);
+        vec2 offset = vec2(-UV.x, UV.y)*0.056*k/max(0.25,d);
+        pixel.rgb += textureLod(scene_map, SCREEN_UV+offset, 0.0).rgb*k*(1.0-pixel.a);
+        pixel.a += k*(1.0-pixel.a);
+    }
+#endif
     ALBEDO = pixel.rgb;
     ALPHA = pixel.a;
 }

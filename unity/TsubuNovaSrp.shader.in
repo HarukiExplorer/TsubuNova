@@ -3,6 +3,7 @@ Shader "TsubuNova/Particle"
     Properties
     {
         [NoScaleOffset] _TsubuNovaVolume ("Volume atlas", 2D) = "white" {}
+        [HideInInspector] _TsubuNovaResponse ("RGB gain and coverage", Vector) = (1,1,1,1)
         [Toggle] _TsubuNovaSceneColor ("Sample scene color", Float) = 0
     }
     SubShader
@@ -28,6 +29,7 @@ Shader "TsubuNova/Particle"
             TEXTURE2D(_TsubuNovaVolume);
             SAMPLER(sampler_TsubuNovaVolume);
             CBUFFER_START(UnityPerMaterial)
+                float4 _TsubuNovaResponse;
                 float _TsubuNovaSlope;
                 float _TsubuNovaSceneColor;
             CBUFFER_END
@@ -73,13 +75,14 @@ Shader "TsubuNova/Particle"
                 else
                     f=fxSprite(i.uv,i.info,i.tint.rgb);
 
+                f*=_TsubuNovaResponse;
                 {{exposure}}
                 // Scene textures are supplied by the active pipeline and are
                 // optional. Preserve the procedural lens with sampling off.
                 if (_TsubuNovaSceneColor>.5 && i.info.y>=8. && i.info.y<9.)
                 {
                     float d=length(i.uv);
-                    float k=(1.-smoothstep(.33,1.,d))*smoothstep(.20,.26,d);
+                    float k=_TsubuNovaResponse.a*(1.-smoothstep(.33,1.,d))*smoothstep(.20,.26,d);
                     float2 offset=-i.uv*.056*k/max(.25,d);
                     #if UNITY_UV_STARTS_AT_TOP
                         offset.y=-offset.y;

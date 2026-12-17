@@ -37,6 +37,36 @@ namespace TsubuNova
         private Vector2[] uv, info;
         private Color[] colors;
 
+        private readonly Controls controls = new Controls();
+        private bool targeted;
+        private Vector3 target;
+        private static readonly int Response = Shader.PropertyToID("_TsubuNovaResponse");
+
+        /// <summary>Linear RGB multipliers, 0–4. Alpha is ignored.</summary>
+        public void SetColor(Color color) { controls.SetColor(color.r,color.g,color.b); }
+        public void SetIntensity(float multiplier) { controls.SetIntensity(multiplier); }
+        public void SetRadius(float multiplier) { controls.SetRadius(multiplier); }
+        /// <summary>World space. Casts launch from this instance and land at point.</summary>
+        public void SetTargetLocation(Vector3 point)
+        {
+            if (!Controls.Valid(point.x,point.y,point.z)) return;
+            target = point;
+            targeted = true;
+        }
+        public void ClearTargetLocation() { targeted = false; }
+        public void ResetParameters() { controls.Reset(); ClearTargetLocation(); }
+        public void Play() { RestartEffect(); }
+
+        private Placement PrepareFrame()
+        {
+            float gain = controls.Intensity;
+            var tint = controls.Tint * gain;
+            material.SetVector(Response, new Vector4(tint.X, tint.Y, tint.Z, Mathf.Min(1f, gain)));
+            var localPoint = targeted ? transform.InverseTransformPoint(target) : Vector3.zero;
+            var point = new V(localPoint.x,-localPoint.z,localPoint.y) * 100f;
+            return new Placement(controls.Radius, clip, targeted && Controls.Valid(point.X,point.Y,point.Z), point);
+        }
+
         private void OnEnable()
         {
             Shader shader = shaderOverride ? shaderOverride : Resources.Load<Shader>("TsubuNova/TsubuNovaParticle");
@@ -61,7 +91,6 @@ namespace TsubuNova
         public void RestartEffect()
         {
             elapsed=0;
-            clip=null;
             if (display) display.enabled=false;
         }
         private void SelectClip(Clip value)
@@ -121,7 +150,9 @@ namespace TsubuNova
 #endif
             bool baked=cache!=null&&cache.Sample(elapsed);
             float distance=Vector3.Distance(transform.position,cam.transform.position);
-            Simulation.Sample(clip,elapsed,right,up,frame,states,baked,useParticleLod?clip.DistanceLod(distance):0f);
+            var placement = PrepareFrame();
+            Simulation.Sample(clip, elapsed, right, up, frame, states, baked,
+                              useParticleLod ? clip.DistanceLod(distance) : 0f, placement);
             if(baked&&cache.Span>0f) {
                 atlas.LoadRawTextureData(cache.Pixels);atlas.Apply(false,false);
                 int step=volumeLodDistance>0f&&distance>volumeLodDistance?2:1;
@@ -129,7 +160,7 @@ namespace TsubuNova
             } else if(cache!=null) System.Array.Clear(frame,clip.VertexCount,cache.N*8);
             Simulation.OrderSurfaces(clip,frame,right,up,order,depth,cache!=null);
             for(int i=0;i<frame.Length;i++) {
-                var v=frame[order[i/4]+(i%4)];var p=v.Position;
+                var v=frame[order[i/4]+(i%4)];var p=placement.Point(v.Position);
                 positions[i]=new Vector3(p.X,p.Z,-p.Y)*.01f;
                 uv[i]=new Vector2(v.U,v.TexV);
                 info[i]=new Vector2(v.Energy,v.Style);
@@ -146,6 +177,7 @@ namespace TsubuNova
             if(mesh) Destroy(mesh);
             if(material) Destroy(material);
             if(atlas) Destroy(atlas);atlas=null;cache=null;
+            clip=null;
             depth=null;order=null;states=null;frame=null;positions=null;uv=null;info=null;colors=null;
         }
     }

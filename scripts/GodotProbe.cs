@@ -52,6 +52,46 @@ public partial class GodotProbe : Node3D
                     effect.UseVolumeCache = true;
                 }
             }
+            var peer = packed.Instantiate<TsubuNovaEffect>();
+            peer.Paused = true;
+            AddChild(peer);
+            if (peer.MaterialOverride == effect.MaterialOverride) throw new Exception("Shared material.");
+            effect.Position = new Vector3(.5f, .3f, .1f);
+            effect.Rotation = new Vector3(0f, .75f, 0f);
+            effect.Scale = Vector3.One * 1.5f;
+            Vector3 target = new Vector3(.4f, 1.6f, -2f);
+            Vector3 moved = target + new Vector3(1f, -.2f, .3f);
+            foreach (var index in new[] { 0, 5, effect.EffectCount - 2 }) {
+                effect.EffectIndex = index;
+                effect.ResetParameters();
+                float seconds = Library.Clips[index].Cast ? 1.64f : .51f;
+                effect.Seek(seconds);
+                Aabb original = ((ArrayMesh)effect.Mesh).CustomAabb;
+                effect.SetIntensity(2f);
+                effect.SetColor(new Color(.25f, .5f, 1f));
+                effect.SetRadius(1.5f);
+                effect.SetTargetLocation(target);
+                effect.Play();
+                if (effect.Seconds != 0f || effect.Paused) throw new Exception("Play failed.");
+                effect.Paused = true;
+                effect.Seek(seconds);
+                var tint = ((ShaderMaterial)effect.MaterialOverride).GetShaderParameter("runtime_response").AsVector4();
+                if (tint != new Vector4(.5f, 1f, 2f, 1f)) throw new Exception("Wrong tint.");
+                Aabb aimed = ((ArrayMesh)effect.Mesh).CustomAabb;
+                if ((aimed.Size - (original.Size - Vector3.One * .02f) * 1.5f - Vector3.One * .02f).Length() > .002f)
+                    throw new Exception($"Radius did not scale clip {index}.");
+                effect.SetTargetLocation(moved);
+                effect.SetTargetLocation(new Vector3(float.NaN, 0f, 0f));
+                effect.Seek(seconds);
+                var delta = effect.ToGlobal(((ArrayMesh)effect.Mesh).CustomAabb.GetCenter()) - effect.ToGlobal(aimed.GetCenter());
+                if ((delta - (moved - target)).Length() > .001f) throw new Exception($"World target lost on clip {index}.");
+                effect.ResetParameters();
+                effect.Seek(seconds);
+                if (!((ArrayMesh)effect.Mesh).CustomAabb.IsEqualApprox(original)) throw new Exception("Reset changed geometry.");
+            }
+            if (((ShaderMaterial)peer.MaterialOverride).GetShaderParameter("runtime_response").AsVector4() != Vector4.One)
+                throw new Exception("Instance controls affected another player.");
+            GD.Print("Verified independent color, intensity, radius and world targets under a transformed parent space.");
             effect.Restart();
             if (effect.Seconds != 0f) throw new Exception("Restart did not rewind.");
             GD.Print("TSUBUNOVA_VERIFIED ", effect.EffectCount, " clips x 3 views");

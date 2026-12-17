@@ -59,7 +59,11 @@ for(const p of projects) {
     }
   }
 }
-assert.equal(offset,cpp.length);
+wasm.set(projects[1],sharedPlan);
+const extra=20*wasm.frame(projects[1].seed,.65,{right:[1,0,0],up:[0,-.6,.8]}).length;
+assert.equal(offset+extra,cpp.length);
+assert.ok(cpp.subarray(offset).every(Number.isFinite));
+console.log('Retargeted Cast in four directions:',extra/10,'vertices');
 console.log('Native C++ / Wasm:',offset/10,'vertices. Maximum absolute difference:',peak);
 
 if(process.platform==='win32') {

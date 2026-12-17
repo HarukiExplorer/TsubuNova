@@ -9,6 +9,8 @@
 #include "Materials/MaterialExpressionComponentMask.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionVertexColor.h"
+#include "Materials/MaterialExpressionVectorParameter.h"
+#include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialExpressionUtils.h"
 #include "Engine/Texture2D.h"
@@ -51,7 +53,15 @@ void InstallTsubuNovaMaterial()
     auto* Glow = CastChecked<UMaterialExpressionCustom>(Node(UMaterialExpressionCustom::StaticClass(), -450, 0));
     Glow->Description = TEXT("TsubuNova procedural light and coverage");
     Glow->OutputType = CMOT_Float4;
-    Glow->Inputs.SetNum(5);
+    Glow->Inputs.SetNum(7);
+    auto* Color=CastChecked<UMaterialExpressionVectorParameter>(
+        Node(UMaterialExpressionVectorParameter::StaticClass(),-840,1220));
+    Color->ParameterName=TEXT("TsubuNovaColor");
+    Color->DefaultValue=FLinearColor::White;
+    auto* Intensity=CastChecked<UMaterialExpressionScalarParameter>(
+        Node(UMaterialExpressionScalarParameter::StaticClass(),-840,1470));
+    Intensity->ParameterName=TEXT("TsubuNovaIntensity");
+    Intensity->DefaultValue=1.f;
     auto* Atlas=CastChecked<UMaterialExpressionTextureObjectParameter>(
         Node(UMaterialExpressionTextureObjectParameter::StaticClass(), -840, 940));
     Atlas->ParameterName=TEXT("TsubuNovaVolume");
@@ -66,6 +76,8 @@ void InstallTsubuNovaMaterial()
     Connect(2, TEXT("TsubuNovaTint"), Tint);
     Connect(3, TEXT("TsubuNovaPhase"), Phase);
     Connect(4, TEXT("AtlasTex"), Atlas);
+    Connect(5, TEXT("TsubuNovaColor"), Color);
+    Connect(6, TEXT("TsubuNovaIntensity"), Intensity);
     static const char* const Lines[] = {
 #include "TsubuNovaOptics.inl"
 #include "TsubuNovaSlice.inl"
@@ -74,8 +86,9 @@ void InstallTsubuNovaMaterial()
     for(const char* Line : Lines) ShaderText += UTF8_TO_TCHAR(Line);
     Glow->Code = FString(TEXT("struct TsubuNovaSurfaceFunctions {\n")) + ShaderText + TEXT(
         "}; TsubuNovaSurfaceFunctions F;\n"
-        "if(TsubuNovaInfo.y>=62.) return F.fxSlice(float3(TsubuNovaUV,TsubuNovaInfo.x),TsubuNovaTint.rgb,TsubuNovaPhase.x*(30./.875),AtlasTex,AtlasTexSampler);\n"
-        "if(TsubuNovaInfo.y>=8.) return F.fxSurface(TsubuNovaUV.x,TsubuNovaUV.y,TsubuNovaInfo.y+TsubuNovaPhase.x,TsubuNovaInfo.x,TsubuNovaTint.r,TsubuNovaTint.g,TsubuNovaTint.b,TsubuNovaPhase.y);\n"
+        "float4 response=float4(TsubuNovaColor.rgb*TsubuNovaIntensity,saturate(TsubuNovaIntensity));\n"
+        "if(TsubuNovaInfo.y>=62.) return response*F.fxSlice(float3(TsubuNovaUV,TsubuNovaInfo.x),TsubuNovaTint.rgb,TsubuNovaPhase.x*(30./.875),AtlasTex,AtlasTexSampler);\n"
+        "if(TsubuNovaInfo.y>=8.) return response*F.fxSurface(TsubuNovaUV.x,TsubuNovaUV.y,TsubuNovaInfo.y+TsubuNovaPhase.x,TsubuNovaInfo.x,TsubuNovaTint.r,TsubuNovaTint.g,TsubuNovaTint.b,TsubuNovaPhase.y);\n"
         "float2 q=abs(TsubuNovaUV); float style=fmod(TsubuNovaInfo.y,4.0); bool streak=TsubuNovaInfo.y>3.5;\n"
         "float r=streak?q.x:length(q); float e=exp2(-9.*r*r);\n"
         "if(style>2.5) e=1.-smoothstep(.55,.95,1.6*q.x+q.y);\n"
@@ -88,7 +101,7 @@ void InstallTsubuNovaMaterial()
         "e=(exp2(-9.*rr)+.7*exp2(-55.*rr))*(streak?inv:inv*inv);\n"
         "}\n"
         "if(streak) e*=(1.-q.y)*smoothstep(0.,.055,q.y);\n"
-        "return float4(TsubuNovaTint.rgb*e*TsubuNovaInfo.x,0.0);");
+        "return response*float4(TsubuNovaTint.rgb*e*TsubuNovaInfo.x,0.0);");
     auto Mask = [&](bool IsAlpha,int32 Y) {
         auto* Channel=CastChecked<UMaterialExpressionComponentMask>(
             Node(UMaterialExpressionComponentMask::StaticClass(),-210,Y));
@@ -101,14 +114,16 @@ void InstallTsubuNovaMaterial()
     };
     auto* Lens = CastChecked<UMaterialExpressionCustom>(Node(UMaterialExpressionCustom::StaticClass(),-390,440));
     Lens->OutputType=CMOT_Float2;
-    Lens->Inputs.SetNum(2);
+    Lens->Inputs.SetNum(3);
     Lens->Inputs[0].InputName=TEXT("UV0");
     Lens->Inputs[0].Input.Connect(0,Tex);
     Lens->Inputs[1].InputName=TEXT("Params0");
     Lens->Inputs[1].Input.Connect(0,Info);
+    Lens->Inputs[2].InputName=TEXT("TsubuNovaIntensity");
+    Lens->Inputs[2].Input.Connect(0,Intensity);
     Lens->Code=TEXT("if(Params0.y<8.||Params0.y>=9.) return float2(0.,0.);"
         "float d=length(UV0); float weight=(1.-smoothstep(.33,1.,d))*smoothstep(.20,.26,d);"
-        "return float2(-UV0.x,UV0.y)*.056*weight/max(.25,d);");
+        "return float2(-UV0.x,UV0.y)*.056*weight*saturate(TsubuNovaIntensity)/max(.25,d);");
     if (!UMaterialEditingLibrary::ConnectMaterialProperty(Mask(false,0), TEXT(""), MP_EmissiveColor)
         || !UMaterialEditingLibrary::ConnectMaterialProperty(Mask(true,185), TEXT(""), MP_Opacity)
         || !UMaterialEditingLibrary::ConnectMaterialProperty(Lens, TEXT(""), MP_Refraction))

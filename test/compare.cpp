@@ -1,6 +1,7 @@
 #include "TsubuNovaLibrary.h"
 #include "TsubuNovaSpatial.h"
 #include <cstdio>
+#include <cassert>
 #include <initializer_list>
 
 int main() {
@@ -27,6 +28,32 @@ int main() {
                 if(L.Path==TsubuNova::Motion::Rock||L.Path==TsubuNova::Motion::Volume||L.Path==TsubuNova::Motion::Debris)
                     States[Slot++].Render(L,Seed,Time,Camera.Right,Camera.Up,emit);
                 else TsubuNova::Sample(L,Seed,Time,Camera,emit,Clip.DistanceLod(Time*8.f));
+            }
+        }
+    }
+    // Also stream retargeted casts after the unmodified editor frames.
+    using namespace TsubuNova;
+    const auto& Shot=Library[1];
+    assert(Shot.Cast);
+    auto near=[](Vec A,Vec B){return (A-B).Dot(A-B)<.00001f;};
+    for(Vec Target : {Vec{40,315,143},Vec{-165,174,-75},Vec{0,0,245},Vec{}}) {
+        const Placement P(1.5f,Shot.Focus,true,true,Target);
+        const Vec Focus{0,0,Shot.Focus};
+        const auto Charge=P.Bind(Shot.Layers[0],0), Core=P.Bind(Shot.Layers[2],2), Tail=P.Bind(Shot.Layers[3],3);
+        assert(near(P.Point(Focus+Charge.Translation(.2f)),{}));
+        assert(near(P.Point(Focus+Core.Translation(Core.Delay)),{}));
+        assert(near(P.Point(Focus+Core.Translation(Core.Delay+Core.Life)),Target));
+        assert(near(P.Point(Particle{}.At(Tail,0,Camera,1,0)),{}));
+        assert(near(P.Point(Particle{}.At(Tail,1,Camera,1,1)),Target));
+        assert(!Shot.Layers[3].Route.AimedArc && Shot.Layers[3].Route.Active);
+        for(float Time : {.25f,.65f,.95f,1.2f,1.5f}) {
+            for(int I=0;I<Shot.LayerCount;I++) {
+                auto emit=[&](Vertex A,Vertex B,Vertex C,Vertex D) {
+                    Vertex Quad[]{A,B,C,D};
+                    for(auto& V:Quad) V.Position=P.Point(V.Position);
+                    std::fwrite(Quad,sizeof(Quad),1,Out);
+                };
+                Sample(P.Bind(Shot.Layers[I],I),Shot.Seed+unsigned(I)*1000003u,Time,Camera,emit);
             }
         }
     }
