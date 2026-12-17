@@ -10,6 +10,15 @@ The editor starts muted on every page load. The timeline, Parts and Cast share a
 
 The editor combines 42 short field recordings and edits into 24 sound types. Each sound can layer an attack, a body and a detail. Simultaneous automatic cues can share a sound. In **Cast**, compare **Ember shot**, **Frost lance** and **Storm bolt** from the first spark through the impact. The listener faces the current camera direction at the start of each pass, so orbiting during playback will not restart a sound.
 
+### Bring a recording
+
+Choose **Mix → Layer → Link WAV…** to use a field recording, an original sample or the output of a sound generator you have permission to use. TsubuNova reads the WAV locally and never calls a sound service. Use **Loop during layer** for rain, a burner or a sustained electric arc. A single strike starts at the cue and can ring past a brief flash, until the project ends. The attack, body and detail sliders control the bundled sounds. Linked recordings keep their own pitch and gain across styles. The room and loudness controls affect the whole mix.
+
+- Use an uncompressed mono or stereo WAV at 8–96 kHz. Supported formats include 8-, 16-, 24- and 32-bit integer PCM and 32-bit float. Each recording can span 0.01–30 seconds and take up to 24 MiB. A tab can hold 24 recordings and up to 32 MiB after conversion to 48 kHz.
+- Projects and editable PNGs store the SHA-256 fingerprint and playback settings. They contain no source audio, local filename or path. Recipients need the same WAV to reproduce the mix. Use **Save WAV** to share the rendered audio. Only share sounds you may redistribute.
+- After a reload, choose the affected layer and **Relink WAV…**. To replace a missing file with a different one, choose **Auto** first. **Forget** removes the selected audio from this tab and leaves the source file intact. A locked layer can reconnect the identical recording.
+- MCP can mix bundled sounds only. If a layer references a local WAV, relink it in the editor and export there, or substitute a bundled sound.
+
 ### Save a sound effect
 
 1. Open **Mix** beside **SE**. Press **Play** to hear a stereo loop. The two waveform lanes show left and right. Drag along them to seek. The amber marker shows the selected layer's cue.
