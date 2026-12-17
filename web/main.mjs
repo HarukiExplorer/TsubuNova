@@ -11,7 +11,8 @@ import {maxCardBytes,parseCard} from './card.mjs';
 import {bindProjects} from './projects.mjs';
 import {editTargets,mergeEdit,lockLayers} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
-import {bindModels} from './model-panel.mjs';
+import {imageHeader} from './image-import.mjs';
+import {bindAssets} from './model-panel.mjs';
 import {readMesh} from './geometry.mjs';
 import {bindVariations} from './variant-panel.mjs';
 import {bindParts} from './parts-editor.mjs';
@@ -550,6 +551,7 @@ function inspector(cue) {
       }
       if(key==='motion') {
         if(replacement.motion!=='rock') delete replacement.mesh;
+        if(replacement.motion!=='shader') delete replacement.texture;
         if(!carriesForces(replacement)) delete replacement.physics;
         if(replacement.motion==='ice') {replacement.shape='shard';replacement.trail=0;}
         if(['wave','horizon','ground','shader'].includes(replacement.motion)) {replacement.trail=0;replacement.count=1;}
@@ -583,10 +585,24 @@ function inspector(cue) {
     field(key==='shape'&&layer.motion==='shader'?tr('main.orientation'):key==='shape'&&layer.motion==='volume'?tr('main.emission'):label,select);
   }
   const stone=layer.motion==='rock',gas=layer.motion==='volume';
+  if(layer.motion==='shader') {
+    const input=el('input');
+    input.type='file';input.id='texture-file';input.hidden=true;input.accept='.png,.webp,.svg';
+    input.onchange=()=>{openAsset(input.files[0],selected);input.value='';};
+    root.append(input,button(tr('tex.replace'),()=>input.click(),'code-edit','open'));
+    if(layer.texture) {
+      root.append(el('div','spatial-help',tr('tex.vars')),button(tr('tex.remove'),()=>{
+        const next=structuredClone(project);
+        delete next.layers[selected].texture;
+        next.layers[selected].shader=starter;
+        commit(next);
+      },'code-edit','undo'));
+    }
+  }
   if(stone) {
     const file=el('input');
     file.type='file';file.id='model-file';file.hidden=true;file.accept='.obj,.glb';
-    file.onchange=()=>{openModel(file.files[0],selected);file.value='';};
+    file.onchange=()=>{openAsset(file.files[0],selected);file.value='';};
     root.append(file,button(tr('model.replace'),()=>file.click(),'code-edit','open'));
     if(layer.mesh) {
       const {points,faces}=readMesh(layer.mesh);
@@ -871,7 +887,7 @@ function modal(title,markup='') {
   if(!dialog.open) dialog.showModal();
 }
 bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin});
-const openModel=bindModels({bytes,modal,button,el,notice,current:()=>project,snapshot,apply(next,i) {
+const openAsset=bindAssets({bytes,modal,button,el,notice,current:()=>project,snapshot,apply(next,i) {
   draw.prepare(next);
   orbitMode(false);
   time=Math.min((timeline(next.layers)[i].delay??0)+.04,next.duration);
@@ -918,7 +934,7 @@ async function editShader(index) {
     <details class="shader-usage"><summary>${tr('main.syntax')}</summary>
       ${rock?`<p>${tr('main.rockVars')}</p><p>${tr('main.rockOutput')}</p>`:
         gas?`<p>${tr('main.gasVars')}</p><p>${tr('main.gasOutput')}</p>`:
-        `<p>${tr('main.shaderVars')}</p><p>${tr('main.shaderOutput')}</p>`}
+        `<p>${tr(layer.texture?'tex.vars':'main.shaderVars')}</p><p>${tr('main.shaderOutput')}</p>`}
       <code>+ − * / sin cos tanh abs sqrt exp log floor ceil fract sign saturate min max pow mod step atan2 length noise fbm smoothstep mix clamp</code>
     </details>
     <div class="buttons">${gas||rock?`<button id="clear-material">${tr('main.default')}</button>`:''}<button id="cancel-shader">${tr('main.cancel')}</button><button id="apply-shader" class="primary">${tr('main.applyShader')}</button></div>`);
@@ -1074,6 +1090,7 @@ $('help').onclick=()=>modal(tr('help.title'),`
   <p>${tr(import.meta.webDemo?'demo.local':'help.quality')}</p>
   <p>${tr('help.files')}</p>
   <p>${tr('model.info')}</p>
+  <p>${tr('tex.info')}</p>
   <p>${tr(import.meta.webDemo?'demo.more':'help.export')}</p>`);
 
 function download(blob,extension,name=project.name) {
@@ -1086,11 +1103,13 @@ $('save').onclick=()=>download(new Blob([JSON.stringify(project,null,2)],{type:'
 $('open').onclick=()=>$('file').click();
 async function readFile(file) {
   if(!file) return;
-  if(/\.(obj|glb)$/i.test(file.name)) return openModel(file);
+  if(/\.(obj|glb|webp|svg)$/i.test(file.name)) return openAsset(file);
   try {
     if(/\.png$/i.test(file.name)||file.type==='image/png') {
       if(file.size>maxCardBytes) throw Error(tr('card.invalid'));
-      const {project:p,view:mark}=parseCard(new Uint8Array(await file.arrayBuffer()));
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      if(/\.png$/i.test(file.name)&&!imageHeader(bytes,'png').card) return openAsset(file,undefined,bytes.buffer);
+      const {project:p,view:mark}=parseCard(bytes);
       replace(p);
       playing=false;time=mark.time;setView(mark);updatePlay();tickTime();
       notice(tr('card.loaded'));

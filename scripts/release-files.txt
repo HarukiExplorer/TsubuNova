@@ -132,6 +132,7 @@ test/sound.test.mjs
 test/spatial.test.mjs
 test/studio.test.mjs
 test/surfaces.test.mjs
+test/texture.test.mjs
 test/unity.test.mjs
 test/variations.test.mjs
 test/views.test.mjs
@@ -175,6 +176,7 @@ web/geometry.mjs
 web/graph.mjs
 web/i18n.mjs
 web/icons.mjs
+web/image-import.mjs
 web/index.html
 web/lighting.mjs
 web/locales/en.mjs

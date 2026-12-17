@@ -177,6 +177,37 @@ try {
   assert.ok(imported.layers.at(-1).shader);
   await page.click('#undo');
   assert.deepEqual(parseProject((await download('#save')).toString()),jelly);
+  // Opening an ordinary PNG adds light, while the card test above restores a project.
+  const art={name:'ring.svg',mimeType:'image/svg+xml'};
+  await page.selectOption('#language','en');
+  await page.setInputFiles('#file',{...art,buffer:Buffer.from('<svg width="32" height="32"><image href="https://invalid.example/x"/></svg>')});
+  await page.getByText(/simple SVG with plain/).first().waitFor();
+  assert.equal(await page.isVisible('#model-panel'),false);
+  await page.setInputFiles('#file',{...art,buffer:Buffer.from(
+    '<svg viewBox="0 0 100 100"><g stroke="#fff"><circle cx="50" cy="50" r="38" fill="none" stroke-width="8"/><path d="M30 40 L65 40 L50 63Z" fill="#ffa340"/></g></svg>')});
+  await page.waitForSelector('#texture-surface');
+  await page.selectOption('#texture-surface','petals');
+  await page.check('#model-y');
+  await page.click('#model-styles button[value=scan]');
+  await page.click('#model-apply');
+  const image=parseProject((await download('#save')).toString());
+  assert.equal(image.layers.at(-1).surface,'petals');
+  assert.ok(image.layers.at(-1).texture);
+  await page.click('#undo');
+  for(const format of ['png','webp']) {
+    const data=await page.evaluate(format=>{
+      const canvas=document.createElement('canvas');
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='orange';ctx.fillRect(28,28,128,90);
+      return canvas.toDataURL('image/'+format).split(',')[1];
+    },format);
+    await page.setInputFiles('#file',{name:'flare.'+format,mimeType:'image/'+format,buffer:Buffer.from(data,'base64')});
+    await page.waitForSelector('#texture-surface');
+    await page.click('#model-apply');
+    assert.ok(parseProject((await download('#save')).toString()).layers.at(-1).texture);
+    await page.click('#undo');
+  }
+  assert.deepEqual(parseProject((await download('#save')).toString()),jelly);
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.click('#parts');
@@ -189,7 +220,7 @@ try {
   assert.ok(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await page.click('#var-cancel');
   assert.deepEqual(issues,[]);
-  console.log('Chrome verified samples, camera controls, parts, variations, mesh import, chat handoff, languages and editable files.');
+  console.log('Chrome verified samples, camera controls, parts, variations, mesh and texture import, chat handoff, languages and editable files.');
 } finally {
   await browser?.close();
   site.close();

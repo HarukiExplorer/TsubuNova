@@ -806,6 +806,7 @@ dialog:has(#model-panel){width:min(560px,96vw)}
 .model-row,#model-actions,#model-styles,.model-row label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .model-row{margin-block:14px;justify-content:space-between;font-size:12px;color:#d8d9e2}
 .model-row label{cursor:pointer}
+#texture-surface{font:inherit;height:30px;max-width:9rem;color:inherit;background:#24252d;border:1px solid var(--border);border-radius:6px;padding:3px 6px}
 #model-actions{justify-content:end;margin-top:15px}
 #model-actions .quiet{margin-right:auto}
 #model-styles{margin-bottom:13px}
