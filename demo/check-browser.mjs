@@ -10,6 +10,8 @@ import {checkRelease} from '../scripts/check-release.mjs';
 import {parseCard} from '../web/card.mjs';
 import {parseProject} from '../web/project.mjs';
 import {waveFile} from '../web/mix.mjs';
+import {composeParts} from '../web/parts.mjs';
+import {rigs} from '../web/lighting.mjs';
 
 const files=await demoFiles(checkRelease().files);
 const headers=Object.fromEntries(files.get('_headers').toString().trim().split('\n').slice(1)
@@ -322,8 +324,24 @@ try {
   await page.waitForSelector('.var-card');
   assert.ok(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await page.click('#var-cancel');
+  await page.setViewportSize({width:1320,height:805});
+  const smoke=composeParts([{id:'smoke-column'}],{name:'Smoke study'});
+  smoke.look.quality='low';
+  await page.setInputFiles('#file',{name:'smoke.tsubunova.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(smoke))});
+  await page.waitForFunction(()=>document.getElementById('name').value==='Smoke study');
+  const inspector=page.locator('#inspector');
+  await inspector.getByRole('button',{name:'Look',exact:true}).click();
+  await inspector.getByRole('button',{name:'Moonlit smoke'}).click();
+  assert.deepEqual(parseProject((await download('#save')).toString()).look.rig,rigs.moon);
+  await inspector.getByRole('button',{name:'Amber smoke'}).click();
+  const warmth=inspector.getByRole('spinbutton',{name:'Smoke warmth',exact:true});
+  await warmth.fill('-0.38');await warmth.press('Enter');
+  assert.deepEqual(parseProject((await download('#save')).toString()).look.rig,{...rigs.amber,warmth:-.38});
+  await inspector.locator('select').selectOption('legacy');
+  assert.equal(await warmth.count(),0);
+  assert.equal(await inspector.getByRole('button',{name:'Moonlit smoke'}).count(),0);
   assert.deepEqual(issues,[]);
-  console.log('Chrome verified samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links, sound export and vertical WebM playback, chat handoff, languages and editable files.');
+  console.log('Chrome verified smoke lighting, samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links, sound export and vertical WebM playback, chat handoff, languages and editable files.');
 } finally {
   await browser?.close();
   site.close();

@@ -198,6 +198,15 @@ Add a volume and choose a source such as fire, smoke, jet or dust. **Follow path
 - This path starts at 128 eligible quads. Solid meshes, debris, gas, diagnostics and CPU rendering keep the expanded buffer. Rendering automatically falls back if instancing is unavailable. Engine exports retain their own players.
 - Try **Storm Engine** (`storm-engine`) for smoke. Set **Look → High** and render a short video around a bright frame. When the clip contains a volume, its summary also shows the last active smoke grid. WebGPU supports 32³, 64³ and 128³ depending on quality. Without WebGPU, a high-quality movie uses a 64³ Wasm grid. The live portable preview and other movie quality levels use 32³. A larger grid takes more memory and time.
 
+### Light smoke
+
+1. Open **Parts → New effect**. Search for `smoke-column`, select **Smoke Column** and apply it. Pause at 1.3 seconds and press **Pin A**.
+2. In **Look → Lighting**, choose **Moonlit smoke**. Turn on **Compare** and orbit. Switch to **Amber smoke**. Both presets change the direction, fill and local light for the whole effect, including lit meshes.
+3. Adjust **Smoke warmth** for just the gas. Negative values cool the light, positive values warm it. The hottest glowing regions keep their own color. Raise **Soft shadows** to blend nearby samples along the light rays and bring a little reflected light into the shadows. This costs more rendering time. Both controls preserve smoke density, particle motion and timing.
+4. For a closer look at the transition from fire to smoke, repeat with `ember-cloud`. Use **Remove lighting overrides** to restore the original light.
+
+These controls appear with an enabled volume at Low, Medium or High quality. With both sliders at zero a light retains its original smoke shading. They also apply to movies, flipbooks and the baked cache in new engine exports. Use v3.4.0 or newer to reopen projects that include the new settings.
+
 ### Light the effect
 
 Open **Help → Open Ember Cascade**. Pause at a bright frame and press **Pin A**. In **Look**, choose **Backlight** or **Pulsing light**, then turn on **Compare**. Orbit both sides together. Adjust key direction in degrees and set the point position and radius in local centimeters. A pulse rate of zero keeps its intensity steady. **Remove lighting overrides** restores the original shading without changing exposure or bloom.

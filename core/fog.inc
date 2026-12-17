@@ -42,6 +42,19 @@ inline float Mix(float a,float b,float f){return a+(b-a)*f;}
 inline RGBA Mix4(RGBA a,RGBA b,float f) {
     return {Mix(a.r,b.r,f),Mix(a.g,b.g,f),Mix(a.b,b.b,f),Mix(a.a,b.a,f)};
 }
+// Filter the shadow rays in voxel space. Interpolate radiance and density
+// together at cell edges, keeping the unfiltered path for existing projects.
+inline RGBA ShadowTap(int x,int y,int z,V offset,float soft) {
+    const RGBA nearCell=cloud[Coord(x+Round(offset.X),y+Round(offset.Y),z+Round(offset.Z))];
+    if(soft<=0.f) return nearCell;
+    int u=int(__builtin_floorf(offset.X)),v=int(__builtin_floorf(offset.Y)),w=int(__builtin_floorf(offset.Z));
+    float a=offset.X-u,b=offset.Y-v,c=offset.Z-w;
+    x+=u;y+=v;z+=w;
+    auto rowAt=[&](int j,int k) {return Mix4(cloud[Coord(x,j,k)],cloud[Coord(x+1,j,k)],a);};
+    RGBA lower=Mix4(rowAt(y,z),rowAt(y+1,z),b);
+    RGBA upper=Mix4(rowAt(y,z+1),rowAt(y+1,z+1),b);
+    return Mix4(nearCell,Mix4(lower,upper,c),soft);
+}
 inline RGBA Read(int i) {
     const unsigned char* a=field+4*i;
     return {float(a[0]),float(a[1]),float(a[2]),float(a[3])};
@@ -141,15 +154,20 @@ void Rebuild() {
         float stride=Min(2.7f,dist/(6.f*params[3]));
         V dir=ray*(stride/dist),halo{};
         float tau=0,sun=0;
+        float soft=Pos(params[27]);
+        V sunlight=P(params[16],params[17],params[18]);
         for(int a=1;a<=6;a++) {
-            sun+=cloud[Coord(x+Round(params[16]*a),y+Round(params[17]*a),z+Round(params[18]*a))].a*1.68f;
-            RGBA g=cloud[Coord(x+Round(dir.X*a),y+Round(dir.Y*a),z+Round(dir.Z*a))];
+            sun+=ShadowTap(x,y,z,sunlight*float(a),soft).a*1.68f;
+            RGBA g=ShadowTap(x,y,z,dir*float(a),soft);
             tau+=g.a*stride;
             halo=halo+P(g.r,g.g,g.b)*(g.a/(1.f+g.a)*Attenuate(tau*.55f*params[13]));
         }
         float e=dist*params[14]*.48f;
         float key=params[11]*params[12]/(1.f+e*e)*Attenuate(tau*.53f*params[13]);
-        float diffuse=.29f*params[24]+.93f*params[19]*Attenuate(sun*.78f*params[13]),self=Fade((v.r-.05f)/.67f);
+        float transmission=Attenuate(sun*.78f*params[13]),self=Fade((v.r-.05f)/.67f);
+        float diffuse=.29f*params[24]+.93f*params[19]*transmission;
+        // Approximate light returning to partially shadowed wisps.
+        diffuse+=soft*.25f*params[19]*(1.f-transmission)*Root(transmission);
         V lit=P(v.r,v.g,v.b)*Mix(diffuse,1.f,self)+(P(1,.39f,.134f)*key+halo*(.32f*params[12]))*(1.f-self);
         if(params[23]>0.f) {
             V toLamp=P(params[20],params[21],params[22])-Location(x,y,z);
@@ -160,10 +178,14 @@ void Rebuild() {
                 V march=toLamp*(step/d);
                 float optical=0.f;
                 for(int a=1;a<=6;a++)
-                    optical+=cloud[Coord(x+Round(march.X*a),y+Round(march.Y*a),z+Round(march.Z*a))].a*step;
+                    optical+=ShadowTap(x,y,z,march*float(a),soft).a*step;
                 lit=lit+P(.98f,.72f,.48f)*(params[23]*q*q*Attenuate(optical*.53f*params[13])*(1.f-self));
             }
         }
+        float cool=Pos(-params[26])*(1.f-self),warm=Pos(params[26])*(1.f-self);
+        lit.X*=1.f-.69f*cool+.62f*warm;
+        lit.Y*=1.f-.18f*cool-.31f*warm;
+        lit.Z*=1.f+1.52f*cool-.75f*warm;
         dst[0]=Pack(lit.X*.25f);dst[1]=Pack(lit.Y*.25f);dst[2]=Pack(lit.Z*.25f);dst[3]=Pack(1.f-Attenuate(v.a));
     }
 }

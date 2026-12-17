@@ -7,7 +7,7 @@ struct Settings {
   optics:vec4f,      // light gain, self shadow, detail scale, source seed
   sun:vec4f,         // shadow march vector, directional gain
   localLamp:vec4f,   // effect-space position and animated intensity
-  rig:vec4f,         // ambient fill, inverse point range, padding, enabled
+  rig:vec4f,         // ambient fill, inverse point range, warmth, softness (-1 without rig)
 }
 struct Parcel {
   center:vec4f,      // world xyz, kernel radius
@@ -140,6 +140,17 @@ fn transport(@builtin(global_invocation_id) id:vec3u) {
   cloud[j]=vec4f(rgb+soot,density);
 }
 
+// Sample optical depth and color from the same eight cells as the Wasm solver.
+fn shadowTap(q:vec3i,offset:vec3f,soft:f32) -> vec4f {
+  let nearest=cloud[addr(q+vec3i(round(offset)))];
+  if(soft<=0.){return nearest;}
+  let lo=q+vec3i(floor(offset));let f=fract(offset);
+  let lower=mix(mix(cloud[addr(lo)],cloud[addr(lo+X)],f.x),
+                mix(cloud[addr(lo+Y)],cloud[addr(lo+Y+X)],f.x),f.y);
+  let upper=mix(mix(cloud[addr(lo+Z)],cloud[addr(lo+Z+X)],f.x),
+                mix(cloud[addr(lo+Z+Y)],cloud[addr(lo+Z+Y+X)],f.x),f.y);
+  return mix(nearest,mix(lower,upper,f.z),soft);
+}
 @compute @workgroup_size(4,4,4)
 fn lighting(@builtin(global_invocation_id) id:vec3u) {
   let q=vec3i(id);let j=addr(q);let a=cloud[j];
@@ -147,19 +158,21 @@ fn lighting(@builtin(global_invocation_id) id:vec3u) {
   let ray=p.lamp.xyz-point(q);let dist=length(ray)+.001;
   let dir=ray/dist;
   let stride=min(2.7,dist/(6.*p.lower.w));
+  let soft=max(0.,p.rig.w);
+  let sunStep=select(vec3f(.43,-.46,.78)*1.68,p.sun.xyz,p.rig.w>=0.);
   var sun=0.;var tau=0.;var halo=vec3f(0);
   for(var step=1;step<=6;step++) {
     let x=f32(step);
-    let sunStep=select(vec3f(.43,-.46,.78)*1.68,p.sun.xyz,p.rig.w>0.);
-    let k=addr(q+vec3i(round(sunStep*x)));
-    sun+=cloud[k].a*1.68;
-    let g=cloud[addr(q+vec3i(round(dir*x*stride)))];
+    sun+=shadowTap(q,sunStep*x,soft).a*1.68;
+    let g=shadowTap(q,dir*x*stride,soft);
     tau+=g.a*stride;
     halo+=g.rgb*(g.a/(1.+g.a))*exp(-tau*.55*p.optics.y);
   }
   let e=1./(1.+pow(dist*p.optics.z*.48,2.));
   let key=p.lamp.w*p.optics.x*e*exp(-tau*.53*p.optics.y);
-  let diffuse=.29*p.rig.x+.93*p.sun.w*exp(-sun*.78*p.optics.y);
+  let transmission=exp(-sun*.78*p.optics.y);
+  let bounce=soft*.25*p.sun.w*(1.-transmission)*sqrt(transmission);
+  let diffuse=.29*p.rig.x+.93*p.sun.w*transmission+bounce;
   let selfLit=smoothstep(.05,.72,a.r);
   var lit=a.rgb*mix(diffuse,1.,selfLit)+
           (vec3f(1.,.39,.134)*key+.32*halo*p.optics.x)*(1.-selfLit);
@@ -172,11 +185,14 @@ fn lighting(@builtin(global_invocation_id) id:vec3u) {
       let march=rayToLamp*(ds/d);
       var optical=0.;
       for(var i=1;i<=6;i++) {
-        optical+=cloud[addr(q+vec3i(round(march*f32(i))))].a*ds;
+        optical+=shadowTap(q,march*f32(i),soft).a*ds;
       }
       lit+=vec3f(.98,.72,.48)*(p.localLamp.w*gain*gain*exp(-optical*.53*p.optics.y)*(1.-selfLit));
     }
   }
+  let cool=max(0.,-p.rig.z)*(1.-selfLit);
+  let warm=max(0.,p.rig.z)*(1.-selfLit);
+  lit*=vec3f(1.)+vec3f(-.69,-.18,1.52)*cool+vec3f(.62,-.31,-.75)*warm;
   let opacity=1.-exp(-min(a.a,7.));
   // Square root packing preserves low-opacity wisps. RGB decodes up to 4.
   packed[j]=pack4x8unorm(sqrt(vec4f(lit*.25,opacity)));
