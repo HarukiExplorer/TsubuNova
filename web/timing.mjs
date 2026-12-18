@@ -15,7 +15,9 @@ export const events={start:'event.start',end:'event.end',follow:'event.follow'};
 export const continuous=l=>['vortex','orbit','rain','drift','fountain'].includes(l.motion);
 export const spatial=l=>['rock','volume'].includes(l.motion);
 export const unitRange=c=>c==='progress'||c==='color';
-export const keyArgs=k=>[Object.keys(channels).indexOf(k.channel),k.at,k.value,k.ease==='smooth'?1:0];
+// Key.Channel in the C++ and C# simulation kernels.
+const channelId={glow:0,scale:1,color:2,progress:3,heat:4};
+export const keyArgs=k=>[channelId[k.channel],k.at,k.value,k.ease==='smooth'?1:0];
 export const follows=l=>l.trigger>=0&&l.event==='follow';
 
 // The editor and library use the same normalized, editable envelope.
