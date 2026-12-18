@@ -1,3 +1,4 @@
+import {createSoundService} from './lib/sfx.mjs';
 import {version} from './lib/version.mjs';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {tr,catalogs,language,normalizeLanguage,useLanguageResolver} from './web/i18n.mjs';
@@ -39,7 +40,7 @@ function exportJob(input,signal) {
     });
   });
 }
-export function server(store=workspace(),ai=createSettings()) {
+export function server(store=workspace(),ai=createSettings(),sounds=createSoundService()) {
   let exportsRunning=0;
   return createServer((req,res)=>requestLanguage.run(
     normalizeLanguage(req.headers['accept-language']),()=>handle(req,res)));
@@ -68,7 +69,7 @@ export function server(store=workspace(),ai=createSettings()) {
         if(!assets.has(name)) return send(404,{error:'Not found'});
         return send(200,await readFile(new URL('./web/'+name,import.meta.url)),types[name.split('.').pop()]);
       }
-      if(req.method!=='POST' || !['/api/export','/api/generate','/api/check-angles','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
+      if(req.method!=='POST' || !['/api/sfx/status','/api/sfx/check','/api/sfx/generate','/api/export','/api/generate','/api/check-angles','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
       if(req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json')
         return send(403,{error:'JSON only'});
       const chunks=[];
@@ -90,6 +91,10 @@ export function server(store=workspace(),ai=createSettings()) {
       const controller=new AbortController();
       res.on('close',()=>{if(!res.writableEnded) controller.abort();});
       const {signal}=controller;
+      if(req.url.startsWith('/api/sfx/')) {
+        const {body,type}=await sounds(req.url.slice('/api/sfx/'.length),input,signal);
+        return send(200,body,type);
+      }
       if(req.url==='/api/check-angles') return send(200,await checkAngles(validate(input),{signal}));
       if(req.url==='/api/export') {
         if(exportsRunning>=2) return send(429,{error:tr('server.busy')});
