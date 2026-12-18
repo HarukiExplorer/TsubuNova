@@ -1,3 +1,4 @@
+import {colliderPanel,drawCollider} from './collider-panel.mjs';
 import {tr} from './i18n.mjs';
 import {forceLimits,forceDefaults,forceProfile,forceProfiles} from './forces.mjs';
 import {validate} from './project.mjs';
@@ -14,12 +15,18 @@ export function forcePanel(root,p,i,{el,button,slider,sync,record,refresh,notice
     catch(e) {notice(e.message);return;}
     p.layers=layers;sync();record();refresh();
   }
+  function preset(id) {
+    const physics=forceProfile(id,p);
+    if(layer.physics?.collider) physics.collider=layer.physics.collider;
+    save(physics);
+  }
   const list=el('div','force-presets');
   for(const id of Object.keys(forceProfiles)) {
-    list.append(button(tr(id==='bounce'?'force.floorPreset':'force.'+id),()=>save(forceProfile(id,p))));
+    list.append(button(tr(id==='bounce'?'force.floorPreset':'force.'+id),()=>preset(id)));
   }
   list.append(button(tr('force.reset'),()=>save(null)));
   root.append(list,el('p','spatial-help',tr('force.help')));
+  colliderPanel(root,p,layer,{el,button,slider,save,edit,record,notice});
   if(!layer.physics) return;
   const controls=el('div','force-tools');
   const guide=button(tr('force.guides'),()=>{
@@ -31,9 +38,9 @@ export function forcePanel(root,p,i,{el,button,slider,sync,record,refresh,notice
   ground.setAttribute('aria-pressed',state.ground);
   controls.append(guide,ground);root.append(controls);
   // Only persist fields the user edits. Keep even near-limit projects usable.
-  function edit(key) {
+  function edit(key,value=state[key]) {
     const previous=layer.physics;
-    layer.physics={...previous,[key]:state[key]};
+    layer.physics={...previous,[key]:value};
     try {validate(p);sync();}
     catch(e) {layer.physics=previous;notice(e.message);refresh();}
   }
@@ -74,6 +81,7 @@ export function drawGuides(canvas,physics,cam,w,h) {
     }
     ctx.stroke();
   }
+  if(f.collider) drawCollider(ctx,f.collider,project);
   const center=[f.x,f.y,f.z];
   for(const [radius,color,dashed] of [[f.sphere,'#ffaf72cc',false],[f.pull||f.spin?f.range:0,'#85ceff88',true]]) {
     if(!radius) continue;
