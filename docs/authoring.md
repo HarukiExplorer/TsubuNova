@@ -10,13 +10,24 @@ The editor starts muted on every page load. The timeline, Parts and Cast share a
 
 The editor combines 42 short field recordings and edits into 24 sound types. Each sound can layer an attack, a body and a detail. Simultaneous automatic cues can share a sound. In **Cast**, compare **Ember shot**, **Frost lance** and **Storm bolt** from the first spark through the impact. The listener faces the current camera direction at the start of each pass, so orbiting during playback will not restart a sound.
 
+### Move a project with its sound
+
+1. Set the camera and time you want to see on opening. Choose **Export → Portable project** in either editor.
+2. If any layer links a WAV, confirm you can share the original recordings, including their embedded metadata. The project includes every referenced WAV once, even for muted or hidden layers. Relink missing files before saving. The three browser camera marks are shared across projects and only included if you select them.
+3. Choose **Save .tsubunova**. On another device, choose **Open** or drop the file into TsubuNova. Review the counts and choose **Open portable project**. Restoring browser camera marks needs a separate check. It replaces the three slots and can be undone from Views.
+4. Reopen the file after reloading the browser. Linked audio remains in memory for this tab. Use **Mix → Recordings** to free space first if existing audio and the incoming files exceed 24 recordings or 64 MiB in total.
+
+The file is an uncompressed ZIP with a fixed layout. It contains a manifest, a regular project JSON file, a fresh editable PNG preview, the linked WAVs and optional camera marks. The editor verifies the layout, checksums, project, camera and audio fingerprints before switching projects. It never extracts files to disk. Repacked or compressed archives are unsupported. Keep the original download. The editor adds no local paths, API settings, generation prompts, undo history or unused audio takes. Check recordings for private metadata before sharing.
+
+**Save** and editable PNGs continue to store just references to linked WAVs. Use the JSON member with the CLI or MCP and import game audio separately. Portable projects are editor files.
+
 ### Bring a recording
 
 Choose **Mix → Layer → Link WAV…** to use a field recording, an original sample or the output of a sound generator you have permission to use. TsubuNova reads the WAV locally and never calls a sound service. Use **Loop during layer** for rain, a burner or a sustained electric arc. A single strike starts at the cue and can ring past a brief flash, until the project ends. The attack, body and detail sliders control the bundled sounds. Linked recordings keep their own pitch and gain across styles. The room and loudness controls affect the whole mix.
 
 - Use an uncompressed mono or stereo WAV at 8–96 kHz. Supported formats include 8-, 16-, 24- and 32-bit integer PCM and 32-bit float. Each recording can span 0.01–30 seconds and take up to 24 MiB. A tab holds up to 24 distinct source WAVs totalling 64 MiB. A separate 32 MiB playback cache keeps recently used 48 kHz audio. Older clips are decoded again when needed.
 - Expand **Recordings** to see capacity, duration and which files are used by the current A/B mix or another version in memory. **Save original WAV** downloads a byte-for-byte copy, including any metadata. **Forget** is manual and can require relinking after an undo. A saved project outside the current session may still reference a file shown as unused.
-- Projects and editable PNGs store the SHA-256 fingerprint and playback settings. They contain no source audio, local filename or path. Recipients need the same WAV to reproduce the mix. Use **Save WAV** to share the rendered audio. Only share sounds you may redistribute.
+- Project JSON and editable PNGs store the SHA-256 fingerprint and playback settings. They contain no source audio, local filename or path. Recipients need the same WAV to reproduce the mix. Use **Save WAV** to share the rendered audio. Only share sounds you may redistribute.
 - After a reload, choose the affected layer and **Relink WAV…**. To replace a missing file with a different one, choose **Auto** first. **Forget** removes the selected audio from this tab and leaves the source file intact. A locked layer can reconnect the identical recording.
 - MCP can mix bundled sounds only. If a layer references a local WAV, relink it in the editor and export there, or substitute a bundled sound.
 

@@ -1027,3 +1027,12 @@ dialog:has(#movie-panel){width:min(690px,96vw);max-height:96dvh;overflow-y:auto;
   #film-view{height:min(24dvh,42vw)}
   dialog:has(#movie-panel){padding:15px}
 }
+
+.target[value="bundle"] .engine-icon{background:#183437;color:#9de6df}
+#bundle-panel{max-width:475px;display:grid;gap:12px}
+#bundle-panel #bundle-project{font-size:17px;color:#f2f1f9;margin:0;overflow-wrap:anywhere}
+#bundle-panel p{margin:0;line-height:1.55}
+#bundle-panel label{display:flex;align-items:flex-start;gap:9px;padding:12px;border:1px solid #393c49;border-radius:8px;line-height:1.55;cursor:pointer}
+#bundle-panel label input{flex:none;margin:3px 0 0}
+#bundle-status:empty{display:none}
+#bundle-panel .buttons{flex-wrap:wrap}

@@ -22,6 +22,10 @@ self.onmessage=async({data:{key,type,project,options}})=>{
       const item=await rack.link(options.bytes,options.expected);
       return self.postMessage({key,data:item});
     }
+    if(type==='import-clips') {
+      const data=await rack.linkAll(options.audio);
+      return self.postMessage({key,data});
+    }
     if(type==='original') {
       const data=rack.original(options.id);
       return self.postMessage({key,data},[data.buffer]);
