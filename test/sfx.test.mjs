@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EventEmitter,once} from 'node:events';
+import {PassThrough} from 'node:stream';
+import {resolve} from 'node:path';
+import {server} from '../server.mjs';
+import {createSoundService,checkLocalWave} from '../lib/sfx.mjs';
+import {decodeRecording} from '../web/recording.mjs';
+import {waveFile} from '../web/mix.mjs';
+import {tr} from '../web/i18n.mjs';
+import {gestures} from '../web/score.mjs';
+import {soundExamples} from '../web/sfx-panel.mjs';
+
+const python=resolve('Audio Studio','venv','python.exe');
+const env={TSUBUNOVA_SFX_PYTHON:python,HF_HOME:resolve('example-cache'),
+  HF_TOKEN:'private',OPENAI_API_KEY:'private',ELEVENLABS_API_KEY:'private',PYTHONPATH:'private',HF_HUB_OFFLINE:'0'};
+const request={provider:'stable',prompt:'A single crack of ice 雪',seconds:.5,seed:31};
+const signal=()=>new AbortController().signal;
+const x=Float32Array.from({length:24000},(_,i)=>.1*Math.sin(i*.03));
+const sound=Buffer.from(waveFile({layout:'stereo',channels:[x,x]}));
+function mock(done) {
+  const calls=[];
+  const launch=(path,args,options)=>{
+    const child=new EventEmitter();
+    child.stdin=new PassThrough();
+    child.stdout=new PassThrough();
+    child.kill=()=>{child.killed=true;setImmediate(()=>child.emit('close',null));};
+    child.stdin.once('data',bytes=>done?.(child,JSON.parse(bytes.toString())));
+    calls.push({path,args,options,child});
+    return child;
+  };
+  return {calls,launch};
+}
+
+test('every mixer gesture has an editable, bounded sound description',()=>{
+  assert.deepEqual(Object.keys(soundExamples).sort(),Object.keys(gestures).sort());
+  assert.equal(new Set(Object.values(soundExamples)).size,Object.keys(gestures).length);
+  for(const text of Object.values(soundExamples)) assert.ok(text.length>30&&text.length<400);
+});
+
+test('offline Python is opt-in and sound input cannot pick a program, files, endpoint or model',async()=>{
+  const {launch,calls}=mock();
+  const remote=process.platform==='win32'?['\\\\server\\share\\python.exe','\\python.exe','/python.exe']:[];
+  for(const path of [undefined,'python','./python.exe',resolve('cmd.exe'),resolve('python.exe --args'),...remote]) {
+    const local=createSoundService({env:{TSUBUNOVA_SFX_PYTHON:path},launch});
+    assert.deepEqual((await local('status',{},signal())).body,{local:false});
+    await assert.rejects(local('generate',request,signal()),{message:tr('sfx.setup')});
+  }
+  const run=createSoundService({env,launch});
+  for(const data of [{seed:-1},{seed:2**31},{seed:2.5},{prompt:''},{prompt:' '.repeat(80)},
+    {prompt:'A'.repeat(451)},{prompt:'\ud800'},{prompt:'bad\0data'},{seconds:NaN},{seconds:30.1},
+    {seconds:'1'},{seconds:.49},{provider:'toString'},{path:python},{url:'https://example.com'},
+    {model:'other'},{env},{project:{}},{apiKey:'secret'},{args:['other']}]) {
+    await assert.rejects(run('generate',{...request,...data},signal()),{message:tr('sfx.invalid')});
+  }
+  await assert.rejects(run('check',request,signal()));
+  await assert.rejects(run('status',{prompt:'secret'},signal()));
+  await assert.rejects(run('other',request,signal()));
+  assert.equal(calls.length,0);
+});
+
+test('the worker receives a fixed command and offline environment, with only sound parameters on stdin',async()=>{
+  const commands=[];
+  const {launch,calls}=mock((child,command)=>{
+    commands.push(command);
+    child.stdout.write(command.check?Buffer.from('ready'):sound);
+    setImmediate(()=>child.emit('close',0));
+  });
+  const run=createSoundService({env,launch});
+  assert.deepEqual((await run('check',{provider:'stable'},signal())).body,{ready:true});
+  const {type,body}=await run('generate',request,signal());
+  assert.equal(type,'audio/wav');assert.deepEqual(body,sound);
+  assert.equal(decodeRecording(body)[0].length,24000);
+  assert.deepEqual(commands,[{check:true},{prompt:request.prompt,seconds:request.seconds,seed:request.seed}]);
+  for(const {path,args,options} of calls) {
+    assert.equal(path,python);
+    assert.deepEqual(args.slice(0,2),['-I','-B']);
+    assert.equal(args.length,3);
+    assert.match(args[2],/lib[\\/]stable_audio\.py$/);
+    assert.equal(options.shell,false);
+    assert.equal(options.env.HF_HUB_OFFLINE,'1');
+    assert.equal(options.env.HF_HOME,env.HF_HOME);
+    assert.doesNotMatch(JSON.stringify(options),/private|HF_TOKEN|API_KEY|PYTHONPATH/);
+  }
+});
+
+test('a bad bridge response never reaches audio playback and failure text is sanitized',async()=>{
+  assert.throws(()=>checkLocalWave(sound,.6));
+  for(const i of [0,4,8,16,20,22,24,28,32,34,36,40]) {
+    const bad=Buffer.from(sound);bad[i]^=7;
+    assert.throws(()=>checkLocalWave(bad,.5));
+  }
+  for(const [code,key] of [[20,'sfx.package'],[21,'sfx.cache'],[22,'sfx.inference'],[23,'sfx.audioError'],[1,'sfx.localError'],[0,'sfx.audioError']]) {
+    const {launch}=mock(c=>{c.stdout.write('sensitive traceback');setImmediate(()=>c.emit('close',code));});
+    await assert.rejects(createSoundService({env,launch})('generate',request,signal()),{message:tr(key)});
+  }
+  const fail=()=>{throw Error('private process name');};
+  await assert.rejects(createSoundService({env,launch:fail})('generate',request,signal()),{message:tr('sfx.localError')});
+});
+
+test('one local job at a time, stopped on abort, timeout and runaway output',async()=>{
+  const {calls,launch}=mock();
+  const run=createSoundService({env,launch,timeout:1000});
+  const guard=new AbortController();
+  const first=run('generate',request,guard.signal);
+  await assert.rejects(run('generate',request,signal()),{message:tr('sfx.busy')});
+  guard.abort();
+  await assert.rejects(first,{name:'AbortError'});
+  await assert.rejects(run('generate',request,guard.signal),{name:'AbortError'});
+  const next=run('check',{provider:'stable'},signal());
+  calls[1].child.stdout.write(Buffer.alloc(1024));
+  await assert.rejects(next,{message:tr('sfx.audioError')});
+  await assert.rejects(createSoundService({env,launch,timeout:5})('generate',request,signal()),{message:tr('sfx.timeout')});
+  assert.ok(calls.length===3&&calls.every(c=>c.child.killed));
+});
+
+test('sound routes require same-origin JSON, return private WAV data, and never serve the Python script',async t=>{
+  const {calls,launch}=mock(c=>{c.stdout.write(sound);setImmediate(()=>c.emit('close',0));});
+  const app=server({}, {},createSoundService({env,launch})).listen(0,'127.0.0.1');
+  t.after(()=>app.close());
+  await once(app,'listening');
+  const origin='http://127.0.0.1:'+app.address().port;
+  const post=(from,type='application/json',body=request)=>fetch(origin+'/api/sfx/generate',
+    {method:'POST',headers:{origin:from,'Content-Type':type},body:JSON.stringify(body)});
+  assert.equal((await post('https://example.com')).status,403);
+  assert.equal((await post(origin,'text/plain')).status,403);
+  assert.equal((await post(origin,'application/json',{...request,file:'../test'})).status,400);
+  assert.equal((await fetch(origin+'/stable_audio.py')).status,404);
+  assert.equal((await fetch(origin+'/api/sfx/generate')).status,404);
+  const response=await post(origin);
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  assert.equal(response.headers.get('content-type'),'audio/wav');
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()),sound);
+  assert.equal(calls.length,1);
+});

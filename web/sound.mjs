@@ -31,7 +31,7 @@ export function soundJob(type,project,options) {
       };
     }
     const key=++serial;
-    worker.postMessage({key,type,project,options},type==='link'?[options.bytes.buffer]:[]);
+    worker.postMessage({key,type,project,options},type==='link'||type==='preview'?[options.bytes.buffer]:[]);
     requests.set(key,{type,resolve,reject});
   });
 }

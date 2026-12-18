@@ -1,6 +1,7 @@
 import {tr} from './i18n.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {validate} from './project.mjs';
+import {soundGenerator} from './sfx-panel.mjs';
 import {fileBudget} from './recording.mjs';
 import {soundContext,soundJob,playbackBuffer} from './sound.mjs';
 import {cueDefaults,cueSheet,gestures,layouts,mixDefaults,styles,soundLimits} from './score.mjs';
@@ -80,11 +81,12 @@ function transport(duration,report) {
   return {toggle,stop,seek,update,now,get playing(){return requested;}};
 }
 
-export function bindMixer({bytes,modal,button,el,slider,current,selection,cameraView,apply,download}) {
+export function bindMixer({bytes,modal,button,el,slider,current,selection,cameraView,apply,download,post}) {
   let core,render,surface;
   // Keep the friendly names in memory only. A project carries a content
   // fingerprint, never the filename or the original sound.
   const names=new Map();
+  const generate=import.meta.webDemo?null:soundGenerator({post,download,waveform});
   $('mixer').onclick=async()=>{
     let rack=[],linking=false;
     const original=current(),work=structuredClone(original),cam=cameraView();
@@ -129,6 +131,7 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
             <div class="mix-row">
               <input id="mix-file" type="file" accept=".wav,audio/wav,audio/x-wav" hidden>
               <button id="mix-link"></button>
+              ${import.meta.webDemo?'':'<button id="mix-generate" disabled>'+tr('sfx.open')+'</button>'}
               <label class="mix-check" id="mix-repeat"><input id="mix-loop" type="checkbox">${tr('sound.repeat')}</label>
               <div class="spacer"></div>
               <button id="mix-forget" class="plain">${tr('sound.forget')}</button>
@@ -206,6 +209,9 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
     function master() {
       work.audio={...settings};refresh(true);
     }
+    function automaticCue() {
+      return cueSheet({...work,layers:work.layers.map((v,i)=>i===index?{...v,sfx:undefined}:v)},index)[0];
+    }
     function controls() {
       const l=work.layers[index],params={...cueDefaults,...l.sfx};
       const disabled=!!l.locked||!l.enabled;
@@ -219,7 +225,7 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
         for(const input of row.querySelectorAll('input')) input.disabled=disabled||params.voice==='silent';
         root.append(row);
       }
-      const auto=cueSheet({...work,layers:work.layers.map((v,i)=>i===index?{...v,sfx:undefined}:v)},index)[0];
+      const auto=automaticCue();
       voice.options[0].textContent=label('auto')+(auto?' · '+label(auto.kind):'');
       for(const item of Array.from(voice.options)) if(item.dataset.wav) item.remove();
       const linked=params.voice==='sample',missing=linked&&!rack.some(x=>x.id===params.sample);
@@ -242,6 +248,7 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
       link.textContent=tr(missing?'sound.relink':'sound.file');
       link.title=tr('sound.size')+' '+tr('sound.format');
       link.disabled=linking||(disabled&&!missing);
+      if(!import.meta.webDemo) $('mix-generate').disabled=disabled||linking;
       loop.checked=!!params.repeat;loop.disabled=disabled||linking;
       loop.onchange=()=>{params.repeat=loop.checked;update();};
       $('mix-repeat').hidden=!linked;
@@ -262,6 +269,27 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
       $('mix-status').textContent=l.locked?tr('tracks.protected'):l.enabled?'':label('disabled');
       updateCue();
     }
+    async function linkSound(l,bytes,name,expected) {
+      const item=await soundJob('link',null,{bytes,expected});
+      if(!alive()) return;
+      if(!rack.some(x=>x.id===item.id)) rack.push(item);
+      names.set(item.id,name);
+      if(!expected) l.sfx={...l.sfx,voice:'sample',sample:item.id};
+      refresh(true);
+    }
+    if(!import.meta.webDemo) $('mix-generate').onclick=()=>{
+      const l=work.layers[index];
+      if(linking||!l.enabled||l.locked) return;
+      player.stop();
+      const auto=automaticCue();
+      const cue=cueSheet(work,index)[0]??auto;
+      const kind=cue?.kind==='sample'?auto?.kind:cue?.kind;
+      const length=cue?Math.max(1,Math.min(duration-cue.start,cue.end-cue.start+.25)):duration;
+      generate({kind,duration:length,layer:layer.selectedOptions[0].textContent,async attach(data,name) {
+        await linkSound(l,data,name);
+        if(alive()) {controls();player.seek(Math.max(0,(currentCue()?.start??0)-.12));}
+      }});
+    };
     const file=$('mix-file');
     $('mix-link').onclick=()=>file.click();
     file.onchange=async()=>{
@@ -278,12 +306,7 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
         if(wav.size>fileBudget) throw Error(tr('sound.size'));
         const bytes=new Uint8Array(await wav.arrayBuffer());
         if(!alive()) return;
-        const item=await soundJob('link',null,{bytes,expected});
-        if(!alive()) return;
-        if(!rack.some(x=>x.id===item.id)) rack.push(item);
-        names.set(item.id,wav.name);
-        if(!expected) l.sfx={...l.sfx,voice:'sample',sample:item.id};
-        refresh(true);
+        await linkSound(l,bytes,wav.name,expected);
       } catch(e) {error(e);}
       finally {
         linking=false;

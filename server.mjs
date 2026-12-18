@@ -1,3 +1,4 @@
+import {createSoundService} from './lib/sfx.mjs';
 import {version} from './lib/version.mjs';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {tr,catalogs,language,normalizeLanguage,useLanguageResolver} from './web/i18n.mjs';
@@ -15,7 +16,7 @@ import { createSettings,profileId } from './lib/settings.mjs';
 
 const requestLanguage=new AsyncLocalStorage();
 useLanguageResolver(()=>requestLanguage.getStore());
-const assets=new Set(['i18n.mjs',...Object.keys(catalogs).map(code=>'locales/'+code+'.mjs'),'index.html','mark.svg','studio.css','main.mjs','editing.mjs','lighting.mjs','forces.mjs','force-panel.mjs','projects.mjs','card.mjs','card-panel.mjs','graph.mjs','node-editor.mjs','tracks.mjs','views.mjs','sound.mjs','foley.wav','dialogs.mjs','renderer.mjs','timing.mjs','curves.mjs','review.mjs','volume.mjs','march.mjs','gas.wgsl','icons.mjs','parts.mjs','part-reuse.mjs','variations.mjs','variant-panel.mjs','geometry.mjs','model-import.mjs','action.mjs','action-panel.mjs','audio-worker.mjs','foley.mjs','mix.mjs','score.mjs','mixer-panel.mjs','recording.mjs','movie.mjs','movie-mux.mjs','movie-worker.mjs','movie-panel.mjs','instances.mjs','model-panel.mjs','texture.mjs','image-import.mjs','recipes.mjs','collections.mjs','patterns.mjs','parts-editor.mjs','parts.png','optics.mjs','shader.mjs','mesh.mjs','presets.mjs','presets.png','project.mjs','tsubunova.wasm','tsubunova-hd.wasm']);
+const assets=new Set(['i18n.mjs',...Object.keys(catalogs).map(code=>'locales/'+code+'.mjs'),'index.html','mark.svg','studio.css','main.mjs','editing.mjs','lighting.mjs','forces.mjs','force-panel.mjs','projects.mjs','card.mjs','card-panel.mjs','graph.mjs','node-editor.mjs','tracks.mjs','views.mjs','sound.mjs','foley.wav','dialogs.mjs','renderer.mjs','timing.mjs','curves.mjs','review.mjs','volume.mjs','march.mjs','gas.wgsl','icons.mjs','parts.mjs','part-reuse.mjs','variations.mjs','variant-panel.mjs','geometry.mjs','model-import.mjs','action.mjs','action-panel.mjs','audio-worker.mjs','foley.mjs','mix.mjs','score.mjs','mixer-panel.mjs','sfx-panel.mjs','recording.mjs','movie.mjs','movie-mux.mjs','movie-worker.mjs','movie-panel.mjs','instances.mjs','model-panel.mjs','texture.mjs','image-import.mjs','recipes.mjs','collections.mjs','patterns.mjs','parts-editor.mjs','parts.png','optics.mjs','shader.mjs','mesh.mjs','presets.mjs','presets.png','project.mjs','tsubunova.wasm','tsubunova-hd.wasm']);
 const types={wav:'audio/wav',png:'image/png',svg:'image/svg+xml',wgsl:'text/plain; charset=utf-8',html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',wasm:'application/wasm'};
 function exportJob(input,signal) {
   const {engine,project,options}=Object.hasOwn(input,'project')?input:{project:input};
@@ -39,7 +40,7 @@ function exportJob(input,signal) {
     });
   });
 }
-export function server(store=workspace(),ai=createSettings()) {
+export function server(store=workspace(),ai=createSettings(),sounds=createSoundService()) {
   let exportsRunning=0;
   return createServer((req,res)=>requestLanguage.run(
     normalizeLanguage(req.headers['accept-language']),()=>handle(req,res)));
@@ -68,7 +69,7 @@ export function server(store=workspace(),ai=createSettings()) {
         if(!assets.has(name)) return send(404,{error:'Not found'});
         return send(200,await readFile(new URL('./web/'+name,import.meta.url)),types[name.split('.').pop()]);
       }
-      if(req.method!=='POST' || !['/api/export','/api/generate','/api/check-angles','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
+      if(req.method!=='POST' || !['/api/sfx/status','/api/sfx/check','/api/sfx/generate','/api/export','/api/generate','/api/check-angles','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
       if(req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json')
         return send(403,{error:'JSON only'});
       const chunks=[];
@@ -90,6 +91,10 @@ export function server(store=workspace(),ai=createSettings()) {
       const controller=new AbortController();
       res.on('close',()=>{if(!res.writableEnded) controller.abort();});
       const {signal}=controller;
+      if(req.url.startsWith('/api/sfx/')) {
+        const {body,type}=await sounds(req.url.slice('/api/sfx/'.length),input,signal);
+        return send(200,body,type);
+      }
       if(req.url==='/api/check-angles') return send(200,await checkAngles(validate(input),{signal}));
       if(req.url==='/api/export') {
         if(exportsRunning>=2) return send(429,{error:tr('server.busy')});

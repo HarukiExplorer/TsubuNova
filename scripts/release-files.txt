@@ -20,6 +20,7 @@ core/surface.inc
 demo/_headers
 demo/card-worker.mjs
 demo/check-browser.mjs
+demo/check-sound.mjs
 demo/demo.css
 demo/deploy.mjs
 demo/editor.mjs
@@ -69,6 +70,8 @@ lib/gpu.mjs
 lib/performance.mjs
 lib/quality.mjs
 lib/settings.mjs
+lib/sfx.mjs
+lib/stable_audio.py
 lib/unity.mjs
 lib/version.mjs
 lib/workspace.mjs
@@ -132,6 +135,7 @@ test/performance.test.mjs
 test/providers.test.mjs
 test/recording.test.mjs
 test/review.test.mjs
+test/sfx.test.mjs
 test/shader.test.mjs
 test/sound.test.mjs
 test/spatial.test.mjs
@@ -223,6 +227,7 @@ web/recording.mjs
 web/renderer.mjs
 web/review.mjs
 web/score.mjs
+web/sfx-panel.mjs
 web/shader.mjs
 web/sound.mjs
 web/studio.css

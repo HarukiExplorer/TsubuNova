@@ -7,6 +7,7 @@ TsubuNova starts an editor service on `127.0.0.1`. Keep it on the local machine.
 - Editing, local quality checks, preview rendering and export run locally.
 - A connection test sends a request with the selected credential to the provider's model endpoint.
 - Direct generation sends the prompt, selected project data and any prepared reference. AI refinement can additionally send frame images and metrics. Costs and retention depend on the provider.
+- The optional local sound worker runs Python from the absolute path you configure in `TSUBUNOVA_SFX_PYTHON`. Only point it at a trusted, private environment. Install packages and fetch weights separately. The worker requests offline operation and runs with your account's permissions. Python isolation flags do not sandbox installed code. The browser cannot set the interpreter or model path.
 - External chat and MCP use the client you choose. Treat content you paste, shared revisions and tool responses as data available to that client. MCP itself uses local stdio and does not call the generation providers.
 
 ## Files to keep private

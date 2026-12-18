@@ -265,6 +265,7 @@ try {
   assert.equal(cast.layers[5].trigger,2);
   await page.click('#mixer');
   await page.waitForSelector('#mix-save:enabled');
+  assert.equal(await page.locator('#mix-generate').count(),0);
   await page.click('#mix-styles [value=natural]');
   await page.selectOption('#mix-take',{value:'5'});
   await page.selectOption('#mix-layer','1');
@@ -341,6 +342,8 @@ try {
   assert.equal(await warmth.count(),0);
   assert.equal(await inspector.getByRole('button',{name:'Moonlit smoke'}).count(),0);
   assert.deepEqual(issues,[]);
+  const {checkSound}=await import('./check-sound.mjs');
+  await checkSound(browser);
   console.log('Chrome verified smoke lighting, samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links, sound export and vertical WebM playback, chat handoff, languages and editable files.');
 } finally {
   await browser?.close();

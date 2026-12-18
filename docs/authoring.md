@@ -19,6 +19,38 @@ Choose **Mix → Layer → Link WAV…** to use a field recording, an original s
 - After a reload, choose the affected layer and **Relink WAV…**. To replace a missing file with a different one, choose **Auto** first. **Forget** removes the selected audio from this tab and leaves the source file intact. A locked layer can reconnect the identical recording.
 - MCP can mix bundled sounds only. If a layer references a local WAV, relink it in the editor and export there, or substitute a bundled sound.
 
+### Generate a sound
+
+In the downloaded editor, open **Mix**, select an unlocked, visible layer and choose **Generate SFX…**. The built-in sound library and **Link WAV…** work without a generator. The public demo and MCP do not run sound models.
+
+1. Pick **Ice fracture** from the examples. Try a short crack for the leading edge or edit the description to emphasize small pieces skidding away. Each of the 24 editable English examples describes a sound. The editor uses the layer's sound type to suggest one.
+2. Set **Length** to 1.5 seconds (range 0.5–30). Leave **Seed** blank for a random seed, or set a number from 0 to 2147483647. Click **Generate locally**. One job runs at a time and stops after five minutes. **Cancel** interrupts it.
+3. Select a take and press **Play**. Use **Reuse settings** to recover the description, duration and seed. Keep up to four candidates in this tab. Remove one before making a fifth. This does not remove a sound already linked in the mixer.
+4. **Save original WAV** keeps the source for relinking. **Use on layer** places your choice in mix B. Press **Play** to hear it. Check it against the picture, adjust timing, gain, pitch and pan, then choose **Apply mix**. Only that last step changes the project. **Save WAV** in the mixer exports the processed mix and has a different fingerprint.
+
+The original WAV, seed and prompt are temporary. Reloading the page clears them. Save the source first and follow [Bring a recording](#bring-a-recording) to relink it. Project files contain the same playback settings and fingerprint as other linked WAVs. Audio must be imported into your game separately.
+
+#### Set up Stable Audio 3 Small SFX
+
+Installation requires network access, sufficient disk space and a Python environment compatible with PyTorch. Review the [model terms and access requirements](https://huggingface.co/stabilityai/stable-audio-3-small-sfx) and the [official setup guide](https://github.com/Stability-AI/stable-audio-3) first. Obtain access yourself. The model, text encoder, Python and packages are separate downloads with their own terms. Use a trusted location outside your TsubuNova checkout or release directory.
+
+For example, on Windows with Git and uv, run these commands in a new directory. This pins the Python package to the revision used for integration checks. For GPU-specific builds follow the upstream instructions instead.
+
+```powershell
+uv venv --python 3.13 .venv
+uv pip install --python .venv\Scripts\python.exe "stable-audio-3 @ git+https://github.com/Stability-AI/stable-audio-3.git@4007b6f2987bcb760626c2b4ae3e3541753984e9"
+.\.venv\Scripts\hf.exe auth login
+.\.venv\Scripts\python.exe -I -c "import sys; from stable_audio_3 import StableAudioModel; StableAudioModel.from_pretrained('small-sfx'); print(sys.executable)"
+```
+
+On macOS or Linux use `.venv/bin/python` and `.venv/bin/hf`. The last command warms the model cache and prints the interpreter path. Run TsubuNova under the same account with the same cache settings. Put the path in the editor's local `.env` next to `server.mjs` and restart the server. For example, replace this path with the one you printed.
+
+```dotenv
+TSUBUNOVA_SFX_PYTHON="C:\Audio\Stable\.venv\Scripts\python.exe"
+```
+
+Choose **Check model** to load the cached model without generating audio. Opening the panel only checks configuration. Checking and generating start a separate Python process each time. The bridge requests offline mode, omits API credentials from its environment and loads only `small-sfx`. It returns a mono or stereo 24-bit PCM WAV. The editor never installs packages or fetches weights for you. Slow systems may time out. Try a shorter sound or link an existing WAV.
+
 ### Save a sound effect
 
 1. Open **Mix** beside **SE**. Press **Play** to hear a stereo loop. The two waveform lanes show left and right. Drag along them to seek. The amber marker shows the selected layer's cue.
