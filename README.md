@@ -100,6 +100,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Check how an effect looks in play | Pause at the moment of impact, orbit the effect and compare six views. Spot a pattern that disappears when seen from the side. |
 | Revisit a shot after an edit | Pause and press **Shift + 1**. Change the glow, orbit, then press **1** to compare at the same angle, zoom and time. |
 | Check the timing by ear | In **Parts**, enable **SE**, choose **Storm Engine** and adjust when the lightning strikes. Play it again to hear the change. |
+| Compare local SFX takes | In the downloaded **Mix → Generate SFX** panel, set **Takes per run** to 3 and generate locally. One model load covers up to four takes and 30 seconds total. Requires a configured local model. |
 | Undo an edit | Change the style in **Mix**, then choose **Apply mix**. Undo and redo each save the project once. The last 70 steps stay available in this tab even if browser storage fills up. Save a file before closing it. |
 | Save sound for a game | Open **Mix**, switch between **Natural**, **Cinematic** and **Game**, then choose **Save WAV**. Use **Solo** to export one layer. MCP also supports `tsubunova_export_sound`. Import the 48 kHz WAV separately. |
 | Ask AI for a variation | Describe the change in your own words. Use Codex or Claude via MCP to preview and compare versions, then finish the details yourself. |

@@ -28,6 +28,10 @@ In the downloaded editor, open **Mix**, select an unlocked, visible layer and ch
 3. Select a take and press **Play**. Use **Reuse settings** to recover the description, duration and seed. Keep up to four candidates in this tab. Remove one before making a fifth. This does not remove a sound already linked in the mixer.
 4. **Save original WAV** keeps the source for relinking. **Use on layer** places your choice in mix B. Press **Play** to hear it. Check it against the picture, adjust timing, gain, pitch and pan, then choose **Apply mix**. Only that last step changes the project. **Save WAV** in the mixer exports the processed mix and has a different fingerprint.
 
+For local generation, **Takes per run** can use the free slots in the four-take list. For example, choose 3, set the length to 1.5 s and enter seed 19. The worker loads the model once and renders seeds 19, 20 and 21 in sequence. The seed after 2147483647 is 0. Use **Reuse settings** to repeat a single choice. The model exits after the job, freeing its memory.
+
+The total duration of one local run cannot exceed 30 seconds. A four-take request allows up to 7.5 seconds per take. The five-minute timeout applies to the whole run. Cancelling or receiving an incomplete response discards the pending group and leaves earlier takes alone. Cloud generation continues to produce one take per request.
+
 The editor keeps the original WAV, generator settings and prompt in memory. Reloading the page clears them. Save the source first and follow [Bring a recording](#bring-a-recording) to relink it. Project files contain the same playback settings and fingerprint as other linked WAVs. Audio must be imported into your game separately.
 
 #### Set up Stable Audio 3 Small SFX
