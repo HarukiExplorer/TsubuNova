@@ -1,5 +1,6 @@
 // The editor worker and MCP use the same deterministic 48 kHz renderer.
 // Sources are dry and the room is shared. No codecs, network or file IO here.
+import {trimmedSource} from './clip.mjs';
 import {sampleRate as rate} from './foley.mjs';
 import {positionAt,timeline} from './timing.mjs';
 import {layouts,score} from './score.mjs';
@@ -48,16 +49,19 @@ function voice(bus,send,source,l,cue,cam,span) {
   const n=bus[0].length,first=frames(cue.start);
   const left=source[0],right=source[1]??left;
   const length=left.length;
-  const duration=Math.min(n-first,frames(cue.end)-first,cue.loop?Infinity:Math.floor((length-1)/cue.rate));
+  const elapsed=frames(cue.skip??0);
+  const duration=Math.min(n-first,frames(cue.end)-first,cue.loop?Infinity:Math.floor((length-1)/cue.rate)-elapsed);
   if(duration<=1) return;
   const xfade=cue.loop&&cue.custom?Math.min(Math.floor(length*.1),576):0;
   const start=cue.loop&&!cue.custom?((cue.seed*2654435761)>>>0)%length:0;
-  const attack=Math.min(frames(cue.loop?.035:.0015),duration*.2);
+  const slowFade=cue.loop&&!(cue.custom&&l.sfx?.trim);
+  const attack=Math.min(frames(slowFade ? .035 : .0015),duration*.2);
   const fade=Math.min(frames(cue.loop?.105:.047),duration*.32);
   const prev=new Float32Array(bus.length),next=prev.slice();
   const step=128;
   levels(prev,cue,l,cue.start,cam,span);
-  let pos=start;
+  let pos=start+elapsed*cue.rate;
+  if(cue.loop&&pos>=length) pos=xfade+(pos-xfade)%(length-xfade);
   for(let i=0;i<duration;i+=step) {
     const end=Math.min(duration,i+step);
     levels(next,cue,l,cue.start+end/rate,cam,span);
@@ -193,7 +197,8 @@ export function mixSound(project,bank,{layout='stereo',mix={},yaw=0,move,samples
   for(const e of events) {
     const src=e.custom?samples.get(e.name):[bank[e.name]];
     if(!src?.[0]) throw Error('missing-sample');
-    voice(output,roomInput,src,layers[e.index],e,cam,project.span??320);
+    const l=layers[e.index];
+    voice(output,roomInput,e.custom?trimmedSource(src,l.sfx.trim):src,l,e,cam,project.span??320);
   }
   room(output,roomInput);
   const measured=loudness(output);
