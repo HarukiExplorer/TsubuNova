@@ -121,6 +121,7 @@ test/fixtures.mjs
 test/forces.test.mjs
 test/godot.test.mjs
 test/graph.test.mjs
+test/history.test.mjs
 test/i18n.test.mjs
 test/instances.test.mjs
 test/lighting.test.mjs
@@ -190,10 +191,12 @@ web/forces.mjs
 web/gas.wgsl
 web/geometry.mjs
 web/graph.mjs
+web/history.mjs
 web/i18n.mjs
 web/icons.mjs
 web/image-import.mjs
 web/index.html
+web/inspector.mjs
 web/instances.mjs
 web/lighting.mjs
 web/locales/en.mjs
@@ -230,6 +233,7 @@ web/renderer.mjs
 web/review.mjs
 web/score.mjs
 web/sfx-panel.mjs
+web/shader-panel.mjs
 web/shader.mjs
 web/sound.mjs
 web/studio.css

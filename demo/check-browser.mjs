@@ -280,7 +280,16 @@ try {
   assert.equal(sound.readUInt16LE(22),6);
   assert.equal(sound.readUInt32LE(24),48000);
   assert.equal(sound.length,68+18*Math.round(cast.duration*48000));
+  await page.evaluate(()=>{
+    const save=Storage.prototype.setItem;
+    window.projectWrites=0;
+    Storage.prototype.setItem=function(key,value) {
+      if(key.startsWith('tsubunova.studio.')) window.projectWrites++;
+      return save.call(this,key,value);
+    };
+  });
   await page.click('#mix-apply');
+  assert.equal(await page.evaluate(()=>window.projectWrites),1);
   const mixed=parseProject((await download('#save')).toString());
   assert.equal(mixed.audio.style,'natural');
   assert.equal(mixed.audio.take,5);
@@ -288,6 +297,10 @@ try {
   assert.equal(await page.getAttribute('#sound','aria-pressed'),'false');
   await page.click('#undo');
   assert.deepEqual(parseProject((await download('#save')).toString()),cast);
+  await page.click('#redo');
+  assert.deepEqual(parseProject((await download('#save')).toString()),mixed);
+  assert.equal(await page.evaluate(()=>window.projectWrites),3);
+  await page.click('#undo');
   await page.click('#mixer');
   await page.waitForSelector('#mix-save:enabled');
   const clip=Float32Array.from({length:4800},(_,i)=>Math.sin(Math.PI*i/50)*.2);

@@ -1,30 +1,27 @@
 import {language,languageKey,setLanguage,tr,translatePage} from './i18n.mjs';
 import {review,referenceSheet} from './review.mjs';
-import {curves} from './curves.mjs';
-import {timeline,removeLayers,follows,continuous,previewStep,carriesTravel} from './timing.mjs';
+import {bindInspector,cleanName} from './inspector.mjs';
+import {timeline,removeLayers,previewStep} from './timing.mjs';
 import {createAudition} from './sound.mjs';
-import {rigDefaults,rigLimits,rigs} from './lighting.mjs';
-import {carriesForces} from './forces.mjs';
-import {forcePanel,drawGuides} from './force-panel.mjs';
+import {drawGuides} from './force-panel.mjs';
+import {createHistory} from './history.mjs';
 import {bindTracks} from './tracks.mjs';
 import {maxCardBytes,parseCard} from './card.mjs';
 import {bindProjects} from './projects.mjs';
-import {editTargets,mergeEdit,lockLayers} from './editing.mjs';
+import {editTargets,mergeEdit} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
 import {imageHeader} from './image-import.mjs';
 import {bindMixer} from './mixer-panel.mjs';
-import {bindCast,editTravel} from './action-panel.mjs';
+import {bindCast} from './action-panel.mjs';
 import {bindAssets} from './model-panel.mjs';
-import {readMesh} from './geometry.mjs';
 import {bindVariations} from './variant-panel.mjs';
 import {bindParts} from './parts-editor.mjs';
-import {bindNodes} from './node-editor.mjs';
+import {bindShaderEditor} from './shader-panel.mjs';
 import {bindDialogs} from './dialogs.mjs';
 import {icon,decorate} from './icons.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {presets,makeLayer} from './presets.mjs';
-import {compileShader,starter,volumeStarter,rockStarter,shaderPlan} from './shader.mjs';
-import {lookDefaults,lookLimits,qualityNames,requireShader,globalLimits,limits,paths,shapes,surfaces,hasSurface,depthLimit,depthOf,total,validate,parseProject,handoff,serializeProject} from './project.mjs';
+import {lookDefaults,requireShader,globalLimits,total,validate,validatedSnapshot,parseProject,handoff,serializeProject} from './project.mjs';
 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{
@@ -92,7 +89,7 @@ async function loadSample(id) {
   const before=snapshot();
   const next=await readSample(id);
   if(!next||dialog.open||snapshot()!==before) return;
-  showCurves=id==='cascade'?'forces':false;
+  details.select(id==='cascade'?'forces':'basic');
   replace(next);
   usePrompt(id);
   repeatPreview=true;
@@ -144,9 +141,10 @@ function thumbnails() {
 }
 thumbnails();
 
-const undo=[],redo=[];
 const snapshot=()=>serializeProject(project);
-let committed=snapshot();
+const cardSnapshots=cards.map(serializeProject);
+const revisions=createHistory(snapshot(),text=>localStorage.setItem(storage,text),()=>notice(tr('main.autosave')));
+historyControls();
 let angleTimer,angleRequest;
 const scheduleAngleCheck=import.meta.webDemo?()=>{}:checkAngles;
 function checkAngles() {
@@ -176,42 +174,35 @@ function checkAngles() {
     }
   },650);
 }
+function historyControls() {
+  $('undo').disabled=!revisions.canUndo;
+  $('redo').disabled=!revisions.canRedo;
+  for(const [i,card] of [...$('cards').children].entries())
+    card.classList.toggle('active',cardSnapshots[i]===revisions.current);
+}
 function record() {
-  validate(project);
-  const next=snapshot();
-  if(next!==committed) {
-    undo.push(committed);
-    if(undo.length>70) undo.shift();
-    redo.length=0;
-    committed=next;labels();tracks.render();
-    persist();scheduleAngleCheck();
-  }
+  publish(validatedSnapshot(project));
 }
-function persist() {
-  try { localStorage.setItem(storage,committed); }
-  catch { notice(tr('main.autosave')); }
-  $('undo').disabled=!undo.length;
-  $('redo').disabled=!redo.length;
-  for(const [i,card] of [...$('cards').children].entries()) card.classList.toggle('active',serializeProject(cards[i])===committed);
+function publish(next) {
+  if(!revisions.push(next)) return;
+  historyControls();labels();tracks.render();scheduleAngleCheck();
 }
-function restore(stack,other) {
-  if(!stack.length) return;
-  other.push(committed);
-  committed=stack.pop();
-  tracks.reset();project=JSON.parse(committed);
+function restore(previous) {
+  if(!previous) return;
+  tracks.reset();project=previous;
   selected=Math.min(selected,project.layers.length-1);
   time=Math.min(time,project.duration);
-  update();scheduleAngleCheck();
+  historyControls();update();scheduleAngleCheck();
 }
-$('undo').onclick=()=>restore(undo,redo);
-$('redo').onclick=()=>restore(redo,undo);
+$('undo').onclick=()=>restore(revisions.undo());
+$('redo').onclick=()=>restore(revisions.redo());
 function replace(p) {
-  validate(p);draw.prepare(p);
+  const next=validatedSnapshot(p);draw.prepare(p);
   tracks.reset();repeatPreview=false;project=p;lodDistance=0;
   selected=Math.max(0,p.layers.findIndex(l=>l.enabled&&l.motion==='shader'));
   time=0;playing=true;
   resetCamera();
-  record();update();
+  publish(next);update();
   $('layers').children[selected]?.scrollIntoView({block:'nearest'});
 }
 function resetCamera() {
@@ -233,19 +224,20 @@ function sync() {
 }
 function choose(i,cue) {
   selected=i;
-  if(cue) showCurves=true;
+  if(cue) details.select('animation');
   renderLayers();inspector(cue);
   $('layers').children[i]?.scrollIntoView({block:'nearest'});
 }
 function commit(p,i=selected) {
-  validate(p);
+  const next=validatedSnapshot(p);
   selected=i;project=p;
-  record();update();
+  publish(next);update();
+}
+function seek(t) {
+  cancelMove();time=Math.min(project.duration,Math.max(0,t));playing=false;updatePlay();dirty=true;
 }
 const tracks=bindTracks({current:()=>project,selected:()=>selected,button,el,notice,
-  select:choose,commit,preview,seek:t=>{
-    cancelMove();time=Math.min(project.duration,Math.max(0,t));playing=false;updatePlay();dirty=true;
-  }});
+  select:choose,commit,preview,seek});
 let referenceA,pair,comparing=false,comparisonId=0;
 function labels() {
   $('label-a').textContent='A · '+(referenceA?.name??'');
@@ -255,7 +247,7 @@ async function compare(on) {
   const id=++comparisonId;
   try {
     if(on) {
-      referenceA??=undo.length?JSON.parse(undo.at(-1)):structuredClone(project);
+      referenceA??=revisions.previous()??structuredClone(project);
       if(!pair) {
         const other=await kernel(bytes);
         if(id!==comparisonId) return;
@@ -300,7 +292,7 @@ function update() {
   $('scrub').max=project.duration;
   cancelMove();
   views.refresh();labels();
-  sync();persist();renderLayers();inspector();renderTimeline();updatePlay();
+  sync();renderLayers();inspector();renderTimeline();updatePlay();
 }
 function timing() {
   const l=timeline(project.layers)[selected], start=l.delay??0;
@@ -368,19 +360,6 @@ $('remove').onclick=()=>{
   selected=Math.min(selected, project.layers.length-1);
   record();update();
 };
-function cleanName(value,original) {
-  return value.replace(/[\x00-\x1f]/g,'').trim().slice(0,48)||original;
-}
-function textField(input,obj,cb) {
-  input.value=obj.name;
-  input.maxLength=48;
-  input.onchange=()=>{
-    obj.name=cleanName(input.value,obj.name);
-    input.value=obj.name;
-    record();cb?.();
-  };
-  input.onkeydown=e=>{if(e.key==='Enter')input.blur();};
-}
 function slider(obj,key,[label,min,max,step,unit,barMax=max],onInput,onEnd,fallback=0) {
   const row=el('div','params'), bar=el('input'), number=el('input');
   bar.type='range';number.type='number';
@@ -411,272 +390,14 @@ function slider(obj,key,[label,min,max,step,unit,barMax=max],onInput,onEnd,fallb
   return row;
 }
 if(demo==='cascade') selected=Math.max(0,project.layers.findIndex(l=>l.physics));
-let showCurves=demo==='cascade'?'forces':false,drawCurves;
-function inspector(cue) {
-  const root=$('inspector'),layer=project.layers[selected];
-  root.replaceChildren();
-  root.scrollTop=0;
-  const tabs=el('div','param-tabs');
-  const sections=[[false,tr('main.basic')],[true,tr('main.animation')],['look',tr('main.look')]];
-  if(carriesForces(layer)) sections.splice(2,0,['forces',tr('force.title')]);
-  else if(showCurves==='forces') showCurves=false;
-  $('force-guide').hidden=true;dirty=true;
-  for(const [key,title] of sections) {
-    const tab=button(title,()=>{showCurves=key;inspector();});
-    tab.setAttribute('aria-pressed',showCurves===key);
-    tabs.append(tab);
-  }
-  root.append(tabs);
-  drawCurves=null;
-  if(showCurves==='look') {
-    let look=project.look??{...lookDefaults,quality:'legacy',bloom:1,contrast:1};
-    const quality=el('select');
-    for(const [k,v] of Object.entries(qualityNames)) {
-      const option=new Option(tr(v),k);
-      option.disabled=k==='legacy'&&project.layers.some(l=>l.motion==='volume'&&l.shader);
-      quality.add(option);
-    }
-    quality.value=look.quality;
-    const changed=()=>{project.look=look;sync();};
-    quality.onchange=()=>{look.quality=quality.value;changed();record();inspector();};
-    field(tr('main.gasQuality'),quality);
-    root.append(el('div','spatial-help',tr('main.globalQuality')));
-    for(const [key,spec] of Object.entries(lookLimits)) root.append(slider(look,key,[tr(spec[0]),...spec.slice(1)],changed,record));
-    root.append(el('h3','force-heading',tr('rig.title')));
-    const smoke=quality.value!=='legacy'&&project.layers.some(l=>l.enabled&&l.motion==='volume');
-    const lit=smoke||project.layers.some(l=>l.enabled&&['rock','debris'].includes(l.motion));
-    root.append(el('p','spatial-help',tr(lit?'rig.help':'rig.none')));
-    const presets=el('div','force-presets');
-    function relight(rig,finish) {
-      const next={...look};
-      if(rig) next.rig=rig;
-      else delete next.rig;
-      try {validate({...project,look:next});}
-      catch(e) {notice(e.message);inspector();return;}
-      look=next;
-      changed();
-      if(finish) {
-        const y=root.scrollTop;
-        record();inspector();root.scrollTop=y;
-      }
-    }
-    for(const [key,rig] of Object.entries(rigs)) {
-      if(!smoke&&rig.warmth!==undefined) continue;
-      presets.append(button(tr(key==='pulse'?'rig.beacon':'rig.'+key),()=>relight({...rig},true)));
-    }
-    root.append(presets);
-    if(look.rig) {
-      if(smoke) root.append(el('p','spatial-help',tr('rig.smokeHelp')));
-      const state={...rigDefaults,...look.rig};
-      for(const [key,spec] of Object.entries(rigLimits)) {
-        if(!smoke&&(key==='warmth'||key==='softness')) continue;
-        root.append(slider(state,key,[tr(spec[0]),...spec.slice(1)],
-          ()=>relight({...look.rig,[key]:state[key]}),record));
-      }
-      root.append(button(tr('rig.reset'),()=>relight(null,true),'code-edit'));
-    }
-    root.append(button(tr('main.resetLook'),()=>{project.look={...lookDefaults};sync();record();inspector();},'code-edit'));
-    root.append(el('h3','force-heading',tr('lod.title')));
-    const toggle=button(project.lod?tr('lod.disable'):tr('lod.enable'),()=>{
-      const next={...project};
-      if(next.lod) delete next.lod;
-      else next.lod={start:8,end:28};
-      try {validate(next);}
-      catch(e) {notice(e.message);return;}
-      const y=root.scrollTop;
-      lodDistance=0;commit(next);root.scrollTop=y;
-    },'code-edit');
-    root.append(toggle);
-    if(project.lod) {
-      root.append(el('p','spatial-help',tr('lod.help')));
-      const state={...project.lod};
-      function configure() {
-        const y=root.scrollTop;
-        try {validate({...project,lod:state});project.lod={...state};sync();record();}
-        catch(e) {notice(e.message);}
-        inspector();root.scrollTop=y;
-      }
-      const span=Math.max(50,Math.ceil(project.lod.end*1.5));
-      for(const key of ['start','end']) {
-        const max=key==='start'?999.9:1000;
-        root.append(slider(state,key,[tr('lod.'+key),key==='start'?0:.1,max,.1,'m',Math.min(span,max)],null,configure));
-      }
-      const sim={distance:lodDistance};
-      root.append(slider(sim,'distance',[tr('lod.preview'),0,Math.max(project.lod.end,lodDistance),.1,'m'],()=>{
-        lodDistance=sim.distance;dirty=true;renderCount();
-      }));
-      const buttons=el('div','force-presets');
-      for(const [key,d] of [['near',0],['far',project.lod.end]]) {
-        buttons.append(button(tr('lod.'+key),()=>{
-          const y=root.scrollTop;
-          lodDistance=d;dirty=true;renderCount();inspector();root.scrollTop=y;
-        }));
-      }
-      root.append(buttons,el('p','spatial-help',tr('lod.local')));
-    }
-    return;
-  }
-  if(layer.locked) {
-    root.append(el('p','spatial-help',tr('tracks.protected')),
-      button(tr('tracks.unlock'),()=>commit(lockLayers(project,[selected],false)),'code-edit','lock'));
-    return;
-  }
-  if(showCurves==='forces') {
-    forcePanel(root,project,selected,{el,button,slider,sync,record,notice,refresh:inspector});
-    return;
-  }
-  if(showCurves) {
-    drawCurves=curves(root,project,selected,{sync,notice,record,render:inspector,cue,current:()=>time,
-      seek:t=>{cancelMove();time=Math.min(t,project.duration);playing=false;dirty=true;updatePlay();}});
-    return;
-  }
-  function field(label,control) {
-    const row=el('label','field');
-    const box=el('div','box'+(control.tagName==='SELECT'?' select':''));
-    box.append(control);row.append(el('span','',label),box);root.append(row);
-  }
-  const name=el('input');
-  textField(name,layer,renderLayers);field(tr('main.name'),name);
-  for(const [key,label,opts] of [['motion',tr('main.motion'),paths],['surface',tr('surface.label'),surfaces],['shape',tr('main.shape'),shapes]]) {
-    if(key==='surface'&&!hasSurface(layer)) continue;
-    if(key==='shape'&&['rock','debris'].includes(layer.motion)) continue;
-    const choices=key==='shape'&&layer.motion==='shader'?{spark:tr('main.xz'),star:tr('main.xy'),shard:tr('main.yz'),...(layer.surface==='plane'?{mist:tr('main.billboard')}:{})}:key==='shape'&&layer.motion==='volume'?{spark:tr('main.fire'),star:tr('main.explosion'),mist:tr('main.smoke'),shard:tr('main.jet'),dust:tr('shape.dust')}:opts;
-    const select=el('select');
-    for(const [v,t] of Object.entries(choices)) {
-      if(v==='dust'&&layer.motion!=='volume'||v==='petal'&&!continuous(layer)) continue;
-      select.add(new Option(choices===opts?tr(t):t,v));
-    }
-    const current=key==='surface'?layer.surface??'shell':layer[key];
-    const value=Object.hasOwn(choices,current)?current:'spark';
-    select.value=value;
-    select.onchange=()=>{
-      const replacement={...layer,[key]:select.value};
-      if(replacement.shape==='petal') {
-        if(continuous(replacement)) replacement.trail=0;
-        else replacement.shape='spark';
-      }
-      if(key==='motion') {
-        if(replacement.motion!=='rock') delete replacement.mesh;
-        if(replacement.motion!=='shader') delete replacement.texture;
-        if(!carriesTravel(replacement)) delete replacement.travel;
-        if(!carriesForces(replacement)) delete replacement.physics;
-        if(replacement.motion==='ice') {replacement.shape='shard';replacement.trail=0;}
-        if(['wave','horizon','ground','shader'].includes(replacement.motion)) {replacement.trail=0;replacement.count=1;}
-        if(['rock','volume'].includes(replacement.motion)) {
-          const stone=replacement.motion==='rock';
-          Object.assign(replacement,{count:stone?1:Math.min(1024,8192-total(project)+layer.count),size:stone?42:27,
-            radius:0,height:0,trail:0,gravity:0,offset:project.focus,turns:.6});
-        }
-        if(replacement.motion==='debris') Object.assign(replacement,{count:Math.min(27,8192-total(project)+layer.count),
-          size:8,radius:226,height:144,gravity:-620,offset:25,turns:2,spread:.8,trail:0});
-        if(replacement.motion!=='volume') {
-          if(replacement.shape==='dust') replacement.shape='mist';
-          delete replacement.linger;
-          if(replacement.keys) replacement.keys=replacement.keys.filter(k=>k.channel!=='heat');
-        }
-        if(hasSurface(replacement)) {
-          replacement.surface='shell';replacement.depth=depthOf({motion:replacement.motion});
-          if(replacement.motion==='shader'&&replacement.shape==='mist') replacement.shape='spark';
-        } else {delete replacement.surface;delete replacement.depth;}
-        if(replacement.motion==='shader') replacement.shader=starter;
-        else delete replacement.shader;
-      }
-      if(key==='surface'&&replacement.motion==='shader'&&replacement.surface!=='plane'&&replacement.shape==='mist') replacement.shape='spark';
-      const candidate=structuredClone(project);
-      candidate.layers[selected]=replacement;
-      try {validate(candidate);draw.prepare(candidate);}
-      catch(e) {notice(e.message);select.value=value;return;}
-      if(replacement.motion==='volume'&&!candidate.look) candidate.look={...lookDefaults};
-      project=candidate;sync();record();renderLayers();inspector();
-    };
-    field(key==='shape'&&layer.motion==='shader'?tr('main.orientation'):key==='shape'&&layer.motion==='volume'?tr('main.emission'):label,select);
-  }
-  const stone=layer.motion==='rock',gas=layer.motion==='volume';
-  if(layer.motion==='shader') {
-    const input=el('input');
-    input.type='file';input.id='texture-file';input.hidden=true;input.accept='.png,.webp,.svg';
-    input.onchange=()=>{openAsset(input.files[0],selected);input.value='';};
-    root.append(input,button(tr('tex.replace'),()=>input.click(),'code-edit','open'));
-    if(layer.texture) {
-      root.append(el('div','spatial-help',tr('tex.vars')),button(tr('tex.remove'),()=>{
-        const next=structuredClone(project);
-        delete next.layers[selected].texture;
-        next.layers[selected].shader=starter;
-        commit(next);
-      },'code-edit','undo'));
-    }
-  }
-  if(stone) {
-    const file=el('input');
-    file.type='file';file.id='model-file';file.hidden=true;file.accept='.obj,.glb';
-    file.onchange=()=>{openAsset(file.files[0],selected);file.value='';};
-    root.append(file,button(tr('model.replace'),()=>file.click(),'code-edit','open'));
-    if(layer.mesh) {
-      const {points,faces}=readMesh(layer.mesh);
-      root.append(el('div','spatial-help',tr('model.stats',{points,faces})),button(tr('model.restore'),()=>{
-        const next=structuredClone(project);
-        delete next.layers[selected].mesh;
-        commit(next);
-      },'code-edit','undo'));
-    }
-  }
-  if(stone) root.append(button(tr(layer.mesh?'model.obj':'main.obj'),async()=>{
-    try {
-      const {rockOBJ}=await import('./mesh.mjs');
-      const text=rockOBJ(await kernel(bytes),project,selected);
-      download(new Blob([text],{type:'text/plain'}),'.obj',layer.name);
-    } catch(e) {notice(e.message);}
-  },'code-edit','rock'));
-  if((stone&&!layer.mesh)||gas) root.append(el('div','spatial-help',stone?tr('main.meshHelp'):tr('main.smokeHelp')));
-  if(stone) root.append(button(layer.shader?tr('main.editRock'):tr('main.addRock'),()=>editShader(selected),'code-edit','shader'));
-  if(gas) root.append(button(layer.shader?tr('main.editSmoke'):tr('main.addSmoke'),()=>editShader(selected),'code-edit','shader'));
-  if(layer.motion==='shader') root.append(button(tr('main.editShader'),()=>editShader(selected),'code-edit','shader'));
-  const colors=el('div','color-row'),ramp=el('div','ramp');
-  const paint=()=>ramp.style.background='linear-gradient(90deg,'+layer.color+','+layer.endColor+')';
-  for(const key of ['color','endColor']) {
-    if(key==='endColor') colors.append(el('b','','→'));
-    const box=el('label','color'),input=el('input'),hex=el('span','',layer[key].toUpperCase());
-    box.title=key==='color'?tr('main.color'):tr('main.endColor');
-    input.type='color';input.value=layer[key];input.setAttribute('aria-label',box.title);
-    input.oninput=()=>{
-      layer[key]=input.value;hex.textContent=input.value.toUpperCase();
-      paint();sync();renderLayers();
-    };
-    input.onchange=record;
-    box.append(input,hex);colors.append(box);
-  }
-  paint();root.append(colors,ramp);
-  if(carriesTravel(layer)) editTravel(root,layer,project,{button,slider,el,sync,record,refresh:inspector,notice});
-  const curved=hasSurface(layer)&&layer.surface!=='plane';
-  if(curved) root.append(slider(layer,'depth',[tr(depthLimit[0]),...depthLimit.slice(1)],sync,record,depthOf(layer)));
-  const single=['ground','horizon','wave','shader'].includes(layer.motion);
-  for(const key of ['delay','life',...Object.keys(limits).filter(k=>k!=='delay'&&k!=='life')]) {
-    if(layer.mesh&&key==='spread') continue;
-    if(follows(layer)&&['life','height','radius','offset','gravity'].includes(key)) continue;
-    if(single&&!(curved&&key==='turns')&&!['delay','life','radius','glow','offset'].includes(key)) continue;
-    if((stone||gas||layer.motion==='debris'||layer.shape==='petal')&&key==='trail'||stone&&key==='count') continue;
-    const spec=limits[key];
-    const range=[tr(spec[0]),...spec.slice(1)];
-    if(stone||gas) {
-      range[0]=({size:stone?tr('main.rockSize'):tr('main.emitterSize'),radius:tr('main.startX'),height:tr('main.drop'),offset:tr('main.endZ'),
-        spread:stone?tr('main.roughness'):tr('main.expansion'),turns:stone?tr('main.spin'):tr('main.swirl'),count:tr('main.fluidCount'),glow:stone?tr('main.cracks'):tr('main.density')})[key]||range[0];
-      if(gas&&key==='count') range[2]=2048;
-    }
-    if(layer.motion==='debris') {
-      if(key==='count') range[2]=192;
-      range[0]=({count:tr('main.fragments'),height:tr('main.peak'),radius:tr('main.distance'),size:tr('main.fragmentSize'),turns:tr('main.spin'),glow:tr('main.cracks')})[key]||range[0];
-    }
-    if(key==='delay'&&layer.trigger>=0) range[0]=tr('main.lag');
-    if(key==='height'&&layer.motion==='infall') range[0]=tr('main.lens');
-    if(key==='delay') range[2]=Math.max(layer.delay??0,project.duration);
-    if(key==='count') range[2]=Math.min(range[2],8192-total(project)+layer.count);
-    root.append(slider(layer,key,range,()=>{
-      sync();
-      if(key==='count') renderLayers();
-    },record));
-    if(gas&&key===(follows(layer)?'delay':'life')) root.append(slider(layer,'linger',[tr('main.linger'),0,3,.01,'s'],sync,record));
-  }
-}
+const details=bindInspector({bytes,button,el,slider,notice,download,
+  current:()=>({project,selected,lodDistance}),clock:()=>time,seek,
+  invalidate:()=>{dirty=true;},
+  setDistance:d=>{lodDistance=d;dirty=true;renderCount();},
+  prepare:p=>draw.prepare(p),commit,sync,record,renderLayers,
+  openAsset:(file,index)=>openAsset(file,index),editShader:index=>editShader(index)});
+const inspector=details.render;
+if(demo==='cascade') details.select('forces');
 $('name').onchange=()=>{project.name=cleanName($('name').value,project.name);$('name').value=project.name;record();};
 $('name').onkeydown=e=>{if(e.key==='Enter')$('name').blur();};
 
@@ -727,7 +448,7 @@ function renderTimeline() {
 }
 function tickTime() {
   tracks.tick(time);
-  drawCurves?.(time);
+  details.tick(time);
   $('time').value=time.toFixed(2)+' s';
   $('scrub').value=time;
   $('progress').style.width=(time/project.duration*100)+'%';
@@ -871,7 +592,7 @@ async function animate(now) {
         if(a) pair.draw(before,a,w,h,grid);
         draw(vertices,cam,w,h,grid);
         const active=displayed.layers[selected];
-        drawGuides($('force-guide'),showCurves==='forces'&&!active.locked&&active.physics,cam,w,h);
+        drawGuides($('force-guide'),details.showForces&&!active.locked&&active.physics,cam,w,h);
         $('backend').textContent=backend;
         if(redrawAxes) axes(cam);
         tickTime();frames++;
@@ -903,7 +624,7 @@ const openAsset=bindAssets({bytes,modal,button,el,notice,current:()=>project,sna
   draw.prepare(next);
   orbitMode(false);
   time=Math.min((timeline(next.layers)[i].delay??0)+.04,next.duration);
-  playing=true;showCurves=false;
+  playing=true;details.select('basic');
   commit(next,i);
   $('layers').children[i]?.scrollIntoView({block:'nearest'});
 }});
@@ -912,155 +633,22 @@ bindVariations({bytes,modal,button,el,notice,current:()=>({project,view,time}),a
   orbitMode(false);time=stamp;setView(cam);playing=false;updatePlay();tickTime();
 }});
 bindParts({bytes,audition,bindSound,modal,button,el,download,current:()=>project,selection:()=>selected,notice,apply(p,index,fresh) {
-  validate(p);draw.prepare(p);
+  const next=validatedSnapshot(p);draw.prepare(p);
   if(fresh) resetCamera();
   const start=timeline(p.layers)[index].delay??0;
   tracks.reset();project=p;selected=index;time=Math.min(start+.05,p.duration);
   playing=true;repeatPreview=false;
-  record();update();
+  publish(next);update();
   $('layers').children[index]?.scrollIntoView({block:'nearest'});
   notice(tr('parts.applied'));
 }});
-let previewCore,previewDraw,previewCanvas;
-async function editShader(index) {
-  const adding=index===undefined;
-  const layer=adding ? makeLayer(tr('main.newShader'),'shader','#81e3ff','#f993fa',{
-    shader:starter,count:1,life:Math.min(20,project.duration),offset:project.focus,
-    radius:Math.min(500,Math.round(project.span*.44))
-  }) : structuredClone(project.layers[index]);
-  const gas=layer.motion==='volume',rock=layer.motion==='rock';
-  const path=gas||rock?timeline(project.layers)[index]:layer;
-  modal(gas?tr('main.smokeShader'):rock?tr('main.rockShader'):adding?tr('ui.addShader'):tr('main.editShader'),`
-    <div id="shader-editor">
-      <div class="shader-view"><div id="shader-image"></div>
-        <div class="shader-caption"><span>${gas?tr('main.onlySmoke'):rock?tr('main.onlyRock'):tr('main.solo')}</span><span id="shader-time"></span></div>
-        <input id="shader-scrub" type="range" min="0" max="1" step=".001" aria-label="${tr('main.shaderTime')}">
-        <button id="shader-play">${tr('main.pause')}</button>
-      </div>
-      <div class="shader-code">
-        <label for="source">${gas?tr('main.gasLabel'):rock?tr('main.rockLabel'):tr('main.fragment')} <span>${tr('main.glsl')}</span></label>
-        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="3072"></textarea>
-        <div id="shader-check" role="status"></div>
-      </div>
-    </div>
-    <details class="shader-usage"><summary>${tr('main.syntax')}</summary>
-      ${rock?`<p>${tr('main.rockVars')}</p><p>${tr('main.rockOutput')}</p>`:
-        gas?`<p>${tr('main.gasVars')}</p><p>${tr('main.gasOutput')}</p>`:
-        `<p>${tr(layer.texture?'tex.vars':'main.shaderVars')}</p><p>${tr('main.shaderOutput')}</p>`}
-      <code>+ − * / sin cos tanh abs sqrt exp log floor ceil fract sign saturate min max pow mod step atan2 length noise fbm smoothstep mix clamp</code>
-    </details>
-    <div class="buttons">${gas||rock?`<button id="clear-material">${tr('main.default')}</button>`:''}<button id="cancel-shader">${tr('main.cancel')}</button><button id="apply-shader" class="primary">${tr('main.applyShader')}</button></div>`);
-  const src=$('source'),apply=$('apply-shader'),status=$('shader-check'),seek=$('shader-scrub'),play=$('shader-play');
-  src.value=layer.shader||(gas?volumeStarter:rock?rockStarter:starter);
-  if(gas||rock) $('clear-material').onclick=()=>{src.value='';src.oninput();};
-  apply.disabled=true;
-  previewCanvas??=document.createElement('canvas');
-  $('shader-image').append(previewCanvas);
-  const active=()=>dialog.open&&src.isConnected;
-  $('cancel-shader').onclick=()=>dialog.close();
-  previewCore??=await kernel(bytes);
-  if(!active()) return;
-  previewDraw??=createRenderer(previewCanvas,previewCore);
-  let candidate,valid=false,start=performance.now(),position=0,running=true,timeout;
-  const showPlay=()=>{play.textContent=running?tr('main.pause'):tr('main.play');};
-  play.onclick=()=>{running=!running;start=performance.now()-position*path.life*1000;showPlay();};
-  seek.oninput=()=>{running=false;position=Number(seek.value);showPlay();};
-  const sample={...project,layers:[],focus:0,span:200};
-  const previewView={...view,zoom:1,ortho:true};
-  let cam,last=-Infinity,lastTime=-1,anchor;
-  previewCanvas.title=tr('surface.drag');
-  previewCanvas.tabIndex=0;
-  previewCanvas.setAttribute('aria-label',tr('surface.drag'));
-  function turn(yaw,pitch) {
-    previewView.yaw=yaw;
-    previewView.pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch));
-    cam=camera(previewView,sample,400,400);
-    lastTime=-1;
-  }
-  previewCanvas.onpointerdown=e=>{
-    previewCanvas.setPointerCapture(e.pointerId);
-    anchor=[e.clientX,e.clientY,previewView.yaw,previewView.pitch];
-  };
-  previewCanvas.onlostpointercapture=()=>anchor=null;
-  previewCanvas.onpointermove=e=>{
-    if(anchor) turn(anchor[2]-(e.clientX-anchor[0])*.014,anchor[3]+(e.clientY-anchor[1])*.014);
-  };
-  previewCanvas.onkeydown=e=>{
-    const step={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
-    if(!step) return;
-    e.preventDefault();
-    turn(previewView.yaw+step[0]*Math.PI/12,previewView.pitch+step[1]*Math.PI/12);
-  };
-  function failed(error) {
-    valid=false;apply.disabled=true;status.className='error';status.textContent=error.message;
-  }
-  function check() {
-    if(!active()) return;
-    try {
-      if((gas||rock)&&!src.value.trim()) delete layer.shader;
-      else layer.shader=src.value;
-      candidate=structuredClone(project);
-      if(gas&&layer.shader&&(!candidate.look||candidate.look.quality==='legacy')) candidate.look={...lookDefaults,...candidate.look,quality:'medium'};
-      candidate.layers[index??candidate.layers.length]=layer;
-      validate(candidate);
-      if(rock) {
-        const stone={...timeline(candidate.layers)[index],enabled:true,delay:0,trigger:-1,radius:0,height:0,gravity:0,offset:0};
-        sample.layers=candidate.layers.map((l,i)=>i===index?stone:{...l,enabled:false});
-        sample.span=layer.size*3.25;
-
-      } else if(gas) {
-        Object.assign(sample,candidate,{layers:candidate.layers.map((l,i)=>({...l,enabled:i===index}))});
-        previewView.ortho=view.ortho;previewView.zoom=view.zoom;
-      } else {
-        sample.layers=[{...layer,trigger:-1,radius:100,offset:0,enabled:true,delay:0}];
-        sample.span=layer.surface==='plane'?218:218*Math.max(1,depthOf(layer));
-      }
-      cam=camera(previewView,sample,400,400);
-      // Keep original layer indices for linked timing and random seeds.
-      // Compile only the isolated material while editing.
-      const visible={...sample,layers:sample.layers.filter(l=>l.enabled)};
-      previewDraw.prepare(visible);previewCore.set(sample,shaderPlan([visible]));
-      lastTime=-1;
-      status.textContent=layer.shader?tr('main.compiled',{count:compileShader(layer.shader,layer.motion).ops.length}):tr('main.defaultMaterial');status.className='ok';
-      valid=true;apply.disabled=false;
-    } catch(e) {failed(e);}
-  }
-  function paint(now) {
-    if(!active()) return;
-    if(valid&&(!(gas||rock)||now-last>65)&&(running||position!==lastTime)) {
-      if(running) position=(Math.max(0,now-start)/1000/path.life)%1;
-      last=now;lastTime=position;
-      seek.value=position;
-      const seconds=Math.min(.99999,position)*path.life+(gas?path.delay??0:0);
-      $('shader-time').textContent=seconds.toFixed(2)+' s';
-      try {previewDraw(previewDraw.sample(sample.seed,seconds,cam),cam,400,400,false);}
-      catch(e) {failed(e);}
-    }
-    requestAnimationFrame(paint);
-  }
-  src.oninput=()=>{
-    clearTimeout(timeout);apply.disabled=true;status.className='';status.textContent=tr('main.checking');
-    timeout=setTimeout(check,300);
-  };
-  apply.onclick=()=>{
-    if(apply.disabled) return;
-    try {draw.prepare(candidate);}
-    catch(e) {failed(e);return;}
-    selected=index??project.layers.length;
-    project=candidate;
-    const start=timeline(project.layers)[selected].delay??0;
-    if(!playing||time<start||time>=start+path.life)
-      time=Math.min(project.duration,start+path.life*.35);
-    record();update();dialog.close();
-    $('layers').children[selected]?.scrollIntoView({block:'nearest'});
-  };
-  bindNodes({el,button,source:src,mode:layer.motion,onEdit:()=>{
-    // A numeric port can commit on blur just before the user clicks Apply.
-    // Validate that complete graph immediately. Only typed code needs a delay.
-    clearTimeout(timeout);check();
-  }});
-  check();requestAnimationFrame(paint);
-}
+const editShader=bindShaderEditor({bytes,modal,button,el,current:()=>({project,view}),save(candidate,index,life) {
+  draw.prepare(candidate);
+  const start=timeline(candidate.layers)[index].delay??0;
+  if(!playing||time<start||time>=start+life) time=Math.min(candidate.duration,start+life*.35);
+  commit(candidate,index);
+  $('layers').children[index]?.scrollIntoView({block:'nearest'});
+}});
 $('add-shader').onclick=()=>editShader();
 
 $('close').onclick=()=>dialog.close();
