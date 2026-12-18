@@ -22,6 +22,10 @@ self.onmessage=async({data:{key,type,project,options}})=>{
       const item=await rack.link(options.bytes,options.expected);
       return self.postMessage({key,data:item});
     }
+    if(type==='original') {
+      const data=rack.original(options.id);
+      return self.postMessage({key,data},[data.buffer]);
+    }
     if(type==='forget') {
       rack.forget(options.id);
       return self.postMessage({key});
@@ -35,7 +39,7 @@ self.onmessage=async({data:{key,type,project,options}})=>{
       self.postMessage({key,data:{bytes,level:result.level}},[bytes.buffer]);
     } else self.postMessage({key,data:result},result.channels.map(v=>v.buffer));
   } catch(e) {
-    const error=['sound.format','sound.size','sound.full','sound.other'].includes(e.message)?
+    const error=['sound.format','sound.size','sound.full','sound.other','sound.missing'].includes(e.message)?
       e.message:e.message==='missing-sample'?'sound.missing':'sound.error';
     self.postMessage({key,error});
   }
