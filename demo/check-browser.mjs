@@ -458,11 +458,59 @@ try {
   assert.equal(await surface(),undefined);
   await page.click('#undo');
   assert.deepEqual(await surface(),obstacle);
+  await page.selectOption('#sample','relay');
+  await page.waitForSelector('#flow-at');
+  assert.equal(await page.inputValue('#name'),'Pulse Relay');
+  assert.equal(await page.inputValue('#flow-at'),'75');
+  assert.equal(await page.locator('#flow-stage svg path').count(),6);
+  await page.click('#effect-graph');
+
+  // The same layer graph controls sound and exported timing. Drag, tap and
+  // keyboard editing must each create exactly one undoable operation.
+  const flowProject=forceFixture();
+  flowProject.layers[0].name='Branch <edge>';
+  await page.setInputFiles('#file',{name:'cues.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify(flowProject))});
+  await page.waitForFunction(()=>document.getElementById('name').value==='Force study'&&
+    document.getElementById('layers').textContent.includes('Branch <edge>'));
+  await page.click('#effect-graph');
+  const ports=page.locator('.flow-port'),titles=page.locator('.flow-title');
+  assert.equal(await titles.count(),3);
+  assert.equal(await page.locator('.flow-node edge').count(),0);
+  await ports.first().dragTo(titles.nth(1));
+  assert.equal(await page.inputValue('#flow-parent'),'0');
+  await page.selectOption('#flow-event','cue');
+  await page.fill('#flow-at','75');await page.press('#flow-at','Enter');
+  await page.fill('#flow-delay','0.15');await page.press('#flow-delay','Enter');
+  assert.match(await page.textContent('.flow-jump'),/2\.410/);
+  await ports.nth(1).click();await titles.nth(2).click();
+  await ports.nth(2).press('Enter');await titles.first().press('Enter');
+  assert.match(await page.textContent('#status'),/cycle/);
+  assert.equal(await page.locator('#flow-stage svg path').count(),2);
+  const chained=parseProject((await download('#save')).toString());
+  assert.equal(chained.layers[1].cueAt,.75);
+  assert.equal(chained.layers[2].trigger,1);
+  await page.setViewportSize({width:390,height:844});
+  await titles.nth(1).click();await page.clock.runFor(32);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=390));
+  await page.selectOption('#flow-parent','-1');
+  assert.equal(await page.locator('#flow-stage svg path').count(),1);
+  await page.click('#flow-undo');
+  assert.equal(await page.locator('#flow-stage svg path').count(),2);
+  await page.click('#tracks');
+  assert.ok(await page.isHidden('#flow-panel'));
+  assert.ok(await page.isVisible('#tracks-panel'));
+  await page.click('#effect-graph');
+  assert.ok(await page.isHidden('#tracks-panel'));
+  assert.ok(await page.isVisible('#flow-panel'));
+  assert.equal(await page.locator('#flow-stage svg path').count(),2);
+  await page.click('#effect-graph');
+  await page.setViewportSize({width:1320,height:805});
   assert.deepEqual(issues,[]);
   await page.close();
   const {checkSound}=await import('./check-sound.mjs');
   await checkSound(browser);
-  console.log('Chrome verified collision surfaces, smoke lighting, samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links, sound export and vertical WebM playback, chat handoff, languages and editable files.');
+  console.log('Chrome verified graph editing, collision surfaces, smoke lighting, samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links, sound export and vertical WebM playback, chat handoff, languages and editable files.');
 } finally {
   await browser?.close();
   site.close();
