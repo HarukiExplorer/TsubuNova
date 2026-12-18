@@ -122,6 +122,10 @@ export function soundGenerator({post,download,waveform}) {
           <button id="sfx-play"></button><small id="sfx-details"></small>
           <div class="spacer"></div><button id="sfx-reuse" class="plain">${label('reuse')}</button>
         </div>
+        <label class="mix-check" title="${label('balanceHint')}">
+          <input id="sfx-balance" type="checkbox" checked> ${label('balance')}
+          <small id="sfx-level"></small>
+        </label>
         <div id="sfx-text"></div>
         <div class="hint">${label('keep')}</div>
         <div class="mix-row">
@@ -189,6 +193,8 @@ export function soundGenerator({post,download,waveform}) {
       node.stop(t+.015);
       cursor.hidden=true;controls();
     }
+    const balance=$('sfx-balance');
+    balance.onchange=stop;
     play.onclick=async()=>{
       if(source) return stop();
       const current=clip;
@@ -200,8 +206,9 @@ export function soundGenerator({post,download,waveform}) {
         node.buffer=playbackBuffer(ctx,clip);
         const start=ctx.currentTime,gain=ctx.createGain();
         gain.gain.setValueAtTime(0,start);
-        gain.gain.linearRampToValueAtTime(.7,start+.003);
-        gain.gain.setValueAtTime(.7,start+Math.max(.003,node.buffer.duration-.012));
+        const volume=balance.checked?clip.preview.matched:clip.preview.raw;
+        gain.gain.linearRampToValueAtTime(volume,start+.003);
+        gain.gain.setValueAtTime(volume,start+Math.max(.003,node.buffer.duration-.012));
         gain.gain.linearRampToValueAtTime(0,start+node.buffer.duration);
         node.connect(gain);gain.connect(ctx.destination);
         node.onended=()=>{
@@ -237,12 +244,15 @@ export function soundGenerator({post,download,waveform}) {
       const setting=item?.provider==='elevenlabs'?'ElevenLabs · '+label('influence')+' '+item.influence:label('seed')+' '+item?.seed;
       $('sfx-details').textContent=item?item.seconds.toFixed(2)+' s · '+setting:'';
       $('sfx-text').textContent=item?.prompt??'';
+      $('sfx-level').textContent='';
       waveform($('sfx-peaks'),{channels:[]});
       if(!item) return;
       try {
         const decoded=await soundJob('preview',null,{bytes:item.bytes.slice()});
         if(!alive()||token!==version) return;
         clip=decoded;
+        const db=decoded.preview.level;
+        if(Number.isFinite(db)) $('sfx-level').textContent=db.toFixed(1)+' LUFS';
         const [left,right=left]=clip.channels;
         waveform($('sfx-peaks'),{channels:[left,right]});controls();
       } catch(e) {if(alive()&&token===version) notice(e.message,true);}
