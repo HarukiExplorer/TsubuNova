@@ -293,6 +293,31 @@ dialog:has(#shader-editor){width:min(890px,95vw);max-height:92vh}
 #shader-scrub{width:100%;margin:0 0 8px}
 #shader-play{width:100%;height:29px}
 .shader-code{display:flex;flex-direction:column;min-width:0}
+
+.material-picker{border-top:1px solid #373944;border-bottom:1px solid #373944;padding:6px 0 10px;margin-bottom:8px}
+.nodes-active .material-picker,.material-picker [hidden]{display:none}
+.material-heading{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#dedfe6;margin-bottom:5px}
+#material-reset{height:23px;font-size:11px;padding-inline:5px}
+.material-samples{display:grid;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.material-samples .material-sample{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px;min-width:0;height:auto;padding:3px 3px 6px;overflow:hidden;background:#12131a;border:1px solid #363842;color:#d7d9e1;font-size:11px;border-radius:7px}
+.material-sample i{display:block;background:url(/materials.png) no-repeat;background-size:500% 200%;width:min(100%,56px);aspect-ratio:1;border-radius:4px}
+.material-sample span{display:block;overflow-wrap:anywhere;white-space:normal}
+.material-samples .material-sample:hover{border-color:#c58a69}
+.material-samples .material-sample[aria-pressed=true]{color:#ffbc8c;border-color:#ff9a5b;background:#3c2921}
+.material-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:9px}
+.material-controls label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;font-size:11px;overflow-wrap:anywhere;align-items:center}
+.material-controls output{font:11px var(--mono);color:#adede1}
+.material-controls input{grid-column:1/-1;width:100%;margin:5px 0;height:4px;appearance:none;border-radius:5px;cursor:pointer;background:linear-gradient(to right,var(--accent) var(--val),#404148 var(--val))}
+.material-controls input::-webkit-slider-thumb{appearance:none;background:#ff9a61;border-radius:50%;width:12px;height:12px}
+.material-picker .material-preserve{cursor:pointer;display:flex;justify-content:flex-start;gap:7px;margin-top:8px;align-items:center;font-size:11px}
+.material-preserve input{margin:0}
+@media(max-width:700px){
+  .material-samples{gap:3px}
+  .material-samples .material-sample{font-size:10px;padding:2px 2px 4px}
+  .material-controls{gap:6px}
+  .material-controls label{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+}
+
 dialog #source{flex:1;min-height:220px;resize:vertical;white-space:pre-wrap;tab-size:2;line-height:1.7;color:#f4e7d5}
 dialog #source:focus{border-color:#bb754c}
 #shader-check{min-height:18px;font-size:12px;overflow-wrap:anywhere}

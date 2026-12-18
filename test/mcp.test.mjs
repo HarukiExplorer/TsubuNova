@@ -1,3 +1,4 @@
+import {materialSettings} from '../web/materials.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -75,7 +76,7 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   const {rpc,call}=await connect(t,temp());
   assert.deepEqual(await rpc('ping'),{});
   const {tools}=await rpc('tools/list');
-  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_variation','tsubunova_cast','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_sound','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_variation','tsubunova_cast','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_sound','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_material','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
   const resources=await rpc('resources/list');
   assert.equal(resources.resources.length,2);
@@ -91,6 +92,21 @@ test('MCP can narrow the offline catalog using multilingual names and recipe ing
   assert.deepEqual((await call('list_parts',{...filter,group:'status'})).parts,[]);
   assert.deepEqual((await call('list_parts',{group:'healing',query:'mending-signs'})).parts.map(p=>p.id),['mending-signs']);
   assert.ok((await raw('list_parts',{query:'x'.repeat(121)})).isError);
+});
+
+test('MCP material studies and retints are immutable and use the same shader source',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const {id}=await call('material',{material:'lava',mode:'rock',cycles:2});
+  const p=(await call('get',{id})).project,l=p.layers[0];
+  assert.equal(l.motion,'rock');
+  assert.equal(l.shader,materialSettings('lava','rock',{cycles:2}).shader);
+  const edited=await call('material',{id,index:0,material:'ice',keepColors:true});
+  const next=(await call('get',{id:edited.id})).project.layers[0];
+  assert.equal(next.shader,materialSettings('ice','rock').shader);
+  assert.equal(next.color,l.color);
+  assert.deepEqual((await call('get',{id})).project,p);
+  for(const input of [{id},{index:0},{mode:'rock',id,index:0},{id,index:7},{cycles:.5},{detail:0},{power:8},{material:'unknown'}])
+    assert.ok((await raw('material',{material:'glass',...input})).isError);
 });
 
 test('MCP browses and assembles local parts without an AI provider',async t=>{

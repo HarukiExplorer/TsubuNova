@@ -2,6 +2,7 @@
 // Assets and engine-specific importer code still need a host project test.
 import {buildShot} from '../web/action.mjs';
 import {modelFixtures,textureFixture} from '../test/fixtures.mjs';
+import {materialNames,materialStudy} from '../web/materials.mjs';
 import {entries} from '../lib/export.mjs';
 import {presets} from '../web/presets.mjs';
 import {rockStarter} from '../web/shader.mjs';
@@ -15,6 +16,11 @@ mkdirSync('.build',{recursive:true});
 const clips=['Stone','AstralBloom','AzureHelix','MoonGarden','AuroraWeave'].map(k=>JSON.parse(readFileSync('examples/'+k+'.tsubunova.json','utf8')));
 clips[0].layers.find(l=>l.motion==='rock').shader=rockStarter;
 clips.push(...presets,...modelFixtures(),textureFixture(),buildShot({element:'storm'}).project);
+// The combined gallery can exceed the runtime limit of 32 shader slots.
+if(process.argv.includes('--materials')) {
+  clips.length=0;
+  for(const id of materialNames) clips.push(materialStudy(id),materialStudy(id,'rock'));
+}
 const ue=entries(clips),unity=entries(clips,'unity');
 const read=(archive,name)=>[...archive].find(([key])=>key.endsWith('/'+name))[1].toString('utf8').replaceAll('\r','');
 const body=read(ue,'TsubuNovaEditor.cpp').split('+ ShaderText + TEXT(')[1].split(');");')[0]+');"';

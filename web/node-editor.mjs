@@ -66,7 +66,7 @@ export function bindNodes({el,button,mode,source,onEdit}) {
       }
     }
     panel.hidden=!open;
-    source.hidden=open;code.querySelector('label').hidden=open;
+    source.hidden=open;code.querySelector('label[for=source]').hidden=open;
     editor.classList.toggle('nodes-active',open);
     for(const [tab,state] of [[sourceTab,!open],[nodeTab,open]]) tab.setAttribute('aria-pressed',String(state));
     const clear=document.getElementById('clear-material');

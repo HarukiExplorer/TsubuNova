@@ -7,6 +7,7 @@ import {buildShot,elements,shotLimits,shotDefaults} from '../web/action.mjs';
 import {carriesTravel,removeLayers,timeline} from '../web/timing.mjs';
 import {parts,listParts,composeParts,localPart} from '../web/parts.mjs';
 import {extractPart} from '../web/part-reuse.mjs';
+import {materialNames,materialStudy,withMaterial} from '../web/materials.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {workspace,presetIds,summary} from '../lib/workspace.mjs';
 import {variations,dimensions} from '../web/variations.mjs';
@@ -26,6 +27,7 @@ const newLayer=object(layerFields,['name','motion']);
 const design=instructions.slice(instructions.indexOf('Design for a camera'),instructions.indexOf('Follow the user'))+
   instructions.slice(instructions.indexOf('Centimeters'),instructions.indexOf('Include every key.'));
 const guide=`Design VFX directly with TsubuNova tools. No API key or external generation call is needed.
+Use tsubunova_material for editable metal, glass, lava, ice and liquid on a new shell or rock, or on an existing shader or rock layer.
 For local parts, browse tsubunova_list_parts and use tsubunova_compose with a list of part ids and transforms. For a layered preset, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_get to inspect layer indices.
 For linked charging, projectile flight and contact events call tsubunova_cast. Pass impactId to reuse an unlocked effect on a hit. Preview times are in seconds, distances in centimeters. The target is a preview guide only.
 Use tsubunova_export_sound with one id for a separate 48 kHz WAV. Use settings.audio and layer sfx in tsubunova_edit for a persistent mix. Never send audio files or local paths.
@@ -155,6 +157,25 @@ function buildServer() {
     lift:{type:'integer',minimum:-150,maximum:150,description:'Vertical shift in cm relative to project focus.'},
     intensity:number(.25,2,'Brightness multiplier. Default 1.')
   });
+  tool('material','Build or apply a procedural material',
+    'Create a rotating shader shell or opaque rock with an editable material. To restyle an existing unlocked shader or rock, supply id and index together. Textured layers are unsupported. Returns a new local revision and an angle check.',
+    object({
+      material:{type:'string',enum:materialNames},
+      mode:{type:'string',enum:['shader','rock'],description:'Only for standalone projects. Defaults to shader.'},
+      id,index,keepColors:{type:'boolean',description:'Preserve the two colors on an existing layer.'},
+      detail:number(.5,3,'Spatial detail multiplier, default 1.'),
+      cycles:{type:'integer',minimum:0,maximum:4,description:'Animation cycles over the layer lifetime.'},
+      power:number(.1,3,'Highlight multiplier, default 1.')
+    },['material']),false,({material,mode,id,index,...options})=>{
+      if(id===undefined) {
+        if(index!==undefined||options.keepColors) throw Error('Choose a source id and layer index.');
+        return saveWithCheck(store,materialStudy(material,mode,options));
+      }
+      const project=store.read(id);
+      if(mode!==undefined||!project.layers[index]) throw Error('Choose an existing layer index without mode.');
+      project.layers[index]=withMaterial(project.layers[index],material,options);
+      return saveWithCheck(store,validate(project));
+    });
   tool('compose','Combine local VFX parts',
     'Combine part ids or copy layers from sourceId. Set grouped to name each instance, then use baseId and replaceIndex to swap an unlocked group with no external links. The original stays unchanged. Up to 24 layers, 8192 particles, 6 spatial layers and 8 shaders. Returns an immutable revision and a six-angle check.',
     object({name:globals.name,baseId:id,replaceIndex:index,grouped:{type:'boolean'},parts:list(component)},['parts']),

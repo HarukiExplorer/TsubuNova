@@ -111,6 +111,12 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 
 ![The same spark cascade from the front, above and behind](docs/media/ember-cascade.png)
 
+### Try five materials
+
+![Metal, glass, lava, ice and liquid on shells and rocks](web/materials.png)
+
+Choose **Add a shader → Lava** or edit a rock shader. Rotate the preview and tune detail, cycles and highlights. The result stays editable as code and nodes. Use `tsubunova_material` from MCP. The top row shows shells and the bottom row shows opaque rocks. Glass and liquid are stylized shaders.
+
 ## Use the effect in your game
 
 Choose **Export**. For a moving game camera, use an engine package to keep the effect in 3D. For a 2D game or UI animation, choose a PNG flipbook to bake one camera angle. Every export ZIP includes the project so you can change the effect and export it again.

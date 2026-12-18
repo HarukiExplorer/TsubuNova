@@ -128,6 +128,7 @@ test/i18n.test.mjs
 test/instances.test.mjs
 test/lighting.test.mjs
 test/lod.test.mjs
+test/materials.test.mjs
 test/mcp.test.mjs
 test/mix.test.mjs
 test/model.test.mjs
@@ -214,6 +215,9 @@ web/locales/zh-CN.mjs
 web/main.mjs
 web/march.mjs
 web/mark.svg
+web/material-panel.mjs
+web/materials.mjs
+web/materials.png
 web/mesh.mjs
 web/mix.mjs
 web/mixer-panel.mjs
