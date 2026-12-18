@@ -1,4 +1,5 @@
 import {tr} from './i18n.mjs';
+import {bindMaterials} from './material-panel.mjs';
 import {bindNodes} from './node-editor.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {timeline} from './timing.mjs';
@@ -129,7 +130,11 @@ export function bindShaderEditor({bytes,modal,button,el,current,save}) {
       }
       requestAnimationFrame(paint);
     }
+    const edited=bindMaterials({layer,source:src,adding,el,button,refresh:()=>{
+      clearTimeout(timeout);check();
+    }});
     src.oninput=()=>{
+      edited();
       clearTimeout(timeout);apply.disabled=true;status.className='';status.textContent=tr('main.checking');
       timeout=setTimeout(check,300);
     };
@@ -141,6 +146,7 @@ export function bindShaderEditor({bytes,modal,button,el,current,save}) {
       dialog.close();
     };
     bindNodes({el,button,source:src,mode:layer.motion,onEdit:()=>{
+      edited();
       // A numeric port can commit on blur just before the user clicks Apply.
       // Validate that complete graph immediately. Only typed code needs a delay.
       clearTimeout(timeout);check();
