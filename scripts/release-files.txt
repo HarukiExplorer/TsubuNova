@@ -110,7 +110,9 @@ scripts/verify.mjs
 server.mjs
 test/action.test.mjs
 test/animation.test.mjs
+test/bundle.test.mjs
 test/card.test.mjs
+test/clip.test.mjs
 test/colliders.test.mjs
 test/compare.cpp
 test/compare.cs
@@ -127,6 +129,7 @@ test/i18n.test.mjs
 test/instances.test.mjs
 test/lighting.test.mjs
 test/lod.test.mjs
+test/materials.test.mjs
 test/mcp.test.mjs
 test/mix.test.mjs
 test/model.test.mjs
@@ -147,6 +150,7 @@ test/spatial.test.mjs
 test/studio.test.mjs
 test/surfaces.test.mjs
 test/texture.test.mjs
+test/tone.test.mjs
 test/unity.test.mjs
 test/variations.test.mjs
 test/views.test.mjs
@@ -179,9 +183,13 @@ web/SOUND-CREDITS.md
 web/action-panel.mjs
 web/action.mjs
 web/audio-worker.mjs
+web/bundle-panel.mjs
+web/bundle.mjs
 web/card-frame.mjs
 web/card-panel.mjs
 web/card.mjs
+web/clip-panel.mjs
+web/clip.mjs
 web/collections.mjs
 web/collider-panel.mjs
 web/colliders.mjs
@@ -210,6 +218,9 @@ web/locales/zh-CN.mjs
 web/main.mjs
 web/march.mjs
 web/mark.svg
+web/material-panel.mjs
+web/materials.mjs
+web/materials.png
 web/mesh.mjs
 web/mix.mjs
 web/mixer-panel.mjs
@@ -241,8 +252,11 @@ web/shader-panel.mjs
 web/shader.mjs
 web/sound.mjs
 web/studio.css
+web/takes.mjs
 web/texture.mjs
 web/timing.mjs
+web/tone-panel.mjs
+web/tone.mjs
 web/tracks.mjs
 web/tsubunova-hd.wasm
 web/tsubunova.wasm

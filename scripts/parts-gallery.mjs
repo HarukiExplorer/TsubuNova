@@ -3,13 +3,14 @@ import {writeFileSync} from 'node:fs';
 import {png,getSimulation} from '../mcp/preview.mjs';
 import {camera,referenceFrame} from '../web/renderer.mjs';
 import {composeParts,parts,partAtlas} from '../web/parts.mjs';
+import {materialNames,materialStudy} from '../web/materials.mjs';
 import {presets} from '../web/presets.mjs';
 
 async function bake(file,items,width,height,cols) {
   const rows=Math.ceil(items.length/cols),stride=1+width*cols*3;
   const pixels=Buffer.alloc(stride*rows*height);
-  for(const [i,{project:p,at,yaw,pitch}] of items.entries()) {
-    const cam=camera({yaw,pitch,zoom:1.1,ortho:false},p,width,height);
+  for(const [i,{project:p,at,yaw,pitch,zoom=1.1}] of items.entries()) {
+    const cam=camera({yaw,pitch,zoom,ortho:false},p,width,height);
     const core=await getSimulation(p);
     core.set(p);
     const scanlines=referenceFrame(core.frame(p.seed,at,cam),cam,height,width,core);
@@ -31,12 +32,18 @@ async function bake(file,items,width,height,cols) {
   console.log('Rendered',items.length,'tiles for',file);
 }
 
-// Bake once to avoid preparing six shader programs and reading back the
-// WebGL canvas six times on the editor's critical startup path.
-await bake('presets.png',presets.map(project=>({
-  project,yaw:.46,pitch:project.name==='Void Gate'?.55:.28,at:project.name==='Frost Nova'?1.04:.61
-})),270,250,1);
+const materials=['shader','rock'].flatMap(mode=>materialNames.map(id=>({
+  project:materialStudy(id,mode),yaw:.46,pitch:.28,at:.81,zoom:.95
+})));
+await bake('materials.png',materials,176,176,materialNames.length);
+if(!process.argv.includes('--materials-only')) {
+  // Bake once to avoid preparing six shader programs and reading back the
+  // WebGL canvas six times on the editor's critical startup path.
+  await bake('presets.png',presets.map(project=>({
+    project,yaw:.46,pitch:project.name==='Void Gate'?.55:.28,at:project.name==='Frost Nova'?1.04:.61
+  })),270,250,1);
 
-await bake('parts.png',parts.map(({id,at})=>({
-  project:composeParts([{id}]),at,yaw:.48,pitch:.32
-})),partAtlas.width,partAtlas.height,partAtlas.columns);
+  await bake('parts.png',parts.map(({id,at})=>({
+    project:composeParts([{id}]),at,yaw:.48,pitch:.32
+  })),partAtlas.width,partAtlas.height,partAtlas.columns);
+}

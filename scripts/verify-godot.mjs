@@ -4,6 +4,7 @@ import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync
 import {dirname,join,resolve} from 'node:path';
 import {buildShot} from '../web/action.mjs';
 import {colliderFixture,modelFixtures,textureFixture} from '../test/fixtures.mjs';
+import {materialNames,materialStudy} from '../web/materials.mjs';
 import {entries} from '../lib/export.mjs';
 import {lookDefaults,parseProject} from '../web/project.mjs';
 import {makeLayer,presets} from '../web/presets.mjs';
@@ -20,6 +21,11 @@ mkdirSync('.build',{recursive:true});
 const dir=mkdtempSync(resolve('.build/godot-test-'));
 console.log('Godot test directory',dir);
 const clips=[...examples,gas,lens,...presets,...modelFixtures(),textureFixture(),colliderFixture(),buildShot({element:'storm'}).project,{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
+// The combined gallery can exceed the runtime limit of 32 shader slots.
+if(process.argv.includes('--materials')) {
+  clips.length=0;
+  for(const id of materialNames) clips.push(materialStudy(id),materialStudy(id,'rock'));
+}
 for(const [file,bytes] of entries(clips,'godot')) {
   const target=join(dir,file);
   mkdirSync(dirname(target),{recursive:true});
