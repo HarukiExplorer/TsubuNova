@@ -21,6 +21,7 @@ export async function checkSound(browser) {
     }
     if(action==='status') return {body:{local:true}};
     if(action==='check') return {body:{ready:true}};
+    if(input.count) return {body:Buffer.concat(Array(input.count).fill(wav)),type:'application/octet-stream'};
     return {body:wav,type:'audio/wav'};
   };
   const app=server({}, {status:()=>({providers:{},canRemember:false})},sounds);
@@ -63,6 +64,7 @@ export async function checkSound(browser) {
     assert.ok(wav.equals(await download('#sfx-save')));
     await page.selectOption('#sfx-provider','elevenlabs');
     await page.waitForSelector('#sfx-key:enabled');
+    assert.ok(await page.isHidden('#sfx-batch-row'));
     assert.ok(await page.isDisabled('#sfx-run'));
     assert.ok(await page.isHidden('#sfx-remember'));
     await page.fill('#sfx-key','fixture-audio-key');
@@ -83,6 +85,20 @@ export async function checkSound(browser) {
     assert.equal(await page.inputValue('#sfx-provider'),'stable');
     assert.equal(await page.inputValue('#sfx-seed'),'19');
     assert.equal(requests.length,6);
+    await page.selectOption('#sfx-batch','2');
+    await page.fill('#sfx-seconds','16');
+    assert.ok(await page.isDisabled('#sfx-run'));
+    await page.fill('#sfx-seconds','0.5');
+    await page.fill('#sfx-seed','2147483647');
+    await page.click('#sfx-run');
+    await page.waitForSelector('#sfx-list button:nth-child(4)');
+    assert.deepEqual(requests.at(-1).input,{provider:'stable',prompt:'fixture ice crack',seed:2147483647,seconds:.5,count:2});
+    assert.equal(requests.length,7);
+    await page.click('#sfx-list button:nth-child(4)');
+    await page.waitForSelector('#sfx-use:enabled');
+    await page.click('#sfx-reuse');
+    assert.equal(await page.inputValue('#sfx-seed'),'0');
+    assert.ok(await page.isDisabled('#sfx-run'));
     await page.click('#sfx-use');
     await page.waitForSelector('#mix-loop:visible');
     await page.waitForSelector('#mix-save:enabled');
