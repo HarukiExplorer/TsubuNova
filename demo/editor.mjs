@@ -1,5 +1,6 @@
 import {moviePanel,movieButton} from '../web/movie-panel.mjs';
 import {tr,language} from '../web/i18n.mjs';
+import {bundleButton,bundlePanel} from '../web/bundle-panel.mjs';
 import {cardPanel} from '../web/card-panel.mjs';
 import {icon} from '../web/icons.mjs';
 
@@ -69,6 +70,7 @@ export function bindDemo({modal,notice,download,current,shot,shots,load}) {
       <div class="targets">
         <button class="target" value="project"><span class="engine-icon">JSON</span>
           <span><strong>${tr('demo.project')}</strong><small>${tr('demo.resume')}</small></span>${icon('save')}</button>
+        ${bundleButton(icon('export'))}
         ${movieButton(icon('export'))}
         <button class="target" value="card"><span class="engine-icon">PNG</span>
           <span><strong>${tr('card.title')}</strong><small>${tr('card.hint')}</small></span>${icon('export')}</button>
@@ -81,6 +83,8 @@ export function bindDemo({modal,notice,download,current,shot,shots,load}) {
       $('save').click();$('dialog').close();
     };
     document.querySelector('.target[value=movie]').onclick=()=>moviePanel({project,view,slots:shots(),modal,download});
+    document.querySelector('.target[value=bundle]').onclick=()=>
+      bundlePanel({project,view,slots:shots(),modal,download,renderCard});
     document.querySelector('.target[value=card]').onclick=()=>
       cardPanel({project,view,modal,notice,download,renderCard});
   };

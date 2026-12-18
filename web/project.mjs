@@ -1,3 +1,5 @@
+import {minClip} from './clip.mjs';
+import {toneLimits} from './tone.mjs';
 import {gestures,styles,soundLimits} from './score.mjs';
 import {readTexture,textureLength,textureLimit,textureQuads} from './texture.mjs';
 import {readMesh} from './geometry.mjs';
@@ -74,7 +76,10 @@ Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
   mesh:{type:'string',maxLength:40968,description:'Compact static geometry on rock layers, set in the editor.'}});
 const audio=object({match:bool,style:{type:'string',enum:styles},take:{type:'integer',minimum:0,maximum:7},
   ...Object.fromEntries(['attack','body','detail','space'].map(key=>[key,{type:'number',minimum:0,maximum:2}]))});
-const sfx=object({voice:{type:'string',enum:['auto','silent','sample',...Object.keys(gestures)]},
+const tone=object(Object.fromEntries(Object.entries(toneLimits).map(([k,range])=>[k,number([k,...range])])));
+tone.required=[];
+const sfx=object({tone,voice:{type:'string',enum:['auto','silent','sample',...Object.keys(gestures)]},
+  trim:object({start:number(['start',0,30]),end:number(['end',0,30])}),
   sample:{type:'string',pattern:'^[a-f0-9]{64}$'},repeat:bool,
   ...Object.fromEntries(Object.entries(soundLimits).map(([k,[minimum,maximum]])=>[k,{type:'number',minimum,maximum}]))});
 audio.required=[];sfx.required=[];
@@ -132,6 +137,7 @@ export function validatedSnapshot(p) {
   check(p,schema,'VFX');
   for(const {sfx} of p.layers) if(sfx) {
     const linked=sfx.voice==='sample';
+    if(sfx.trim&&(!linked||sfx.trim.end-sfx.trim.start<minClip-1e-8)) throw Error(tr('sound.badTrim'));
     if(linked!==Object.hasOwn(sfx,'sample')||(!linked&&sfx.repeat!==undefined)) throw Error(tr('sound.badLink'));
   }
   if(p.lod&&p.lod.end-p.lod.start<.1-1e-8) throw Error(tr('lod.range'));

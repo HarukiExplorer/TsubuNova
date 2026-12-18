@@ -109,11 +109,13 @@ export function cueSheet(project,solo) {
     const s=l.sfx;
     if(!l.enabled||s?.voice==='silent'||(solo!==undefined&&index!==solo)) return;
     const kind=s?.voice&&s.voice!=='auto'?s.voice:suggestVoice(l,{leaves,fire});
-    const start=Math.max(0,(l.delay??0)+(s?.delay??0));
+    const at=(l.delay??0)+(s?.delay??0);
+    const start=Math.max(0,at);
+    const skip=kind==='sample'?Math.max(0,-at):0;
     if(start>=project.duration) return;
     const loop=kind==='sample'?!!s?.repeat:sustain.has(kind);
     const end=continuous(l)&&loop?project.duration:Math.min(project.duration,start+l.life+(l.linger??0));
-    events.push({index,start,end,kind,loop,gain:10**((s?.gain??0)/20),explicit:!!s,rank:weight.indexOf(kind)});
+    events.push({index,start,end,kind,loop,...(skip?{skip}:{}),gain:10**((s?.gain??0)/20),explicit:!!s,rank:weight.indexOf(kind)});
   });
   const cues=[];
   for(const c of events.sort((a,b)=>a.start-b.start)) {
@@ -177,10 +179,10 @@ export function score(project,mix={},solo) {
       // decay after it while always respecting the end of the project.
       const tail=custom?(loop?c.end:project.duration):c.loop||loop?c.end:
         Math.max(c.end,start+(options.style==='game'?.67:recordings[name][1]/(48000*stretch)));
-      result.push({name,custom,index:c.index,start,end:Math.min(tail,project.duration),loop,
+      result.push({name,custom,...(c.skip?{skip:c.skip}:{}),index:c.index,start,end:Math.min(tail,project.duration),loop,
         rate:stretch,gain:custom?vol:vol*limit(1+rand*(i===2?.29:.09),.8,1.2),
         pan:pan+s.pan+(custom?0:rand*(i===2?.48:.13)),sweep,role:layers[i],
-        room:space*options.space*(i===0?.71:1),seed});
+        room:space*options.space*(i===0?.71:1)*(s.tone?.send??1),seed});
     }
   }
   return result;
