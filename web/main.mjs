@@ -19,6 +19,7 @@ import {bindAssets} from './model-panel.mjs';
 import {bindVariations} from './variant-panel.mjs';
 import {bindParts} from './parts-editor.mjs';
 import {bindShaderEditor} from './shader-panel.mjs';
+import {bindLive} from './live-panel.mjs';
 import {bindDialogs} from './dialogs.mjs';
 import {icon,decorate} from './icons.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
@@ -579,6 +580,7 @@ async function animate(now) {
     $('angle').value='custom';dirty=true;
   }
   last=now;
+  live?.tick(now);
   if(audition.enabled) audition.sync(displayed,revision,time,parseFloat($('speed').value),playing&&!document.hidden&&!dialog.open,view.yaw);
   if(playing||dirty) {
     const ratio=Math.min(Math.max(devicePixelRatio,1.5),2,Math.sqrt((comparing?1036800:2073600)/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
@@ -825,7 +827,9 @@ if(!import.meta.webDemo) $('mcp').onclick=()=>{
   $('refresh').onclick=()=>refresh();
   refresh();
 };
-const aiTarget=import.meta.webDemo?null:bindDialogs({modal,post,notice,download,shots:()=>views.snapshot(),current:()=>project,shot:()=>captureView(view,time),camera:()=>({yaw:(view.yaw*180/Math.PI)%360,pitch:view.pitch*180/Math.PI,zoom:view.zoom,ortho:view.ortho}),icon});
+const live=import.meta.webDemo?null:bindLive({modal,notice,
+  current:()=>({project,playing,time,revision,edit:revisions.current})});
+const aiTarget=import.meta.webDemo?null:bindDialogs({modal,post,notice,download,live,shots:()=>views.snapshot(),current:()=>project,shot:()=>captureView(view,time),camera:()=>({yaw:(view.yaw*180/Math.PI)%360,pitch:view.pitch*180/Math.PI,zoom:view.zoom,ortho:view.ortho}),icon});
 let reference;
 function referencePreview(data) {
   reference=data;

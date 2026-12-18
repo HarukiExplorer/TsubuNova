@@ -272,6 +272,14 @@ dialog .target{width:100%;height:auto;white-space:normal;display:grid;grid-templ
 .target .engine-icon{font:700 16px var(--mono);background:#423128;color:var(--accent);padding:13px 0;border-radius:8px;text-align:center}
 .target[value=godot] .engine-icon{color:#92e6d9;background:#173b3d}
 .target[value=unity] .engine-icon{color:#9ccaff;background:#273648}
+.target[value=live] .engine-icon{background:#163e38;color:#85efd8;font-size:21px;line-height:19px}
+#live-badge{padding:0 10px;gap:7px;color:#93efd1;border-color:#40836e;font-size:12px}
+#live-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#live-badge.paused{color:#ffb271;border-color:#a8672f}
+#live-panel ol{font-size:13px;line-height:1.65;padding-left:22px;color:#ccd0db}
+#live-panel li{margin:7px 0}
+#live-panel .buttons{flex-wrap:wrap}
+#live-status:not(.error){color:#87e7d0}
 .target svg{color:#a9acb5}
 .target:hover,.target:focus-visible{border-color:var(--accent);background:#2f2b2d!important}
 .target:hover svg{color:var(--accent)}
