@@ -1,4 +1,5 @@
 import {bindClipEditor} from './clip-panel.mjs';
+import {toneControls} from './tone-panel.mjs';
 import {tr} from './i18n.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {validate} from './project.mjs';
@@ -287,6 +288,7 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
         };
         root.append(row);
       }
+      toneControls(root,{el,button,slider,params,disabled:disabled||linking||params.voice==='silent',update});
       const auto=automaticCue();
       voice.options[0].textContent=label('auto')+(auto?' · '+label(auto.kind):'');
       for(const item of Array.from(voice.options)) if(item.dataset.wav) item.remove();

@@ -940,6 +940,19 @@ dialog:has(#mixer-panel){width:min(1090px,97vw);max-height:96dvh;overflow-y:auto
 .mix-strip .mix-row{margin-bottom:7px}
 .mix-strip .mix-row>label:not(.mix-take){width:58px;flex:none}
 .mix-strip label{font-size:12px;color:#cacece}
+
+.tone-edit{margin:6px 0 3px;padding:8px 10px;border-radius:8px;background:#151820;min-width:0}
+.tone-edit summary{cursor:pointer;font-size:12px;color:#d9c6fa;line-height:18px}
+#mixer-panel .tone-edit .params{grid-template-columns:90px minmax(24px,1fr) 82px}
+.tone-tools{display:flex;gap:5px;margin:9px 0;flex-wrap:wrap}
+#mixer-panel .tone-tools button{padding:4px 7px;font-size:11px;min-height:28px;height:auto;white-space:normal;flex:auto}
+#mixer-panel .tone-tools button[aria-pressed=true]{color:#ede0ff;box-shadow:inset 0 0 0 1px #9f81ce;background:#3d3350}
+.tone-edit .hint{font-size:11px;line-height:1.5;margin:6px 0 2px}
+#sfx-level{font:11px var(--mono);color:#a1e6e1}
+@media(min-width:853px) {
+  #mixer-panel:has(.tone-edit[open]) #mix-footer{position:sticky;bottom:-17px;background:#1d1e24;padding-bottom:10px}
+}
+
 #mix-styles{flex:1;gap:4px}
 #mixer-panel #mix-styles button{padding-inline:6px;flex:1}
 .mix-check{margin-top:6px;cursor:pointer;width:fit-content}

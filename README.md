@@ -96,6 +96,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Create a spell or shield | Pick from 240 parts in 22 categories, or start with one of 72 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
 | Compare alternatives | Open **Variations**, choose what to change and compare nine views at one time. **Vary this one** explores a favorite before you apply it. |
 | Reuse a group | In **Parts**, save a selection to **My parts** (up to 24 per browser). Reopen **Parts** to adjust or replace a group. Download JSON to keep a copy. |
+| Give a hit more weight | In **Mix → EQ & dynamics**, choose **Impact** or adjust bass, treble, compression and room send. **Flat** resets these controls. **Match preview loudness** in Generate SFX affects listening only. |
 | Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |
 | Add atmosphere to a scene | Layer rain and drifting petals, or try **Fault Line**. Orbit the rock as its cracks light up and it settles back into the dust. Rock and smoke previews now reuse a sorting buffer per view. Large scenes still depend on your GPU. |
 | Line up a WAV with a flash | Choose **Mix → Link WAV → Trim & sync**. Drag the white edges or use **Sync hit to layer** to bring the first attack to the layer cue. Edits keep the original WAV and need at least 10 ms. |

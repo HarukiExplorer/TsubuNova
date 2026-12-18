@@ -60,6 +60,8 @@ export async function checkSound(browser) {
     await page.waitForSelector('#sfx-use:enabled');
     assert.deepEqual(requests.slice(1),[{action:'check',input:{provider:'stable'}},
       {action:'generate',input:{provider:'stable',prompt:'fixture ice crack',seed:19,seconds:.5}}]);
+    assert.ok(await page.isChecked('#sfx-balance'));
+    await page.uncheck('#sfx-balance');
     assert.ok(wav.equals(await download('#sfx-save')));
     await page.selectOption('#sfx-provider','elevenlabs');
     await page.waitForSelector('#sfx-key:enabled');

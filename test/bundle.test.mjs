@@ -26,6 +26,8 @@ test('a portable project reproduces the mix from only referenced sources in a fr
   for(const l of project.layers) l.sfx={voice:'sample',sample:first.id,delay:.025};
   project.layers[0].sfx.trim={start:.01,end:.05};
   project.layers[1].sfx.trim={start:.05,end:.1};
+  project.layers[0].sfx.tone={bass:4,treble:-1,ratio:2,send:.65};
+  project.layers[1].sfx.tone={bass:-2,treble:3,ratio:1.5,send:1.8};
   const slots=[view,null,{...view,yaw:2,time:.3}];
   const requested=[];
   const pack=await makeBundle(project,await preview(project),slots,id=>{
@@ -44,6 +46,10 @@ test('a portable project reproduces the mix from only referenced sources in a fr
   const a=waveFile(mixSound(project,{},{samples:rack.samples}));
   const b=waveFile(mixSound(restored.project,{},{samples:fresh.samples}));
   assert.ok(Buffer.from(a).equals(b));
+  const flat=structuredClone(restored.project);
+  for(const layer of flat.layers) delete layer.sfx.tone;
+  assert.ok(!Buffer.from(a).equals(waveFile(mixSound(flat,{},{samples:fresh.samples}))));
+  assert.deepEqual(fresh.original(first.id),sound(1));
 });
 
 test('a portable cut cannot exceed its WAV even when the layer is muted',async()=>{

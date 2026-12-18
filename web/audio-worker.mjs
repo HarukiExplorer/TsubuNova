@@ -1,6 +1,6 @@
 import {clipOverview} from './clip.mjs';
 import {unpackBank} from './foley.mjs';
-import {mixSound,waveFile} from './mix.mjs';
+import {mixSound,waveFile,auditionGains} from './mix.mjs';
 import {validate} from './project.mjs';
 import {clipRack,decodeRecording} from './recording.mjs';
 
@@ -17,7 +17,7 @@ self.onmessage=async({data:{key,type,project,options}})=>{
     if(type==='clips') return self.postMessage({key,data:rack.list()});
     if(!import.meta.webDemo&&type==='preview') {
       const channels=decodeRecording(options.bytes);
-      return self.postMessage({key,data:{channels,rate:48000}},channels.map(x=>x.buffer));
+      return self.postMessage({key,data:{channels,rate:48000,preview:auditionGains(channels)}},channels.map(x=>x.buffer));
     }
     if(type==='overview') {
       const clip=rack.samples.get(options.id);

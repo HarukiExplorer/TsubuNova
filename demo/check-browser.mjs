@@ -320,6 +320,11 @@ try {
   await page.click('#trim-align');
   assert.ok(Number(await page.inputValue('#trim-start'))>.098);
   await page.click('#clip-edit summary');
+  await page.click('#tone-edit summary');
+  await page.click('.tone-tools [value=weight]');
+  await page.fill('#tone-treble input[type=number]','-3');
+  await page.locator('#tone-treble input[type=number]').press('Enter');
+  await page.click('#tone-edit summary');
   await page.check('#mix-loop');
   await page.waitForSelector('#mix-save:enabled');
   await page.click('#mix-apply');
@@ -328,6 +333,7 @@ try {
   const linked=parseProject(rawSound).layers.find(l=>l.sfx?.voice==='sample').sfx;
   assert.match(linked.sample,/^[a-f0-9]{64}$/);
   assert.ok(linked.repeat);
+  assert.deepEqual(linked.tone,{bass:4,treble:-3,ratio:2,send:.65});
   assert.ok(linked.trim.start>.098&&linked.trim.start<.1);
   assert.equal(linked.delay,0);
   await page.keyboard.press('Shift+1');

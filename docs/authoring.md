@@ -82,6 +82,16 @@ In **Mix → Generate SFX…**, switch **Generator** to **ElevenLabs SFX v3 · 4
 
 The editor requests a one-shot 48 kHz WAV, checks the audio and removes non-audio metadata. It sends no automatic retries. Cancelling or reaching the two-minute cloud timeout may still use credits. Check your provider dashboard before trying again. A session key lasts until the local server stops. You can also set `ELEVENLABS_API_KEY` in a private `.env` and restart. The editor never modifies that file. If you use an extracted Windows download, `server.mjs` and `.env` belong in its `app` folder.
 
+### Shape the sound of one layer
+
+In **Mix**, choose a layer and expand **EQ & dynamics**. **Impact** pushes the low end forward, **Bright** helps fine detail cut through, and **Distant** softens the highs and raises the room send. **Flat** removes the processing. Compare **A · Original** with **B · Edit** before applying. You can hear and export these settings with the built-in recordings or a linked WAV.
+
+- Bass and treble use shelves centered on 150 Hz and 4.5 kHz, each adjustable by up to 12 dB.
+- Compression acts on each voice before spatial placement. A 1:1 ratio disables it. Higher ratios reduce peaks above −18 dBFS using a 4 ms attack, a 90 ms release and a common gain for stereo channels.
+- Room send multiplies the mix's Room control. Set it to zero to keep one layer dry. Increasing it has no effect if the main Room control is zero.
+
+**Match preview loudness** in the sound generator uses the original take's approximate stereo loudness and aims for −23 LUFS during comparison. The gain increase is capped at 4× with a sample peak ceiling of 0.8. A very quiet or short take may remain quieter. Matching leaves downloads, layer gain and your final mix alone.
+
 ### Save a sound effect
 
 1. Open **Mix** beside **SE**. Press **Play** to hear a stereo loop. The two waveform lanes show left and right. Drag along them to seek. The amber marker shows the selected layer's cue.
