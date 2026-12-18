@@ -238,6 +238,7 @@ web/shader-panel.mjs
 web/shader.mjs
 web/sound.mjs
 web/studio.css
+web/takes.mjs
 web/texture.mjs
 web/timing.mjs
 web/tracks.mjs
