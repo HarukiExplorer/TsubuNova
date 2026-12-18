@@ -1,3 +1,4 @@
+import {clipOverview} from './clip.mjs';
 import {unpackBank} from './foley.mjs';
 import {mixSound,waveFile,auditionGains} from './mix.mjs';
 import {validate} from './project.mjs';
@@ -18,9 +19,23 @@ self.onmessage=async({data:{key,type,project,options}})=>{
       const channels=decodeRecording(options.bytes);
       return self.postMessage({key,data:{channels,rate:48000,preview:auditionGains(channels)}},channels.map(x=>x.buffer));
     }
+    if(type==='overview') {
+      const clip=rack.samples.get(options.id);
+      if(!clip) throw Error('sound.missing');
+      const data=clipOverview(clip);
+      return self.postMessage({key,data},[data.peaks.buffer]);
+    }
     if(type==='link') {
       const item=await rack.link(options.bytes,options.expected);
       return self.postMessage({key,data:item});
+    }
+    if(type==='import-clips') {
+      const data=await rack.linkAll(options.audio);
+      return self.postMessage({key,data});
+    }
+    if(type==='original') {
+      const data=rack.original(options.id);
+      return self.postMessage({key,data},[data.buffer]);
     }
     if(type==='forget') {
       rack.forget(options.id);
@@ -35,7 +50,7 @@ self.onmessage=async({data:{key,type,project,options}})=>{
       self.postMessage({key,data:{bytes,level:result.level}},[bytes.buffer]);
     } else self.postMessage({key,data:result},result.channels.map(v=>v.buffer));
   } catch(e) {
-    const error=['sound.format','sound.size','sound.full','sound.other'].includes(e.message)?
+    const error=['sound.badTrim','sound.format','sound.size','sound.full','sound.other','sound.missing'].includes(e.message)?
       e.message:e.message==='missing-sample'?'sound.missing':'sound.error';
     self.postMessage({key,error});
   }

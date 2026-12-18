@@ -12,7 +12,7 @@ const table=Uint32Array.from({length:256},(_,n)=>{
   for(let i=0;i<8;i++) n=(n>>>1)^((n&1)?0xedb88320:0);
   return n;
 });
-function checksum(bytes,start,end) {
+export function checksum(bytes,start,end) {
   let n=0xffffffff;
   for(let i=start;i<end;i++) n=table[(n^bytes[i])&255]^(n>>>8);
   return (n^0xffffffff)>>>0;
