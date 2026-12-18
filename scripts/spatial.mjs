@@ -45,6 +45,8 @@ export function buildSpatial() {
       .replace('TRACE_SIGNATURE',cs?'public void Trace(Layer l,float age,float length,V right,V up,float mass,float clock,V[] points)':
         'void Trace(const Layer& l,float age,float length,View camera,float mass,float clock,Vec* points) const')
       .replace(/BASE\(([^)]+)\)/g,cs?'At(l,$1,right,up,mass,clock)':'At(l,$1,camera,mass,clock)')
+      .replace('NORMAL_ARGUMENT',cs?'ref V normal':'V& normal')
+      .replace('NORMAL_VALUE',cs?'ref normal':'normal')
       .replaceAll('PETAL',cs?'l.Sprite==5':'l.Sprite==Shape::Petal')
       .replace(/\bV\b/g,cs?'V':'Vec');
     const vector=cs?'static V XYZ(float x,float y,float z) {return new V(x,y,z);}':

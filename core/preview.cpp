@@ -49,6 +49,9 @@ namespace {
     static_assert(sizeof(MeshBuffer)==(2048+3072)*3*4,"Unexpected mesh layout");
     MeshBuffer Models[MaxSpatial];
     int Slots=0, Meshes=0, Textures=0;
+    constexpr int MaxColliderWords=4096*17;
+    float ColliderPool[MaxColliderWords];
+    int ColliderWords=0;
 }
 static_assert(sizeof(Vertex) == sizeof(float)*10, "Unexpected preview stride");
 extern "C" {
@@ -69,7 +72,7 @@ extern "C" {
         }
         return quads>=128;
     }
-    void clearLayers() { Slots=Meshes=Textures=0; }
+    void clearLayers() { Slots=Meshes=Textures=ColliderWords=0; }
     void setTravel(float x,float y,float z,float tx,float ty,float tz,float lift) {
         if(Slots>0) Layers[Slots-1].Route={true,{x,y,z},{tx,ty,tz},lift};
     }
@@ -108,6 +111,15 @@ extern "C" {
                    float X,float Y,float Z,float FloorZ,float Sphere,float Bounce,float Friction,float Ground) {
         if(!Slots) return;
         Layers[Slots-1].Forces={WindX,WindY,WindZ,Drag,Pull,Spin,Gust,Range,X,Y,Z,FloorZ,Sphere,Bounce,Friction,Ground};
+    }
+    float* setCollider(int words) {
+        if(!Slots||words<=0||words>MaxColliderWords-ColliderWords) return nullptr;
+        ForceField& f=Layers[Slots-1].Forces;
+        if(f.Range<=0.f||f.Surface) return nullptr;
+        float* data=ColliderPool+ColliderWords;
+        f.Surface=data; f.SurfaceSize=words;
+        ColliderWords+=words;
+        return data;
     }
     void addKey(int Channel,float At,float Value,int Smooth) {
         if (!Slots) return;
