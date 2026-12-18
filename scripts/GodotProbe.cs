@@ -94,6 +94,49 @@ public partial class GodotProbe : Node3D
             GD.Print("Verified independent color, intensity, radius and world targets under a transformed parent space.");
             effect.Restart();
             if (effect.Seconds != 0f) throw new Exception("Restart did not rewind.");
+            effect.EffectIndex = 0;
+            effect.Paused = false;
+            effect.Seek(.375f);
+            var baseline = ((ArrayMesh)effect.Mesh).CustomAabb;
+            effect.LiveLinkEnabled = true;
+            effect.Restart();
+            effect._Process(.25);
+            if (effect.Seconds != .375f || !effect.Visible) throw new Exception("Live frame not held.");
+            var patched = ((ArrayMesh)effect.Mesh).CustomAabb;
+            if (Math.Abs(patched.End.Y - baseline.End.Y - .25f) > .001f)
+                throw new Exception("Live 25 cm offset did not reach the mesh.");
+            effect.EffectIndex = 1;
+            effect.Restart();
+            if (effect.Seconds != 0f) throw new Exception("Live frame crossed clip boundary.");
+            effect.EffectIndex = 0;
+            effect.Restart();
+            if (effect.Seconds != .375f) throw new Exception("Live frame missing on return.");
+            effect.LiveLinkEnabled = false;
+            effect.Seek(.375f);
+            if (!((ArrayMesh)effect.Mesh).CustomAabb.IsEqualApprox(baseline))
+                throw new Exception("Turning Live Link off did not restore the original mesh.");
+            effect.LiveLinkEnabled = true;
+            effect.Seek(.375f);
+            if (!((ArrayMesh)effect.Mesh).CustomAabb.IsEqualApprox(patched))
+                throw new Exception("Reconnecting did not restore the live mesh.");
+            // Test-only temporary project. Replace the active packet with the idle
+            // marker from this export, just as Stop updates does in the browser.
+            var marker = ProjectSettings.GlobalizePath("res://TsubuNova.tnlive");
+            System.IO.File.Copy(ProjectSettings.GlobalizePath("res://Live/0/TsubuNova.tnlive"), marker, true);
+            effect.Paused = true;
+            // The reader polls monotonic time. The first scene frame can advance
+            // a simulation timer by the cost of checking all preceding clips.
+            ulong changedAt = Time.GetTicksMsec();
+            while (Time.GetTicksMsec() - changedAt < 165)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            effect.Seek(.375f);
+            if (!((ArrayMesh)effect.Mesh).CustomAabb.IsEqualApprox(baseline))
+                throw new Exception("The idle marker did not stop live transfers.");
+            effect.LiveLinkEnabled = false;
+            effect.Play();
+            effect._Process(.25);
+            if (effect.Seconds != .25f) throw new Exception("Playback did not resume.");
+            GD.Print("Verified 25 cm live offset, scrubbing, isolation, file disconnect and normal playback.");
             GD.Print("TSUBUNOVA_VERIFIED ", effect.EffectCount, " clips x 3 views");
             GetTree().Quit();
         } catch (Exception e) {

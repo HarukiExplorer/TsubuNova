@@ -101,3 +101,5 @@ for(const n of [32,64]) {
   }
   console.log('Verified FLX2 cache, '+n+'³, '+bytes.length+' bytes');
 }
+
+await import('./verify-live.mjs');
