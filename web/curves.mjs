@@ -1,5 +1,6 @@
+import {editLink,canFollow} from './effect-graph.mjs';
 import {tr} from './i18n.mjs';
-import {channels,events,curve,unitRange,continuous,spatial,follows,timeline,detach,fadeShape} from './timing.mjs';
+import {channels,events,curve,unitRange,continuous,follows,timeline,fadeShape} from './timing.mjs';
 import {validate} from './project.mjs';
 
 const presets={
@@ -24,6 +25,7 @@ export function curves(root,p,i,{sync,record,notice,seek,current,render,cue}) {
     <div class="curve-panel">
       <label class="field"><span>${tr('curve.parent')}</span><span class="box select"><select id="parent"></select></span></label>
       <label class="field" id="event-row"><span>${tr('curve.event')}</span><span class="box select"><select id="event"></select></span></label>
+      <label class="field" id="cue-at-row"><span>${tr('flow.at')}</span><span class="box"><input type="number" min="0" max="100" step=".1" id="cue-at"></span></label>
       <label class="field"><span id="delay-label">${tr('param.delay')}</span><span class="box"><input type="number" min="0" max="30" step="0.005" id="delay-key"></span></label>
       <button class="cue" id="cue" title="${tr('curve.jump')}"></button>
       <div class="curve-divider"></div>
@@ -45,26 +47,24 @@ export function curves(root,p,i,{sync,record,notice,seek,current,render,cue}) {
   p.layers.forEach((n,j)=>{if(i!==j) box.add(new Option((j+1)+' · '+n.name,j));});
   box.value=String(parent);
   for(const [id,name] of Object.entries(events)) {
-    if(id!=='follow'||(spatial(l)&&p.layers[parent]&&spatial(p.layers[parent]))) event.add(new Option(tr(name),id));
+    if(id!=='follow'||canFollow(p,i,parent)) event.add(new Option(tr(name),id));
   }
   event.value=l.event??'start';
   $('event-row').hidden=parent<0;
   $('delay-label').textContent=parent<0?tr('curve.start'):tr('curve.delay');
   delay.value=l.delay??0;
   const effective=()=>timeline(p.layers)[i];
-  function updateLink(change) {
-    const layers=p.layers.slice();
-    layers[i]=change;
-    try {validate({...p,layers});}
+  function updateLink(options) {
+    try {p.layers=editLink(p,i,options).layers;}
     catch(e) {notice(e.message);render();return;}
-    p.layers=layers;sync();record();render();
+    sync();record();render();
   }
-  box.onchange=()=>{
-    const n=+box.value;
-    updateLink(n<0?detach(effective()):{...l,trigger:n,event:parent<0?'end':event.value,delay:0});
-  };
-  event.onchange=()=>updateLink({...l,event:event.value,keys:event.value==='follow'?l.keys?.filter(k=>k.channel!=='progress')??[]:l.keys??[]});
-  delay.onchange=()=>updateLink({...l,delay:round(clamp(+delay.value,0,30))});
+  box.onchange=()=>updateLink({parent:+box.value});
+  event.onchange=()=>updateLink({event:event.value});
+  $('cue-at-row').hidden=parent<0||event.value!=='cue';
+  $('cue-at').value=+((l.cueAt??.5)*100).toFixed(5);
+  $('cue-at').onchange=()=>updateLink({cueAt:+(clamp(+$('cue-at').value,0,100)/100).toFixed(7)});
+  delay.onchange=()=>updateLink({delay:round(clamp(+delay.value,0,30))});
   const source=effective(), start=source.delay??0;
   $('cue').textContent=start>=p.duration?tr('curve.outside',{time:start.toFixed(3)}):'▶  '+start.toFixed(3)+' s  〜  '+(start+source.life).toFixed(3)+' s';
   $('cue').onclick=()=>seek(start);

@@ -1088,3 +1088,51 @@ dialog:has(#movie-panel){width:min(690px,96vw);max-height:96dvh;overflow-y:auto;
 #bundle-panel label input{flex:none;margin:3px 0 0}
 #bundle-status:empty{display:none}
 #bundle-panel .buttons{flex-wrap:wrap}
+
+/* Event links sit below the playhead. The stage above stays interactive. */
+#flow-panel{padding:0;height:clamp(215px,35dvh,390px);display:flex;flex-direction:column;background:#14161b;min-height:0;flex:none}
+#flow-controls{display:flex;gap:6px;align-items:end;flex-wrap:wrap;padding:6px 10px;border-block:1px solid var(--border)}
+#flow-controls button{height:27px;background:#292c34;font-size:11px;padding:0 8px}
+#flow-controls .flow-jump{font-variant-numeric:tabular-nums;color:#88e6d9;background:#1b3436;min-width:75px}
+#flow-controls button:hover{background:#383e4a}
+.flow-control{display:grid;gap:2px;min-width:58px;font-size:10px;color:#a0aabb}
+.flow-control select,.flow-control input{height:27px;padding:0 6px;font-size:11.5px;background:#0e1015;border:1px solid #383d48;border-radius:6px;color:#e2e7f3;min-width:0;width:100%}
+.flow-control:has(select){flex:1 1 96px;max-width:180px}
+.flow-control:has(input){width:75px}
+#flow-hint{font-size:11px;color:#aab2c2;padding:4px 11px;line-height:1.4;overflow-wrap:anywhere}
+#flow-view{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:radial-gradient(#252b34 1px,transparent 1.3px) 4px 4px/14px 14px,#101218}
+#flow-stage{position:relative;margin-inline:auto;min-height:100%}
+#flow-stage>svg{position:absolute;overflow:visible;inset:0;width:100%;height:100%;fill:none;stroke-width:2;pointer-events:none}
+.flow-node{position:absolute;border-radius:9px;background:#20242c;box-shadow:inset 0 0 0 1px #414753;isolation:isolate}
+.flow-node:before{content:"";position:absolute;background:#15191f;width:7px;height:7px;border-radius:50%;border:2px solid #677284;left:-5px;top:calc(50% - 5px);pointer-events:none}
+.flow-node.selected,.flow-node.pending{background:#302721;box-shadow:inset 0 0 0 1.5px #ffab69}
+.flow-node.selected:before,.flow-node.pending:before,.flow-node.running:before{border-color:#ffb279}
+.flow-node.running:before{background:var(--ink);box-shadow:0 0 8px var(--ink)}
+.flow-node.selected:after{content:"";position:absolute;height:3px;border-radius:3px 3px 0 0;left:13px;right:13px;bottom:1px;background:var(--ink);pointer-events:none}
+.flow-node .flow-title{position:relative;height:100%;width:100%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.3;padding:7px 19px 7px 14px;gap:4px;overflow:hidden}
+.flow-title strong,.flow-title small{display:block;width:100%;text-align:left;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.flow-title strong{color:#f5f6fc;font-size:12px;font-weight:600}
+.flow-title small{color:#b1bdcd;font-size:10.5px;font-variant-numeric:tabular-nums}
+.flow-title b{position:absolute;right:5px;top:2px;font-size:9px;background:#171b20;border-radius:4px;padding:1px 3px;color:#ecc19e}
+.flow-node.late small{color:#ffa78e}
+.flow-node.silent .flow-title{opacity:.56}
+.flow-node .flow-port{position:absolute;top:calc(50% - 12px);right:-13px;width:25px;height:25px;touch-action:none;border-radius:50%;background:#161a21;border:2px solid var(--ink);font:700 14px system-ui;color:#eef1fa;cursor:crosshair;padding:0;line-height:1}
+.flow-node:hover,.flow-node:focus-within{background:#2e333e}
+.flow-node .flow-port:hover,.flow-node.pending .flow-port{background:#6f4128}
+.wiring .flow-node:not(.pending) .flow-title{cursor:crosshair}
+.wiring .flow-node:not(.pending):hover{box-shadow:0 0 0 2px #6ee4cc}
+@media(max-width:1050px){
+  article:has(#flow-panel:not([hidden])){height:96dvh;min-height:650px}
+  #flow-panel{height:clamp(258px,40dvh,400px)}
+}
+@media(max-height:640px) and (min-width:1051px){
+  #flow-panel{height:36dvh;overflow:auto}
+  #flow-view{min-height:90px}
+}
+
+#flow-controls .flow-history{display:flex;gap:4px;margin-left:auto}
+#flow-controls .flow-history button{padding:0;width:29px;min-width:0}
+.flow-title small{display:flex;align-items:center;gap:5px}
+.flow-title small span{overflow:hidden;text-overflow:ellipsis}
+.flow-title small time{flex:none}
+@media(min-width:721px){body:not(.wide) #flow-controls .flow-history{display:none}}

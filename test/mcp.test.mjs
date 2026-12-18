@@ -512,3 +512,23 @@ test('MCP can preview both ends of a particle fade and clear the authored distan
   assert.equal((await raw('preview',{id,distance:-1})).isError,true);
   assert.equal((await raw('edit',{id,settings:{lod:{start:8,end:7}}})).isError,true);
 });
+
+test('MCP links return the resolved graph and create independent revisions',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const id='solar-vortex';
+  const before=await call('get',{id});
+  const link={parent:0,child:1,event:'cue',cueAt:.75,delay:.05};
+  const next=await call('edit',{id,link});
+  const source=before.project.layers[0];
+  const stamp=+((source.delay??0)+source.life*.75+.05).toFixed(8);
+  assert.equal(next.graph.nodes[1].start,stamp);
+  assert.deepEqual(next.graph.edges.find(e=>e.child===1),link);
+  assert.equal(next.graph.nodes[0].name,source.name);
+  const detached=await call('edit',{id:next.id,link:{parent:-1,child:1}});
+  assert.equal(detached.graph.nodes[1].start,stamp);
+  assert.ok(!detached.graph.edges.some(e=>e.child===1));
+  assert.deepEqual(await call('get',{id}),before);
+  for(const input of [{link:{child:0,parent:1}},{link:{...link,cueAt:2}},{link:{child:2,parent:-1,event:'end'}},
+    {link,settings:{seed:12}},{link:{...link,event:'start'}},{link:{child:23,parent:0}}])
+    assert.ok((await raw('edit',{id:next.id,...input})).isError);
+});

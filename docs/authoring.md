@@ -241,6 +241,19 @@ For a repeating motion, match the layer's cycles to the project duration and acc
 
 A project has 1–24 layers and a total particle budget of 8,192, including hidden layers. Keep the serialized project within 64 KiB. [The project schema](../web/project.mjs) defines limits for individual settings.
 
+### Connect layers in the Effect Graph
+
+[Open Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) or load the [project file](../examples/PulseRelay.tsubunova.json) and choose **Graph**. The blue Crown opens 75% of the way through Gather. Change **Position (%)** to 50. With a one-second Gather, Crown now starts at 0.500 s. The Arc starts 180 ms after Crown and moves with it. Wave still waits for Gather to finish. Play the effect with **SE** on to hear the timing change.
+
+![Pulse Relay playing above its seven linked layers](media/effect-graph.png)
+
+1. Drag a layer's **＋** to another card to start the second layer at the end of the first. You can also tap **＋** then the destination, or focus each control and press Enter. Press Esc to cancel.
+2. Select the destination. Choose a parent in **Link to**, set the trigger and add a delay of up to 30 s. **At percentage** follows the first lifetime of the parent. A muted layer can still provide timing. Click the time at the left to jump to that start.
+3. **Follow path** also inherits motion on compatible layers. Clear the child's motion progress keys before using it. **Unlink** keeps the resolved start and inherited motion. Shorten the chain first if unlinking would place a start beyond 30 s.
+4. **Undo** restores the previous connection. A layer can have one parent and several children. The editor rejects cycles and changes that would retime a locked child. The graph supports the same 24 layers as the project. Orange times indicate starts outside the project duration.
+
+Graph and **Timing & curves** edit the same data. Links use zero-based layer indices in JSON and MCP. A fractional trigger stores `"event":"cue"` and `"cueAt":0.75` for 75%. Use TsubuNova 4.0 or newer to open projects with this trigger. Engine exports resolve the times in seconds. They do not run event callbacks in the game.
+
 ## Draw with your own image
 
 Open or drop a still PNG, WebP or simple SVG. Try a bold glyph on a transparent background. Drag the preview and pick a shell for a rounded shape, petals for a moving fold, or a plane for a flat mark. Select **Original**, **Scan** or **Ember**, then apply. On a shader layer, **Load PNG, WebP or SVG** can also replace a drawing. Use **Keep material** to retain a custom shader. Removing the image resets the shader, so use Undo to bring both back.
