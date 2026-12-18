@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v3.7.0** · Move an effect to another computer with its sound. Choose **Export → Portable project**, review the WAV consent and save the .tsubunova file. Open it to restore the project and shot. Saved camera marks are optional. A tab holds up to 24 WAVs totalling 64 MiB.
+**New in v3.8.0** · In **Mix**, link a WAV, trim it on the waveform and align the first hit with your layer. Shape each sound with EQ, compression and reverb. Compare takes at similar loudness, or run up to four takes at once with a configured local model. Originals stay unchanged.
 
 **Choose how to generate.** [Stable Audio 3 Small SFX](docs/authoring.md#generate-a-sound) runs offline after separate setup. For [ElevenLabs SFX v3](docs/authoring.md#use-elevenlabs-sfx-v3), open **Manage key**. Generation sends your description and sound controls to ElevenLabs and uses credits. Each take lasts 0.5–30 seconds. The built-in mixer still works without either service.
 
