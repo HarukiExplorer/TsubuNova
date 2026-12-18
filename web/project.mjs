@@ -5,6 +5,7 @@ import {readTexture,textureLength,textureLimit,textureQuads} from './texture.mjs
 import {readMesh} from './geometry.mjs';
 import {tr} from './i18n.mjs';
 import {rigLimits} from './lighting.mjs';
+import {colliderLimits,validateColliders} from './colliders.mjs';
 import {carriesForces,forceLimits} from './forces.mjs';
 import {travelKeys,carriesTravel,channels,events,timeline,continuous} from './timing.mjs';
 import {shaderGuide,shaderPlan} from './shader.mjs';
@@ -88,7 +89,11 @@ schema.properties.layers.items.properties.sfx=sfx;
 // Runtime distances in meters. These are authored locally and inherited on AI edits.
 const meters={type:'number',minimum:0,maximum:1000};
 schema.properties.lod={anyOf:[object({start:meters,end:meters}),{type:'null'}]};
-schema.properties.layers.items.properties.physics.anyOf[0].required=[];
+const localForces=schema.properties.layers.items.properties.physics.anyOf[0];
+localForces.required=[];
+localForces.properties.collider={...object({kind:{type:'string',enum:['wall','mesh']},
+  mesh:{type:'string',maxLength:40968},
+  ...Object.fromEntries(Object.entries(colliderLimits).map(([key,range])=>[key,number([key,...range])]))}),required:['kind']};
 schema.required=schema.required.filter(k=>k!=='look');
 schema.properties.look.required=schema.properties.look.required.filter(k=>k!=='rig');
 schema.properties.look.properties.rig.anyOf[0].required=[];
@@ -141,6 +146,7 @@ export function validatedSnapshot(p) {
     if(linked!==Object.hasOwn(sfx,'sample')||(!linked&&sfx.repeat!==undefined)) throw Error(tr('sound.badLink'));
   }
   if(p.lod&&p.lod.end-p.lod.start<.1-1e-8) throw Error(tr('lod.range'));
+  validateColliders(p.layers);
   if(p.layers.some(l=>l.physics&&!carriesForces(l))) throw Error(tr('force.unsupported'));
   if(p.layers.some(l=>l.shape==='dust'&&l.motion!=='volume')) throw Error(tr('project.dust'));
   if(p.layers.some(l=>l.shape==='petal'&&(!continuous(l)||l.trail!==0))) throw Error(tr('project.petal'));
@@ -215,7 +221,12 @@ export function requestText(prompt,base,custom=false,targets) {
     base={...visual,layers:base.layers.map(({sfx,...l})=>l)};
   }
   // Local artwork is retained by mergeEdit. Keep mesh and image bytes out of prompts.
-  if(base?.layers.some(l=>l.mesh||l.texture)) base={...base,layers:base.layers.map(({mesh,texture,...layer})=>layer)};
+  if(base?.layers.some(l=>l.mesh||l.texture||l.physics?.collider))
+    base={...base,layers:base.layers.map(({mesh,texture,...layer})=>{
+      if(!layer.physics?.collider) return layer;
+      const {collider,...physics}=layer.physics;
+      return {...layer,physics};
+    })};
   return JSON.stringify({request:prompt,...scope,...(custom?{requirement:"Write at least one original enabled motion shader layer or an original volume or rock material for this specific request, with a non-empty shader. Make it central to the effect."}:{}),...(base ? {currentProject:base} : {})});
 }
 export const handoff = (prompt,base,custom=false,targets) => instructions+'\nJSON Schema:\n'+JSON.stringify(schema)+'\nInput:\n'+requestText(prompt,base,custom,targets);

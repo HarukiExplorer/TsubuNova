@@ -8,6 +8,7 @@ import {volumePass} from './march.mjs';
 import {volumetric,integrate,portableField,browserSolver} from './volume.mjs';
 import {phase,curve,timeline,keyArgs,travelValues} from './timing.mjs';
 import {lightValues} from './lighting.mjs';
+import {colliderData} from './colliders.mjs';
 import {forceValues} from './forces.mjs';
 import {fields,maxQuads,lodFraction} from './project.mjs';
 
@@ -88,7 +89,15 @@ export function createKernel(module) {
           new Int32Array(core.memory.buffer,offset+2048*3*4,ids.length).set(ids);
         }
         if(project.look?.rig&&['rock','debris'].includes(l.motion)) core.setLights(...lightValues(project.look.rig));
-        if(l.physics) core.setForces(...forceValues(l.physics));
+        if(l.physics) {
+          core.setForces(...forceValues(l.physics));
+          if(l.physics.collider) {
+            const data=colliderData(l.physics.collider);
+            const offset=core.setCollider(data.length);
+            if(!offset) throw Error(tr('collider.budget'));
+            new Float32Array(core.memory.buffer,offset,data.length).set(data);
+          }
+        }
         for(const k of l.keys??[]) core.addKey(...keyArgs(k));
       }
       compact=!!core.canInstance?.();

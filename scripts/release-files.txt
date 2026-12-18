@@ -113,6 +113,7 @@ test/animation.test.mjs
 test/bundle.test.mjs
 test/card.test.mjs
 test/clip.test.mjs
+test/colliders.test.mjs
 test/compare.cpp
 test/compare.cs
 test/demo.test.mjs
@@ -190,6 +191,8 @@ web/card.mjs
 web/clip-panel.mjs
 web/clip.mjs
 web/collections.mjs
+web/collider-panel.mjs
+web/colliders.mjs
 web/curves.mjs
 web/dialogs.mjs
 web/editing.mjs

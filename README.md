@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v3.8.0** · In **Mix**, link a WAV, trim it on the waveform and align the first hit with your layer. Shape each sound with EQ, compression and reverb. Compare takes at similar loudness, or run up to four takes at once with a configured local model. Originals stay unchanged.
+**New in v3.9.0** · Use **Add a shader** to try Metal, Glass, Lava, Ice or Liquid. Open **Ember Cascade → Cinders → Forces** and bounce sparks off a wall, ramp or imported mesh. The three game exports include the material and the collision surface.
 
 **Choose how to generate.** [Stable Audio 3 Small SFX](docs/authoring.md#generate-a-sound) runs offline after separate setup. For [ElevenLabs SFX v3](docs/authoring.md#use-elevenlabs-sfx-v3), open **Manage key**. Generation sends your description and sound controls to ElevenLabs and uses credits. Each take lasts 0.5–30 seconds. The built-in mixer still works without either service.
 
@@ -93,6 +93,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Thin out distant particles | In **Look → Enable distance fade**, try **Full detail** and **Far detail** on Solar Vortex. Game cameras drive the fade in meters. Fixed meshes, smoke and small accents keep their shape. PNG sheets and movies keep full density. |
 | Find expensive layers | In **Check quality → Performance**, inspect the overlap map. Choose **Mobile → Create lighter version** and compare the two sheets before applying. The 12 sampled views estimate draw work. Check frame times on your device. |
 | Deflect a shower of sparks | Open [Ember Cascade](examples/EmberCascade.tsubunova.json) and select **Cinders → Forces**. Set the sphere radius to 0, then undo. The floor and sphere affect particle centers on nine paths. They are independent of game scene geometry. |
+| Bounce particles off a ramp or model | In **Ember Cascade → Cinders → Forces**, try **Ramp** or load a static OBJ or GLB. Rotate the amber guide. One fixed, two-sided surface per layer travels with the effect into all three engines. A project allows 4,096 collision triangles. |
 | Create a spell or shield | Pick from 240 parts in 22 categories, or start with one of 72 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
 | Compare alternatives | Open **Variations**, choose what to change and compare nine views at one time. **Vary this one** explores a favorite before you apply it. |
 | Reuse a group | In **Parts**, save a selection to **My parts** (up to 24 per browser). Reopen **Parts** to adjust or replace a group. Download JSON to keep a copy. |

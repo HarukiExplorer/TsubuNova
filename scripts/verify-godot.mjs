@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {buildShot} from '../web/action.mjs';
-import {modelFixtures,textureFixture} from '../test/fixtures.mjs';
+import {colliderFixture,modelFixtures,textureFixture} from '../test/fixtures.mjs';
 import {materialNames,materialStudy} from '../web/materials.mjs';
 import {entries} from '../lib/export.mjs';
 import {lookDefaults,parseProject} from '../web/project.mjs';
@@ -20,7 +20,7 @@ const lens={...gas,name:'Glass',layers:[makeLayer('Lens','horizon','#ff9236','#7
 mkdirSync('.build',{recursive:true});
 const dir=mkdtempSync(resolve('.build/godot-test-'));
 console.log('Godot test directory',dir);
-const clips=[...examples,gas,lens,...presets,...modelFixtures(),textureFixture(),buildShot({element:'storm'}).project,{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
+const clips=[...examples,gas,lens,...presets,...modelFixtures(),textureFixture(),colliderFixture(),buildShot({element:'storm'}).project,{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
 // The combined gallery can exceed the runtime limit of 32 shader slots.
 if(process.argv.includes('--materials')) {
   clips.length=0;

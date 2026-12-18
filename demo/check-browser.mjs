@@ -11,6 +11,7 @@ import {parseCard} from '../web/card.mjs';
 import {parseProject} from '../web/project.mjs';
 import {waveFile} from '../web/mix.mjs';
 import {composeParts} from '../web/parts.mjs';
+import {forceFixture} from '../test/fixtures.mjs';
 import {rigs} from '../web/lighting.mjs';
 
 const files=await demoFiles(checkRelease().files);
@@ -435,11 +436,33 @@ try {
   await inspector.locator('select').selectOption('legacy');
   assert.equal(await warmth.count(),0);
   assert.equal(await inspector.getByRole('button',{name:'Moonlit smoke'}).count(),0);
+  // Add a double-sided ramp, edit its angle and replace it with a local mesh.
+  await page.setInputFiles('#file',{name:'forces.tsubunova.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify(forceFixture()))});
+  await page.waitForFunction(()=>document.getElementById('name').value==='Force study');
+  const forceButton=name=>inspector.getByRole('button',{name,exact:true});
+  await forceButton('Forces').click();
+  await forceButton('Ramp').click();
+  await page.clock.runFor(48);
+  assert.ok(await page.isVisible('#force-guide'));
+  const angle=inspector.getByRole('spinbutton',{name:'Pitch (Y)'});
+  await angle.fill('-45');await angle.press('Enter');
+  const surface=async()=>parseProject((await download('#save')).toString()).layers[0].physics.collider;
+  assert.equal((await surface()).pitch,-45);
+  await page.setInputFiles('#collision-model',meshFile);
+  await inspector.getByText('4 triangles',{exact:false}).waitFor();
+  await forceButton('Breeze').click();
+  const obstacle=await surface();
+  assert.ok(obstacle.kind==='mesh'&&obstacle.mesh);
+  await forceButton('Remove surface').click();
+  assert.equal(await surface(),undefined);
+  await page.click('#undo');
+  assert.deepEqual(await surface(),obstacle);
   assert.deepEqual(issues,[]);
   await page.close();
   const {checkSound}=await import('./check-sound.mjs');
   await checkSound(browser);
-  console.log('Chrome verified smoke lighting, samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links, sound export and vertical WebM playback, chat handoff, languages and editable files.');
+  console.log('Chrome verified collision surfaces, smoke lighting, samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links, sound export and vertical WebM playback, chat handoff, languages and editable files.');
 } finally {
   await browser?.close();
   site.close();
