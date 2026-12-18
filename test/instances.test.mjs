@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {volumetric} from '../web/volume.mjs';
 import {camera,kernel} from '../web/renderer.mjs';
 import {makeLayer,presets} from '../web/presets.mjs';
 import {parts,composeParts} from '../web/parts.mjs';
@@ -87,4 +88,44 @@ test('Dense sprites transfer one record each, ribbons transfer two and diagnosti
   assert.equal(core.frame(p.seed,.33,cam,enabled).length,raw.length);
   assert.equal(cam.batches,null);
   assert.equal(check(spatialFixture(),.7),0);
+});
+
+// Use the original unsorted stream as an independent stable ordering oracle.
+test('reused buffers keep opaque geometry, smoke and translucent runs in order',async()=>{
+  const other=await kernel(readFileSync(new URL('../web/tsubunova.wasm',import.meta.url)));
+  for(const id of ['storm-engine','fault-line','smoke-column','ash-plume']) {
+    const p=composeParts([{id}]);
+    core.set(p);other.set(p);
+    for(const time of [.02,p.duration*.46,p.duration*.91]) {
+      const cam=camera(eye,p,800,450);
+      const raw=other.frame(p.seed,time,{right:cam.right,up:cam.up}).slice();
+      const ids=Uint8Array.from({length:raw.length/40},(_,i)=>i%24);
+      cam.draw={indices:ids};
+      const actual=core.frame(p.seed,time,cam);
+      const bins=[[],[],[]];
+      const gas=volumetric(cam);
+      for(let i=0;i<ids.length;i++) {
+        const kind=raw[i*40+9];
+        if(gas&&kind>=61) continue;
+        const rock=kind>=60&&kind<61||kind>=16&&kind<48&&cam.programs[Math.floor(kind)-16]?.rock;
+        bins[rock?0:gas&&!(kind>=11&&kind<12)?2:1].push(i);
+      }
+      assert.equal(cam.rockQuads,bins[0].length);
+      assert.equal(cam.underQuads,bins[0].length+bins[1].length);
+      const expected=new Float32Array(bins.flat().length*40);
+      const map=new Uint8Array(ids.length);
+      let n=0;
+      for(const bin of bins) for(const i of bin) {
+        expected.set(raw.subarray(i*40,i*40+40),n*40);
+        map[n++]=ids[i];
+      }
+      assert.ok(actual.length===expected.length&&actual.every((x,i)=>x===expected[i]),id+' at '+time);
+      assert.deepEqual(cam.draw.indices,map);
+      const twin=other.frame(p.seed,time,camera(eye,p,800,450));
+      assert.notEqual(twin.buffer,actual.buffer);
+      const again=core.frame(p.seed,time,camera(eye,p,800,450));
+      assert.equal(again.buffer,actual.buffer);
+      assert.ok(twin.length===again.length&&twin.every((x,i)=>x===again[i]));
+    }
+  }
 });
