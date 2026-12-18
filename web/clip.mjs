@@ -29,9 +29,14 @@ export function clipOverview(channels) {
   return {seconds,peaks,hit:hit/rate,tail:Math.min(seconds,tail/rate+.04)};
 }
 
+export function trimFrames(length,trim) {
+  const start=Math.round(trim.start*rate),end=Math.round(trim.end*rate);
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
+     start<0||end-start<rate*minClip||end>length) throw Error('sound.badTrim');
+  return {start,end};
+}
 export function trimmedSource(channels,trim) {
   if(!trim) return channels;
-  const start=Math.round(trim.start*rate),end=Math.round(trim.end*rate);
-  if(start<0||end-start<rate*minClip||end>channels[0].length) throw Error('sound.badTrim');
+  const {start,end}=trimFrames(channels[0].length,trim);
   return channels.map(channel=>channel.subarray(start,end));
 }
