@@ -4,6 +4,7 @@ import {schema,validate,instructions,lookDefaults} from '../web/project.mjs';
 import {carriesForces} from '../web/forces.mjs';
 import {shiftLayers} from '../web/editing.mjs';
 import {buildShot,elements,shotLimits,shotDefaults} from '../web/action.mjs';
+import {editLink,flowLayout} from '../web/effect-graph.mjs';
 import {carriesTravel,removeLayers,timeline} from '../web/timing.mjs';
 import {parts,listParts,composeParts,localPart} from '../web/parts.mjs';
 import {extractPart} from '../web/part-reuse.mjs';
@@ -32,6 +33,7 @@ For local parts, browse tsubunova_list_parts and use tsubunova_compose with a li
 For linked charging, projectile flight and contact events call tsubunova_cast. Pass impactId to reuse an unlocked effect on a hit. Preview times are in seconds, distances in centimeters. The target is a preview guide only.
 Use tsubunova_export_sound with one id for a separate 48 kHz WAV. Use settings.audio and layer sfx in tsubunova_edit for a persistent mix. Never send audio files or local paths.
 For nine local alternatives call tsubunova_variations. Save one with tsubunova_apply_variation using the same options and its zero-based slot.
+Use tsubunova_get to inspect the effect graph and tsubunova_edit with link alone to change its edges. A fractional cue follows changes to the parent lifetime.
 Use tsubunova_create with custom layers or tsubunova_edit on any existing id. Both return an immutable local revision with a preliminary local viewCheck. Review warnings before export.
 Inspect new effects using tsubunova_analyze_quality. Its 3-column, 4-row image shows six times, then front, right, back, left, top and bottom at a detected problem time or the strongest sampled moment. The viewCheck.planes array lists active planar shader and wave indices at a warning. Unless flatness is intentional, try tsubunova_edit with surface shell or petals on those layers and compare at the same time. Keep the main form visible from every angle unless a flat asset is requested. For more context use tsubunova_preview_multiview or tsubunova_render_sequence. Evaluate silhouette, timing and depth yourself; warnings are heuristics. Improve via tsubunova_edit, compare with tsubunova_compare and keep the best revision. Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++, tsubunova_export_unity for Unity C# or tsubunova_export_godot for a Godot 4.8 .NET scene. For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.
 `+design;
@@ -58,9 +60,18 @@ function create(store,input) {
   if(!p.look&&p.layers.some(l=>l.motion==='volume')) p.look={...lookDefaults};
   return saveWithCheck(store,p);
 }
-async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shift}) {
+async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shift,link}) {
   const p=store.read(id);
   const patch=Object.keys(settings).length||changes.length||remove.length||addLayers.length;
+  if(link) {
+    if(patch||shift) throw Error('Supply link on its own.');
+    const {child,parent,event,cueAt,delay}=link;
+    if(parent===-1&&(event!==undefined||cueAt!==undefined||delay!==undefined))
+      throw Error('Unlink with just child and parent -1.');
+    if(cueAt!==undefined&&event!=='cue') throw Error('Use cueAt with event cue.');
+    const next=editLink(p,child,{parent,event,delay,cueAt});
+    return {...await saveWithCheck(store,next),baseId:id,graph:flowLayout(next)};
+  }
   if(shift) {
     if(patch) throw Error('Supply shift on its own.');
     return {...await saveWithCheck(store,shiftLayers(p,shift.indices,shift.seconds)),baseId:id};
@@ -190,8 +201,8 @@ function buildServer() {
       const {project,shot}=buildShot(options,impactId?store.read(impactId):undefined);
       return {...await saveWithCheck(store,project),shot};
     });
-  tool('get','Get project','Get complete project JSON and zero-based layer order for a preset or saved effect.',
-    object({id},['id']),true,({id})=>({id,project:store.read(id)}));
+  tool('get','Get project','Get project JSON and its effect graph. Each node gives a resolved start in seconds and the first lifetime end. Edges give zero-based layer indices, an event, any cueAt fraction and delay in seconds.',
+    object({id},['id']),true,({id})=>{const project=store.read(id);return {id,project,graph:flowLayout(project)};});
   tool('create','Create effect',
     'Save a new version by supplying a name and either preset or layers. Accepts a full TsubuNova JSON project too. '+
     'For procedural effects set motion to shader, rock or volume and provide a scalar shader body per layer. See the shader guide in server instructions. Shader and wave default to a 3D shell, count 1. A shader defaults to the project focus height and remaining duration (max 20 s). Use petals to fold from the center, plane only for intentionally flat marks. Other new layers only require name and motion. Defaults: spark, warm orange, count 100, size 3 cm, glow 1, life 3 s, radius 80 cm, height 150 cm, spread 0.5, turns/trail/gravity/offset/delay 0. Max 8192 particles total. '+
@@ -202,9 +213,12 @@ function buildServer() {
     'Create a new revision from a preset or saved id. Patch global settings and/or change, remove or append layers. '+
     'Particle physics accepts windX/Y/Z, drag, pull (+ attracts, - repels), spin, gust, center x/y/z, range, ground, floorZ, sphere radius, bounce and friction. Replace the whole physics object or set it to null to clear. '+
     'Set settings.lod to {start,end} in meters to fade dense particles with camera distance or null to disable it. Set group to a shared name or locked to true. Unlock with locked false alone on that layer before editing. Use shift alone to move selected indices together in seconds, clamped to local delays of 0 to 30. Descendants inherit each move once. '+
+    'Use link on its own to connect child to parent at start, end, cue (cueAt is a fraction from 0 to 1) or follow (spatial paths only). Pass parent -1 to unlink while keeping the resolved start. '+
     'All indices are zero-based in the source. Do not repeat an index. The original is preserved. The result includes a local viewCheck across six camera angles.',
     object({id,settings:{...object(globals),minProperties:1},changes:list({...object({index,...layerFields},['index']),minProperties:2}),
       remove:{...list(index),uniqueItems:true},addLayers:list(newLayer),
+      link:object({child:index,parent:{type:'integer',minimum:-1,maximum:23},event:layerFields.event,
+        cueAt:number(0,1,'Fraction of the parent lifetime.'),delay:number(0,30,'Seconds after the parent event.')},['child','parent']),
       shift:object({indices:{...list(index),uniqueItems:true},seconds:number(-30,30,'Relative time shift in seconds.')},['indices','seconds'])},['id']),
     false,args=>edit(store,args));
   tool('validate','Validate project','Check a complete unsaved TsubuNova project without writing files. Returns cost and timing warnings.',
