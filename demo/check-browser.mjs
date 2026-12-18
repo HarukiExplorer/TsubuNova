@@ -299,6 +299,38 @@ try {
   assert.deepEqual(parseProject((await download('#save')).toString()),cast);
   await page.click('#redo');
   assert.deepEqual(parseProject((await download('#save')).toString()),mixed);
+  await page.keyboard.press('Shift+1');
+  await page.click('#export');
+  await page.click('.target[value=bundle]');
+  assert.equal(await page.locator('#bundle-audio').count(),0);
+  await page.check('#bundle-views');
+  const portable=await download('#bundle-go');
+  assert.ok(portable.includes('preview.png')&&portable.includes('camera.views.json'));
+  assert.ok(!portable.includes('private-session-file'));
+  const fresh=await browser.newPage({viewport:{width:1024,height:768}});
+  try {
+    fresh.on('pageerror',e=>issues.push(e.message));
+    await fresh.context().route('**/*',route=>{
+      const req=route.request(),url=new URL(req.url());
+      if(url.origin===origin&&req.method()==='GET'&&!url.pathname.startsWith('/api/')) return route.continue();
+      issues.push(['restore',req.method(),url.pathname]);return route.abort();
+    });
+    await fresh.clock.install({time:new Date('2026-01-01T00:00:00Z')});
+    await fresh.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+    await fresh.goto(origin+'/');
+    await fresh.waitForSelector('#cards .card');
+    await fresh.setInputFiles('#file',{name:'transfer.tsubunova',mimeType:'application/zip',buffer:portable});
+    await fresh.waitForSelector('#bundle-views');
+    assert.ok(!(await fresh.isChecked('#bundle-views')));
+    await fresh.check('#bundle-views');
+    await fresh.click('#bundle-go');
+    await fresh.waitForSelector('#bundle-go',{state:'hidden'});
+    const slots=await fresh.evaluate(()=>JSON.parse(localStorage.getItem('tsubunova.views.1')));
+    assert.ok(slots[0]);
+    const [copy]=await Promise.all([fresh.waitForEvent('download'),fresh.click('#save')]);
+    assert.deepEqual(parseProject(readFileSync(await copy.path(),'utf8')),mixed);
+  } finally {await fresh.context().close();}
+
   assert.equal(await page.evaluate(()=>window.projectWrites),3);
   await page.click('#undo');
   await page.click('#mixer');
