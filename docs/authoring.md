@@ -10,14 +10,34 @@ The editor starts muted on every page load. The timeline, Parts and Cast share a
 
 The editor combines 42 short field recordings and edits into 24 sound types. Each sound can layer an attack, a body and a detail. Simultaneous automatic cues can share a sound. In **Cast**, compare **Ember shot**, **Frost lance** and **Storm bolt** from the first spark through the impact. The listener faces the current camera direction at the start of each pass, so orbiting during playback will not restart a sound.
 
+### Move a project with its sound
+
+1. Set the camera and time you want to see on opening. Choose **Export → Portable project** in either editor.
+2. If any layer links a WAV, confirm you can share the original recordings, including their embedded metadata. The project includes every referenced WAV once, even for muted or hidden layers. Relink missing files before saving. The three browser camera marks are shared across projects and only included if you select them.
+3. Choose **Save .tsubunova**. On another device, choose **Open** or drop the file into TsubuNova. Review the counts and choose **Open portable project**. Restoring browser camera marks needs a separate check. It replaces the three slots and can be undone from Views.
+4. Reopen the file after reloading the browser. Linked audio remains in memory for this tab. Use **Mix → Recordings** to free space first if existing audio and the incoming files exceed 24 recordings or 64 MiB in total.
+
+The file is an uncompressed ZIP with a fixed layout. It contains a manifest, a regular project JSON file, a fresh editable PNG preview, the linked WAVs and optional camera marks. The editor verifies the layout, checksums, project, camera and audio fingerprints before switching projects. It never extracts files to disk. Repacked or compressed archives are unsupported. Keep the original download. The editor adds no local paths, API settings, generation prompts, undo history or unused audio takes. Check recordings for private metadata before sharing.
+
+**Save** and editable PNGs continue to store just references to linked WAVs. Use the JSON member with the CLI or MCP and import game audio separately. Portable projects are editor files.
+
 ### Bring a recording
 
 Choose **Mix → Layer → Link WAV…** to use a field recording, an original sample or the output of a sound generator you have permission to use. TsubuNova reads the WAV locally and never calls a sound service. Use **Loop during layer** for rain, a burner or a sustained electric arc. A single strike starts at the cue and can ring past a brief flash, until the project ends. The attack, body and detail sliders control the bundled sounds. Linked recordings keep their own pitch and gain across styles. The room and loudness controls affect the whole mix.
 
-- Use an uncompressed mono or stereo WAV at 8–96 kHz. Supported formats include 8-, 16-, 24- and 32-bit integer PCM and 32-bit float. Each recording can span 0.01–30 seconds and take up to 24 MiB. A tab can hold 24 recordings and up to 32 MiB after conversion to 48 kHz.
-- Projects and editable PNGs store the SHA-256 fingerprint and playback settings. They contain no source audio, local filename or path. Recipients need the same WAV to reproduce the mix. Use **Save WAV** to share the rendered audio. Only share sounds you may redistribute.
+- Use an uncompressed mono or stereo WAV at 8–96 kHz. Supported formats include 8-, 16-, 24- and 32-bit integer PCM and 32-bit float. Each recording can span 0.01–30 seconds and take up to 24 MiB. A tab holds up to 24 distinct source WAVs totalling 64 MiB. A separate 32 MiB playback cache keeps recently used 48 kHz audio. Older clips are decoded again when needed.
+- Expand **Recordings** to see capacity, duration and which files are used by the current A/B mix or another version in memory. **Save original WAV** downloads a byte-for-byte copy, including any metadata. **Forget** is manual and can require relinking after an undo. A saved project outside the current session may still reference a file shown as unused.
+- Project JSON and editable PNGs store the SHA-256 fingerprint and playback settings. They contain no source audio, local filename or path. Recipients need the same WAV to reproduce the mix. Use **Save WAV** to share the rendered audio. Only share sounds you may redistribute.
 - After a reload, choose the affected layer and **Relink WAV…**. To replace a missing file with a different one, choose **Auto** first. **Forget** removes the selected audio from this tab and leaves the source file intact. A locked layer can reconnect the identical recording.
 - MCP can mix bundled sounds only. If a layer references a local WAV, relink it in the editor and export there, or substitute a bundled sound.
+
+### Trim a WAV and place its attack
+
+Use **Mix → Layer → Link WAV…**. Pick **Trim & sync** under the sound controls. Drag the white handles or type start and end times in seconds. You can choose different regions of one recording on different layers. **Use full clip** restores the range. The minimum selection is 10 ms.
+
+The gold line marks the first sample louder than 3.5% of the peak on either channel, with a small minimum threshold. **Trim silence** leaves a short lead-in and a 40 ms tail. **Sync hit to layer** places the detected attack near the layer cue, leaving up to 1.5 ms to fade in and resetting Offset to zero. A quiet lead-in or a noisy recording may need a manual adjustment.
+
+Listen with **Solo** and **Jump to cue**. Pitch changes the playback speed of the selected range. A negative offset before time zero skips that much playback, and **Loop during layer** repeats only the selected region. **Apply mix** saves these settings. The original recording and its fingerprint stay the same. The preview, WAV and movie use the same range.
 
 ### Generate a sound
 
@@ -27,6 +47,10 @@ In the downloaded editor, open **Mix**, select an unlocked, visible layer and ch
 2. Set **Length** to 1.5 seconds (range 0.5–30). For a cloud take, follow [Use ElevenLabs SFX v3](#use-elevenlabs-sfx-v3). For a local take, leave **Seed** blank for a random seed, or set a number from 0 to 2147483647. Click **Generate locally**. One job runs at a time and stops after five minutes. **Cancel** interrupts it.
 3. Select a take and press **Play**. Use **Reuse settings** to recover the description, duration and seed. Keep up to four candidates in this tab. Remove one before making a fifth. This does not remove a sound already linked in the mixer.
 4. **Save original WAV** keeps the source for relinking. **Use on layer** places your choice in mix B. Press **Play** to hear it. Check it against the picture, adjust timing, gain, pitch and pan, then choose **Apply mix**. Only that last step changes the project. **Save WAV** in the mixer exports the processed mix and has a different fingerprint.
+
+For local generation, **Takes per run** can use the free slots in the four-take list. For example, choose 3, set the length to 1.5 s and enter seed 19. The worker loads the model once and renders seeds 19, 20 and 21 in sequence. The seed after 2147483647 is 0. Use **Reuse settings** to repeat a single choice. The model exits after the job, freeing its memory.
+
+The total duration of one local run cannot exceed 30 seconds. A four-take request allows up to 7.5 seconds per take. The five-minute timeout applies to the whole run. Cancelling or receiving an incomplete response discards the pending group and leaves earlier takes alone. Cloud generation continues to produce one take per request.
 
 The editor keeps the original WAV, generator settings and prompt in memory. Reloading the page clears them. Save the source first and follow [Bring a recording](#bring-a-recording) to relink it. Project files contain the same playback settings and fingerprint as other linked WAVs. Audio must be imported into your game separately.
 
@@ -61,6 +85,16 @@ In **Mix → Generate SFX…**, switch **Generator** to **ElevenLabs SFX v3 · 4
 4. Compare the take with a local one and save the source WAV for relinking. **Reuse settings** restores the description and controls. It never starts a new request. This model has no seed control here. Two calls can sound different.
 
 The editor requests a one-shot 48 kHz WAV, checks the audio and removes non-audio metadata. It sends no automatic retries. Cancelling or reaching the two-minute cloud timeout may still use credits. Check your provider dashboard before trying again. A session key lasts until the local server stops. You can also set `ELEVENLABS_API_KEY` in a private `.env` and restart. The editor never modifies that file. If you use an extracted Windows download, `server.mjs` and `.env` belong in its `app` folder.
+
+### Shape the sound of one layer
+
+In **Mix**, choose a layer and expand **EQ & dynamics**. **Impact** pushes the low end forward, **Bright** helps fine detail cut through, and **Distant** softens the highs and raises the room send. **Flat** removes the processing. Compare **A · Original** with **B · Edit** before applying. You can hear and export these settings with the built-in recordings or a linked WAV.
+
+- Bass and treble use shelves centered on 150 Hz and 4.5 kHz, each adjustable by up to 12 dB.
+- Compression acts on each voice before spatial placement. A 1:1 ratio disables it. Higher ratios reduce peaks above −18 dBFS using a 4 ms attack, a 90 ms release and a common gain for stereo channels.
+- Room send multiplies the mix's Room control. Set it to zero to keep one layer dry. Increasing it has no effect if the main Room control is zero.
+
+**Match preview loudness** in the sound generator uses the original take's approximate stereo loudness and aims for −23 LUFS during comparison. The gain increase is capped at 4× with a sample peak ceiling of 0.8. A very quiet or short take may remain quieter. Matching leaves downloads, layer gain and your final mix alone.
 
 ### Save a sound effect
 

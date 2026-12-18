@@ -1,5 +1,7 @@
 // The editor worker and MCP use the same deterministic 48 kHz renderer.
 // Sources are dry and the room is shared. No codecs, network or file IO here.
+import {trimmedSource} from './clip.mjs';
+import {voiceProcessor} from './tone.mjs';
 import {sampleRate as rate} from './foley.mjs';
 import {positionAt,timeline} from './timing.mjs';
 import {layouts,score} from './score.mjs';
@@ -47,17 +49,21 @@ function levels(out,cue,l,now,cam,span) {
 function voice(bus,send,source,l,cue,cam,span) {
   const n=bus[0].length,first=frames(cue.start);
   const left=source[0],right=source[1]??left;
+  const processor=voiceProcessor(l.sfx?.tone);
   const length=left.length;
-  const duration=Math.min(n-first,frames(cue.end)-first,cue.loop?Infinity:Math.floor((length-1)/cue.rate));
+  const elapsed=frames(cue.skip??0);
+  const duration=Math.min(n-first,frames(cue.end)-first,cue.loop?Infinity:Math.floor((length-1)/cue.rate)-elapsed);
   if(duration<=1) return;
   const xfade=cue.loop&&cue.custom?Math.min(Math.floor(length*.1),576):0;
   const start=cue.loop&&!cue.custom?((cue.seed*2654435761)>>>0)%length:0;
-  const attack=Math.min(frames(cue.loop?.035:.0015),duration*.2);
+  const slowFade=cue.loop&&!(cue.custom&&l.sfx?.trim);
+  const attack=Math.min(frames(slowFade ? .035 : .0015),duration*.2);
   const fade=Math.min(frames(cue.loop?.105:.047),duration*.32);
   const prev=new Float32Array(bus.length),next=prev.slice();
   const step=128;
   levels(prev,cue,l,cue.start,cam,span);
-  let pos=start;
+  let pos=start+elapsed*cue.rate;
+  if(cue.loop&&pos>=length) pos=xfade+(pos-xfade)%(length-xfade);
   for(let i=0;i<duration;i+=step) {
     const end=Math.min(duration,i+step);
     levels(next,cue,l,cue.start+end/rate,cam,span);
@@ -73,6 +79,10 @@ function voice(bus,send,source,l,cue,cam,span) {
         const k=index-length+xfade,w=(k+f)/xfade;
         x+=((left[k]+f*(left[k+1]-left[k]))*envelope-x)*w;
         y+=((right[k]+f*(right[k+1]-right[k]))*envelope-y)*w;
+      }
+      if(processor) {
+        processor.process(x,y);
+        x=processor.x;y=processor.y;
       }
       const center=(x+y)*.5,side=(x-y)*.5;
       const dst=first+j,t=(j-i)/(end-i);
@@ -157,6 +167,20 @@ export function loudness(bus) {
   return -.691+10*Math.log10(avg(windows.filter(x=>x>=gate)));
 }
 
+// Compare generated takes without writing a gain change into the project
+// or the downloaded WAV. Use the same two-speaker layout for mono previews.
+export function auditionGains(channels) {
+  const [left,right=left]=channels;
+  const level=loudness([left,right]);
+  let peak=0;
+  for(const channel of channels)
+    for(let i=0;i<channel.length;i++) peak=Math.max(peak,Math.abs(channel[i]));
+  const ceiling=.8/Math.max(peak,1e-8);
+  const raw=Math.min(ceiling,.7);
+  const matched=Number.isFinite(level)?Math.min(ceiling,4,10**((-23-level)/20)):raw;
+  return {raw,matched,level};
+}
+
 // Look ahead one 2.5 ms block and use a linked gain on every channel.
 // A conservative sample ceiling leaves room for intersample peaks.
 function finish(bus,gain) {
@@ -193,7 +217,8 @@ export function mixSound(project,bank,{layout='stereo',mix={},yaw=0,move,samples
   for(const e of events) {
     const src=e.custom?samples.get(e.name):[bank[e.name]];
     if(!src?.[0]) throw Error('missing-sample');
-    voice(output,roomInput,src,layers[e.index],e,cam,project.span??320);
+    const l=layers[e.index];
+    voice(output,roomInput,e.custom?trimmedSource(src,l.sfx.trim):src,l,e,cam,project.span??320);
   }
   room(output,roomInput);
   const measured=loudness(output);

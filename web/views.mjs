@@ -1,7 +1,7 @@
 import {tr} from './i18n.mjs';
 import {globalLimits} from './project.mjs';
 
-// Views belong to the local editor, never to a project or an engine package.
+// Slots are local unless explicitly included in a view file or portable project.
 // Keep only the five values needed to reproduce a shot, in radians and seconds.
 export const viewsKey='tsubunova.views.1';
 const count=3,halfPi=Math.PI/2;

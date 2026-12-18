@@ -98,27 +98,78 @@ function resampler(rate) {
   };
 }
 
+// Keep exact source bytes so an evicted decoded clip can be replayed without
+// asking the user to locate it again. Neither cache leaves this tab.
+export const sourceBudget=64*1024*1024;
+export const recordingLimit=24;
+
 export function clipRack() {
-  const samples=new Map();
-  let size=0;
-  const describe=([id,clip])=>({id,seconds:clip[0].length/target,channels:clip.length});
-  return {
-    samples,list:()=>[...samples].map(describe),
-    async link(bytes,expected) {
-      check(bytes instanceof Uint8Array&&bytes.length<=fileBudget,'sound.size');
+  const sources=new Map(),cache=new Map();
+  let stored=0,decoded=0;
+  const cost=clip=>clip.length*clip[0].byteLength;
+  function discard(id) {
+    const clip=cache.get(id);
+    if(clip) {decoded-=cost(clip);cache.delete(id);}
+  }
+  function remember(id,clip) {
+    const n=cost(clip);
+    // Even a 30-second stereo clip decodes to less than 11 MiB.
+    if(n>memoryBudget) return clip;
+    discard(id);
+    while(decoded+n>memoryBudget) discard(cache.keys().next().value);
+    cache.set(id,clip);
+    decoded+=n;
+    return clip;
+  }
+  function sample(id) {
+    const item=sources.get(id);
+    if(!item) return;
+    return remember(id,cache.get(id)??decodeRecording(item.bytes));
+  }
+  const describe=({id,seconds,channels,bytes})=>({id,seconds,channels,size:bytes.length});
+  async function linkAll(files) {
+    check(Array.isArray(files)&&files.length<=recordingLimit,'sound.full');
+    const staged=new Map(),ids=[];
+    let last,amount=0;
+    for(const file of files) {
+      check(file.bytes instanceof Uint8Array&&file.bytes.length<=fileBudget,'sound.size');
+      const bytes=new Uint8Array(file.bytes);
       const digest=await crypto.subtle.digest('SHA-256',bytes);
       const id=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
-      check(!expected||id===expected,'sound.other');
-      if(!samples.has(id)) {
-        const clip=decodeRecording(bytes),n=clip.length*clip[0].byteLength;
-        check(samples.size<24&&size+n<=memoryBudget,'sound.full');
-        samples.set(id,clip);size+=n;
-      }
-      return describe([id,samples.get(id)]);
+      check(file.expected===undefined||id===file.expected,'sound.other');
+      ids.push(id);
+      if(staged.has(id)) continue;
+      amount+=bytes.length;
+      check(amount<=sourceBudget,'sound.full');
+      last=cache.get(id)??decodeRecording(bytes);
+      staged.set(id,{id,bytes,seconds:last[0].length/target,channels:last.length});
+    }
+    // Other messages can arrive during a digest. Recheck against the live
+    // library and publish all recordings together after every file validates.
+    let count=sources.size,total=stored;
+    for(const [id,item] of staged) if(!sources.has(id)) {
+      count++;total+=item.bytes.length;
+    }
+    check(count<=recordingLimit&&total<=sourceBudget,'sound.full');
+    for(const [id,item] of staged) if(!sources.has(id)) sources.set(id,item);
+    stored=total;
+    if(last) remember(Array.from(staged.keys()).at(-1),last);
+    return ids.map(id=>describe(sources.get(id)));
+  }
+  return {
+    samples:{get:sample,has:id=>sources.has(id)},
+    usage:()=>({stored,decoded,count:sources.size}),
+    list:()=>Array.from(sources.values(),describe),
+    original(id) {
+      const item=sources.get(id);
+      check(item,'sound.missing');
+      return item.bytes.slice();
     },
+    linkAll,
+    async link(bytes,expected) {return (await linkAll([{bytes,expected}]))[0];},
     forget(id) {
-      const clip=samples.get(id);
-      if(clip) {size-=clip.length*clip[0].byteLength;samples.delete(id);}
+      const item=sources.get(id);
+      if(item) {stored-=item.bytes.length;sources.delete(id);discard(id);}
     }
   };
 }
