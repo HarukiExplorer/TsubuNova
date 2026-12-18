@@ -1,3 +1,4 @@
+import {bindEffectGraph} from './effect-panel.mjs';
 import {tr} from './i18n.mjs';
 import {timeline,follows,continuous,channels} from './timing.mjs';
 import {setGroup,members,lockLayers,moveKeys,resizeLayer,shiftLayers,soloPreview} from './editing.mjs';
@@ -5,6 +6,7 @@ import {setGroup,members,lockLayers,moveKeys,resizeLayer,shiftLayers,soloPreview
 export function bindTracks({current,selected,select,el,button,notice,commit,preview,seek}) {
   const $=id=>document.getElementById(id);
   const panel=$('tracks-panel'),root=$('track-rows'),name=$('group-name'),toggle=$('tracks');
+  const graph=bindEffectGraph({current,selected,select,el,button,notice,commit,seek});
   const marked=new Set();
   let solo=[],drag;
   const chosen=()=>marked.size?[...marked]:[selected()];
@@ -16,6 +18,7 @@ export function bindTracks({current,selected,select,el,button,notice,commit,prev
     catch(e) {notice(e.message);}
   }
   function reset() {
+    graph.reset();
     marked.clear();solo=[];name.value='';drag=null;
   }
   function focus(i,kind) {
@@ -137,7 +140,7 @@ export function bindTracks({current,selected,select,el,button,notice,commit,prev
     $('scope-group').disabled=!layer.group;
     $('scope-group').textContent=tr('tracks.group')+(layer.group?' · '+layer.group:'');
     if(!layer.group&&$('scope').value==='group') $('scope').value='layer';
-    controls();
+    controls();graph.render();
     if(panel.hidden) return;
     const pos=root.scrollTop;
     root.replaceChildren();
@@ -194,6 +197,7 @@ export function bindTracks({current,selected,select,el,button,notice,commit,prev
   }
   $('edit').addEventListener('change',render);
   return {render,reset,shown,cancel,tick(t) {
+    graph.tick(t);
     if(!panel.hidden) root.style.setProperty('--time',t/current().duration*100+'%');
   }};
 }
