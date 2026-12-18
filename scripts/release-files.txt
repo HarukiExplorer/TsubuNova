@@ -196,6 +196,7 @@ web/i18n.mjs
 web/icons.mjs
 web/image-import.mjs
 web/index.html
+web/inspector.mjs
 web/instances.mjs
 web/lighting.mjs
 web/locales/en.mjs
