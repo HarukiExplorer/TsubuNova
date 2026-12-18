@@ -11,7 +11,7 @@ export function positionAt(l,time) {
   return [d*x+t*toX,d*y+t*toY,d*z+t*toZ+4*lift*d*t];
 }
 export const channels={glow:'channel.glow',scale:'channel.scale',color:'channel.color',progress:'channel.progress',heat:'channel.heat'};
-export const events={start:'event.start',end:'event.end',follow:'event.follow'};
+export const events={start:'event.start',end:'event.end',cue:'event.cue',follow:'event.follow'};
 export const continuous=l=>['vortex','orbit','rain','drift','fountain'].includes(l.motion);
 export const spatial=l=>['rock','volume'].includes(l.motion);
 export const unitRange=c=>c==='progress'||c==='color';
@@ -54,11 +54,14 @@ export function timeline(layers) {
     const l=layers[i];
     if(!l) throw Error(tr('timing.missing'));
     checkTrack(l,i);
+    if(l.event==='cue'&&(!(l.trigger>=0)||!Number.isFinite(l.cueAt)||l.cueAt<0||l.cueAt>1)||
+       l.event!=='cue'&&l.cueAt!=null) throw Error(tr('flow.invalid'));
     if(!(l.trigger>=0)) return done[i]=l;
     stack.add(i);
     const p=resolve(l.trigger);
     stack.delete(i);
-    const out={...l,delay:round((p.delay??0)+(l.event==='end'?p.life:0)+(l.delay??0))};
+    const portion=l.event==='end'?1:l.event==='cue'?l.cueAt:0;
+    const out={...l,delay:round((p.delay??0)+p.life*portion+(l.delay??0))};
     if(follows(l)) {
       if(!spatial(l)||!spatial(p)) throw Error(tr('timing.pair'));
       for(const key of ['radius','height','offset','gravity','life']) out[key]=p[key];
@@ -73,7 +76,7 @@ export function timeline(layers) {
 // Removing a parent freezes its child's last effective start and path. The
 // remaining links keep pointing to their original parents after renumbering.
 export function detach(l) {
-  const {trigger,event,obstacle,...rest}=l;
+  const {trigger,event,cueAt,obstacle,...rest}=l;
   return {...rest,delay:Math.min(30,l.delay??0)};
 }
 export function removeLayers(layers,indices) {
