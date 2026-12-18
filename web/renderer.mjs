@@ -14,7 +14,48 @@ import {fields,maxQuads,lodFraction} from './project.mjs';
 export async function kernel(bytes) {
   return createKernel(await WebAssembly.compile(bytes));
 }
+// Both the WASM stream and the sorted view are borrowed until this kernel's
+// next frame. Each preview (including comparison A) owns a separate kernel.
+function createDrawOrder() {
+  let sorted=new Float32Array(0),groups=new Uint8Array(0);
+  const cursor=new Uint32Array(3);
+  return (out,cam,volume,programs)=>{
+    if(sorted.length<out.length) {
+      sorted=new Float32Array(out.length);
+      groups=new Uint8Array(out.length/40);
+    }
+    const count=out.length/40,ids=cam.draw?.indices;
+    // Performance reports keep their own per-frame attribution.
+    if(ids) cam.draw.indices=new Uint8Array(ids.length);
+    let rocks=0,under=0,over=0;
+    for(let q=0;q<count;q++) {
+      const kind=out[q*40+9];
+      if(volume&&kind>=61) {groups[q]=3;continue;}
+      const solid=(kind>=60&&kind<61)||(kind>=16&&kind<48&&programs[Math.floor(kind)-16]?.rock);
+      if(solid) {groups[q]=0;rocks++;}
+      else if(volume&&!(kind>=11&&kind<12)) {groups[q]=2;over++;}
+      else {groups[q]=1;under++;}
+    }
+    cursor[0]=0;
+    cursor[1]=cam.rockQuads=rocks;
+    cursor[2]=cam.underQuads=rocks+under;
+    // Copy contiguous runs in emission order. This preserves blending and
+    // avoids constructing a typed array view for each individual quad.
+    for(let q=0;q<count;) {
+      const group=groups[q],start=q++;
+      while(q<count&&groups[q]===group) q++;
+      if(group===3) continue;
+      const dst=cursor[group];
+      sorted.set(out.subarray(start*40,q*40),dst*40);
+      if(ids) cam.draw.indices.set(ids.subarray(start,q),dst);
+      cursor[group]+=q-start;
+    }
+    return sorted.subarray(0,(rocks+under+over)*40);
+  };
+}
+
 export function createKernel(module) {
+  const order=createDrawOrder();
   const {exports:core}=new WebAssembly.Instance(module,{env:{tsubunovaSin:Math.sin,tsubunovaCos:Math.cos}});
   const data = new Float32Array(core.memory.buffer,core.buffer());
   let programs=[],shaders=[],materials=[],lod,compact=false;
@@ -66,25 +107,7 @@ export function createKernel(module) {
       cam.rockQuads=0;cam.underQuads=0;
       const volume=volumetric(cam);
       if(!volume&&!cam.layers?.some(l=>l.enabled&&['rock','debris'].includes(l.motion))) return out;
-      // Draw opaque meshes into depth first; keep the painter order of translucent layers.
-      const sorted=new Float32Array(out.length);
-      const ids=cam.draw?.indices;
-      if(ids) cam.draw.indices=new Uint8Array(ids.length);
-      let end=0;
-      for(let pass=0;pass<(volume?3:2);pass++) {
-        for(let i=0;i<out.length;i+=40) {
-          const kind=out[i+9];
-          if(volume&&kind>=61) continue;
-          const solid=(kind>=60&&kind<61)||(kind>=16&&kind<48&&programs[Math.floor(kind)-16]?.rock);
-          const bucket=solid?0:volume&&!(kind>=11&&kind<12)?2:1;
-          if(pass!==bucket) continue;
-          if(ids) cam.draw.indices[end/40]=ids[i/40];
-          sorted.set(out.subarray(i,i+40),end);end+=40;
-        }
-        if(pass===0) cam.rockQuads=end/40;
-        if(pass===1) cam.underQuads=end/40;
-      }
-      return sorted.subarray(0,end);
+      return order(out,cam,volume,programs);
     }
   };
 }
