@@ -302,6 +302,16 @@ Choose a target and press **Create lighter version**. Compare the sheets or sele
 
 These are starting points. Fixed meshes, locks and overlapping surfaces may keep a result above target. Recheck the silhouette and profile the exported effect on the target device. Sampling twelve images cannot predict frame time or catch every spike.
 
+## Try a material
+
+Use **Add a shader** in Layers or edit the shader on a rock or imported model. Pick **Metal**, **Glass**, **Lava**, **Ice** or **Liquid**. Drag the preview to inspect the back and poles. The grain and paths follow model coordinates. Try **Detail** 1.4, **Cycles** 2 and **Highlights** 1.2. **Use my layer colors** keeps your gradient. **Restore draft** recovers the shader and colors from before you chose a swatch.
+
+Apply the result and save. When you reopen an unchanged material its sliders are available again. Editing its code or nodes turns it into a regular custom shader. All five materials use the existing shader language and export paths. A project still has room for eight different shader programs. Image layers and volumes use their own editors. Glass and liquid are stylized shading effects. A rock remains opaque, and the material does not simulate fluid motion or refract the game scene.
+
+From MCP, call `tsubunova_material` with `{"material":"liquid","cycles":2}` to create a study, then try `{"material":"ice","id":"fx-…","index":0}` with the returned ID. Each call saves a separate revision. For a standalone rock, pass `"mode":"rock"` without an ID.
+
+To rebuild the preview tiles, run `npm run docs:parts -- --materials-only`. The standard shader and Godot tests have a separate material set to keep each export below 32 shader slots. Use `npm run verify:shaders -- --materials` and `npm run verify:godot -- --materials` after setting up the compilers and engine as described in CONTRIBUTING.md.
+
 ## Connect shader nodes
 
 Open the original [Aurora Weave PNG](../examples/AuroraWeave.tsubunova.png) to start at 3.3 seconds. Select **Silk → Edit shader → Nodes**. Pick `wave` in the menu below the graph to center that node. Change its first input from `0.49` to `0.22` and press Enter. Watch the folds narrow as you orbit the preview. Choose **Apply to project** to see the ribbon among all 13 layers. For the looping version, use **Help → Open Aurora Weave**.
