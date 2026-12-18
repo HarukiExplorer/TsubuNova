@@ -11,8 +11,42 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 #include "Modules/ModuleManager.h"
+#if WITH_EDITOR
+#include "TsubuNovaLive.h"
+#include "HAL/PlatformFileManager.h"
+#include "GenericPlatform/GenericPlatformFile.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/Paths.h"
+#endif
 
 IMPLEMENT_MODULE(FDefaultModuleImpl, TsubuNova)
+
+#if WITH_EDITOR
+struct FTsubuNovaLiveState
+{
+    TsubuNova::LiveFrame Frame;
+    int32 Index = INDEX_NONE;
+    double NextPoll = 0;
+
+    void Poll(int32 Selected)
+    {
+        const double Now = FPlatformTime::Seconds();
+        if (Index == Selected && Now < NextPoll) return;
+        Index = Selected;
+        NextPoll = Now + .125;
+        Frame.Active = false;
+        const FString Path = FPaths::ProjectDir() / TEXT("TsubuNova.tnlive");
+        IPlatformFile& Files = FPlatformFileManager::Get().GetPlatformFile();
+        if (!Files.FileExists(*Path)) return;
+        TUniquePtr<IFileHandle> File(Files.OpenRead(*Path, true));
+        if (!File) return;
+        const int64 Size = File->Size();
+        uint8 Data[TsubuNova::LiveFrame::Limit];
+        if (Size >= 36 && Size <= TsubuNova::LiveFrame::Limit && File->Read(Data, Size))
+            Frame.Read(Selected, Data, int(Size));
+    }
+};
+#endif
 
 struct FTsubuNovaSpatialState
 {
@@ -156,9 +190,30 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     if (!EffectMaterial) return;
     const int32 Selected = FMath::Clamp(EffectIndex, 0, TsubuNova::ClipCount - 1);
-    if (ActiveIndex != Selected)
+    TsubuNova::Clip Effect = TsubuNova::Library[Selected];
+    bool bLinked = false;
+    bool bSourceChanged = ActiveIndex != Selected;
+    float Held = -1.f;
+#if WITH_EDITOR
+    const bool bWasLinked = LiveState && LiveState->Frame.Active;
+    const unsigned Prior = bWasLinked ? LiveState->Frame.Stamp : 0;
+    if (bLiveLink) {
+        if (!LiveState) LiveState = MakeShared<FTsubuNovaLiveState>();
+        LiveState->Poll(Selected);
+        auto& Frame = LiveState->Frame;
+        if (Frame.Active) {
+            bLinked = true;
+            Held = Frame.Time;
+            Effect.Layers = Frame.Layers;
+            if (Prior != Frame.Stamp) SpatialState.Reset();
+        }
+    } else LiveState.Reset();
+    bSourceChanged = bSourceChanged || (bWasLinked != bLinked);
+#endif
+    if (bSourceChanged)
     {
         ActiveIndex = Selected;
+        Surface->SetVisibility(true);
         SpatialState.Reset();
         VolumeAtlas=nullptr;
         InstanceMaterial=UMaterialInstanceDynamic::Create(EffectMaterial,this);
@@ -172,10 +227,10 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
         InstanceMaterial->SetScalarParameterValue(TEXT("TsubuNovaIntensity"),RuntimeIntensity);
         bParametersDirty=false;
     }
-    const TsubuNova::Clip& Effect = TsubuNova::Library[Selected];
-    if (Elapsed >= Effect.Duration)
+    if (Held >= 0.f) Elapsed = Held;
+    else if (Elapsed >= Effect.Duration)
     {
-        if (Effect.Loop) Elapsed = FMath::Fmod(Elapsed, Effect.Duration);
+        if (bLinked || Effect.Loop) Elapsed = FMath::Fmod(Elapsed, Effect.Duration);
         else
         {
             Surface->SetVisibility(false);
@@ -194,7 +249,7 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
     };
     const TsubuNova::View View{LocalAxis(EAxis::Y), LocalAxis(EAxis::Z)};
     Positions.Reset(); Colors.Reset(); UV.Reset(); Params.Reset(); PhaseUV.Reset();
-    const bool bCached=UpdateVolume(Selected);
+    const bool bCached=!bLinked && UpdateVolume(Selected);
     const float Slope=TsubuNova::DiskSlope(View);
     const FVector Local=bTargeted?GetActorTransform().InverseTransformPosition(WorldTarget):FVector::ZeroVector;
     const TsubuNova::Vec Target{float(Local.X),float(Local.Y),float(Local.Z)};
@@ -271,5 +326,5 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
     }
     else
         Surface->UpdateMeshSection_LinearColor(0, Positions, Normals, UV, Params, PhaseUV, Empty, Colors, Tangents, false);
-    Elapsed += FMath::Max(PlayRate,0.f)*DeltaSeconds;
+    if (Held < 0.f) Elapsed += FMath::Max(PlayRate,0.f)*DeltaSeconds;
 }

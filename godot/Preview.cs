@@ -28,6 +28,9 @@ public partial class Preview : Node3D
         help.Text = $"TsubuNova    {index + 1}/{n}    " +
             (n > 1 ? "Left / Right   Switch     " : "") +
             "Drag   Orbit     Wheel   Zoom     A   Auto-orbit     Space   Pause     R   Restart";
+#if TOOLS
+        help.Text += "     L   Live Link " + (effect.LiveLinkEnabled ? "ON" : "OFF");
+#endif
         PositionCamera();
     }
 
@@ -65,6 +68,9 @@ public partial class Preview : Node3D
                 case Godot.Key.Space: effect.Paused = !effect.Paused; break;
                 case Godot.Key.A: spinning = !spinning; break;
                 case Godot.Key.R: effect.Restart(); break;
+#if TOOLS
+                case Godot.Key.L: effect.LiveLinkEnabled = !effect.LiveLinkEnabled; Select(0); break;
+#endif
             }
         }
     }

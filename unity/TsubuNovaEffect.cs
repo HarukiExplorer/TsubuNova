@@ -20,6 +20,12 @@ namespace TsubuNova
         public bool useVolumeCache = true;
         [Min(0)] public float volumeLodDistance = 18f;
         public bool useParticleLod = true;
+#if UNITY_EDITOR
+        [Tooltip("Read TsubuNova.tnlive from the project root in Play Mode.")]
+        public bool liveLink;
+        private LiveFrame link;
+        private string liveRoot;
+#endif
         private Texture2D atlas;
         private Bake cache;
         private bool wantedVolume;
@@ -131,10 +137,30 @@ namespace TsubuNova
         }
         private void LateUpdate()
         {
-            var next=Library.Clips[Mathf.Clamp(effectIndex,0,Library.Clips.Length-1)];
-            if(clip!=next||wantedVolume!=useVolumeCache) SelectClip(next);
-            if(elapsed>=clip.Duration) {
-                if(clip.Loop) elapsed%=clip.Duration;
+            int index=Mathf.Clamp(effectIndex,0,Library.Clips.Length-1);
+            var next=Library.Clips[index];
+            bool linked=false,continuing=false;
+            float held=-1f;
+#if UNITY_EDITOR
+            if(liveLink) {
+                if(link==null) {
+                    link=new LiveFrame();
+                    liveRoot=System.IO.Path.GetDirectoryName(Application.dataPath);
+                }
+                continuing=link.Owns(index,clip);
+                next=link.Resolve(index,liveRoot,Time.realtimeSinceStartupAsDouble);
+                linked=link.Current!=null;
+                if(linked) held=link.Time;
+            } else link=null;
+#endif
+            if(clip!=next||wantedVolume!=useVolumeCache) {
+                float prior=elapsed;
+                SelectClip(next);
+                if(continuing&&linked) elapsed=prior;
+            }
+            if(held>=0f) elapsed=held;
+            else if(elapsed>=clip.Duration) {
+                if(linked||clip.Loop) elapsed%=clip.Duration;
                 else {
                     display.enabled=false;
                     if(destroyWhenFinished) Destroy(gameObject);
@@ -169,7 +195,7 @@ namespace TsubuNova
             mesh.vertices=positions;mesh.uv=uv;mesh.uv2=info;mesh.colors=colors;
             mesh.RecalculateBounds();
             display.enabled=true;
-            elapsed+=Time.deltaTime*Mathf.Max(0f,playRate);
+            if(held<0f) elapsed+=Time.deltaTime*Mathf.Max(0f,playRate);
         }
         private void OnDisable()
         {
@@ -178,6 +204,9 @@ namespace TsubuNova
             if(material) Destroy(material);
             if(atlas) Destroy(atlas);atlas=null;cache=null;
             clip=null;
+#if UNITY_EDITOR
+            link=null;
+#endif
             depth=null;order=null;states=null;frame=null;positions=null;uv=null;info=null;colors=null;
         }
     }
