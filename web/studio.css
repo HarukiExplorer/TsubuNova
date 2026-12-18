@@ -945,6 +945,20 @@ dialog:has(#mixer-panel){width:min(1090px,97vw);max-height:96dvh;overflow-y:auto
 .mix-check{margin-top:6px;cursor:pointer;width:fit-content}
 .mix-check input{margin:0}
 .mix-divider{margin:14px 0;border-bottom:1px solid #363844}
+
+.clip-edit{margin:6px 0 3px;padding:8px 10px;border-radius:8px;background:#151820;min-width:0}
+.clip-edit summary{cursor:pointer;color:#9ee5dd;font-size:12px;line-height:18px}
+.clip-edit canvas{display:block;width:100%;height:82px;margin:9px 0 6px;cursor:ew-resize;touch-action:none}
+.trim-values,.trim-tools{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.trim-values label{flex:auto;display:flex;gap:4px;justify-content:space-between;align-items:center}
+.trim-values input{width:82px;background:#10131a;border:1px solid #333847;border-radius:5px;text-align:right;font:12px var(--mono);height:26px;padding:1px 4px}
+.trim-tools{margin-top:8px}
+#mixer-panel .trim-tools button{padding:4px 7px;white-space:normal;min-height:28px;height:auto;font-size:11px}
+.clip-edit .hint{font-size:11px;line-height:1.5;margin:6px 0 2px}
+@media(min-width:853px){
+  #mixer-panel:has(.clip-edit[open]) #mix-footer{position:sticky;bottom:-17px;background:#1d1e24;padding-bottom:10px}
+}
+
 #mix-layer,#mix-voice{flex:1}
 #mix-solo,#mix-jump{min-width:98px}
 #mixer-panel .params{min-height:34px;grid-template-columns:74px minmax(35px,1fr) 85px}

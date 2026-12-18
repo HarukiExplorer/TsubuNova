@@ -1,3 +1,4 @@
+import {bindClipEditor} from './clip-panel.mjs';
 import {tr} from './i18n.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {validate} from './project.mjs';
@@ -220,15 +221,22 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
       };
       const root=$('mix-controls');root.replaceChildren();
       const units={gain:'dB',pitch:label('st'),delay:'s',pan:''};
+      let syncDelay;
       for(const [key,range] of Object.entries(soundLimits)) {
         const row=slider(params,key,[label(key),...range,units[key]],update);
         for(const input of row.querySelectorAll('input')) input.disabled=disabled||params.voice==='silent';
+        if(key==='delay') syncDelay=()=>{
+          const [range,value]=row.querySelectorAll('input');
+          range.value=value.value=params.delay;
+          range.style.setProperty('--val',100*(params.delay-range.min)/(range.max-range.min)+'%');
+        };
         root.append(row);
       }
       const auto=automaticCue();
       voice.options[0].textContent=label('auto')+(auto?' · '+label(auto.kind):'');
       for(const item of Array.from(voice.options)) if(item.dataset.wav) item.remove();
       const linked=params.voice==='sample',missing=linked&&!rack.some(x=>x.id===params.sample);
+      if(linked&&!missing) bindClipEditor(root,{el,button,params,disabled:disabled||linking,update,error,syncDelay});
       const option=(id,text)=>{
         const node=new Option(text,id);node.dataset.wav='1';voice.append(node);
       };
@@ -237,6 +245,7 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
       voice.value=linked?params.sample:params.voice;
       voice.disabled=disabled||linking;
       voice.onchange=()=>{
+        if(voice.value!==params.sample) delete params.trim;
         if(voice.selectedOptions[0]?.dataset.wav) {
           params.voice='sample';params.sample=voice.value;
         } else {
@@ -274,7 +283,10 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
       if(!alive()) return;
       if(!rack.some(x=>x.id===item.id)) rack.push(item);
       names.set(item.id,name);
-      if(!expected) l.sfx={...l.sfx,voice:'sample',sample:item.id};
+      if(!expected&&l.sfx?.sample!==item.id) {
+        l.sfx={...l.sfx,voice:'sample',sample:item.id};
+        delete l.sfx.trim;
+      }
       refresh(true);
     }
     if(!import.meta.webDemo) $('mix-generate').onclick=()=>{
