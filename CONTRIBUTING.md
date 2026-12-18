@@ -70,7 +70,7 @@ npm run verify
 npm run verify:shaders
 ```
 
-The first command compares native C++ and WebAssembly simulation output and checks baked volume playback. On Windows it also checks C# using the .NET Framework compiler. The second command uses DirectX Shader Compiler. Set `DXC` to its executable if necessary. These checks do not launch Unreal Engine or Unity. When testing in an engine, report the version, render pipeline and any differences in exposure or bloom.
+The Linux Node 22 and Windows Node 24 jobs run `npm run verify` on every pull request. The first command compares native C++ and WebAssembly simulation output and checks baked volume playback. On Windows it also checks C# using the .NET Framework compiler. The second command uses DirectX Shader Compiler. Set `DXC` to its executable if necessary. These checks do not launch Unreal Engine or Unity. When testing in an engine, report the version, render pipeline and any differences in exposure or bloom.
 
 To also compile both stages of the exported URP and HDRP shaders, set `TSUBUNOVA_SRP_ROOT` to a local Unity 6 Graphics source checkout with the Core, Universal and High Definition package folders inside `Packages/`, then run `npm run verify:shaders`. This uses DXC with the D3D11 headers. Check ShaderLab import, the active pipeline and refraction with a scene in Unity separately.
 
