@@ -2,9 +2,7 @@ import {tr} from './i18n.mjs';
 import {checksum,maxCardBytes,parseCard} from './card.mjs';
 import {parseProject,validatedSnapshot} from './project.mjs';
 import {serializeViews,parseViewFile,maxViewBytes} from './views.mjs';
-import {fileBudget} from './recording.mjs';
-
-const recordingLimit=24,sourceBudget=64*1024*1024;
+import {recordingLimit,sourceBudget,fileBudget} from './recording.mjs';
 
 // A deliberately small subset of ZIP. Only our fixed ASCII names, stored
 // members and matching local/central headers are accepted. Nothing is ever
@@ -123,8 +121,8 @@ export function readBundle(bytes) {
     if(views!==null) parseViewFile(views);
     check(decoder.decode(files.get('manifest.json'))===manifest(ids,views!==null));
     check(files.size===3+ids.length+Number(views!==null));
-    // A consumer must verify every fingerprint before using the audio.
-    // Each recording owns its bytes. Never transfer the archive buffer.
+    // The audio worker verifies all fingerprints and decodes all clips
+    // before installing any of them. Never transfer the archive buffer.
     const audio=ids.map(expected=>{
       const bytes=files.get(audioName(expected));check(bytes);
       return {expected,bytes:new Uint8Array(bytes)};

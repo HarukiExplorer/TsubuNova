@@ -25,7 +25,7 @@ export function soundJob(type,project,options) {
         requests.delete(key);
         if(error) pending.reject(Error(tr(error)));
         else {
-          if(pending.type==='link'||pending.type==='forget') library++;
+          if(['link','import-clips','forget'].includes(pending.type)) library++;
           pending.resolve(data);
         }
       };
