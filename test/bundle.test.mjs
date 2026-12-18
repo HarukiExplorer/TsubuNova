@@ -27,7 +27,7 @@ test('a portable project reproduces the mix from only referenced sources in a fr
   const slots=[view,null,{...view,yaw:2,time:.3}];
   const requested=[];
   const pack=await makeBundle(project,await preview(project),slots,id=>{
-    requested.push(id);return sound(1);
+    requested.push(id);return rack.original(id);
   });
   assert.deepEqual(requested,[first.id]);
   const bytes=await toBytes(pack);
@@ -37,8 +37,8 @@ test('a portable project reproduces the mix from only referenced sources in a fr
   assert.deepEqual(restored.view,view);
   assert.deepEqual(parseViewFile(restored.views),slots);
   assert.equal(restored.audio.length,1);
-  for(const {bytes,expected} of restored.audio) await fresh.link(bytes,expected);
-  assert.deepEqual(restored.audio[0].bytes,sound(1));
+  await fresh.linkAll(restored.audio);
+  assert.deepEqual(fresh.original(first.id),sound(1));
   const a=waveFile(mixSound(project,{},{samples:rack.samples}));
   const b=waveFile(mixSound(restored.project,{},{samples:fresh.samples}));
   assert.ok(Buffer.from(a).equals(b));
@@ -68,10 +68,9 @@ test('a valid ZIP checksum cannot substitute a different WAV for a linked record
   const first=await rack.link(sound(1));
   p.layers[0].sfx={voice:'sample',sample:first.id};
   const card=await preview(p);
-  await assert.rejects(makeBundle(p,card,null,()=>{throw Error('sound.missing');}),/sound.missing/);
+  await assert.rejects(makeBundle(p,card,null,()=>clipRack().original(first.id)),/sound.missing/);
   const spoof=await makeBundle(p,card,null,()=>sound(3));
   const clean=clipRack();
-  const [{expected,bytes}]=readBundle(await toBytes(spoof)).audio;
-  await assert.rejects(clean.link(bytes,expected),/sound.other/);
+  await assert.rejects(clean.linkAll(readBundle(await toBytes(spoof)).audio),/sound.other/);
   assert.equal(clean.list().length,0);
 });
