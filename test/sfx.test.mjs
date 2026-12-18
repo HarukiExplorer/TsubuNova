@@ -134,3 +134,31 @@ test('sound routes require same-origin JSON, return private WAV data, and never 
   assert.deepEqual(Buffer.from(await response.arrayBuffer()),sound);
   assert.equal(calls.length,1);
 });
+
+test('a local batch loads the model once, accepts complete takes only and never batches a provider request',async()=>{
+  const {takeWaves}=await import('../web/takes.mjs');
+  const results=[Buffer.concat([sound,sound,sound]),sound,Buffer.concat([sound,sound.subarray(0,46)]),
+    Buffer.concat([sound,sound,Buffer.alloc(2)])];
+  const commands=[];
+  const {launch,calls}=mock((child,command)=>{
+    commands.push(command);
+    child.stdout.write(results.shift());
+    setImmediate(()=>child.emit('close',0));
+  });
+  const run=createSoundService({env,launch,send:assert.fail});
+  for(const count of [0,1.1,5,'3',null,true,NaN,Infinity]) {
+    await assert.rejects(run('generate',{...request,count},signal()),{message:tr('sfx.invalid')});
+  }
+  await assert.rejects(run('generate',{...request,count:3,seconds:10.01},signal()),{message:tr('sfx.invalid')});
+  await assert.rejects(run('generate',{provider:'elevenlabs',prompt:'short crack',seconds:.5,influence:.3,count:2},signal()));
+  assert.equal(calls.length,0);
+  const {type,body}=await run('generate',{...request,count:3},signal());
+  assert.equal(type,'application/octet-stream');
+  assert.equal(calls.length,1);
+  assert.deepEqual(commands,[{prompt:request.prompt,seed:31,seconds:.5,count:3}]);
+  assert.deepEqual(takeWaves(body,3),[sound,sound,sound]);
+  const data=Buffer.from(body);data.writeUInt32LE(0xffffffff,sound.length+4);
+  assert.equal(takeWaves(data,3),null);
+  assert.equal(takeWaves(body,2),null);
+  for(let i=0;i<3;i++) await assert.rejects(run('generate',{...request,count:2},signal()),{message:tr('sfx.audioError')});
+});

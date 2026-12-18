@@ -1,5 +1,6 @@
 import {tr} from './i18n.mjs';
 import {soundContext,soundJob,playbackBuffer} from './sound.mjs';
+import {batchType,maxTakes,takeWaves,validBatch} from './takes.mjs';
 import {fileBudget} from './recording.mjs';
 
 // Suggestions use only the mixer gesture. Never copy a project or layer
@@ -32,7 +33,7 @@ export const soundExamples={
 };
 const label=key=>tr('sfx.'+key);
 const $=id=>document.getElementById(id);
-const capacity=4;
+const capacity=maxTakes;
 const name=take=>'TsubuNova-SFX-'+String(take.id).padStart(2,'0');
 
 export function soundGenerator({post,download,waveform}) {
@@ -100,6 +101,11 @@ export function soundGenerator({post,download,waveform}) {
           <label id="sfx-local-seed">${label('seed')}<input type="number" id="sfx-seed" min="0" max="2147483647" step="1" placeholder="${label('random')}"></label>
           <label id="sfx-influence-label" hidden>${label('influence')} (0–1)<input type="number" id="sfx-influence" min="0" max="1" step=".01" value="0.30" required aria-describedby="sfx-influence-help"></label>
         </div>
+        <div id="sfx-batch-row">
+          <div class="mix-row"><label for="sfx-batch">${label('batch')}</label>
+            <select id="sfx-batch" aria-describedby="sfx-batch-help"></select></div>
+          <div class="hint" id="sfx-batch-help"></div>
+        </div>
         <div class="hint" id="sfx-influence-help" hidden>${label('influenceHint')}</div>
         <div class="mix-row">
           <button id="sfx-run" class="primary" disabled>${label('run')}</button>
@@ -143,6 +149,9 @@ export function soundGenerator({post,download,waveform}) {
     const remove=$('sfx-remove'),reuse=$('sfx-reuse'),save=$('sfx-save'),back=$('sfx-back');
     const provider=$('sfx-provider'),influence=$('sfx-influence'),route=$('sfx-route');
     const remote=()=>provider.value==='elevenlabs';
+    const batch=$('sfx-batch'),help=$('sfx-batch-help');
+    for(let i=1;i<=capacity;i++) batch.add(new Option(String(i),String(i)));
+    batch.onchange=controls;
     const key=$('sfx-key'),credentials=$('sfx-credentials'),keyNotice=$('sfx-key-notice');
     const remember=$('sfx-remember'),session=$('sfx-session'),clear=$('sfx-clear');
     examples.add(new Option(label('examples'),''));
@@ -159,6 +168,13 @@ export function soundGenerator({post,download,waveform}) {
       const busy=!!job||linking;
       const cloud=remote(),typed=!!key.value.trim(),stored=account&&account.source!=='none';
       check.disabled=busy||!local;
+      const availableSlots=Math.max(1,capacity-takes.length);
+      batch.disabled=busy||availableSlots<=1;
+      for(const option of batch.options) option.disabled=Number(option.value)>availableSlots;
+      if(Number(batch.value)>availableSlots) batch.value='1';
+      const tooLong=!cloud&&seconds.validity.valid&&!validBatch(Number(batch.value),seconds.valueAsNumber);
+      help.className=tooLong?'error':'hint';
+      help.textContent=label(tooLong?'batchLimit':'batchHint');
       for(const field of [prompt,examples,seconds,seed,provider,influence]) field.disabled=busy;
       key.disabled=busy||!account;
       session.disabled=remember.disabled=busy||!account||!typed;
@@ -166,7 +182,7 @@ export function soundGenerator({post,download,waveform}) {
       $('sfx-key-status').textContent=typed?tr('api.unsaved'):!account?'':account.locked?tr('api.need'):
         tr({env:'api.envSet',session:'api.temporarySet',windows:'api.savedSet',none:'api.none'}[account.source]);
       const available=cloud?stored&&!account.locked&&!typed:local;
-      run.disabled=busy||!available||takes.length>=capacity||!prompt.value.trim()||
+      run.disabled=busy||tooLong||!available||takes.length>=capacity||!prompt.value.trim()||
         !seconds.validity.valid||!(cloud?influence:seed).validity.valid;
       remove.disabled=reuse.disabled=!selected||busy;
       save.disabled=!selected;
@@ -263,7 +279,7 @@ export function soundGenerator({post,download,waveform}) {
         provider.value=selected.provider;switchProvider();
       }
       if(remote()) influence.value=selected.influence;
-      else seed.value=selected.seed;
+      else {seed.value=selected.seed;batch.value='1';}
       controls();prompt.focus();
     };
     remove.onclick=()=>{
@@ -289,9 +305,14 @@ export function soundGenerator({post,download,waveform}) {
         const response=await post('sfx/'+action,input,controller.signal);
         const result=action==='generate'?new Uint8Array(await response.arrayBuffer()):await response.json();
         if(!alive()||controller.signal.aborted) return;
-        if(action==='generate'&&(response.headers.get('content-type')!=='audio/wav'||
-          result.length<44||result.length>fileBudget)) throw Error(label('audioError'));
-        done(result);
+        if(action==='generate') {
+          const type=input.count?batchType:'audio/wav';
+          if(response.headers.get('content-type')!==type||result.length<44||result.length>fileBudget)
+            throw Error(label('audioError'));
+          const waves=input.count?takeWaves(result,input.count):[result];
+          if(!waves||waves.length+takes.length>capacity) throw Error(label('audioError'));
+          done(waves);
+        } else done(result);
       } catch(e) {
         if(alive()&&!controller.signal.aborted) {
           const error=e instanceof TypeError?tr('api.server'):e.message;
@@ -325,7 +346,7 @@ export function soundGenerator({post,download,waveform}) {
     function switchProvider() {
       const cloud=remote();
       key.value='';keyNotice.textContent='';account=null;
-      $('sfx-local').hidden=$('sfx-local-seed').hidden=cloud;
+      $('sfx-local').hidden=$('sfx-local-seed').hidden=$('sfx-batch-row').hidden=cloud;
       $('sfx-cloud').hidden=$('sfx-influence-label').hidden=$('sfx-influence-help').hidden=!cloud;
       run.textContent=label(cloud?'cloudRun':'run');
       route.textContent=label(cloud?'cloud':'offline');
@@ -349,11 +370,21 @@ export function soundGenerator({post,download,waveform}) {
         keyNotice.textContent=label('unverified');
         input.influence=influence.valueAsNumber;
       }
-      else input.seed=seed.value===''?crypto.getRandomValues(new Uint32Array(1))[0]>>>1:seed.valueAsNumber;
-      request('generate',input,label(remote()?'cloudRunning':'running'),bytes=>{
+      else {
+        input.seed=seed.value===''?crypto.getRandomValues(new Uint32Array(1))[0]>>>1:seed.valueAsNumber;
+        if(Number(batch.value)>1) input.count=Number(batch.value);
+      }
+      const progress=input.count?tr('sfx.batchRun',{count:input.count}):label(remote()?'cloudRunning':'running');
+      request('generate',input,progress,waves=>{
         if(remote()) keyNotice.textContent=label('cloudOk');
-        const item={...input,bytes,id:++serial};
-        takes.push(item);select(item);
+        const {count,...settings}=input;
+        const index=takes.length;
+        for(const [i,wave] of waves.entries()) {
+          const item={...settings,bytes:count?wave.slice():wave,id:++serial};
+          if(count) item.seed=(settings.seed+i)%2147483648;
+          takes.push(item);
+        }
+        select(takes[index]);
         notice(takes.length>=capacity?label('full'):'');
         list.scrollIntoView({block:'nearest'});
       });

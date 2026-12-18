@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v3.7.0** · Move an effect to another computer with its sound. Choose **Export → Portable project**, review the WAV consent and save the .tsubunova file. Open it to restore the project and shot. Saved camera marks are optional. A tab holds up to 24 WAVs totalling 64 MiB.
+**New in v3.8.0** · In **Mix**, link a WAV, trim it on the waveform and align the first hit with your layer. Shape each sound with EQ, compression and reverb. Compare takes at similar loudness, or run up to four takes at once with a configured local model. Originals stay unchanged.
 
 **Choose how to generate.** [Stable Audio 3 Small SFX](docs/authoring.md#generate-a-sound) runs offline after separate setup. For [ElevenLabs SFX v3](docs/authoring.md#use-elevenlabs-sfx-v3), open **Manage key**. Generation sends your description and sound controls to ElevenLabs and uses credits. Each take lasts 0.5–30 seconds. The built-in mixer still works without either service.
 
@@ -100,6 +100,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |
 | Add atmosphere to a scene | Layer rain and drifting petals, or try **Fault Line**. Orbit the rock as its cracks light up and it settles back into the dust. Rock and smoke previews now reuse a sorting buffer per view. Large scenes still depend on your GPU. |
 | Line up a WAV with a flash | Choose **Mix → Link WAV → Trim & sync**. Drag the white edges or use **Sync hit to layer** to bring the first attack to the layer cue. Edits keep the original WAV and need at least 10 ms. |
+| Compare local SFX takes | In the downloaded **Mix → Generate SFX** panel, set **Takes per run** to 3 and generate locally. One model load covers up to four takes and 30 seconds total. Requires a configured local model. |
 | Check how an effect looks in play | Pause at the moment of impact, orbit the effect and compare six views. Spot a pattern that disappears when seen from the side. |
 | Revisit a shot after an edit | Pause and press **Shift + 1**. Change the glow, orbit, then press **1** to compare at the same angle, zoom and time. |
 | Check the timing by ear | In **Parts**, enable **SE**, choose **Storm Engine** and adjust when the lightning strikes. Play it again to hear the change. |
