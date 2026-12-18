@@ -89,7 +89,7 @@ export function moveKeys(p,i,at,seconds) {
 
 export function editTargets(p,scope='all',index=0) {
   if(!p) return undefined;
-  if(scope==='all'&&!p.layers.some(l=>l.locked||l.mesh||l.texture||l.travel||l.sfx)) return undefined;
+  if(scope==='all'&&!p.layers.some(l=>l.locked||l.mesh||l.texture||l.travel||l.sfx||l.physics?.collider)) return undefined;
   const indices=scope==='all'?p.layers.map((_,i)=>i):scope==='group'?members(p,index):[index];
   const targets=indices.filter(i=>!p.layers[i]?.locked);
   if(!targets.length) throw Error(tr('tracks.protected'));
@@ -112,6 +112,8 @@ export function mergeEdit(base,candidate,indices) {
     const {group,locked,mesh,texture,travel,sfx,...data}=structuredClone(candidate.layers[i]);
     const old=base?.layers[i];
     if(old?.sfx) data.sfx={...old.sfx};
+    if(data.physics) delete data.physics.collider;
+    if(old?.physics?.collider) data.physics={...data.physics,collider:{...old.physics.collider}};
     if(old?.travel) data.travel=old.travel;
     if(old?.texture) {
       if(data.motion!=='shader') throw Error(tr('tex.shader'));
