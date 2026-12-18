@@ -88,6 +88,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 
 | I want to… | Try this |
 | --- | --- |
+| Share a scene with its camera | **Export → Portable project** saves a .tsubunova file with the project, editable preview and optional camera marks. Open or drop the file to resume. This build supports built-in sounds only. |
 | Share a project as a picture | Choose **Export → Editable PNG**, pick a frame and save it. Try **Open** with the original [Astral Bloom PNG](examples/AstralBloom.tsubunova.png). You can rotate the effect, replay it and change its colors. |
 | Thin out distant particles | In **Look → Enable distance fade**, try **Full detail** and **Far detail** on Solar Vortex. Game cameras drive the fade in meters. Fixed meshes, smoke and small accents keep their shape. PNG sheets and movies keep full density. |
 | Find expensive layers | In **Check quality → Performance**, inspect the overlap map. Choose **Mobile → Create lighter version** and compare the two sheets before applying. The 12 sampled views estimate draw work. Check frame times on your device. |
