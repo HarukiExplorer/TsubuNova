@@ -5,15 +5,18 @@ export const fileBudget=24*1024*1024;
 const memoryBudget=32*1024*1024;
 const check=(ok,key='sound.format')=>{if(!ok) throw Error(key);};
 
-export function decodeRecording(bytes) {
+// The cloud endpoint may supply a streamed WAV with sentinel lengths.
+// Files linked by the artist always require exact declared sizes.
+export function recordingInfo(bytes,streamed=false) {
   check(bytes instanceof Uint8Array&&bytes.length>=44&&bytes.length<=fileBudget,'sound.size');
   const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
   const u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
-  check(v.getUint32(0)===0x52494646&&u32(4)===bytes.length-8&&v.getUint32(8)===0x57415645);
+  check(v.getUint32(0)===0x52494646&&(u32(4)===bytes.length-8||streamed&&u32(4)===0xffffffff)&&v.getUint32(8)===0x57415645);
   let fmt,offset,size,chunks=0;
   for(let pos=12;pos<bytes.length;) {
     check(++chunks<=1024&&pos+8<=bytes.length);
-    const tag=v.getUint32(pos),n=u32(pos+4),p=pos+8;
+    const tag=v.getUint32(pos),length=u32(pos+4),p=pos+8;
+    const n=streamed&&tag===0x64617461&&length===0xffffffff?bytes.length-p:length;
     check(p+n<=bytes.length);
     if(tag===0x666d7420) {
       check(!fmt&&n>=16);
@@ -37,9 +40,15 @@ export function decodeRecording(bytes) {
     if(n%2&&pos<bytes.length) pos++;
   }
   check(fmt&&offset&&size%fmt.stride===0);
-  const {kind,channels,rate,stride,bits}=fmt;
+  const {rate,stride}=fmt;
   const frames=size/stride;
   check(frames>=rate*.01&&frames<=rate*30,'sound.size');
+  return {...fmt,offset,size,frames};
+}
+
+export function decodeRecording(bytes) {
+  const {kind,channels,rate,stride,bits,offset,frames}=recordingInfo(bytes);
+  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
   const read=kind===3?i=>v.getFloat32(i,true):
     bits===8?i=>(bytes[i]-128)/128:
     bits===16?i=>v.getInt16(i,true)/32768:

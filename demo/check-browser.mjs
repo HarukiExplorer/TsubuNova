@@ -342,6 +342,7 @@ try {
   assert.equal(await warmth.count(),0);
   assert.equal(await inspector.getByRole('button',{name:'Moonlit smoke'}).count(),0);
   assert.deepEqual(issues,[]);
+  await page.close();
   const {checkSound}=await import('./check-sound.mjs');
   await checkSound(browser);
   console.log('Chrome verified smoke lighting, samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links, sound export and vertical WebM playback, chat handoff, languages and editable files.');

@@ -34,7 +34,7 @@ test('the demo bundles only published assets and excludes the local server and i
   assert.match(headers,/X-TsubuNova-Demo: v1-[a-f0-9]{64}\n$/);
   for(const name of ['main.js','card.js','audio.js','movie.js'])
     assert.doesNotMatch(out.get(name).toString(),/\/api\/|CLOUDFLARE_|api\.cloudflare\.com|127\.0\.0\.1/);
-  assert.doesNotMatch(out.get('main.js').toString(),/mix-generate|sfx\/generate|sfx\/check|sfx\/status/);
+  assert.doesNotMatch(out.get('main.js').toString(),/mix-generate|sfx\/(generate|check|status|settings|clear)|api\.elevenlabs\.io|sfx-credentials|xi-api-key/);
   for(const data of out.values()) assert.ok(data.length>0&&data.length<=25*1024*1024);
   const config=JSON.parse(read('demo/wrangler.json'));
   assert.equal(config.name,input.name);

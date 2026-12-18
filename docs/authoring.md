@@ -24,11 +24,11 @@ Choose **Mix → Layer → Link WAV…** to use a field recording, an original s
 In the downloaded editor, open **Mix**, select an unlocked, visible layer and choose **Generate SFX…**. The built-in sound library and **Link WAV…** work without a generator. The public demo and MCP do not run sound models.
 
 1. Pick **Ice fracture** from the examples. Try a short crack for the leading edge or edit the description to emphasize small pieces skidding away. Each of the 24 editable English examples describes a sound. The editor uses the layer's sound type to suggest one.
-2. Set **Length** to 1.5 seconds (range 0.5–30). Leave **Seed** blank for a random seed, or set a number from 0 to 2147483647. Click **Generate locally**. One job runs at a time and stops after five minutes. **Cancel** interrupts it.
+2. Set **Length** to 1.5 seconds (range 0.5–30). For a cloud take, follow [Use ElevenLabs SFX v3](#use-elevenlabs-sfx-v3). For a local take, leave **Seed** blank for a random seed, or set a number from 0 to 2147483647. Click **Generate locally**. One job runs at a time and stops after five minutes. **Cancel** interrupts it.
 3. Select a take and press **Play**. Use **Reuse settings** to recover the description, duration and seed. Keep up to four candidates in this tab. Remove one before making a fifth. This does not remove a sound already linked in the mixer.
 4. **Save original WAV** keeps the source for relinking. **Use on layer** places your choice in mix B. Press **Play** to hear it. Check it against the picture, adjust timing, gain, pitch and pan, then choose **Apply mix**. Only that last step changes the project. **Save WAV** in the mixer exports the processed mix and has a different fingerprint.
 
-The original WAV, seed and prompt are temporary. Reloading the page clears them. Save the source first and follow [Bring a recording](#bring-a-recording) to relink it. Project files contain the same playback settings and fingerprint as other linked WAVs. Audio must be imported into your game separately.
+The editor keeps the original WAV, generator settings and prompt in memory. Reloading the page clears them. Save the source first and follow [Bring a recording](#bring-a-recording) to relink it. Project files contain the same playback settings and fingerprint as other linked WAVs. Audio must be imported into your game separately.
 
 #### Set up Stable Audio 3 Small SFX
 
@@ -50,6 +50,17 @@ TSUBUNOVA_SFX_PYTHON="C:\Audio\Stable\.venv\Scripts\python.exe"
 ```
 
 Choose **Check model** to load the cached model without generating audio. Opening the panel only checks configuration. Checking and generating start a separate Python process each time. The bridge requests offline mode, omits API credentials from its environment and loads only `small-sfx`. It returns a mono or stereo 24-bit PCM WAV. The editor never installs packages or fetches weights for you. Slow systems may time out. Try a shorter sound or link an existing WAV.
+
+#### Use ElevenLabs SFX v3
+
+In **Mix → Generate SFX…**, switch **Generator** to **ElevenLabs SFX v3 · 48 kHz**. This option needs internet access and your own ElevenLabs account. It works independently of the visual AI settings and requires no Python installation.
+
+1. Follow [ElevenLabs API authentication](https://elevenlabs.io/docs/api-reference/authentication) to create a separate key. Limit access to sound generation and set a small credit limit. Check [plan terms](https://elevenlabs.io/pricing) and usage rights before sharing commercial work.
+2. Open **Manage key**. Paste the key and choose **Use for session**. On Windows, **Save and use** encrypts it for the current account. Read the storage status above the key field. Saving makes no provider request. The first generation tests access and can incur charges. To switch back to an environment key, choose **Remove key**. This also removes any saved audio key for this Windows account.
+3. Set the length and **Prompt influence**. Try 0.30 for variety and 0.65 for a closer match. Click **Generate with ElevenLabs** once. The local editor sends your description, length, influence and the fixed `eleven_text_to_sound_v3` model ID to the [sound generation endpoint](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert) using the audio key. The project, layer names, images, linked recordings and camera stay local.
+4. Compare the take with a local one and save the source WAV for relinking. **Reuse settings** restores the description and controls. It never starts a new request. This model has no seed control here. Two calls can sound different.
+
+The editor requests a one-shot 48 kHz WAV, checks the audio and removes non-audio metadata. It sends no automatic retries. Cancelling or reaching the two-minute cloud timeout may still use credits. Check your provider dashboard before trying again. A session key lasts until the local server stops. You can also set `ELEVENLABS_API_KEY` in a private `.env` and restart. The editor never modifies that file. If you use an extracted Windows download, `server.mjs` and `.env` belong in its `app` folder.
 
 ### Save a sound effect
 

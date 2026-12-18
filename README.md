@@ -12,7 +12,9 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v3.4.0** · Light the same plume two ways. In **Parts → New effect**, search for `smoke-column` and apply it. Pause at 1.3 seconds, then switch between **Moonlit smoke** and **Amber smoke** under **Look → Lighting**. Try softer shadows to bring out wisps. Choose Low, Medium or High to see the controls. [Light smoke](docs/authoring.md#light-smoke)
+**New in v3.5.0** · Give an ice burst its own sound. In the downloaded editor, open **Mix → Generate SFX…**, pick **Ice fracture** and set 1.5 seconds. Compare up to four takes, choose **Save original WAV**, then **Use on layer → Apply mix**. Reloading clears the audio. Keep that WAV to relink it.
+
+**Choose how to generate.** [Stable Audio 3 Small SFX](docs/authoring.md#generate-a-sound) runs offline after separate setup. For [ElevenLabs SFX v3](docs/authoring.md#use-elevenlabs-sfx-v3), open **Manage key**. Generation sends your description and sound controls to ElevenLabs and uses credits. Each take lasts 0.5–30 seconds. The built-in mixer still works without either service.
 
 **Reuse an effect in your game.** Aim one effect at several targets. In a new engine export, call `SetTargetLocation` with a world point, `SetRadius(1.5f)` and `Play()`. Keep the five original Cast layers together for a moving shot. Your game handles collisions. [Unreal](unreal/INSTALL.txt) · [Unity](unity/INSTALL.txt) · [Godot](godot/INSTALL.txt)
 
@@ -22,7 +24,7 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 
 **Mix your own sound.** Open **Mix** beside **SE**. Compare eight takes against the picture, isolate a layer and choose **Save WAV**. Try **Link WAV…** with a recording or a generated effect. The audio stays in the current tab. Relink the same file after reloading. [Mix a sound](docs/authoring.md#listen-while-editing)
 
-**Generate a sound on your device.** In the downloaded editor, choose **Mix → Generate SFX…** and try **Ice fracture**. Compare up to four takes, choose **Save original WAV** and use one on the layer. [Set up Stable Audio 3 Small SFX](docs/authoring.md#generate-a-sound) separately. Each sound lasts 0.5–30 seconds. The built-in mixer works without a model.
+**Light smoke.** Compare two lighting setups on the same plume. In **Parts → New effect**, search for `smoke-column` and apply it. Pause at 1.3 seconds, then switch between **Moonlit smoke** and **Amber smoke** under **Look → Lighting**. Try softer shadows to bring out wisps. Choose Low, Medium or High to see the controls. [Light smoke](docs/authoring.md#light-smoke)
 
 **Time a projectile.** Choose **Cast** and fire an Ember shot, Frost lance or Storm bolt. Drag the view, adjust the target offset and jump straight to impact. Turn on **Use current effect on hit** to turn your own VFX into the landing effect. Apply to get editable layers or use `tsubunova_cast` from MCP. Leave five layers free and keep the shot within 30 seconds. The target sphere is a preview guide. [Try a cast](docs/authoring.md#cast-a-projectile)
 

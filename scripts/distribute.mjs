@@ -51,7 +51,8 @@ const start=(version,win)=>{
 ${win?'Extract the whole ZIP and double-click':'Extract the ZIP, open a terminal here and run'} ${launch}
 Open http://127.0.0.1:4317/ in a WebGL 2 browser. Keep the terminal open.
 Choose Parts > New effect > Combinations. Select an effect, then Apply.
-Select SE to preview sound effects. Audio starts muted and stays in the editor.
+Select SE to preview sound effects. Audio starts muted. Use Mix to save a WAV.
+Mix > Generate SFX is optional. Set up Stable Audio locally or use ElevenLabs credits.
 Press V, choose Load sample views in the empty panel, then Play camera move.
 Save your project as JSON before closing. Press Ctrl+C to stop the server.
 Local editing and MCP need no separate generation API key.
@@ -59,21 +60,24 @@ Local editing and MCP need no separate generation API key.
 日本語
 ZIP をすべて展開して ${launch} を実行します。ブラウザ上部で日本語に切り替えられます。
 「パーツ」→「新規作成」→「組み合わせ作例」で作品を選び、「適用」を押します。
-初期状態は消音です。SE を押すとエディター内で効果音を試聴できます。
+初期状態は消音です。SE で試聴し、ミックスでWAVを保存できます。
+ミックスの「効果音を生成」は任意です。Stable Audioの準備またはElevenLabsのクレジットが必要です。
 V で視点の一覧を開き、空の状態で「作例の視点を読み込む」→「カメラ移動を再生」を選びます。
 終了前に作品を保存し、ターミナルで Ctrl+C を押します。
 
 简体中文
 解压整个 ZIP 文件并运行 ${launch}。在浏览器顶部切换语言。
 在“部件”中选择“新建特效”，从“组合示例”中选择作品并点击“应用”。
-默认静音。点击 SE 可在编辑器中试听音效。
+默认静音。点击 SE 试听，用“混音”保存 WAV。
+“混音”中的“生成音效”为可选功能，需要设置本地 Stable Audio 或使用 ElevenLabs 额度。
 按 V，在空白的视角面板中选择“载入示例视角”，再点击“播放镜头运动”。
 保存作品后，在终端中按 Ctrl+C 停止服务。
 
 한국어
 ZIP 파일을 모두 풀고 ${launch} 명령을 실행하세요. 브라우저 상단에서 언어를 바꿀 수 있습니다.
 파츠에서 새 효과를 선택한 뒤 조합 예제에서 작품을 고르고 적용을 누르세요.
-처음에는 음소거 상태입니다. SE를 눌러 편집기에서 효과음을 들어 보세요.
+처음에는 음소거 상태입니다. SE로 들어 보고 믹스에서 WAV를 저장하세요.
+믹스의 효과음 생성은 선택 사항입니다. 로컬 Stable Audio를 설정하거나 ElevenLabs 크레딧을 사용하세요.
 V를 누르고 시점 목록이 비어 있으면 예제 시점 불러오기 → 카메라 이동 재생을 선택하세요.
 작품을 저장한 다음 터미널에서 Ctrl+C를 눌러 종료하세요.
 
@@ -85,6 +89,7 @@ Never redistribute your working directory with saved settings or revisions.
 
 ${guide}
 ${guide}/mcp
+https://github.com/HarukiExplorer/tsubunova/blob/v${version}/docs/authoring.md#generate-a-sound
 `.replaceAll('\n',win?'\r\n':'\n'));
 };
 

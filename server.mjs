@@ -69,7 +69,7 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
         if(!assets.has(name)) return send(404,{error:'Not found'});
         return send(200,await readFile(new URL('./web/'+name,import.meta.url)),types[name.split('.').pop()]);
       }
-      if(req.method!=='POST' || !['/api/sfx/status','/api/sfx/check','/api/sfx/generate','/api/export','/api/generate','/api/check-angles','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
+      if(req.method!=='POST' || !['/api/sfx/status','/api/sfx/settings','/api/sfx/clear','/api/sfx/check','/api/sfx/generate','/api/export','/api/generate','/api/check-angles','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
       if(req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json')
         return send(403,{error:'JSON only'});
       const chunks=[];

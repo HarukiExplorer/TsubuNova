@@ -871,7 +871,17 @@ dialog:has(#cast-panel){width:min(1030px,96vw);max-height:95dvh;overflow-y:auto}
 #sfx-target{flex:1;min-width:6em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:right;color:#bdc0ca}
 .sfx-form,.sfx-shelf{display:flex;flex-direction:column;gap:11px;min-width:0}
 .sfx-badge{font-size:11px;font-weight:600;color:#97e4d4;padding:2px 8px;border:1px solid #365551;border-radius:10px;background:#1e3433}
-#sfx-local{display:grid;gap:8px;padding:11px 13px;background:#24262e;border:1px solid #373944;border-radius:8px}
+#sfx-panel .sfx-badge.cloud{border-color:#80533b;color:#ffbe92;background:#3c2b22}
+#sfx-provider{flex:1;min-width:145px}
+#sfx-key-status{font-size:12px;color:#9ee3d2}
+#sfx-credentials{border-top:1px solid #3b3d45;padding-top:8px}
+#sfx-credentials summary{cursor:pointer;font-size:12px;color:#d4deed;font-weight:600}
+#sfx-credentials>.mix-row{margin:8px 0}
+#sfx-credentials #sfx-key{flex:1;min-width:132px;border:1px solid #414553;border-radius:6px;background:#121319;padding:7px 9px}
+#sfx-credentials #sfx-remember{color:#bdeddf;background:#24423e}
+#sfx-key-notice.error{color:#ffae8c;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#sfx-influence-help{margin-top:-6px}
+#sfx-local,#sfx-cloud{display:grid;gap:8px;padding:11px 13px;background:#24262e;border:1px solid #373944;border-radius:8px}
 #sfx-panel a{color:#ffb788;font-size:12px}
 #sfx-panel select{max-width:100%}
 #sfx-panel label{color:#d8dae2;font-size:12px;font-weight:600}
