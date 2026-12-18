@@ -40,6 +40,7 @@ export function bindDemo({modal,notice,download,current,shot,shots,load}) {
         <option value="" disabled selected data-i18n="demo.sample"></option>
         <option value="weave">Aurora Weave</option>
         <option value="shader">Astral Bloom</option>
+        <option value="relay">Pulse Relay</option>
         <option value="cascade">Ember Cascade</option>
         <option value="garden">Moon Garden</option>
         <option value="stone">Crystal Vein</option>

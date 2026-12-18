@@ -22,7 +22,7 @@ test('the demo bundles only published assets and excludes the local server and i
   assert.deepEqual([...out.keys()].sort(),[
     '_headers','LICENSE.txt','SOUND-CREDITS.txt','main.js','card.js','audio.js','movie.js','gas.wgsl','mark.svg','parts.png','materials.png',
     'presets.png','foley.wav','index.html','studio.css','tsubunova.wasm','tsubunova-hd.wasm',
-    'examples/MoonGarden.views.json',...['AstralBloom','AuroraWeave','EmberCascade','MoonGarden','AzureHelix','Stone']
+    'examples/MoonGarden.views.json',...['AstralBloom','AuroraWeave','EmberCascade','PulseRelay','MoonGarden','AzureHelix','Stone']
       .map(s=>'examples/'+s+'.tsubunova.json')
   ].sort());
   const html=out.get('index.html').toString();

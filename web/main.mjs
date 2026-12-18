@@ -52,6 +52,7 @@ const demo=location.hash.slice(1)||(import.meta.webDemo?'weave':'');
 const examples={
   weave:['AuroraWeave','nodes.weavePrompt'],
   cascade:['EmberCascade','force.prompt'],
+  relay:['PulseRelay','flow.prompt'],
   stone:['Stone','main.stonePrompt'],
   shader:['AstralBloom','main.shaderPrompt'],
   helix:['AzureHelix','main.helixPrompt'],
@@ -93,6 +94,7 @@ async function loadSample(id) {
   if(!next||dialog.open||snapshot()!==before) return;
   details.select(id==='cascade'?'forces':'basic');
   replace(next);
+  if(id==='relay') openRelay();
   usePrompt(id);
   repeatPreview=true;
   $('loop').setAttribute('aria-pressed','true');
@@ -607,7 +609,14 @@ async function animate(now) {
   }
   requestAnimationFrame(animate);
 }
+function openRelay() {
+  const index=project.layers.findIndex(l=>l.event==='cue');
+  if(index<0) return;
+  choose(index);
+  if($('flow-panel').hidden) $('effect-graph').click();
+}
 update();scheduleAngleCheck();
+if(example&&demo==='relay') openRelay();
 if(import.meta.webDemo) document.body.inert=false;
 requestAnimationFrame(animate);
 
@@ -687,6 +696,7 @@ $('help').onclick=()=>modal(tr('help.title'),`
     <a class="accent" href="/#stone" target="_blank" rel="noopener">${tr('help.rock')}</a> ·
     <a class="accent" href="/#helix" target="_blank" rel="noopener">${tr('help.helix')}</a> ·
     <a class="accent" href="/#weave" target="_blank" rel="noopener">${tr('nodes.weave')}</a> ·
+    <a class="accent" href="/#relay" target="_blank" rel="noopener">Pulse Relay</a> ·
     <a class="accent" href="/#cascade" target="_blank" rel="noopener">${tr('force.example')}</a> ·
     <a class="accent" href="/#garden" target="_blank" rel="noopener">${tr('help.garden')}</a></p>
   <p>${tr('help.curves')}</p>

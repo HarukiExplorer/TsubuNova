@@ -9,7 +9,7 @@ import {checkRelease} from './check-release.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const assets=['tsubunova.wasm','tsubunova-hd.wasm','gas.wgsl','parts.png','materials.png','presets.png','mark.svg','foley.wav'];
-const projects=['AuroraWeave','EmberCascade','Stone','AstralBloom','AzureHelix','MoonGarden'];
+const projects=['AuroraWeave','EmberCascade','PulseRelay','Stone','AstralBloom','AzureHelix','MoonGarden'];
 
 export async function demoFiles(files) {
   const get=name=>{

@@ -1,0 +1,346 @@
+{
+  "duration": 2.5,
+  "focus": 80,
+  "layers": [
+    {
+      "color": "#3666ff",
+      "count": 226,
+      "enabled": true,
+      "endColor": "#eaffff",
+      "glow": 1.14,
+      "gravity": 0,
+      "height": 117,
+      "keys": [
+        {
+          "at": 0,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 0
+        },
+        {
+          "at": 0.35,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 0.71
+        },
+        {
+          "at": 0.8,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 1.42
+        },
+        {
+          "at": 1,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 0
+        }
+      ],
+      "life": 1,
+      "motion": "infall",
+      "name": "Gather",
+      "offset": 80,
+      "radius": 144,
+      "sfx": {
+        "gain": -3,
+        "pan": 0,
+        "pitch": -2,
+        "voice": "charge"
+      },
+      "shape": "spark",
+      "size": 1.15,
+      "spread": 0.5,
+      "trail": 0.22,
+      "turns": 0.72
+    },
+    {
+      "color": "#63d9ff",
+      "count": 1,
+      "cueAt": 0.75,
+      "depth": 0.95,
+      "enabled": true,
+      "endColor": "#905aff",
+      "event": "cue",
+      "glow": 1.22,
+      "gravity": 0,
+      "height": 0,
+      "keys": [
+        {
+          "at": 0,
+          "channel": "scale",
+          "ease": "smooth",
+          "value": 0.03
+        },
+        {
+          "at": 0.22,
+          "channel": "scale",
+          "ease": "smooth",
+          "value": 0.58
+        },
+        {
+          "at": 0.38,
+          "channel": "scale",
+          "ease": "smooth",
+          "value": 1.02
+        },
+        {
+          "at": 1,
+          "channel": "scale",
+          "ease": "smooth",
+          "value": 1.45
+        },
+        {
+          "at": 0,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 0
+        },
+        {
+          "at": 0.25,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 1.25
+        },
+        {
+          "at": 0.59,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 0.85
+        },
+        {
+          "at": 1,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 0
+        }
+      ],
+      "life": 0.94,
+      "motion": "shader",
+      "name": "Crown",
+      "offset": 80,
+      "radius": 57,
+      "sfx": {
+        "gain": -11,
+        "pan": -0.25,
+        "pitch": 6,
+        "voice": "glass"
+      },
+      "shader": "float ripple = fbm(4*x+z*2+2*t,4*y-z*3);\nfloat line = exp(-38*abs(z+.38*sin(3*a+2*t)+.3*ripple));\nfloat flare = exp(-28*abs(ripple-.46-t*.36));\nfloat k = line*(1-t)*1.4+.04+.65*flare;\nreturn vec4(red*k,green*k,blue*k,0);",
+      "shape": "spark",
+      "size": 3,
+      "spread": 0.5,
+      "surface": "shell",
+      "trail": 0,
+      "trigger": 0,
+      "turns": 0.14
+    },
+    {
+      "color": "#fffbce",
+      "count": 1,
+      "depth": 0.67,
+      "enabled": true,
+      "endColor": "#ff9851",
+      "event": "end",
+      "glow": 1.3,
+      "gravity": 0,
+      "height": 0,
+      "life": 0.92,
+      "motion": "wave",
+      "name": "Wave",
+      "offset": 80,
+      "radius": 139,
+      "sfx": {
+        "gain": 0,
+        "pan": 0,
+        "pitch": -4,
+        "voice": "nova"
+      },
+      "shape": "spark",
+      "size": 3,
+      "spread": 0.5,
+      "surface": "shell",
+      "trail": 0,
+      "trigger": 0,
+      "turns": 0
+    },
+    {
+      "color": "#ffdaa2",
+      "count": 203,
+      "delay": 0.025,
+      "enabled": true,
+      "endColor": "#ff5267",
+      "event": "end",
+      "glow": 1.17,
+      "gravity": -68,
+      "height": 135,
+      "life": 1.02,
+      "motion": "nova",
+      "name": "Rays",
+      "offset": 80,
+      "radius": 165,
+      "sfx": {
+        "gain": -7,
+        "pan": 0.26,
+        "pitch": 3,
+        "voice": "rush"
+      },
+      "shape": "spark",
+      "size": 1.12,
+      "spread": 0.5,
+      "trail": 0.105,
+      "trigger": 0,
+      "turns": 0
+    },
+    {
+      "color": "#22cfff",
+      "count": 47,
+      "delay": 0.18,
+      "enabled": true,
+      "endColor": "#3155ff",
+      "event": "start",
+      "glow": 1.54,
+      "gravity": 0,
+      "height": 115,
+      "life": 0.68,
+      "motion": "bolt",
+      "name": "Arc",
+      "offset": 80,
+      "radius": 95,
+      "sfx": {
+        "gain": -1,
+        "pan": -0.09,
+        "pitch": -3,
+        "voice": "electric"
+      },
+      "shape": "spark",
+      "size": 1.63,
+      "spread": 0.86,
+      "trail": 0.38,
+      "trigger": 1,
+      "turns": 0
+    },
+    {
+      "color": "#fff4bd",
+      "count": 720,
+      "delay": 0.05,
+      "enabled": true,
+      "endColor": "#ff5730",
+      "event": "start",
+      "glow": 1.32,
+      "gravity": -30,
+      "height": 117,
+      "life": 1.43,
+      "motion": "burst",
+      "name": "Sparks",
+      "offset": 80,
+      "radius": 137,
+      "sfx": {
+        "gain": -9,
+        "pan": 0.18,
+        "pitch": 5,
+        "voice": "sparkle"
+      },
+      "shape": "spark",
+      "size": 1.31,
+      "spread": 0.5,
+      "trail": 0,
+      "trigger": 2,
+      "turns": 0
+    },
+    {
+      "color": "#ff9e38",
+      "count": 1,
+      "cueAt": 0.05,
+      "depth": 0.96,
+      "enabled": true,
+      "endColor": "#e9714e",
+      "event": "cue",
+      "glow": 1.17,
+      "gravity": 0,
+      "height": 0,
+      "keys": [
+        {
+          "at": 0,
+          "channel": "scale",
+          "ease": "smooth",
+          "value": 0.3
+        },
+        {
+          "at": 0.12,
+          "channel": "scale",
+          "ease": "smooth",
+          "value": 1.13
+        },
+        {
+          "at": 0.74,
+          "channel": "scale",
+          "ease": "smooth",
+          "value": 0.58
+        },
+        {
+          "at": 1,
+          "channel": "scale",
+          "ease": "smooth",
+          "value": 0.04
+        },
+        {
+          "at": 0,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 0
+        },
+        {
+          "at": 0.08,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 1
+        },
+        {
+          "at": 0.65,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 0.84
+        },
+        {
+          "at": 1,
+          "channel": "glow",
+          "ease": "smooth",
+          "value": 0
+        }
+      ],
+      "life": 1.19,
+      "motion": "shader",
+      "name": "Heart",
+      "offset": 80,
+      "radius": 22,
+      "sfx": {
+        "gain": -6,
+        "pan": -0.17,
+        "pitch": -3,
+        "voice": "embers"
+      },
+      "shader": "float phase = tau*t;\nfloat n = fbm(3.2*x+2*z+sin(phase),3.2*y+z+cos(phase));\nfloat f = fbm(8*x-4*z+1.4*n,8*y+2*z-1.4*n);\nfloat seam = abs(n+0.32*f-0.68);\nfloat lace = exp(-80*seam)+0.33*exp(-20*seam);\nfloat heat = 0.08+0.7*n*f+0.49*lace;\nfloat rim = exp(-29*abs(z));\nreturn vec4(red*heat+0.64*rim,green*heat+0.45*lace,blue*heat+0.13*lace,0);",
+      "shape": "star",
+      "size": 3,
+      "spread": 0.5,
+      "surface": "shell",
+      "trail": 0,
+      "trigger": 3,
+      "turns": 1
+    }
+  ],
+  "look": {
+    "bloom": 0.85,
+    "contrast": 1.1,
+    "exposure": 0,
+    "light": 1,
+    "quality": "medium",
+    "shadow": 1,
+    "turbulence": 1
+  },
+  "loop": false,
+  "name": "Pulse Relay",
+  "seed": 40516,
+  "span": 362,
+  "version": 1
+}
