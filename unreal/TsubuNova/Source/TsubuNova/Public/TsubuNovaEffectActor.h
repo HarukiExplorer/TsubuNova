@@ -9,6 +9,7 @@ class UMaterialInterface;
 class UTexture2D;
 class UMaterialInstanceDynamic;
 struct FTsubuNovaSpatialState;
+struct FTsubuNovaLiveState;
 
 UCLASS(Blueprintable)
 class TSUBUNOVA_API ATsubuNovaEffectActor : public AActor
@@ -22,6 +23,12 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="TsubuNova", meta=(ClampMin="0", ExposeOnSpawn="true"))
     int32 EffectIndex = 0;
+
+#if WITH_EDITORONLY_DATA
+    /** Read TsubuNova.tnlive next to the .uproject during Play in Editor. */
+    UPROPERTY(EditAnywhere, Category="TsubuNova")
+    bool bLiveLink = false;
+#endif
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="TsubuNova", meta=(ClampMin="0.0"))
     float PlayRate = 1.f;
@@ -90,6 +97,9 @@ private:
     int32 ActiveIndex = INDEX_NONE;
     int32 VertexCount = 0;
     TSharedPtr<FTsubuNovaSpatialState> SpatialState;
+#if WITH_EDITOR
+    TSharedPtr<FTsubuNovaLiveState> LiveState;
+#endif
     TArray<FVector> Positions;
     TArray<FLinearColor> Colors;
     TArray<FVector2D> UV, Params, PhaseUV;

@@ -484,6 +484,29 @@ The player applies changes on the next frame. For a moving destination, pass an 
 
 See the code examples for [Unreal C++ and Blueprint](../unreal/INSTALL.txt), [Unity C#](../unity/INSTALL.txt) and [Godot .NET](../godot/INSTALL.txt). When upgrading in Unreal, run `TsubuNova.InstallMaterial` and assign the new versioned material from the ZIP instructions.
 
+### Preview changes with Live Link
+
+The downloaded editor can update a running effect in Unreal Engine 5.8, Unity 6 or Godot 4.8 .NET. One local file carries numbers from TsubuNova to the game editor. This works without an account, network connection or AI provider.
+
+1. In desktop Chrome or Edge, open the downloaded TsubuNova editor. Open **Help and shortcuts → Pulse Relay** and export it to your engine. Extract the ZIP and follow **README.txt** to install the player.
+2. Put **TsubuNova.tnlive** in the root of the game project. Single-effect ZIPs include it at the top level. For a library copy **Live/0/TsubuNova.tnlive** for effect index 0, or choose the matching index. Keep just one active file per project root.
+3. In **Export → Live Link**, select that copy. Check the matching-export message and choose **Allow file updates**. Your browser may also ask for write access. TsubuNova uses the handle in the current tab only. No path or handle goes into the saved project.
+4. Set the opt-in control below and play the scene. For a one-shot effect, enable the control before playback or restart the instance. A linked player loops while the editor is playing. Pause in TsubuNova and drag the playhead to hold a specific time in the engine.
+
+| Engine | File location | Preview control |
+| --- | --- | --- |
+| Unreal Engine | Beside the .uproject file, outside Plugins | Enable **Live Link** on the TsubuNova Effect Actor and use Play in Editor. |
+| Unity | Beside the Assets folder, outside it | Enable **Live Link** on the TsubuNova Effect component and enter Play Mode. |
+| Godot .NET | Beside project.godot, already in place for the single-effect demo | Enable **Live Link Enabled** on the player, or press **L** in the exported demo. |
+
+Pause Pulse Relay at 1.38 s. Change the start color or radius of Crown. In **Graph**, move its trigger from 75% to 50% and scrub back to 0.60 s to see the difference. The player polls the file about eight times per second. Updates include colors, size, glow, lifetime, radius, height, turns, spread, gravity, offset, resolved delays, existing trail lengths and force values. Realtime playback uses each player's own clock, speed and camera. Scrubbing sends time directly.
+
+**Live Link** in the viewport shows file status. It cannot confirm that an engine read the file. Click the badge and choose **Stop updates** before closing the tab or sharing the project. This marks the file inactive so enabled players return to the exported values. If the tab closes unexpectedly the file can keep its last values. Disable the control in the engine, or replace the file with the original inactive copy. Keep the file out of source control and packaged games. The readers are editor-only.
+
+- **Changes that need a new export** include project or layer renames, layer order, visibility, motion, particle count, adding or removing trails, project settings, motion paths, keys, shaders, textures, meshes, adding forces and changing collision geometry. An incompatible edit pauses updates. Undo it or stop, export and install the new assets. Reopen the player after rebuilding its scripts.
+- **Preview limits** include one connected file per tab. All enabled instances of a matching clip in that project can read it. They use the live particle fallback for smoke while linked. Sound, baked volumes and scene objects stay outside the link. Export again to keep the final settings in the game build.
+- If the file is missing, changed by another writer, or access is denied, stop other writers, restore the file if needed and select it again. A mismatched export, a bad checksum or a packet outside the supported bounds cannot replace an engine clip.
+
 ### Smooth a transparent atlas
 
 In **Export → Flipbook**, **Edge smoothing** at 2×2 averages four samples of brightness and coverage before tone mapping. **Motion blur** takes two or four centered samples across half a frame. Fast sparks leave short streaks. These options keep the same tile size and two-pixel gutter. Combining both can take up to 16 samples per pixel. Leave both at their defaults for the fastest export. When enabled, `Atlas.json` records the settings in `sampling`.

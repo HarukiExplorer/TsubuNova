@@ -66,3 +66,21 @@ and preserve their paths and links. Other clips place their focus at the
 target. Call the method again to track a moving point. ClearTargetLocation()
 restores the original path. Timing and hit or miss effects stay as authored.
 Your game handles collisions, damage and sound playback.
+
+Live Link (optional, game editor only)
+For Play in Editor, put TsubuNova.tnlive beside the .uproject file
+(outside Plugins). Enable Live Link on the TsubuNova Effect Actor.
+For multiple effects, use Live/<EffectIndex>/TsubuNova.tnlive from the ZIP.
+Use only one such file per game project at a time.
+
+In the downloaded TsubuNova editor on desktop Chrome or Edge, open the
+original project. Select Export > Live Link, choose the file in your game
+project and allow updates. Run the scene. Restart any finished one-shots.
+Pause in TsubuNova and seek to hold a frame. The player reads numbers about
+eight times per second. Live smoke uses particles. No audio is transferred.
+
+Click the Live Link badge and use Stop updates before closing the tab.
+If interrupted, turn off the player option to resume the original effect.
+Keep this file out of source control and game builds. Export again when
+changing assets, paths, the layer layout or particle counts, and to keep
+the finished effect in your game.

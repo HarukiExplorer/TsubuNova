@@ -16,6 +16,11 @@ namespace TsubuNova
         [Export] public bool UseVolumeCache { get; set; } = true;
         [Export] public float VolumeLodDistance { get; set; } = 18f;
         [Export] public bool UseParticleLod { get; set; } = true;
+#if TOOLS
+        [Export] public bool LiveLinkEnabled { get; set; }
+        private LiveFrame link;
+        private string liveRoot;
+#endif
         [Signal] public delegate void FinishedEventHandler();
 
         public float Seconds { get; private set; }
@@ -89,15 +94,41 @@ namespace TsubuNova
         public void Seek(float time)
         {
             if (mesh == null) return;
-            if (clip != Library.Clips[Index] || wantedCache != UseVolumeCache) SelectClip();
+            ResolveClip(out float held);
             finished = false;
-            Seconds = Mathf.Clamp(time, 0f, clip.Duration);
+            Seconds = held >= 0f ? held : Mathf.Clamp(time, 0f, clip.Duration);
             DrawFrame();
         }
 
-        private void SelectClip()
+        private bool ResolveClip(out float held)
         {
-            clip = Library.Clips[Index];
+            int index = Index;
+            var next = Library.Clips[index];
+            bool linked = false, continuing = false;
+            held = -1f;
+#if TOOLS
+            if (LiveLinkEnabled) {
+                if (link == null) {
+                    link = new LiveFrame();
+                    liveRoot = ProjectSettings.GlobalizePath("res://");
+                }
+                continuing = link.Owns(index, clip);
+                next = link.Resolve(index, liveRoot, Time.GetTicksMsec() * .001);
+                linked = link.Current != null;
+                if (linked) held = link.Time;
+            } else link = null;
+#endif
+            if (clip != next || wantedCache != UseVolumeCache) {
+                SelectClip(next);
+                if (!continuing || !linked) Seconds = 0f;
+                finished = false;
+            }
+            return linked;
+        }
+
+        private void SelectClip(Clip value)
+        {
+            clip = value;
             states = new Spatial[clip.Layers.Length];
             wantedCache = UseVolumeCache;
             cache = null;
@@ -204,14 +235,14 @@ namespace TsubuNova
 
         public override void _Process(double delta)
         {
-            if (clip != Library.Clips[Index] || wantedCache != UseVolumeCache) {
-                Restart();
-                return;
-            }
+            var previous = clip;
+            bool cacheChanged = wantedCache != UseVolumeCache;
+            bool linked = ResolveClip(out float held);
             if (finished) return;
-            if (!Paused) Seconds += (float)delta * Mathf.Max(0f, PlayRate);
-            if (Seconds >= clip.Duration && !Paused) {
-                if (clip.Loop) Seconds %= clip.Duration;
+            if (held >= 0f) Seconds = held;
+            else if (!Paused && !cacheChanged && previous == clip) Seconds += (float)delta * Mathf.Max(0f, PlayRate);
+            if (Seconds >= clip.Duration && !Paused && held < 0f) {
+                if (linked || clip.Loop) Seconds %= clip.Duration;
                 else {
                     finished = true;
                     Visible = false;

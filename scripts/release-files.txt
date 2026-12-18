@@ -20,6 +20,7 @@ core/surface.inc
 demo/_headers
 demo/card-worker.mjs
 demo/check-browser.mjs
+demo/check-live.mjs
 demo/check-sound.mjs
 demo/demo.css
 demo/deploy.mjs
@@ -70,6 +71,7 @@ lib/export-worker.mjs
 lib/export.mjs
 lib/flipbook.mjs
 lib/gpu.mjs
+lib/live.mjs
 lib/performance.mjs
 lib/quality.mjs
 lib/settings.mjs
@@ -106,6 +108,7 @@ scripts/render.mjs
 scripts/spatial.mjs
 scripts/verify-godot.mjs
 scripts/verify-gpu.mjs
+scripts/verify-live.mjs
 scripts/verify-parts.mjs
 scripts/verify-shaders.mjs
 scripts/verify.mjs
@@ -131,6 +134,9 @@ test/history.test.mjs
 test/i18n.test.mjs
 test/instances.test.mjs
 test/lighting.test.mjs
+test/live.cpp
+test/live.cs
+test/live.test.mjs
 test/lod.test.mjs
 test/materials.test.mjs
 test/mcp.test.mjs
@@ -163,6 +169,7 @@ test/volume.test.mjs
 unity/INSTALL.txt
 unity/TsubuNovaBake.cs
 unity/TsubuNovaEffect.cs
+unity/TsubuNovaLive.cs.in
 unity/TsubuNovaOptics.cginc
 unity/TsubuNovaParticle.shader
 unity/TsubuNovaSimulation.cs
@@ -172,6 +179,7 @@ unity/TsubuNovaSprite.cginc
 unity/TsubuNovaSrp.shader.in
 unreal/INSTALL.txt
 unreal/TsubuNova/Source/TsubuNova/Private/TsubuNovaEffectActor.cpp
+unreal/TsubuNova/Source/TsubuNova/Private/TsubuNovaLive.h.in
 unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaBake.h
 unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaCore.h
 unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaEffectActor.h
@@ -216,6 +224,9 @@ web/index.html
 web/inspector.mjs
 web/instances.mjs
 web/lighting.mjs
+web/live-panel.mjs
+web/live-session.mjs
+web/live.mjs
 web/locales/en.mjs
 web/locales/ja.mjs
 web/locales/ko.mjs

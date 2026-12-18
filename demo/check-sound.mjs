@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
+import {checkLive} from './check-live.mjs';
 import {server} from '../server.mjs';
 import {parseProject} from '../web/project.mjs';
 import {waveFile} from '../web/mix.mjs';
@@ -110,6 +111,7 @@ export async function checkSound(browser) {
     const storage=await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
     assert.doesNotMatch(storage,/fixture ice crack|fixture-audio-key/);
     assert.equal(parseProject(json).layers[0].sfx.voice,'sample');
+    await checkLive(page,json);
     assert.deepEqual(issues,[]);
     console.log('Chrome verified private sound generation, original WAV download and linking with synthetic audio.');
   } finally {

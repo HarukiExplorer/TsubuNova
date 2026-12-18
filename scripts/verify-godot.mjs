@@ -6,6 +6,7 @@ import {buildShot} from '../web/action.mjs';
 import {colliderFixture,modelFixtures,textureFixture} from '../test/fixtures.mjs';
 import {materialNames,materialStudy} from '../web/materials.mjs';
 import {entries} from '../lib/export.mjs';
+import {liveFrame,liveKey,liveName} from '../web/live.mjs';
 import {lookDefaults,parseProject} from '../web/project.mjs';
 import {makeLayer,presets} from '../web/presets.mjs';
 
@@ -31,6 +32,9 @@ for(const [file,bytes] of entries(clips,'godot')) {
   mkdirSync(dirname(target),{recursive:true});
   writeFileSync(target,bytes);
 }
+const moved=structuredClone(clips[0]);
+for(const layer of moved.layers) layer.offset+=25;
+writeFileSync(join(dir,liveName),liveFrame(moved,await liveKey(clips[0]),{time:.375}));
 copyFileSync(new URL('./GodotProbe.cs',import.meta.url),join(dir,'GodotProbe.cs'));
 writeFileSync(join(dir,'Probe.tscn'),`[gd_scene load_steps=2 format=3]
 

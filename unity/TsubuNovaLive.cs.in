@@ -1,0 +1,97 @@
+#if LIVE_EDITOR
+using System;
+using System.IO;
+
+namespace TsubuNova
+{
+    // Shared by Unity and Godot. Each player owns its copy of the live state.
+    internal sealed class LiveFrame
+    {
+        public const int Limit=LIVE_LIMIT;
+        private static readonly byte[][] Keys={
+            /* KEYS */
+        };
+        private int lastIndex=-1;
+        private double next;
+        public Clip Current {get;private set;}
+        public float Time {get;private set;}
+        public uint Stamp {get;private set;}
+        public bool Owns(int index,Clip clip) {return index==lastIndex&&Current!=null&&clip==Current;}
+
+        private static uint Checksum(byte[] data,int count)
+        {
+            uint sum=0xffffffffu;
+            for(int i=0;i<count;i++) {
+                sum^=data[i];
+                for(int k=0;k<8;k++) sum=(sum>>1)^((sum&1u)!=0?0xedb88320u:0u);
+            }
+            return ~sum;
+        }
+        private static bool Apply(ref Layer l,float[] x)
+        {
+            /* RULES */
+            return true;
+        }
+
+        internal bool Read(int index,byte[] bytes)
+        {
+            if(bytes==null||!BitConverter.IsLittleEndian||index<0||index>=Library.Clips.Length||
+                bytes.Length<36||bytes.Length>Limit||BitConverter.ToUInt32(bytes,0)!=0x314c4e54u) return false;
+            var src=Library.Clips[index];
+            int count=src.Layers.Length;
+            if(count<1||count>24||BitConverter.ToInt32(bytes,24)!=count||
+                bytes.Length!=36+count*4*LIVE_STRIDE||BitConverter.ToUInt32(bytes,20)>1) return false;
+            for(int i=0;i<16;i++) if(bytes[4+i]!=Keys[index][i]) return false;
+            uint sum=BitConverter.ToUInt32(bytes,bytes.Length-4);
+            if(Checksum(bytes,bytes.Length-4)!=sum) return false;
+            for(int i=28;i<bytes.Length-4;i+=4)
+                if((BitConverter.ToUInt32(bytes,i)&0x7f800000u)==0x7f800000u) return false;
+            float time=BitConverter.ToSingle(bytes,28);
+            if(!(time==-1f||(time>=0f&&time<=src.Duration))) return false;
+            if(lastIndex==index&&Current!=null&&Stamp==sum) return true;
+            var layers=(Layer[])src.Layers.Clone();
+            var values=new float[LIVE_STRIDE];
+            for(int i=0;i<count;i++) {
+                Buffer.BlockCopy(bytes,32+i*4*LIVE_STRIDE,values,0,4*LIVE_STRIDE);
+                if(!Apply(ref layers[i],values)) return false;
+            }
+            Current=BitConverter.ToUInt32(bytes,20)==0?null:
+                new Clip(src.Seed,src.Duration,src.Loop,layers,false,src.Turbulence,
+                    src.LodStart,src.LodEnd,src.Focus,src.Cast);
+            Time=time;Stamp=sum;lastIndex=index;
+            return true;
+        }
+
+        private static byte[] Load(string file)
+        {
+            try {
+                if(!File.Exists(file)) return null;
+                using(var input=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)) {
+                    long size=input.Length;
+                    if(size<36||size>Limit) return null;
+                    var data=new byte[(int)size];
+                    int used=0;
+                    while(used<data.Length) {
+                        int n=input.Read(data,used,data.Length-used);
+                        if(n<=0) return null;
+                        used+=n;
+                    }
+                    return input.ReadByte()<0?data:null;
+                }
+            } catch(IOException) {return null;}
+              catch(UnauthorizedAccessException) {return null;}
+        }
+
+        internal Clip Resolve(int index,string root,double now)
+        {
+            if(lastIndex!=index||now>=next||now<next-1.0) {
+                next=now+.125;
+                if(!Read(index,Load(Path.Combine(root,"TsubuNova.tnlive")))) {
+                    Current=null;Time=-1f;Stamp=0;lastIndex=index;
+                }
+            }
+            return Current??Library.Clips[index];
+        }
+    }
+}
+#endif

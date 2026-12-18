@@ -12,7 +12,7 @@
 
 TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线使用，无需使用生成式 AI、编写代码、配置 API 密钥或安装游戏引擎和 Blender。也可以通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude。
 
-**v3.9.0 新功能** · 通过**添加着色器**试用金属、玻璃、熔岩、冰或液体。在 **Ember Cascade → Cinders → 力场** 中让火花撞上墙面、斜坡或导入的网格。三种游戏引擎的导出文件都包含材质和碰撞面。
+**v4.0.0 新功能** · 在 [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) 的**图表**中调整第一个触发点，闪光和闪电的时机会一起改变。通过下载版的 **Live Link**，可在游戏运行时预览颜色、运动和时间变化。
 
 **选择生成方式** [Stable Audio 3 Small SFX](authoring.md#generate-a-sound) 需要单独设置，完成后可离线运行。使用 [ElevenLabs SFX v3](authoring.md#use-elevenlabs-sfx-v3) 时，请在**管理密钥**中设置密钥。生成时会向 ElevenLabs 发送描述和音效参数并消耗额度。每段时长 0.5–30 秒。使用内置音效混音无需配置任何服务。
 
@@ -91,6 +91,7 @@ TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线�
 | 分享作品和镜头 | 用**导出 → 便携项目**将项目、可编辑预览与可选相机标记存为 .tsubunova 文件。打开或拖入即可继续。包含关联的 WAV 前，请确认可以分享原文件及其元数据。 |
 | 用一张图片分享整个项目 | 选择**导出 → 可编辑 PNG**，选好封面帧并保存。用**打开**载入 [Astral Bloom 的 PNG](../examples/AstralBloom.tsubunova.png) 原文件，即可旋转、播放和改色。 |
 | 串联闪光和火花 | 打开 [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) 的**图表**，将 Crown 的触发位置从 75% 调至 50%，Arc 也会提前。拖动 **＋** 连接图层。每层最多一个父层。[操作指南](authoring.md#connect-layers-in-the-effect-graph) |
+| 在游戏中预览修改 | 在下载版中选择**导出 → Live Link**，打开游戏项目中的 `TsubuNova.tnlive`，再在引擎播放器上启用该功能。修改颜色或拖动播放头定格。需要桌面版 Chrome 或 Edge。[设置与限制](authoring.md#preview-changes-with-live-link) |
 | 减少远处的粒子 | 在 **渲染 → 启用距离淡出** 中，选择 **近距离** 和 **远距离** 进行对比。游戏相机按米控制淡出。固定网格、烟雾和少量粒子保持原样。PNG 和视频保留所有粒子。 |
 | 找出开销大的图层 | 在 **质量检查 → 渲染开销** 中查看重绘热图。选择 **移动端 → 生成轻量版本**，对比两版后再应用。数据来自 12 张预览，实际帧耗时请在目标设备测量。 |
 | 让火花绕开球体 | 打开 [Ember Cascade](../examples/EmberCascade.tsubunova.json)，选择 **Cinders → 力场**，将球体半径设为 0 后撤销。地面与球体作用于 9 种轨迹的粒子中心，独立于游戏场景几何体。 |

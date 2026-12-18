@@ -4,7 +4,7 @@ import {cardPanel} from './card-panel.mjs';
 import {tr,language} from './i18n.mjs';
 const $=id=>document.getElementById(id);
 
-export function bindDialogs({modal,post,notice,download,current,camera,shot,shots,icon}) {
+export function bindDialogs({modal,post,notice,download,live,current,camera,shot,shots,icon}) {
   let config,active='external';
   const dialog=$('dialog');
   const labels={openai:'OpenAI',claude:'Claude',gemini:'Gemini',get external(){return tr('ui.chat');}};
@@ -184,6 +184,8 @@ export function bindDialogs({modal,post,notice,download,current,camera,shot,shot
           <span><strong>Unity 6</strong><small>${tr('export.unity')}</small></span></button>
         <button class="target" value="godot"><span class="engine-icon">3D</span>
           <span><strong>Godot 4.8 .NET</strong><small>${tr('export.godot')}</small></span></button>
+        <button class="target" value="live"><span class="engine-icon">↔</span>
+          <span><strong>Live Link</strong><small>${tr('live.hint')}</small></span></button>
         <button class="target" value="flipbook" aria-expanded="false" aria-controls="flip-options"><span class="engine-icon">PNG</span>
           <span><strong>${tr('export.flipbook')}</strong><small>${tr('export.atlas')}</small></span></button>
         ${movieButton()}
@@ -283,6 +285,7 @@ export function bindDialogs({modal,post,notice,download,current,camera,shot,shot
     for(const b of buttons) {
       b.insertAdjacentHTML('beforeend',icon('export',19));
       b.onclick=()=>{
+        if(b.value==='live') return live.show();
         if(b.value==='movie') return moviePanel({project:p,view:mark,slots:shots(),modal,download});
         if(b.value==='card'||b.value==='bundle') {
           const panel=b.value==='card'?cardPanel:bundlePanel;

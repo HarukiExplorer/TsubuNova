@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v3.9.0** · Use **Add a shader** to try Metal, Glass, Lava, Ice or Liquid. Open **Ember Cascade → Cinders → Forces** and bounce sparks off a wall, ramp or imported mesh. The three game exports include the material and the collision surface.
+**New in v4.0.0** · Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) and move the first trigger in **Graph**. Its flash and lightning follow the new timing. Use **Live Link** in the downloaded editor to preview color, motion and timing edits while a game scene plays.
 
 **Choose how to generate.** [Stable Audio 3 Small SFX](docs/authoring.md#generate-a-sound) runs offline after separate setup. For [ElevenLabs SFX v3](docs/authoring.md#use-elevenlabs-sfx-v3), open **Manage key**. Generation sends your description and sound controls to ElevenLabs and uses credits. Each take lasts 0.5–30 seconds. The built-in mixer still works without either service.
 
@@ -91,6 +91,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Share a scene with its camera | **Export → Portable project** saves a .tsubunova file with the project, editable preview and optional camera marks. Open or drop the file to resume. To include linked WAVs, confirm that you can share the original files and their metadata. |
 | Share a project as a picture | Choose **Export → Editable PNG**, pick a frame and save it. Try **Open** with the original [Astral Bloom PNG](examples/AstralBloom.tsubunova.png). You can rotate the effect, replay it and change its colors. |
 | Chain a flash and a spark | Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) in **Graph**. Move Crown from 75% to 50% and watch Arc move too. Drag **＋** to connect layers. Each layer has at most one parent. [Graph guide](docs/authoring.md#connect-layers-in-the-effect-graph) |
+| Preview changes inside a game | In the downloaded editor, choose **Export → Live Link** and select `TsubuNova.tnlive` in the game project. Enable the player in Play Mode. Adjust a color or scrub to hold a frame. Desktop Chrome or Edge is required. [Setup and limits](docs/authoring.md#preview-changes-with-live-link) |
 | Thin out distant particles | In **Look → Enable distance fade**, try **Full detail** and **Far detail** on Solar Vortex. Game cameras drive the fade in meters. Fixed meshes, smoke and small accents keep their shape. PNG sheets and movies keep full density. |
 | Find expensive layers | In **Check quality → Performance**, inspect the overlap map. Choose **Mobile → Create lighter version** and compare the two sheets before applying. The 12 sampled views estimate draw work. Check frame times on your device. |
 | Deflect a shower of sparks | Open [Ember Cascade](examples/EmberCascade.tsubunova.json) and select **Cinders → Forces**. Set the sphere radius to 0, then undo. The floor and sphere affect particle centers on nine paths. They are independent of game scene geometry. |
