@@ -11,8 +11,14 @@ export async function checkSound(browser) {
   const requests=[],issues=[];
   const x=Float32Array.from({length:24000},(_,i)=>.1*Math.sin(i*.01));
   const wav=Buffer.from(waveFile({layout:'stereo',channels:[x,x]}));
+  let source='none';
   const sounds=async(action,input)=>{
     requests.push({action,input});
+    if(input.provider==='elevenlabs'&&action!=='generate') {
+      if(action==='settings') source='session';
+      if(action==='clear') source='none';
+      return {body:{source,locked:false,canRemember:false}};
+    }
     if(action==='status') return {body:{local:true}};
     if(action==='check') return {body:{ready:true}};
     return {body:wav,type:'audio/wav'};
@@ -55,12 +61,36 @@ export async function checkSound(browser) {
     assert.deepEqual(requests.slice(1),[{action:'check',input:{provider:'stable'}},
       {action:'generate',input:{provider:'stable',prompt:'fixture ice crack',seed:19,seconds:.5}}]);
     assert.ok(wav.equals(await download('#sfx-save')));
+    await page.selectOption('#sfx-provider','elevenlabs');
+    await page.waitForSelector('#sfx-key:enabled');
+    assert.ok(await page.isDisabled('#sfx-run'));
+    assert.ok(await page.isHidden('#sfx-remember'));
+    await page.fill('#sfx-key','fixture-audio-key');
+    await page.click('#sfx-session');
+    await page.waitForSelector('#sfx-run:enabled');
+    assert.equal(await page.inputValue('#sfx-key'),'');
+    assert.deepEqual(requests.slice(3),[{action:'status',input:{provider:'elevenlabs'}},
+      {action:'settings',input:{provider:'elevenlabs',remember:false,key:'fixture-audio-key'}}]);
+    await page.fill('#sfx-influence','0.6');
+    await page.click('#sfx-run');
+    await page.waitForSelector('#sfx-list button:nth-child(2)');
+    await page.waitForSelector('#sfx-use:enabled');
+    assert.deepEqual(requests.at(-1),{action:'generate',
+      input:{provider:'elevenlabs',prompt:'fixture ice crack',seconds:.5,influence:.6}});
+    await page.click('#sfx-list button:first-child');
+    await page.waitForSelector('#sfx-use:enabled');
+    await page.click('#sfx-reuse');
+    assert.equal(await page.inputValue('#sfx-provider'),'stable');
+    assert.equal(await page.inputValue('#sfx-seed'),'19');
+    assert.equal(requests.length,6);
     await page.click('#sfx-use');
     await page.waitForSelector('#mix-loop:visible');
     await page.waitForSelector('#mix-save:enabled');
     await page.click('#mix-apply');
     const json=(await download('#save')).toString();
-    assert.doesNotMatch(json,/fixture ice crack|TsubuNova-SFX/);
+    assert.doesNotMatch(json,/fixture ice crack|fixture-audio-key|TsubuNova-SFX/);
+    const storage=await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
+    assert.doesNotMatch(storage,/fixture ice crack|fixture-audio-key/);
     assert.equal(parseProject(json).layers[0].sfx.voice,'sample');
     assert.deepEqual(issues,[]);
     console.log('Chrome verified private sound generation, original WAV download and linking with synthetic audio.');

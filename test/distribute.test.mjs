@@ -86,6 +86,7 @@ test('The compressed editor boots and exports outside a checkout with no package
     assert.equal(status.version,release.version);
     assert.ok(data.has('web/SOUND-CREDITS.md'));
     assert.ok(data.has('lib/stable_audio.py'));
+    assert.ok(data.has('lib/elevenlabs.mjs'));
     for(const path of ['/','/views.mjs','/sound.mjs','/foley.wav','/examples/MoonGarden.tsubunova.json','/examples/MoonGarden.views.json','/parts.png','/part-reuse.mjs','/variations.mjs','/variant-panel.mjs','/geometry.mjs','/model-import.mjs','/action.mjs','/action-panel.mjs','/audio-worker.mjs','/foley.mjs','/mix.mjs','/score.mjs','/mixer-panel.mjs','/sfx-panel.mjs','/recording.mjs','/movie.mjs','/movie-mux.mjs','/movie-worker.mjs','/movie-panel.mjs','/instances.mjs','/model-panel.mjs','/texture.mjs','/image-import.mjs','/presets.png','/recipes.mjs','/tsubunova.wasm','/tsubunova-hd.wasm','/locales/ja.mjs']) {
       const r=await fetch(origin+path);
       assert.equal(r.status,200,path);
