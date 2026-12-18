@@ -1,4 +1,4 @@
-"""Single-use offline bridge for the optional Stable Audio 3 Small SFX model."""
+"""One-request offline bridge for the optional Stable Audio 3 Small SFX model."""
 
 import io
 import json
@@ -70,17 +70,24 @@ def main():
         model = StableAudioModel.from_pretrained("small-sfx")
     except Exception:
         return 21
-    if request.get("check"):
-        result = b"ready"
-    else:
-        try:
-            result = render(model, request, np)
-        except ValueError:
-            return 23
-        except Exception:
-            return 22
     with stream:
-        stream.write(result)
+        if request.get("check"):
+            stream.write(b"ready")
+            return 0
+        # Generate in sequence to avoid increasing inference batch memory.
+        # The editor validates every WAV before offering any of them.
+        count = request.get("count", 1)
+        if type(count) is not int or not 1 <= count <= 4 or not 0.5 <= request["seconds"] <= 30 / count:
+            return 23
+        seed = request["seed"]
+        for i in range(count):
+            request["seed"] = (seed + i) % (2 ** 31)
+            try:
+                stream.write(render(model, request, np))
+            except ValueError:
+                return 23
+            except Exception:
+                return 22
     return 0
 
 
