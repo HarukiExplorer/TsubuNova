@@ -1,4 +1,5 @@
 import {moviePanel,movieButton} from './movie-panel.mjs';
+import {bundleButton,bundlePanel} from './bundle-panel.mjs';
 import {cardPanel} from './card-panel.mjs';
 import {tr,language} from './i18n.mjs';
 const $=id=>document.getElementById(id);
@@ -186,6 +187,7 @@ export function bindDialogs({modal,post,notice,download,current,camera,shot,shot
         <button class="target" value="flipbook" aria-expanded="false" aria-controls="flip-options"><span class="engine-icon">PNG</span>
           <span><strong>${tr('export.flipbook')}</strong><small>${tr('export.atlas')}</small></span></button>
         ${movieButton()}
+        ${bundleButton()}
         <button class="target" value="card"><span class="engine-icon">PNG</span>
           <span><strong>${tr('card.title')}</strong><small>${tr('card.hint')}</small></span></button>
       </div>
@@ -282,8 +284,11 @@ export function bindDialogs({modal,post,notice,download,current,camera,shot,shot
       b.insertAdjacentHTML('beforeend',icon('export',19));
       b.onclick=()=>{
         if(b.value==='movie') return moviePanel({project:p,view:mark,slots:shots(),modal,download});
-        if(b.value==='card') return cardPanel({project:p,view:mark,modal,notice,download,
-          renderCard:async(project,options,signal)=>(await post('export',{engine:'card',project,options},signal)).blob()});
+        if(b.value==='card'||b.value==='bundle') {
+          const panel=b.value==='card'?cardPanel:bundlePanel;
+          return panel({project:p,view:mark,slots:shots(),modal,notice,download,
+            renderCard:async(project,options,signal)=>(await post('export',{engine:'card',project,options},signal)).blob()});
+        }
         if(!['flipbook','unity'].includes(b.value)) return run(b.value);
         const active=b.value==='unity'?unity:sheet;
         const show=active.hidden;

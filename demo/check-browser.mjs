@@ -307,6 +307,11 @@ try {
   const file={name:'private-session-file.wav',mimeType:'audio/wav',buffer:Buffer.from(waveFile({channels:[clip,clip],layout:'stereo'}))};
   await page.setInputFiles('#mix-file',file);
   await page.waitForSelector('#mix-loop:visible');
+  await page.click('#mix-rack summary');
+  await page.waitForSelector('#mix-rack-list [data-state="held"]');
+  const sourceWav=await download('#mix-rack-list button:first-of-type');
+  assert.ok(sourceWav.equals(file.buffer));
+  await page.click('#mix-rack summary');
   await page.click('#clip-edit summary');
   await page.click('#trim-silence');
   assert.ok(Number(await page.inputValue('#trim-end'))<.25);
@@ -325,6 +330,43 @@ try {
   assert.ok(linked.repeat);
   assert.ok(linked.trim.start>.098&&linked.trim.start<.1);
   assert.equal(linked.delay,0);
+  await page.keyboard.press('Shift+1');
+  await page.click('#export');
+  await page.click('.target[value=bundle]');
+  assert.ok(await page.isDisabled('#bundle-go'));
+  await page.check('#bundle-audio');
+  await page.check('#bundle-views');
+  const portable=await download('#bundle-go');
+  assert.ok(portable.includes('preview.png')&&portable.includes('audio/'+linked.sample+'.wav'));
+  assert.ok(!portable.includes('private-session-file'));
+  const fresh=await browser.newPage({viewport:{width:1024,height:768}});
+  try {
+    fresh.on('pageerror',e=>issues.push(e.message));
+    await fresh.context().route('**/*',route=>{
+      const req=route.request(),url=new URL(req.url());
+      if(url.origin===origin&&req.method()==='GET'&&!url.pathname.startsWith('/api/')) return route.continue();
+      issues.push(['restore',req.method(),url.pathname]);return route.abort();
+    });
+    await fresh.clock.install({time:new Date('2026-01-01T00:00:00Z')});
+    await fresh.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+    await fresh.goto(origin+'/');
+    await fresh.waitForSelector('#cards .card');
+    await fresh.setInputFiles('#file',{name:'transfer.tsubunova',mimeType:'application/zip',buffer:portable});
+    await fresh.waitForSelector('#bundle-views');
+    assert.ok(!(await fresh.isChecked('#bundle-views')));
+    await fresh.check('#bundle-views');
+    await fresh.click('#bundle-go');
+    await fresh.waitForSelector('#bundle-go',{state:'hidden'});
+    const slots=await fresh.evaluate(()=>JSON.parse(localStorage.getItem('tsubunova.views.1')));
+    assert.ok(slots[0]);
+    const [copy]=await Promise.all([fresh.waitForEvent('download'),fresh.click('#save')]);
+    assert.deepEqual(parseProject(readFileSync(await copy.path(),'utf8')),parseProject(rawSound));
+    await fresh.click('#mixer');
+    await fresh.waitForSelector('#mix-save:enabled');
+    await fresh.click('#mix-rack summary');
+    const [source]=await Promise.all([fresh.waitForEvent('download'),fresh.click('#mix-rack-list button:first-of-type')]);
+    assert.ok(readFileSync(await source.path()).equals(file.buffer));
+  } finally {await fresh.context().close();}
   await page.click('#undo');
   assert.deepEqual(parseProject((await download('#save')).toString()),cast);
   await page.click('#undo');
@@ -332,6 +374,8 @@ try {
   await page.setViewportSize({width:390,height:844});
   await page.click('#mixer');
   await page.waitForSelector('#mix-save:enabled');
+  await page.click('#mix-rack summary');
+  await page.waitForSelector('#mix-rack-list [data-state="history"]');
   assert.ok(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await page.click('#mix-cancel');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
