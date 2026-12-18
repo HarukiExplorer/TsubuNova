@@ -6,6 +6,8 @@ import {createAudition} from './sound.mjs';
 import {rigDefaults,rigLimits,rigs} from './lighting.mjs';
 import {carriesForces} from './forces.mjs';
 import {forcePanel,drawGuides} from './force-panel.mjs';
+import {createHistory} from './history.mjs';
+import {validatedSnapshot} from './project.mjs';
 import {bindTracks} from './tracks.mjs';
 import {maxCardBytes,parseCard} from './card.mjs';
 import {bindProjects} from './projects.mjs';
@@ -144,9 +146,10 @@ function thumbnails() {
 }
 thumbnails();
 
-const undo=[],redo=[];
 const snapshot=()=>serializeProject(project);
-let committed=snapshot();
+const cardSnapshots=cards.map(serializeProject);
+const revisions=createHistory(snapshot(),text=>localStorage.setItem(storage,text),()=>notice(tr('main.autosave')));
+historyControls();
 let angleTimer,angleRequest;
 const scheduleAngleCheck=import.meta.webDemo?()=>{}:checkAngles;
 function checkAngles() {
@@ -176,42 +179,35 @@ function checkAngles() {
     }
   },650);
 }
+function historyControls() {
+  $('undo').disabled=!revisions.canUndo;
+  $('redo').disabled=!revisions.canRedo;
+  for(const [i,card] of [...$('cards').children].entries())
+    card.classList.toggle('active',cardSnapshots[i]===revisions.current);
+}
 function record() {
-  validate(project);
-  const next=snapshot();
-  if(next!==committed) {
-    undo.push(committed);
-    if(undo.length>70) undo.shift();
-    redo.length=0;
-    committed=next;labels();tracks.render();
-    persist();scheduleAngleCheck();
-  }
+  publish(validatedSnapshot(project));
 }
-function persist() {
-  try { localStorage.setItem(storage,committed); }
-  catch { notice(tr('main.autosave')); }
-  $('undo').disabled=!undo.length;
-  $('redo').disabled=!redo.length;
-  for(const [i,card] of [...$('cards').children].entries()) card.classList.toggle('active',serializeProject(cards[i])===committed);
+function publish(next) {
+  if(!revisions.push(next)) return;
+  historyControls();labels();tracks.render();scheduleAngleCheck();
 }
-function restore(stack,other) {
-  if(!stack.length) return;
-  other.push(committed);
-  committed=stack.pop();
-  tracks.reset();project=JSON.parse(committed);
+function restore(previous) {
+  if(!previous) return;
+  tracks.reset();project=previous;
   selected=Math.min(selected,project.layers.length-1);
   time=Math.min(time,project.duration);
-  update();scheduleAngleCheck();
+  historyControls();update();scheduleAngleCheck();
 }
-$('undo').onclick=()=>restore(undo,redo);
-$('redo').onclick=()=>restore(redo,undo);
+$('undo').onclick=()=>restore(revisions.undo());
+$('redo').onclick=()=>restore(revisions.redo());
 function replace(p) {
-  validate(p);draw.prepare(p);
+  const next=validatedSnapshot(p);draw.prepare(p);
   tracks.reset();repeatPreview=false;project=p;lodDistance=0;
   selected=Math.max(0,p.layers.findIndex(l=>l.enabled&&l.motion==='shader'));
   time=0;playing=true;
   resetCamera();
-  record();update();
+  publish(next);update();
   $('layers').children[selected]?.scrollIntoView({block:'nearest'});
 }
 function resetCamera() {
@@ -238,9 +234,9 @@ function choose(i,cue) {
   $('layers').children[i]?.scrollIntoView({block:'nearest'});
 }
 function commit(p,i=selected) {
-  validate(p);
+  const next=validatedSnapshot(p);
   selected=i;project=p;
-  record();update();
+  publish(next);update();
 }
 const tracks=bindTracks({current:()=>project,selected:()=>selected,button,el,notice,
   select:choose,commit,preview,seek:t=>{
@@ -255,7 +251,7 @@ async function compare(on) {
   const id=++comparisonId;
   try {
     if(on) {
-      referenceA??=undo.length?JSON.parse(undo.at(-1)):structuredClone(project);
+      referenceA??=revisions.previous()??structuredClone(project);
       if(!pair) {
         const other=await kernel(bytes);
         if(id!==comparisonId) return;
@@ -300,7 +296,7 @@ function update() {
   $('scrub').max=project.duration;
   cancelMove();
   views.refresh();labels();
-  sync();persist();renderLayers();inspector();renderTimeline();updatePlay();
+  sync();renderLayers();inspector();renderTimeline();updatePlay();
 }
 function timing() {
   const l=timeline(project.layers)[selected], start=l.delay??0;
@@ -912,12 +908,12 @@ bindVariations({bytes,modal,button,el,notice,current:()=>({project,view,time}),a
   orbitMode(false);time=stamp;setView(cam);playing=false;updatePlay();tickTime();
 }});
 bindParts({bytes,audition,bindSound,modal,button,el,download,current:()=>project,selection:()=>selected,notice,apply(p,index,fresh) {
-  validate(p);draw.prepare(p);
+  const next=validatedSnapshot(p);draw.prepare(p);
   if(fresh) resetCamera();
   const start=timeline(p.layers)[index].delay??0;
   tracks.reset();project=p;selected=index;time=Math.min(start+.05,p.duration);
   playing=true;repeatPreview=false;
-  record();update();
+  publish(next);update();
   $('layers').children[index]?.scrollIntoView({block:'nearest'});
   notice(tr('parts.applied'));
 }});

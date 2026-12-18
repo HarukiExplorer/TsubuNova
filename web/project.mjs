@@ -125,6 +125,11 @@ export function lodFraction(lod,distance) {
 }
 export const total = p => p.layers.reduce((n,l)=>n+l.count,0);
 export function validate(p) {
+  validatedSnapshot(p);
+  return p;
+}
+// The editor also needs the exact bytes checked against the project limit.
+export function validatedSnapshot(p) {
   check(p,schema,'VFX');
   for(const {sfx} of p.layers) if(sfx) {
     const linked=sfx.voice==='sample';
@@ -157,8 +162,9 @@ export function validate(p) {
     if(l.motion==='volume'&&l.count>2048) throw Error(tr('project.volume'));
   }
   if(total(p)>8192) throw Error(tr('project.budget'));
-  if(new TextEncoder().encode(serializeProject(p)).byteLength>65536) throw Error(tr('project.size'));
-  return p;
+  const text=serializeProject(p);
+  if(new TextEncoder().encode(text).byteLength>65536) throw Error(tr('project.size'));
+  return text;
 }
 // Shared canonical representation for immutable revision IDs, UI and ZIP exports.
 export const serializeProject=p=>JSON.stringify(p,(_,obj)=>
