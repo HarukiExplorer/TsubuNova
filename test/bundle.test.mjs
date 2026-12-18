@@ -24,6 +24,8 @@ test('a portable project reproduces the mix from only referenced sources in a fr
   const first=await rack.link(sound(1)),unused=await rack.link(sound(2));
   project.layers=project.layers.slice(0,2);
   for(const l of project.layers) l.sfx={voice:'sample',sample:first.id,delay:.025};
+  project.layers[0].sfx.trim={start:.01,end:.05};
+  project.layers[1].sfx.trim={start:.05,end:.1};
   const slots=[view,null,{...view,yaw:2,time:.3}];
   const requested=[];
   const pack=await makeBundle(project,await preview(project),slots,id=>{
@@ -42,6 +44,14 @@ test('a portable project reproduces the mix from only referenced sources in a fr
   const a=waveFile(mixSound(project,{},{samples:rack.samples}));
   const b=waveFile(mixSound(restored.project,{},{samples:fresh.samples}));
   assert.ok(Buffer.from(a).equals(b));
+});
+
+test('a portable cut cannot exceed its WAV even when the layer is muted',async()=>{
+  const p=structuredClone(presets[0]),rack=clipRack();
+  const {id}=await rack.link(sound(1));
+  p.layers[0].enabled=false;
+  p.layers[0].sfx={voice:'sample',sample:id,trim:{start:.075,end:.11}};
+  await assert.rejects(makeBundle(p,await preview(p),null,()=>rack.original(id)),/WAV|clip|recording|range/i);
 });
 
 test('a bundle with no recordings never reads the audio library',async()=>{

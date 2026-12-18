@@ -2,7 +2,8 @@ import {tr} from './i18n.mjs';
 import {checksum,maxCardBytes,parseCard} from './card.mjs';
 import {parseProject,validatedSnapshot} from './project.mjs';
 import {serializeViews,parseViewFile,maxViewBytes} from './views.mjs';
-import {recordingLimit,sourceBudget,fileBudget} from './recording.mjs';
+import {trimFrames} from './clip.mjs';
+import {recordingInfo,recordingLimit,sourceBudget,fileBudget} from './recording.mjs';
 
 // A deliberately small subset of ZIP. Only our fixed ASCII names, stored
 // members and matching local/central headers are accepted. Nothing is ever
@@ -82,6 +83,16 @@ export const recordingIds=p=>[...new Set(p.layers.map(l=>l.sfx?.sample).filter(B
 function manifest(ids,views) {
   return JSON.stringify({format:'tsubunova.bundle',version:1,recordings:ids,views},null,2)+'\n';
 }
+// Even a hidden layer must point inside the original recording. Check the
+// resampled length before importing any files into the tab's audio rack.
+function checkCuts(project,id,bytes) {
+  const {rate,frames}=recordingInfo(bytes);
+  const length=Math.round(frames*48000/rate);
+  for(const {sfx} of project.layers) if(sfx?.sample===id&&sfx.trim) {
+    try {trimFrames(length,sfx.trim);}
+    catch {throw Error(tr('sound.badTrim'));}
+  }
+}
 function checkedCard(bytes,text) {
   const {project,view}=parseCard(bytes);
   check(validatedSnapshot(project)===text);
@@ -105,6 +116,7 @@ export async function makeBundle(project,preview,slots,getOriginal) {
     const data=await getOriginal(id);
     check(data instanceof Uint8Array&&data.length<=fileBudget);
     total+=data.length;check(total<=sourceBudget);
+    checkCuts(project,id,data);
     files.set(audioName(id),data);
   }
   return store(files);
@@ -125,6 +137,7 @@ export function readBundle(bytes) {
     // before installing any of them. Never transfer the archive buffer.
     const audio=ids.map(expected=>{
       const bytes=files.get(audioName(expected));check(bytes);
+      checkCuts(project,expected,bytes);
       return {expected,bytes:new Uint8Array(bytes)};
     });
     return {project,view,views,audio};
