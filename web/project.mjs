@@ -1,3 +1,4 @@
+import {toneLimits} from './tone.mjs';
 import {gestures,styles,soundLimits} from './score.mjs';
 import {readTexture,textureLength,textureLimit,textureQuads} from './texture.mjs';
 import {readMesh} from './geometry.mjs';
@@ -74,7 +75,9 @@ Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
   mesh:{type:'string',maxLength:40968,description:'Compact static geometry on rock layers, set in the editor.'}});
 const audio=object({match:bool,style:{type:'string',enum:styles},take:{type:'integer',minimum:0,maximum:7},
   ...Object.fromEntries(['attack','body','detail','space'].map(key=>[key,{type:'number',minimum:0,maximum:2}]))});
-const sfx=object({voice:{type:'string',enum:['auto','silent','sample',...Object.keys(gestures)]},
+const tone=object(Object.fromEntries(Object.entries(toneLimits).map(([k,range])=>[k,number([k,...range])])));
+tone.required=[];
+const sfx=object({tone,voice:{type:'string',enum:['auto','silent','sample',...Object.keys(gestures)]},
   sample:{type:'string',pattern:'^[a-f0-9]{64}$'},repeat:bool,
   ...Object.fromEntries(Object.entries(soundLimits).map(([k,[minimum,maximum]])=>[k,{type:'number',minimum,maximum}]))});
 audio.required=[];sfx.required=[];

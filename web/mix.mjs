@@ -1,5 +1,6 @@
 // The editor worker and MCP use the same deterministic 48 kHz renderer.
 // Sources are dry and the room is shared. No codecs, network or file IO here.
+import {voiceProcessor} from './tone.mjs';
 import {sampleRate as rate} from './foley.mjs';
 import {positionAt,timeline} from './timing.mjs';
 import {layouts,score} from './score.mjs';
@@ -47,6 +48,7 @@ function levels(out,cue,l,now,cam,span) {
 function voice(bus,send,source,l,cue,cam,span) {
   const n=bus[0].length,first=frames(cue.start);
   const left=source[0],right=source[1]??left;
+  const processor=voiceProcessor(l.sfx?.tone);
   const length=left.length;
   const duration=Math.min(n-first,frames(cue.end)-first,cue.loop?Infinity:Math.floor((length-1)/cue.rate));
   if(duration<=1) return;
@@ -73,6 +75,10 @@ function voice(bus,send,source,l,cue,cam,span) {
         const k=index-length+xfade,w=(k+f)/xfade;
         x+=((left[k]+f*(left[k+1]-left[k]))*envelope-x)*w;
         y+=((right[k]+f*(right[k+1]-right[k]))*envelope-y)*w;
+      }
+      if(processor) {
+        processor.process(x,y);
+        x=processor.x;y=processor.y;
       }
       const center=(x+y)*.5,side=(x-y)*.5;
       const dst=first+j,t=(j-i)/(end-i);
@@ -155,6 +161,20 @@ export function loudness(bus) {
   const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
   const gate=.1*avg(windows);
   return -.691+10*Math.log10(avg(windows.filter(x=>x>=gate)));
+}
+
+// Compare generated takes without writing a gain change into the project
+// or the downloaded WAV. Use the same two-speaker layout for mono previews.
+export function auditionGains(channels) {
+  const [left,right=left]=channels;
+  const level=loudness([left,right]);
+  let peak=0;
+  for(const channel of channels)
+    for(let i=0;i<channel.length;i++) peak=Math.max(peak,Math.abs(channel[i]));
+  const ceiling=.8/Math.max(peak,1e-8);
+  const raw=Math.min(ceiling,.7);
+  const matched=Number.isFinite(level)?Math.min(ceiling,4,10**((-23-level)/20)):raw;
+  return {raw,matched,level};
 }
 
 // Look ahead one 2.5 ms block and use a linked gain on every channel.

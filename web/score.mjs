@@ -180,7 +180,7 @@ export function score(project,mix={},solo) {
       result.push({name,custom,index:c.index,start,end:Math.min(tail,project.duration),loop,
         rate:stretch,gain:custom?vol:vol*limit(1+rand*(i===2?.29:.09),.8,1.2),
         pan:pan+s.pan+(custom?0:rand*(i===2?.48:.13)),sweep,role:layers[i],
-        room:space*options.space*(i===0?.71:1),seed});
+        room:space*options.space*(i===0?.71:1)*(s.tone?.send??1),seed});
     }
   }
   return result;
