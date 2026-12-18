@@ -111,6 +111,7 @@ server.mjs
 test/action.test.mjs
 test/animation.test.mjs
 test/card.test.mjs
+test/colliders.test.mjs
 test/compare.cpp
 test/compare.cs
 test/demo.test.mjs
@@ -182,6 +183,8 @@ web/card-frame.mjs
 web/card-panel.mjs
 web/card.mjs
 web/collections.mjs
+web/collider-panel.mjs
+web/colliders.mjs
 web/curves.mjs
 web/dialogs.mjs
 web/editing.mjs

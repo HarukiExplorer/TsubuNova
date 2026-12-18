@@ -11,7 +11,7 @@ import { kernel } from '../web/renderer.mjs';
 
 import {rockStarter,shaderPlan} from '../web/shader.mjs';
 import {buildShot} from '../web/action.mjs';
-import {forceFixture,spatialFixture,textureFixture} from '../test/fixtures.mjs';
+import {colliderFixture,forceFixture,spatialFixture,textureFixture} from '../test/fixtures.mjs';
 const ore=spatialFixture();
 ore.layers[1].shader=rockStarter;
 const hidden=structuredClone(presets[0]);
@@ -37,7 +37,7 @@ imported.layers[1].mesh=packMesh([[0,0,1],[.8,.6,0],[-.8,.6,0],[0,-1,.1]],
 const solid=structuredClone(imported);
 delete solid.layers[1].shader;
 solid.look.rig=illuminated.look.rig;
-const projects=[textureFixture(),buildShot({element:'storm'}).project,textureFixture("plane"),textureFixture("petals"),imported,solid,ore,...presets,...examples,profiles,hidden,forceFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
+const projects=[textureFixture(),buildShot({element:'storm'}).project,textureFixture("plane"),textureFixture("petals"),imported,solid,ore,...presets,...examples,profiles,hidden,forceFixture(),colliderFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});
 writeFileSync('.build/TsubuNovaLibrary.h',library(projects));

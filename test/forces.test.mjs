@@ -6,7 +6,8 @@ import {forceProfile,forceProfiles} from '../web/forces.mjs';
 import {validate,serializeProject,parseProject} from '../web/project.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {library,unityLibrary} from '../lib/export.mjs';
-import {forceFixture} from './fixtures.mjs';
+import {packMesh} from '../web/geometry.mjs';
+import {colliderFixture,forceFixture} from './fixtures.mjs';
 
 const wasm=await kernel(readFileSync(new URL('../web/tsubunova.wasm',import.meta.url)));
 const front=()=>({right:[1,0,0],up:[0,0,1]});
@@ -73,4 +74,39 @@ test('Untrusted physics fields reject unsupported paths, types and values outsid
     assert.throws(()=>validate({...p,layers:[{...p.layers[0],physics}]}));
   }
   assert.throws(()=>validate({...p,layers:[{...p.layers[0],motion:'bolt'}]}),/Forces/);
+});
+
+test('Walls and imported triangles catch fast particles on both sides and stop at their edges',()=>{
+  const mesh=packMesh([[0,-1,-1],[0,1,-1],[0,1,1],[0,-1,1]],[0,1,2,0,2,3]);
+  for(const body of [{kind:'wall'},{kind:'mesh',mesh}]) for(const side of [-1,1]) {
+    const physics={collider:{...body,x:40*side,z:100},windX:380*side};
+    const run=sample(physics);
+    for(let i=0;i<190;i++) assert.ok(run(i*.01)[0]*side<=40.001);
+    assert.ok(run(.6)[0]*side<34);
+    assert.ok(sample({...physics,collider:{...physics.collider,y:120}})(1)[0]*side>180);
+  }
+  const wall=sample({collider:{kind:'wall',pitch:-90},bounce:.75},{gravity:-980,offset:400});
+  for(let i=0;i<195;i++) assert.ok(wall(i*.01)[2]>=-.001);
+  assert.ok(wall(1.2)[2]>150);
+  const ramp=sample({collider:{kind:'wall',pitch:-65,z:40,size:300},bounce:.75,ground:true},{gravity:-600});
+  assert.ok(ramp(1)[0]>80);
+  for(let i=0;i<195;i++) assert.ok(ramp(i*.01)[2]>=-.001);
+});
+test('Scrubbing through mesh and wall contacts replays the same trails with both Wasm builds',async()=>{
+  const p=colliderFixture();
+  const hd=await kernel(readFileSync(new URL('../web/tsubunova-hd.wasm',import.meta.url)));
+  const frames=[wasm,hd].map(core=>{
+    core.set(p);
+    const frame=t=>core.frame(p.seed,t,front()).slice();
+    const contact=frame(1.47);
+    assert.ok(contact.length&&contact.every(Number.isFinite));
+    frame(2.6);frame(.2);
+    assert.deepEqual(frame(1.47),contact);
+    core.set(forceFixture());
+    assert.notDeepEqual(frame(1.47),contact);
+    core.set(p);
+    assert.deepEqual(frame(1.47),contact);
+    return contact;
+  });
+  assert.deepEqual(...frames);
 });

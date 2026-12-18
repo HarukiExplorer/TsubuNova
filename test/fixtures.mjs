@@ -34,6 +34,15 @@ export function forceFixture() {
   ]});
 }
 
+export function colliderFixture() {
+  const p=forceFixture();
+  p.name='Surface response';
+  const mesh=packMesh([[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0],[0,0,.55],[0,0,-.1]],
+    [0,1,4,1,2,4,2,3,4,3,0,4,1,0,5,2,1,5,3,2,5,0,3,5]);
+  p.layers[0].physics.collider={kind:'wall',size:135,x:17,yaw:16,pitch:-24,z:85};
+  p.layers[1].physics.collider={kind:'mesh',mesh,z:34,size:170,roll:12};
+  return validate(p);
+}
 export function modelFixtures() {
   const mesh=packMesh([[0,0,1],[.8,.6,0],[-.8,.6,0],[0,-1,.1]],[0,1,2,0,2,3,0,3,1,1,3,2]);
   return Object.entries(finishes).map(([name,style])=>validate({
