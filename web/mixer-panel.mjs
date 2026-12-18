@@ -2,7 +2,7 @@ import {tr} from './i18n.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {validate} from './project.mjs';
 import {soundGenerator} from './sfx-panel.mjs';
-import {fileBudget} from './recording.mjs';
+import {fileBudget,recordingLimit,sourceBudget} from './recording.mjs';
 import {soundContext,soundJob,playbackBuffer} from './sound.mjs';
 import {cueDefaults,cueSheet,gestures,layouts,mixDefaults,styles,soundLimits} from './score.mjs';
 
@@ -81,7 +81,7 @@ function transport(duration,report) {
   return {toggle,stop,seek,update,now,get playing(){return requested;}};
 }
 
-export function bindMixer({bytes,modal,button,el,slider,current,selection,cameraView,apply,download,post}) {
+export function bindMixer({bytes,modal,button,el,slider,current,selection,cameraView,apply,download,post,retained}) {
   let core,render,surface;
   // Keep the friendly names in memory only. A project carries a content
   // fingerprint, never the filename or the original sound.
@@ -109,6 +109,12 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
             <button id="mix-a">${label('original')}</button><button id="mix-b">${label('edit')}</button>
           </div>
           <div id="mix-hint" class="hint">${label('hint')}</div>
+          <details id="mix-rack" hidden>
+            <summary>${tr('sound.library')} <span id="mix-usage"></span></summary>
+            <progress id="mix-meter" max="1" value="0" aria-label="${tr('sound.library')}"></progress>
+            <div id="mix-rack-list"></div>
+            <p class="hint">${tr('sound.transient')}</p>
+          </details>
         </div>
         <div class="mix-strip">
           <div class="mix-row">
@@ -133,12 +139,14 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
               <button id="mix-link"></button>
               ${import.meta.webDemo?'':'<button id="mix-generate" disabled>'+tr('sfx.open')+'</button>'}
               <label class="mix-check" id="mix-repeat"><input id="mix-loop" type="checkbox">${tr('sound.repeat')}</label>
-              <div class="spacer"></div>
-              <button id="mix-forget" class="plain">${tr('sound.forget')}</button>
             </div>
             <div id="mix-local" class="hint">${tr('sound.local')}</div>
           </div>
-          <div class="mix-row"><small id="mix-status"></small><div class="spacer"></div><button id="mix-reset" class="plain">${label('reset')}</button></div>
+          <div class="mix-row">
+            <small id="mix-status"></small><div class="spacer"></div>
+            <button id="mix-forget" class="plain">${tr('sound.forget')}</button>
+            <button id="mix-reset" class="plain">${label('reset')}</button>
+          </div>
         </div>
         <div id="mix-footer">
           <div id="mix-notice" role="status"></div>
@@ -212,7 +220,54 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
     function automaticCue() {
       return cueSheet({...work,layers:work.layers.map((v,i)=>i===index?{...v,sfx:undefined}:v)},index)[0];
     }
+    async function forgetClip(id) {
+      if(linking||!confirm(tr('sound.forgetConfirm'))) return;
+      linking=true;controls();updateButtons();
+      try {
+        await soundJob('forget',null,{id});
+        names.delete(id);
+        rack=rack.filter(x=>x.id!==id);
+      } catch(e) {error(e);}
+      finally {
+        linking=false;
+        if(alive()) {controls();refresh();}
+      }
+    }
+    function library() {
+      const list=$('mix-rack-list'),details=$('mix-rack');
+      const used=rack.reduce((sum,r)=>sum+r.size,0);
+      details.hidden=!rack.length;
+      $('mix-usage').textContent=tr('sound.usage',{count:rack.length,limit:recordingLimit,
+        used:(used/1048576).toFixed(1),max:sourceBudget/1048576});
+      $('mix-meter').value=used/sourceBudget;
+      list.replaceChildren();
+      if(!details.open) return;
+      for(const item of rack) {
+        const {id,size,seconds}=item,name=names.get(id)??id.slice(0,12)+'.wav';
+        const usedHere=[original,work].some(p=>p.layers.some(l=>l.sfx?.sample===id));
+        const state=usedHere?'held':retained(id)?'history':'unused';
+        const row=el('div','mix-source');
+        const title=el('span','',name);title.title=name;
+        const copy=button(tr('sound.origin'),async()=>{
+          copy.disabled=true;
+          try {
+            const source=await soundJob('original',null,{id});
+            if(alive()) download(new Blob([source],{type:'audio/wav'}),'.wav',name.replace(/\.wav$/i,''));
+          } catch(e) {error(e);}
+          finally {copy.disabled=false;}
+        },'plain','export');
+        const remove=button(tr('sound.forget'),()=>forgetClip(id),'plain');
+        copy.disabled=linking;
+        remove.disabled=linking;
+        row.dataset.state=state;
+        row.append(title,el('small','',seconds.toFixed(2)+' s · '+(size/1048576).toFixed(2)+' MiB · '+tr('sound.'+state)),copy);
+        if(!usedHere) row.append(remove);
+        list.append(row);
+      }
+    }
+    $('mix-rack').ontoggle=library;
     function controls() {
+      library();
       const l=work.layers[index],params={...cueDefaults,...l.sfx};
       const disabled=!!l.locked||!l.enabled;
       const update=()=>{
@@ -255,15 +310,7 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
       $('mix-local').hidden=!linked;
       forget.hidden=!linked||missing;
       forget.disabled=linking;
-      forget.onclick=async()=>{
-        if(!confirm(tr('sound.forgetConfirm'))) return;
-        try {
-          await soundJob('forget',null,{id:params.sample});
-          names.delete(params.sample);
-          rack=rack.filter(x=>x.id!==params.sample);
-          if(alive()) {controls();refresh();}
-        } catch(e) {error(e);}
-      };
+      forget.onclick=()=>forgetClip(params.sample);
       $('mix-reset').disabled=disabled||linking;
       $('mix-reset').onclick=()=>{delete l.sfx;controls();refresh(true);};
       $('mix-status').textContent=l.locked?tr('tracks.protected'):l.enabled?'':label('disabled');

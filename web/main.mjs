@@ -618,7 +618,8 @@ function modal(title,markup='') {
 }
 bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin});
 bindMixer({bytes,modal,button,el,slider,download,post:import.meta.webDemo?null:post,current:()=>project,selection:()=>selected,
-  cameraView:()=>({...view}),apply:p=>commit(p)});
+  cameraView:()=>({...view}),apply:p=>commit(p),
+  retained:id=>revisions.referencesSample(id)||referenceA?.layers.some(l=>l.sfx?.sample===id)});
 bindCast({bytes,modal,button,el,slider,current:()=>project,apply:p=>{replace(p);choose(2);},audition,bindSound});
 const openAsset=bindAssets({bytes,modal,button,el,notice,current:()=>project,snapshot,apply(next,i) {
   draw.prepare(next);
