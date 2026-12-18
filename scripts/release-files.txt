@@ -36,6 +36,7 @@ docs/media/astral-bloom.gif
 docs/media/astral-views.png
 docs/media/combinations.png
 docs/media/crystal-vein.gif
+docs/media/effect-graph.png
 docs/media/ember-cascade.png
 docs/media/showcase.gif
 docs/media/solar-vortex.gif
@@ -51,6 +52,7 @@ examples/AzureHelix.tsubunova.json
 examples/EmberCascade.tsubunova.json
 examples/MoonGarden.tsubunova.json
 examples/MoonGarden.views.json
+examples/PulseRelay.tsubunova.json
 examples/Stone.tsubunova.json
 godot/INSTALL.txt
 godot/Preview.cs
@@ -119,6 +121,7 @@ test/compare.cs
 test/demo.test.mjs
 test/distribute.test.mjs
 test/editing.test.mjs
+test/effect-graph.test.mjs
 test/elevenlabs.test.mjs
 test/fixtures.mjs
 test/forces.test.mjs
@@ -196,6 +199,8 @@ web/colliders.mjs
 web/curves.mjs
 web/dialogs.mjs
 web/editing.mjs
+web/effect-graph.mjs
+web/effect-panel.mjs
 web/foley.mjs
 web/foley.wav
 web/force-panel.mjs
