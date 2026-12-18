@@ -19,6 +19,14 @@ Choose **Mix → Layer → Link WAV…** to use a field recording, an original s
 - After a reload, choose the affected layer and **Relink WAV…**. To replace a missing file with a different one, choose **Auto** first. **Forget** removes the selected audio from this tab and leaves the source file intact. A locked layer can reconnect the identical recording.
 - MCP can mix bundled sounds only. If a layer references a local WAV, relink it in the editor and export there, or substitute a bundled sound.
 
+### Trim a WAV and place its attack
+
+Use **Mix → Layer → Link WAV…**. Pick **Trim & sync** under the sound controls. Drag the white handles or type start and end times in seconds. You can choose different regions of one recording on different layers. **Use full clip** restores the range. The minimum selection is 10 ms.
+
+The gold line marks the first sample louder than 3.5% of the peak on either channel, with a small minimum threshold. **Trim silence** leaves a short lead-in and a 40 ms tail. **Sync hit to layer** places the detected attack near the layer cue, leaving up to 1.5 ms to fade in and resetting Offset to zero. A quiet lead-in or a noisy recording may need a manual adjustment.
+
+Listen with **Solo** and **Jump to cue**. Pitch changes the playback speed of the selected range. A negative offset before time zero skips that much playback, and **Loop during layer** repeats only the selected region. **Apply mix** saves these settings. The original recording and its fingerprint stay the same. The preview, WAV and movie use the same range.
+
 ### Generate a sound
 
 In the downloaded editor, open **Mix**, select an unlocked, visible layer and choose **Generate SFX…**. The built-in sound library and **Link WAV…** work without a generator. The public demo and MCP do not run sound models.

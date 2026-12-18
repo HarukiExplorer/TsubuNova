@@ -303,10 +303,18 @@ try {
   await page.click('#undo');
   await page.click('#mixer');
   await page.waitForSelector('#mix-save:enabled');
-  const clip=Float32Array.from({length:4800},(_,i)=>Math.sin(Math.PI*i/50)*.2);
+  const clip=Float32Array.from({length:14400},(_,i)=>i<4800||i>9500?0:Math.sin(Math.PI*i/50)*.2);
   const file={name:'private-session-file.wav',mimeType:'audio/wav',buffer:Buffer.from(waveFile({channels:[clip,clip],layout:'stereo'}))};
   await page.setInputFiles('#mix-file',file);
   await page.waitForSelector('#mix-loop:visible');
+  await page.click('#clip-edit summary');
+  await page.click('#trim-silence');
+  assert.ok(Number(await page.inputValue('#trim-end'))<.25);
+  await page.click('#trim-all');
+  assert.equal(await page.inputValue('#trim-start'),'0.0000');
+  await page.click('#trim-align');
+  assert.ok(Number(await page.inputValue('#trim-start'))>.098);
+  await page.click('#clip-edit summary');
   await page.check('#mix-loop');
   await page.waitForSelector('#mix-save:enabled');
   await page.click('#mix-apply');
@@ -315,6 +323,8 @@ try {
   const linked=parseProject(rawSound).layers.find(l=>l.sfx?.voice==='sample').sfx;
   assert.match(linked.sample,/^[a-f0-9]{64}$/);
   assert.ok(linked.repeat);
+  assert.ok(linked.trim.start>.098&&linked.trim.start<.1);
+  assert.equal(linked.delay,0);
   await page.click('#undo');
   assert.deepEqual(parseProject((await download('#save')).toString()),cast);
   await page.click('#undo');

@@ -98,6 +98,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |
 | Add atmosphere to a scene | Layer rain and drifting petals, or try **Fault Line**. Orbit the rock as its cracks light up and it settles back into the dust. Rock and smoke previews now reuse a sorting buffer per view. Large scenes still depend on your GPU. |
 | Check how an effect looks in play | Pause at the moment of impact, orbit the effect and compare six views. Spot a pattern that disappears when seen from the side. |
+| Line up a WAV with a flash | Choose **Mix → Link WAV → Trim & sync**. Drag the white edges or use **Sync hit to layer** to bring the first attack to the layer cue. Edits keep the original WAV and need at least 10 ms. |
 | Revisit a shot after an edit | Pause and press **Shift + 1**. Change the glow, orbit, then press **1** to compare at the same angle, zoom and time. |
 | Check the timing by ear | In **Parts**, enable **SE**, choose **Storm Engine** and adjust when the lightning strikes. Play it again to hear the change. |
 | Undo an edit | Change the style in **Mix**, then choose **Apply mix**. Undo and redo each save the project once. The last 70 steps stay available in this tab even if browser storage fills up. Save a file before closing it. |
