@@ -18,6 +18,10 @@ export function createHistory(initial,save,failed) {
     get current() {return current;},
     get canUndo() {return past.length>0;},
     get canRedo() {return future.length>0;},
+    referencesSample(id) {
+      const key=JSON.stringify(id);
+      return past.some(text=>text.includes(key))||future.some(text=>text.includes(key));
+    },
     previous:()=>past.length?JSON.parse(past.at(-1)):undefined,
     undo:()=>move(past,future),
     redo:()=>move(future,past),

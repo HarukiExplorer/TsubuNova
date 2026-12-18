@@ -105,3 +105,64 @@ test('Linked audio survives edits without sending samples or fingerprints in AI 
     assert.throws(()=>validate(p));
   }
 });
+
+test('three long stereo originals survive decoded-cache eviction and recover the exact signal',async()=>{
+  const rack=clipRack();
+  const audio=new Float32Array(30*48000);
+  const ids=[],expected=[];
+  for(let i=1;i<=3;i++) {
+    audio[250]=i/4;
+    const bytes=waveFile({layout:'stereo',channels:[audio,audio]});
+    const item=await rack.link(bytes);
+    ids.push(item.id);
+    // Compare against the PCM24 source after integer quantization.
+    expected.push(decodeRecording(bytes)[1][250]);
+    bytes.fill(0);
+    assert.equal(rack.original(item.id).length,item.size);
+  }
+  assert.equal(rack.list().length,3);
+  assert.equal(rack.usage().stored,3*(audio.byteLength*1.5+44));
+  assert.ok(rack.usage().decoded<3*audio.byteLength*2);
+  for(const i of [0,1,2,0]) {
+    assert.equal(rack.samples.get(ids[i])[1][250],expected[i]);
+    assert.ok(rack.usage().decoded<=32*1024*1024);
+  }
+  const copy=rack.original(ids[0]);
+  copy.fill(0);
+  assert.equal(rack.original(ids[0])[0],82);
+  for(const id of ids) rack.forget(id);
+  assert.deepEqual(rack.usage(),{stored:0,decoded:0,count:0});
+  assert.throws(()=>rack.original(ids[0]),/sound.missing/);
+});
+
+test('failed batch imports leave no partial recordings and concurrent links respect capacity',async()=>{
+  const rack=clipRack(),a=tone(),b=tone({hz:900});
+  const bad={bytes:b,expected:'f'.repeat(64)};
+  await assert.rejects(rack.linkAll([{bytes:a},bad]),/sound.other/);
+  assert.equal(rack.list().length,0);
+  const [first,second,same]=await rack.linkAll([{bytes:a},{bytes:b},{bytes:a}]);
+  assert.deepEqual(first,same);
+  assert.notEqual(first.id,second.id);
+  assert.equal(rack.usage().stored,a.length+b.length);
+  const results=await Promise.allSettled(Array.from({length:25},(_,i)=>rack.link(tone({hz:501+i,frames:600}))));
+  assert.equal(results.filter(r=>r.status==='rejected'&&r.reason.message==='sound.full').length,3);
+  assert.equal(rack.list().length,24);
+  assert.deepEqual(await rack.link(b),second);
+});
+
+test('the source limit includes WAV metadata and a rejected link leaves the library intact',async()=>{
+  const rack=clipRack(),wav=tone({frames:600});
+  const padded=Buffer.alloc(22*1024*1024);
+  wav.copy(padded);padded.writeUInt32LE(padded.length-8,4);
+  padded.write('JUNK',wav.length);
+  padded.writeUInt32LE(padded.length-wav.length-8,wav.length+4);
+  const a=await rack.link(padded);
+  padded[padded.length-1]=1;
+  const b=await rack.link(padded);
+  padded[padded.length-1]=2;
+  await assert.rejects(rack.link(padded),/sound.full/);
+  assert.deepEqual(rack.list(),[a,b]);
+  rack.forget(a.id);
+  await rack.link(padded);
+  assert.equal(rack.usage().stored,2*padded.length);
+});

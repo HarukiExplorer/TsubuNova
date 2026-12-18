@@ -102,6 +102,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Revisit a shot after an edit | Pause and press **Shift + 1**. Change the glow, orbit, then press **1** to compare at the same angle, zoom and time. |
 | Check the timing by ear | In **Parts**, enable **SE**, choose **Storm Engine** and adjust when the lightning strikes. Play it again to hear the change. |
 | Undo an edit | Change the style in **Mix**, then choose **Apply mix**. Undo and redo each save the project once. The last 70 steps stay available in this tab even if browser storage fills up. Save a file before closing it. |
+| Manage sounds | In **Mix**, link a WAV and expand **Recordings**. Check which takes are still in use, save originals and free space. Each tab holds up to 24 WAVs or 64 MiB in total. Reloading clears them. |
 | Save sound for a game | Open **Mix**, switch between **Natural**, **Cinematic** and **Game**, then choose **Save WAV**. Use **Solo** to export one layer. MCP also supports `tsubunova_export_sound`. Import the 48 kHz WAV separately. |
 | Ask AI for a variation | Describe the change in your own words. Use Codex or Claude via MCP to preview and compare versions, then finish the details yourself. |
 
