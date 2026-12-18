@@ -896,7 +896,7 @@ function modal(title,markup='') {
   if(!dialog.open) dialog.showModal();
 }
 bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin});
-bindMixer({bytes,modal,button,el,slider,download,current:()=>project,selection:()=>selected,
+bindMixer({bytes,modal,button,el,slider,download,post:import.meta.webDemo?null:post,current:()=>project,selection:()=>selected,
   cameraView:()=>({...view}),apply:p=>commit(p)});
 bindCast({bytes,modal,button,el,slider,current:()=>project,apply:p=>{replace(p);choose(2);},audition,bindSound});
 const openAsset=bindAssets({bytes,modal,button,el,notice,current:()=>project,snapshot,apply(next,i) {

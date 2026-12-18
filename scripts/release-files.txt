@@ -20,6 +20,7 @@ core/surface.inc
 demo/_headers
 demo/card-worker.mjs
 demo/check-browser.mjs
+demo/check-sound.mjs
 demo/demo.css
 demo/deploy.mjs
 demo/editor.mjs
@@ -226,6 +227,7 @@ web/recording.mjs
 web/renderer.mjs
 web/review.mjs
 web/score.mjs
+web/sfx-panel.mjs
 web/shader.mjs
 web/sound.mjs
 web/studio.css

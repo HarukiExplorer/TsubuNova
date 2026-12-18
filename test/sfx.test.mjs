@@ -8,6 +8,8 @@ import {createSoundService,checkLocalWave} from '../lib/sfx.mjs';
 import {decodeRecording} from '../web/recording.mjs';
 import {waveFile} from '../web/mix.mjs';
 import {tr} from '../web/i18n.mjs';
+import {gestures} from '../web/score.mjs';
+import {soundExamples} from '../web/sfx-panel.mjs';
 
 const python=resolve('Audio Studio','venv','python.exe');
 const env={TSUBUNOVA_SFX_PYTHON:python,HF_HOME:resolve('example-cache'),
@@ -29,6 +31,12 @@ function mock(done) {
   };
   return {calls,launch};
 }
+
+test('every mixer gesture has an editable, bounded sound description',()=>{
+  assert.deepEqual(Object.keys(soundExamples).sort(),Object.keys(gestures).sort());
+  assert.equal(new Set(Object.values(soundExamples)).size,Object.keys(gestures).length);
+  for(const text of Object.values(soundExamples)) assert.ok(text.length>30&&text.length<400);
+});
 
 test('offline Python is opt-in and sound input cannot pick a program, files, endpoint or model',async()=>{
   const {launch,calls}=mock();
