@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v3.6.0** · Orbit **Fault Line** or play a smoke effect in A/B comparison. Each view reuses its geometry buffer. Apply a change in **Mix** and undo it in one step. Browser history keeps up to 70 edits in this tab. Pull requests now check simulation output across C++, WebAssembly and C#.
+**New in v3.7.0** · Move an effect to another computer with its sound. Choose **Export → Portable project**, review the WAV consent and save the .tsubunova file. Open it to restore the project and shot. Saved camera marks are optional. A tab holds up to 24 WAVs totalling 64 MiB.
 
 **Choose how to generate.** [Stable Audio 3 Small SFX](docs/authoring.md#generate-a-sound) runs offline after separate setup. For [ElevenLabs SFX v3](docs/authoring.md#use-elevenlabs-sfx-v3), open **Manage key**. Generation sends your description and sound controls to ElevenLabs and uses credits. Each take lasts 0.5–30 seconds. The built-in mixer still works without either service.
 
@@ -22,7 +22,7 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 
 **Check a dense effect.** Open **Parts → New effect → Combinations** and try **Sleet Squall**. Eligible sparks and trails use WebGL 2 instancing automatically. A scene with a solid mesh or smoke keeps its depth-aware draw order. In a video with smoke, check the renderer and grid size below the finished clip. [Rendering details](docs/authoring.md#particle-and-smoke-quality)
 
-**Mix your own sound.** Open **Mix** beside **SE**. Compare eight takes against the picture, isolate a layer and choose **Save WAV**. Try **Link WAV…** with a recording or a generated effect. The audio stays in the current tab. Relink the same file after reloading. [Mix a sound](docs/authoring.md#listen-while-editing)
+**Mix your own sound.** Open **Mix** beside **SE**. Compare eight takes against the picture, isolate a layer and choose **Save WAV**. Try **Link WAV…** with a recording or a generated effect. After reloading, reopen your portable project or relink the same file to a JSON project. [Mix a sound](docs/authoring.md#listen-while-editing)
 
 **Light smoke.** Compare two lighting setups on the same plume. In **Parts → New effect**, search for `smoke-column` and apply it. Pause at 1.3 seconds, then switch between **Moonlit smoke** and **Amber smoke** under **Look → Lighting**. Try softer shadows to bring out wisps. Choose Low, Medium or High to see the controls. [Light smoke](docs/authoring.md#light-smoke)
 
@@ -88,7 +88,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 
 | I want to… | Try this |
 | --- | --- |
-| Share a scene with its camera | **Export → Portable project** saves a .tsubunova file with the project, editable preview and optional camera marks. Open or drop the file to resume. This build supports built-in sounds only. |
+| Share a scene with its camera | **Export → Portable project** saves a .tsubunova file with the project, editable preview and optional camera marks. Open or drop the file to resume. To include linked WAVs, confirm that you can share the original files and their metadata. |
 | Share a project as a picture | Choose **Export → Editable PNG**, pick a frame and save it. Try **Open** with the original [Astral Bloom PNG](examples/AstralBloom.tsubunova.png). You can rotate the effect, replay it and change its colors. |
 | Thin out distant particles | In **Look → Enable distance fade**, try **Full detail** and **Far detail** on Solar Vortex. Game cameras drive the fade in meters. Fixed meshes, smoke and small accents keep their shape. PNG sheets and movies keep full density. |
 | Find expensive layers | In **Check quality → Performance**, inspect the overlap map. Choose **Mobile → Create lighter version** and compare the two sheets before applying. The 12 sampled views estimate draw work. Check frame times on your device. |
