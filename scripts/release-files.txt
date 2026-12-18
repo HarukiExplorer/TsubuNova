@@ -110,6 +110,7 @@ scripts/verify.mjs
 server.mjs
 test/action.test.mjs
 test/animation.test.mjs
+test/bundle.test.mjs
 test/card.test.mjs
 test/compare.cpp
 test/compare.cs
@@ -178,6 +179,8 @@ web/SOUND-CREDITS.md
 web/action-panel.mjs
 web/action.mjs
 web/audio-worker.mjs
+web/bundle-panel.mjs
+web/bundle.mjs
 web/card-frame.mjs
 web/card-panel.mjs
 web/card.mjs

@@ -6,6 +6,8 @@ import {createAudition} from './sound.mjs';
 import {drawGuides} from './force-panel.mjs';
 import {createHistory} from './history.mjs';
 import {bindTracks} from './tracks.mjs';
+import {maxBundleBytes,readBundle} from './bundle.mjs';
+import {openBundlePanel} from './bundle-panel.mjs';
 import {maxCardBytes,parseCard} from './card.mjs';
 import {bindProjects} from './projects.mjs';
 import {editTargets,mergeEdit} from './editing.mjs';
@@ -701,18 +703,30 @@ function download(blob,extension,name=project.name) {
 }
 $('save').onclick=()=>download(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),'.tsubunova.json');
 $('open').onclick=()=>$('file').click();
+function openAtView(p,mark,marks) {
+  replace(p);
+  playing=false;time=mark.time;setView(mark);updatePlay();tickTime();
+  if(marks) views.load(marks);
+  else notice(tr('card.loaded'));
+}
 async function readFile(file) {
   if(!file) return;
   if(/\.(obj|glb|webp|svg)$/i.test(file.name)) return openAsset(file);
   try {
+    if(/\.tsubunova$/i.test(file.name)) {
+      if(file.size>maxBundleBytes) throw Error(tr('bundle.invalid'));
+      const before=snapshot();
+      const pack=readBundle(new Uint8Array(await file.arrayBuffer()));
+      if(dialog.open||snapshot()!==before) return;
+      openBundlePanel(pack,{modal,prepare:p=>draw.prepare(p),apply:openAtView});
+      return;
+    }
     if(/\.png$/i.test(file.name)||file.type==='image/png') {
       if(file.size>maxCardBytes) throw Error(tr('card.invalid'));
       const bytes=new Uint8Array(await file.arrayBuffer());
       if(/\.png$/i.test(file.name)&&!imageHeader(bytes,'png').card) return openAsset(file,undefined,bytes.buffer);
       const {project:p,view:mark}=parseCard(bytes);
-      replace(p);
-      playing=false;time=mark.time;setView(mark);updatePlay();tickTime();
-      notice(tr('card.loaded'));
+      openAtView(p,mark);
       return;
     }
     if(file.size>65536) throw Error(tr('main.fileSize'));
