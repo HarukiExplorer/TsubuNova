@@ -47,6 +47,7 @@ export async function demoFiles(files) {
   for(const file of result.outputFiles) {
     const name=relative(join(root,'public'),file.path);
     if(!['main.js','card.js','audio.js','movie.js'].includes(name)) throw Error('Unexpected output '+name);
+    if(/showOpenFilePicker|createWritable/.test(file.text)) throw Error('File writer in '+name);
     if(file.text.includes('/api/')) throw Error('Local API dependency in '+name);
     outputs.set(name,Buffer.from(file.contents));
   }
