@@ -8,7 +8,6 @@ import {travelKeys,carriesTravel,channels,events,timeline,continuous} from './ti
 import {shaderGuide,shaderPlan} from './shader.mjs';
 export const paths = {vortex:'motion.vortex', orbit:'motion.orbit', burst:'motion.burst', fountain:'motion.fountain', rain:'motion.rain', drift:'motion.drift',infall:'motion.infall',horizon:'motion.horizon',wave:'motion.wave',nova:'motion.nova',fireball:'motion.fireball',ground:'motion.ground',ice:'motion.ice',bolt:'motion.bolt',arc:'motion.arc',surge:'motion.surge',shader:'motion.shader',rock:'motion.rock',volume:'motion.volume',debris:'motion.debris'};
 export const shapes = {spark:'shape.spark',star:'shape.star',mist:'shape.mist',shard:'shape.shard',dust:'shape.dust',petal:'shape.petal'};
-// Keep the numeric order in sync with Layer.Profile in the native runtimes.
 export const surfaces={shell:'surface.shell',petals:'surface.petals',plane:'surface.plane'};
 export const depthLimit=['surface.depth',.1,1.5,.01,'×'];
 export const hasSurface=l=>l.motion==='shader'||l.motion==='wave';
@@ -175,12 +174,21 @@ export function parseProject(text) {
   try { return validate(JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''))); }
   catch(e) { if(e instanceof SyntaxError) throw Error(tr('project.syntax')); throw e; }
 }
+// Native identifiers are part of the export format. Keep them independent
+// of the order in which the inspector presents translated choices.
+const motionId={vortex:0,orbit:1,burst:2,fountain:3,rain:4,drift:5,infall:6,horizon:7,wave:8,nova:9,
+  fireball:10,ground:11,ice:12,bolt:13,arc:14,surge:15,shader:16,rock:17,volume:18,debris:19};
+const shapeId={spark:0,star:1,mist:2,shard:3,dust:4,petal:5};
+const profileId={shell:0,petals:1,plane:2};
+const scalarFields=['size','glow','life','radius','height','turns','spread','trail','gravity','offset','delay'];
+const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 export function fields(l,slot=0,look=null) {
-  const rgb = hex => [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
-  return [Object.keys(paths).indexOf(l.motion),l.motion==='shader'?slot+32*Object.keys(shapes).indexOf(l.shape):l.motion==='rock'&&l.shader?128+slot:Object.keys(shapes).indexOf(l.shape),
-    l.enabled?l.count:0,...rgb(l.color),...rgb(l.endColor),...Object.keys(limits).slice(1).map(k=>l[k]??0),
+  const shape=shapeId[l.shape];
+  const style=l.motion==='shader'?slot+32*shape:l.motion==='rock'&&l.shader?128+slot:shape;
+  return [motionId[l.motion],style,l.enabled?l.count:0,...rgb(l.color),...rgb(l.endColor),
+    ...scalarFields.map(k=>l[k]??0),
     l.motion==='volume'?(l.linger??0):0,look&&look.quality!=='legacy'?look.turbulence:0,l.obstacle??0,
-    hasSurface(l)?depthOf(l):0,hasSurface(l)?Object.keys(surfaces).indexOf(l.surface??'shell'):0];
+    hasSurface(l)?depthOf(l):0,hasSurface(l)?profileId[l.surface??'shell']:0];
 }
 export const instructions = `You design real-time luminous 3D VFX. Return a complete TsubuNova project JSON object only, no Markdown.
 Design for a camera orbit by default. The main form must have real world-space depth and a readable silhouette at front, back, left, right, top, bottom and oblique angles. Distribute the defining details through all three axes. Combine depth layers, varied heights and radii, and secondary sparks. Keep ground marks, flat planes and camera-facing accents secondary unless the request explicitly calls for a flat effect. A particle cloud must not be the only thing left when viewed from the side. For shader or wave use surface shell (closed ellipsoid, depth 0.86, use 1 for sphere) or petals (two folded layers, depth 0.9). Set surface shell and depth 0.86 for unrelated layers, where they have no effect.

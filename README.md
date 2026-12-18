@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v3.5.0** · Give an ice burst its own sound. In the downloaded editor, open **Mix → Generate SFX…**, pick **Ice fracture** and set 1.5 seconds. Compare up to four takes, choose **Save original WAV**, then **Use on layer → Apply mix**. Reloading clears the audio. Keep that WAV to relink it.
+**New in v3.6.0** · Orbit **Fault Line** or play a smoke effect in A/B comparison. Each view reuses its geometry buffer. Apply a change in **Mix** and undo it in one step. Browser history keeps up to 70 edits in this tab. Pull requests now check simulation output across C++, WebAssembly and C#.
 
 **Choose how to generate.** [Stable Audio 3 Small SFX](docs/authoring.md#generate-a-sound) runs offline after separate setup. For [ElevenLabs SFX v3](docs/authoring.md#use-elevenlabs-sfx-v3), open **Manage key**. Generation sends your description and sound controls to ElevenLabs and uses credits. Each take lasts 0.5–30 seconds. The built-in mixer still works without either service.
 

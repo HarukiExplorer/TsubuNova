@@ -62,6 +62,9 @@ jobs:
           Add-Type -AssemblyName System.Security
           node --test --test-concurrency=1 test/*.test.mjs
       - run: npm run test:mcp
+      - name: Compare native and WASM simulations and baked volumes (C# on Windows)
+        if: (matrix.os == 'ubuntu-latest' && matrix.node == 22) || (matrix.os == 'windows-latest' && matrix.node == 24)
+        run: npm run verify
       - name: Check part visibility from six directions
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: npm run verify:parts
