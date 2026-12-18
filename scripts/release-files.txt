@@ -232,6 +232,7 @@ web/renderer.mjs
 web/review.mjs
 web/score.mjs
 web/sfx-panel.mjs
+web/shader-panel.mjs
 web/shader.mjs
 web/sound.mjs
 web/studio.css
