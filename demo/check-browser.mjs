@@ -307,6 +307,11 @@ try {
   const file={name:'private-session-file.wav',mimeType:'audio/wav',buffer:Buffer.from(waveFile({channels:[clip,clip],layout:'stereo'}))};
   await page.setInputFiles('#mix-file',file);
   await page.waitForSelector('#mix-loop:visible');
+  await page.click('#mix-rack summary');
+  await page.waitForSelector('#mix-rack-list [data-state="held"]');
+  const sourceWav=await download('#mix-rack-list button:first-of-type');
+  assert.ok(sourceWav.equals(file.buffer));
+  await page.click('#mix-rack summary');
   await page.check('#mix-loop');
   await page.waitForSelector('#mix-save:enabled');
   await page.click('#mix-apply');
@@ -322,6 +327,8 @@ try {
   await page.setViewportSize({width:390,height:844});
   await page.click('#mixer');
   await page.waitForSelector('#mix-save:enabled');
+  await page.click('#mix-rack summary');
+  await page.waitForSelector('#mix-rack-list [data-state="history"]');
   assert.ok(await page.locator('#dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
   await page.click('#mix-cancel');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
