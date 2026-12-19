@@ -42,6 +42,8 @@ You can mix categories. Each project has room for 24 layers and 8,192 particles.
 
 The demo renders on your device. Autosaves stay in this browser, so save a file before switching devices. You can copy instructions to an external chat. To export for Unreal Engine, Unity or Godot, open your JSON or editable PNG in the downloaded editor and choose **Export**. The downloaded editor also supports flipbooks, quality checks, direct AI connections and MCP.
 
+On Windows, save a revision or export a ZIP as usual. If hard links are unavailable, TsubuNova tries a same-directory move using Windows PowerShell. If both methods are blocked, saving fails without replacing an existing file.
+
 ## Start the editor
 
 - **Windows x64** — Extract the entire ZIP to a local folder. Double-click `TsubuNova.cmd`. The browser opens automatically.

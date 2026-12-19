@@ -203,6 +203,7 @@ test/views.test.mjs
 test/volume.cpp
 test/volume.cs
 test/volume.test.mjs
+test/windows-publish.test.mjs
 test/workspace-mode.test.mjs
 unity/INSTALL.txt
 unity/TsubuNovaBake.cs
