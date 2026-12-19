@@ -19,6 +19,21 @@
 #key-fields select{font-family:inherit}
 #key-fields :disabled{opacity:.53}
 
+#curve-nav button[data-primary]{outline:1px solid var(--accent);outline-offset:-1px}
+#curve-bezier{display:grid;grid-template-columns:minmax(94px,1fr) 1fr;gap:10px;align-items:center;margin-top:10px}
+#curve-bezier canvas{width:100%;background:#13151b;touch-action:none;cursor:grab;border-radius:7px}
+#curve-bezier canvas:active{cursor:grabbing}
+#curve-bezier>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#curve-bezier label{min-width:0;font:11px var(--mono);color:#ffaf89}
+#curve-bezier label:nth-child(n+3){color:#8ed8fe}
+#curve-bezier input,#key-snap{display:block;margin-top:3px;border:1px solid #34353d;
+  padding:2px 3px;width:100%;height:26px;border-radius:4px;font:12px var(--mono);background:#111216;color:#eee}
+#curve-multi{display:flex;flex-wrap:wrap;gap:5px;font-size:11px}
+#curve-multi button{flex:auto}
+#curve-multi #key-snap{flex:0 1 auto;width:auto;margin:0;font-family:inherit}
+#key-summary{font-size:11px;color:#babdcb}
+
+
 .generate-row,.generation-tools,#reference-box,.review-title,#versions,.review-footer,#sheets,.budget,.review-controls>div>div{display:flex;align-items:center;gap:8px}
 .generate-row{margin-top:5px}
 .generate-row #generate{width:auto;margin:0;flex:1;min-width:0;padding:0 7px;gap:6px}
