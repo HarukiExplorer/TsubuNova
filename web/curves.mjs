@@ -3,7 +3,15 @@ import {tr} from './i18n.mjs';
 import {channels,events,curve,unitRange,continuous,follows,timeline,fadeShape} from './timing.mjs';
 import {validate} from './project.mjs';
 
+import {bezierEditor} from './bezier-editor.mjs';
+import {pasteKeys,snapAt,translateKeys,pinned} from './key-tools.mjs';
+
+// Session-only clipboard. Nothing is read from or written to the system.
+let clipboard=[],snap=0;
+
 const presets={
+  cool:['curve.cool',[[0,0,[45,0,70,100]],[.22,.14,[19,52,38,95]],[.78,.94],[1,1]]],
+  attack:['curve.attack',[[0,0,[12,73,32,100]],[.04,3.2,[14,47,41,92]],[.32,.7,[15,60,76,93]],[1,0]]],
   flat:['curve.flat',[[0,1],[1,1]]],
   in:['curve.in',[[0,0],[.35,1],[1,1]]],
   fade:['curve.fade',fadeShape],
@@ -36,8 +44,18 @@ export function curves(root,p,i,{sync,record,notice,seek,current,render,cue}) {
       <div id="key-fields">
         <label>${tr('curve.time')}<input type="number" id="key-at" min="0" max="100" step=".1"></label>
         <label>${tr('curve.value')}<input type="number" id="key-value" min="0" step=".01"></label>
-        <label>${tr('curve.ease')}<select id="key-ease"><option value="linear">${tr('curve.line')}</option><option value="smooth">${tr('curve.smooth')}</option></select></label>
+        <label>${tr('curve.ease')}<select id="key-ease"><option value="linear">${tr('curve.line')}</option><option value="smooth">${tr('curve.smooth')}</option><option value="bezier">${tr('curve.bezier')}</option></select></label>
       </div>
+      <div id="curve-bezier" hidden></div>
+      <div class="curve-set" id="curve-multi">
+        <button id="key-copy">${tr('curve.copy')}</button>
+        <button id="key-paste">${tr('curve.paste')}</button>
+        <select id="key-snap" aria-label="${tr('curve.snap')}" title="${tr('curve.snap')}">
+          <option value="0">${tr('curve.free')}</option><option value="-100">1%</option><option value="-20">5%</option>
+          <option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option>
+        </select>
+      </div>
+      <div id="key-summary" role="status"></div>
       <div class="curve-set"><button id="key-add">${tr('curve.add')}</button><button id="key-drop">${tr('curve.delete')}</button></div>
       <p class="spatial-help" id="curve-help"></p>
     </div>`);
@@ -75,7 +93,7 @@ export function curves(root,p,i,{sync,record,notice,seek,current,render,cue}) {
   }
   const ctx=plot.getContext('2d');
   const x=t=>44+555*t,y=v=>270-247*v/top;
-  let track=[],channel,top,index=0,drag=false;
+  let track=[],channel,top,index=0,drag=null,selected=new Set();
   const isTime=()=>channel==='progress';
   const endPoint=()=>isTime()&&(index===0||index===track.length-1);
   const norm=t=>(t-start)/source.life;
@@ -100,14 +118,31 @@ export function curves(root,p,i,{sync,record,notice,seek,current,render,cue}) {
       ctx.fillStyle='#ffffff77';ctx.fillRect(x(local(t)),11,2,267);
     }
     track.forEach((k,j)=>{
-      ctx.fillStyle=j===index?'#fff3da':'#ff9b60';
+      ctx.fillStyle=j===index?'#fff3da':selected.has(j)?'#8ed8fe':'#ff9b60';
       ctx.beginPath();ctx.arc(x(k.at),y(k.value),j===index?10:8,0,2*Math.PI);ctx.fill();
     });
   }
+  const focus=j=>{index=j;selected=new Set(track[j]?[j]:[]);};
+  const changeFocus=(j,extend)=>{
+    if(!extend) return focus(j);
+    if(selected.has(j)&&selected.size>1) {
+      selected.delete(j);index=selected.values().next().value;
+    } else {index=j;selected.add(j);}
+  };
+  const paintHandles=bezierEditor($('curve-bezier'),(handles,end)=>{
+    if(track[index]?.ease==='bezier') {track[index].handles=handles;commit(end);}
+  },record);
+  $('key-snap').value=String(snap);
+  $('key-snap').onchange=e=>{snap=+e.target.value;};
+  const snapped=(t,bypass=false)=>snapAt(t,bypass?0:snap,start,source.life);
   function refresh() {
     const k=track[index],locked=endPoint();
     $('key-fields').hidden=!k;
-    $('key-drop').disabled=!k||locked;
+    $('key-copy').disabled=!k;
+    $('key-paste').disabled=!clipboard.length;
+    $('key-summary').textContent=tr('curve.batch',{n:selected.size,c:clipboard.length});
+    $('key-drop').disabled=![...selected].some(j=>!pinned(track[j]));
+    paintHandles(index<track.length-1?k?.handles:undefined);
     $('curve-clear').disabled=!k;
     $('key-at').disabled=$('key-value').disabled=locked;
     $('key-ease').disabled=index===track.length-1;
@@ -115,85 +150,140 @@ export function curves(root,p,i,{sync,record,notice,seek,current,render,cue}) {
     $('key-value').value=k?.value??'';
     $('key-value').max=top;
     $('key-ease').value=k?.ease??'linear';
-    const nav=$('curve-nav');
+    const nav=$('curve-nav'),refocus=nav.contains(document.activeElement);
     nav.replaceChildren();
     track.forEach((point,j)=>{
       const b=document.createElement('button');
       b.textContent=j+1;b.title=(start+point.at*source.life).toFixed(3)+' s';
-      b.setAttribute('aria-pressed',j===index);
-      b.onclick=()=>{index=j;seek(start+point.at*source.life);refresh();};
+      b.setAttribute('aria-pressed',selected.has(j));
+      b.toggleAttribute('data-primary',j===index);
+      b.onclick=e=>{changeFocus(j,e.shiftKey);seek(start+point.at*source.life);refresh();};
       nav.append(b);
     });
+    if(refocus) nav.children[index]?.focus({preventScroll:true});
     for(const o of select.options) o.textContent=tr(channels[o.value])+(l.keys?.some(k=>k.channel===o.value)?'  •':'');
     draw();
   }
   function choose() {
     channel=select.value;top=unitRange(channel)?1:4;
     track=(l.keys??[]).filter(k=>k.channel===channel).map(k=>({...k}));
-    index=0;preset.options.length=1;
+    focus(0);preset.options.length=1;
     for(const name of unitRange(channel)?['linear','slow','fast','smooth']:['flat','in','fade','out','flash','pulse'])
       preset.add(new Option(tr(presets[name][0]),name));
-    $('curve-help').textContent=[tr('curve.help'),
+    if(channel==='glow'||channel==='color') {
+      const name=channel==='glow'?'attack':'cool';
+      preset.add(new Option(tr(presets[name][0]),name));
+    }
+    $('curve-help').textContent=[tr('curve.help'),tr('curve.selection'),
       tr(isTime()?'curve.locked':channel==='color'?'curve.color':'curve.scale'),
       follows(l)?tr('curve.inherit'):''].filter(Boolean).join(' ');
     refresh();
   }
   if(cue&&[...select.options].some(o=>o.value===cue.channel)) select.value=cue.channel;
   select.onchange=choose;choose();
-  if(cue) {index=Math.max(0,track.findIndex(k=>k.at===cue.at));refresh();}
+  if(cue) {focus(Math.max(0,track.findIndex(k=>k.at===cue.at)));refresh();}
   function commit(end=true) {
     const keys=[...(l.keys??[]).filter(k=>k.channel!==channel),...track.map(k=>({...k}))];
     const next={...l,keys},layers=p.layers.slice();
     layers[i]=next;
     try {validate({...p,layers});}
-    catch(e) {notice(e.message);choose();if(end) record();return;}
+    catch(e) {notice(e.message);choose();drag=null;return;}
     if(keys.length) l.keys=keys;else delete l.keys;
     sync();refresh();if(end) record();
+    return true;
   }
   function shape(name) {
-    track=presets[name][1].map(([at,value])=>({channel,at,value,ease:['linear','slow','fast'].includes(name)?'linear':'smooth'}));
-    index=0;
+    track=presets[name][1].map(([at,value,handles])=>handles?
+      {channel,at,value,ease:'bezier',handles:handles.slice()}:
+      {channel,at,value,ease:['linear','slow','fast'].includes(name)?'linear':'smooth'});
+    focus(0);
   }
   preset.onchange=()=>{if(preset.value) {shape(preset.value);preset.value='';commit();}};
-  $('curve-clear').onclick=()=>{track=[];index=0;commit();};
-  $('key-drop').onclick=()=>{track.splice(index,1);index=Math.max(0,index-1);commit();};
-  function move(at,value) {
-    const a=track[index-1],b=track[index+1];
-    if(!endPoint()) {
-      track[index].at=round(clamp(at,a?a.at+.0001:0,b?b.at-.0001:1));
-      track[index].value=round(clamp(value,isTime()?a.value:0,isTime()?b.value:top));
-    }
-  }
+  $('curve-clear').onclick=()=>{track=[];focus(0);commit();};
+  $('key-copy').onclick=()=>{
+    clipboard=structuredClone(track.filter((_,j)=>selected.has(j)));
+    refresh();
+  };
+  $('key-paste').onclick=()=>{
+    try {
+      const result=pasteKeys(track,clipboard,channel,snapped(local(current())));
+      track=result.track;selected=result.selected;
+      index=selected.values().next().value;
+      commit();
+    } catch(e) {notice(e.message);}
+  };
+  $('key-drop').onclick=()=>{
+    track=track.filter((k,j)=>!selected.has(j)||pinned(k));
+    focus(Math.max(0,Math.min(index-1,track.length-1)));commit();
+  };
   function add(t,v,end=true) {
     if(isTime()&&!track.length) shape('linear');
-    t=round(t);
-    index=track.findIndex(k=>k.at===t);
-    if(index<0) {
-      const point={channel,at:t,value:0,ease:'smooth'};
+    t=+t.toFixed(8);
+    let point=track.find(k=>Math.abs(k.at-t)<.0001);
+    if(!point) {
+      point={channel,at:t,value:round(v),ease:'smooth'};
       track.push(point);track.sort((a,b)=>a.at-b.at);
-      index=track.indexOf(point);
+      if(isTime()) {
+        const j=track.indexOf(point);
+        point.value=clamp(point.value,track[j-1].value,track[j+1].value);
+      }
     }
-    move(t,v);commit(end);
+    focus(track.indexOf(point));return commit(end);
   }
   $('key-add').onclick=()=>{
-    const t=local(current());
+    const t=snapped(local(current()));
     add(t,curve(track,channel,t,unitRange(channel)?t:1));
   };
-  for(const id of ['key-at','key-value','key-ease']) $(id).onchange=()=>{
-    move(+$('key-at').value/100,+$('key-value').value);track[index].ease=$('key-ease').value;commit();
+  for(const id of ['key-at','key-value']) $(id).onchange=()=>{
+    const k=track[index],value=$(id).valueAsNumber;
+    if(!Number.isFinite(value)) return refresh();
+    track=translateKeys(track,selected,id==='key-at'?value/100-k.at:0,id==='key-value'?value-k.value:0);
+    commit();
   };
+  $('key-ease').onchange=e=>{
+    for(const j of selected) {
+      if(j===track.length-1) continue;
+      const point=track[j];
+      point.ease=e.target.value;
+      if(point.ease==='bezier') point.handles??=[25,10,25,100];
+      else delete point.handles;
+    }
+    commit();
+  };
+  root.querySelector('.curve-panel').addEventListener('keydown',e=>{
+    if(e.target.matches('input,select,textarea')||!e.ctrlKey&&!e.metaKey) return;
+    const action={c:'key-copy',v:'key-paste'}[e.key.toLowerCase()];
+    if(action) {e.preventDefault();e.stopPropagation();$(action).click();}
+  });
   const coords=e=>{
     const r=plot.getBoundingClientRect();
     return [clamp(((e.clientX-r.left)*620/r.width-44)/555,0,1),clamp((270-(e.clientY-r.top)*320/r.height)/247,0,1)*top];
   };
   plot.onpointerdown=e=>{
-    if(e.button!==0) return;
+    if(e.button!==0||!e.isPrimary||drag) return;
     const [t,v]=coords(e);
-    index=track.findIndex(k=>Math.hypot(x(k.at)-x(t),y(k.value)-y(v))<21);
-    drag=true;plot.setPointerCapture(e.pointerId);
-    if(index<0) add(t,v,false);else refresh();
+    const j=track.findIndex(k=>Math.hypot(x(k.at)-x(t),y(k.value)-y(v))<21);
+    const base=track.slice();
+    if(j<0) {
+      if(!add(snapped(t,e.altKey),v,false)||endPoint()) return;
+    } else {
+      if(e.shiftKey) {changeFocus(j,true);refresh();return;}
+      if(!selected.has(j)) focus(j);else index=j;
+      refresh();
+      if(endPoint()) return;
+    }
+    drag={id:e.pointerId,base,source:track,t,v};
+    plot.setPointerCapture(e.pointerId);
   };
-  plot.onpointermove=e=>{if(drag&&track[index]) {move(...coords(e));commit(false);}};
-  plot.onlostpointercapture=()=>{if(drag) {drag=false;record();}};
+  plot.onpointermove=e=>{
+    if(drag?.id!==e.pointerId||!track[index]) return;
+    const [t,v]=coords(e),k=drag.source[index];
+    const target=snapped(k.at+t-drag.t,e.altKey);
+    track=translateKeys(drag.source,selected,target-k.at,round(v-drag.v));commit(false);
+  };
+  plot.onpointercancel=e=>{
+    if(drag?.id===e.pointerId) {track=drag.base;drag=null;focus(0);commit(false);}
+  };
+  plot.onlostpointercapture=e=>{if(drag?.id===e.pointerId) {drag=null;record();}};
   return draw;
 }

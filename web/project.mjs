@@ -93,6 +93,10 @@ export const generationSchema = object({look,version:{type:'integer',enum:[forma
 
 // Older projects omit the start time. Keep their serialized representation and IDs stable.
 export const schema=structuredClone(generationSchema);
+const localKey=schema.properties.layers.items.properties.keys.items.properties;
+localKey.ease.enum.push('bezier');
+localKey.handles={type:'array',items:{type:'integer',minimum:0,maximum:100},minItems:4,maxItems:4,
+  description:'Required only for bezier. Outgoing segment controls x1, y1, x2, y2 in percent.'};
 schema.properties.effectId={type:'string',pattern:effectPattern,description:'Stable game ID. Pin before renaming or updating an exported effect.'};
 Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
   tessellation:{type:'string',enum:Object.keys(surfaceGrids),description:'Mesh density on untextured curved wave and shader layers. Auto uses the project LOD range.'},
@@ -242,6 +246,10 @@ export function requestText(prompt,base,custom=false,targets) {
   if(base?.look) {
     const {contactFade,highlightColor,...look}=base.look;
     base={...base,look};
+  }
+  if(base?.layers.some(l=>l.keys?.some(k=>k.handles))) {
+    base={...base,layers:base.layers.map(l=>l.keys?{...l,keys:l.keys.map(({handles,...key})=>
+      handles?{...key,ease:'smooth'}:key)}:l)};
   }
   // Local artwork is retained by mergeEdit. Keep mesh and image bytes out of prompts.
   if(base?.layers.some(l=>l.mesh||l.texture||l.tessellation||l.physics?.collider))
