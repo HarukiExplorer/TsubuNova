@@ -150,6 +150,10 @@ test/live.cs
 test/live.test.mjs
 test/lod.test.mjs
 test/materials.test.mjs
+test/mcp-client.mjs
+test/mcp-edit.test.mjs
+test/mcp-export.test.mjs
+test/mcp-quality.test.mjs
 test/mcp.test.mjs
 test/mix.test.mjs
 test/model.test.mjs
@@ -223,6 +227,7 @@ web/detail-panel.mjs
 web/detail.mjs
 web/dialogs.mjs
 web/drafts.mjs
+web/edit-commands.mjs
 web/editing.mjs
 web/effect-graph.mjs
 web/effect-id.mjs
@@ -231,6 +236,7 @@ web/foley.mjs
 web/foley.wav
 web/force-panel.mjs
 web/forces.mjs
+web/formats.mjs
 web/gas.wgsl
 web/geometry.mjs
 web/graph.mjs
