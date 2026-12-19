@@ -1,3 +1,4 @@
+import {formats} from './formats.mjs';
 import {tr} from './i18n.mjs';
 import {newProjects} from './part-library.mjs';
 import {partCredit,shelfLimit} from './part-reuse.mjs';
@@ -17,7 +18,7 @@ export const packRecordings=entries=>[...new Set(entries.flatMap(e=>recordingIds
 function index(info,entries,recordings) {
   const parts=entries.map(({project,credit},i)=>({file:projectFile(i),name:project.name,
     ...(credit?{credit:partCredit(credit)}:{})}));
-  return JSON.stringify({format:'tsubunova.parts',version:1,info:partCredit(info),parts,recordings},null,2)+'\n';
+  return JSON.stringify({...formats.parts,info:partCredit(info),parts,recordings},null,2)+'\n';
 }
 async function verifyOriginal(entries,id,bytes) {
   check(bytes instanceof Uint8Array&&bytes.length<=fileBudget);

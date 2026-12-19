@@ -1,3 +1,4 @@
+import {formats} from './formats.mjs';
 import {checksum} from './card.mjs';
 import {fields,serializeProject,validate} from './project.mjs';
 import {timeline} from './timing.mjs';
@@ -7,9 +8,9 @@ export const liveName='TsubuNova.tnlive';
 // Each frame is a fixed header, 34 little-endian floats per layer and CRC32.
 // Never transmit text, code, filenames, shader source or raw asset data.
 export const liveStride=34,liveBytes=layers=>36+4*liveStride*layers;
-const magic=0x314c4e54,tracked=0x324c4e54; // TNL1 and TNL2
+const {live:magic,tracked}=formats; // TNL1 and TNL2
 export const receiptName='TsubuNova.tnack',receiptSize=36,liveLimit=liveBytes(24)+8;
-const ack=0x31414e54; // TNA1, key, 8-byte request ID, frame CRC, receipt CRC
+const ack=formats.receipt; // TNA1, key, 8-byte request ID, frame CRC, receipt CRC
 const asView=b=>new DataView(b.buffer,b.byteOffset,b.length);
 export function receiptIdentity(bytes) {
   if(!(bytes instanceof Uint8Array)||bytes.length!==receiptSize) return null;

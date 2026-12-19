@@ -1,3 +1,4 @@
+import {formats,hasFormat} from './formats.mjs';
 import {tr} from './i18n.mjs';
 import {validate} from './project.mjs';
 import {captureView} from './views.mjs';
@@ -72,7 +73,7 @@ export function parseCard(bytes) {
   let value;
   try {value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(payload));}
   catch {bad();}
-  if(value?.format!=='tsubunova.card'||value.version!==1||
+  if(!hasFormat(value,formats.card)||
       Object.keys(value).length!==4||!value.project||!value.view) bad();
   const project=validate(value.project);
   return {project,view:cardView(value.view,project.duration)};

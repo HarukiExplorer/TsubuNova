@@ -1,3 +1,4 @@
+import {formats} from './formats.mjs';
 import {effectPattern} from './effect-id.mjs';
 import {minClip} from './clip.mjs';
 import {toneLimits} from './tone.mjs';
@@ -67,7 +68,7 @@ const layer = object({cueAt:{anyOf:[{type:'number',minimum:0,maximum:1},{type:'n
   depth:{...number(depthLimit),description:'Axial extent of a 3D shell or petal fold, typically 0.86. Applies only to shader and wave.'},
   color,endColor:color,shader:{type:'string',description:'Scalar GLSL body for motion shader, optional 3D material on volume or rock, empty string on other layers.'},...numbers(limits)});
 const look=object({rig:{anyOf:[object(numbers(rigLimits)),{type:'null'}]},quality:{type:'string',enum:Object.keys(qualityNames)},...numbers(lookLimits)});
-export const generationSchema = object({look,version:{type:'integer',enum:[1]},name,...numbers(globalLimits),loop:bool,
+export const generationSchema = object({look,version:{type:'integer',enum:[formats.project]},name,...numbers(globalLimits),loop:bool,
   layers:{type:'array',items:layer,minItems:1,maxItems:24}});
 
 // Older projects omit the start time. Keep their serialized representation and IDs stable.

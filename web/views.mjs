@@ -1,3 +1,4 @@
+import {formats,hasFormat} from './formats.mjs';
 import {tr} from './i18n.mjs';
 import {globalLimits} from './project.mjs';
 
@@ -34,7 +35,7 @@ export function parseViewFile(text) {
   if(typeof text!=='string'||new TextEncoder().encode(text).length>maxViewBytes) invalid();
   let data;
   try {data=JSON.parse(text);} catch {invalid();}
-  if(data?.format!=='tsubunova.views'||data.version!==1||!Array.isArray(data.slots)||
+  if(!hasFormat(data,formats.views)||!Array.isArray(data.slots)||
       data.slots.length!==count) invalid();
   const slots=data.slots.map(cleanSlot);
   if(!slots.some(Boolean)||slots.some((slot,i)=>!slot&&data.slots[i]!==null)) invalid();
@@ -42,7 +43,7 @@ export function parseViewFile(text) {
 }
 
 export function serializeViews(slots) {
-  return JSON.stringify({format:'tsubunova.views',version:1,slots:slots.map(cleanSlot)},null,2)+'\n';
+  return JSON.stringify({...formats.views,slots:slots.map(cleanSlot)},null,2)+'\n';
 }
 
 // The bundled path was authored for the six-second Moon Garden loop.

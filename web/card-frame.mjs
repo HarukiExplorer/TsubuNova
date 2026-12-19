@@ -1,3 +1,4 @@
+import {formats} from './formats.mjs';
 import {cardView} from './card.mjs';
 import {validate} from './project.mjs';
 import {camera,referenceFrame} from './renderer.mjs';
@@ -7,7 +8,7 @@ import {camera,referenceFrame} from './renderer.mjs';
 export async function cardFrame(project,shot,getSimulation) {
   validate(project);
   const view=cardView(shot,project.duration);
-  const payload=JSON.stringify({format:'tsubunova.card',version:1,project,view});
+  const payload=JSON.stringify({...formats.card,project,view});
   const width=1280,height=720;
   const core=await getSimulation(project);
   const cam=camera(view,project,width,height);
