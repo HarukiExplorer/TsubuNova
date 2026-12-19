@@ -20,6 +20,7 @@ core/surface.inc
 demo/_headers
 demo/card-worker.mjs
 demo/check-browser.mjs
+demo/check-library.mjs
 demo/check-live.mjs
 demo/check-quality.mjs
 demo/check-sound.mjs
@@ -154,6 +155,7 @@ test/model.test.mjs
 test/movie.test.mjs
 test/optics.test.mjs
 test/owner-review.test.mjs
+test/part-library.test.mjs
 test/part-reuse.test.mjs
 test/parts.test.mjs
 test/performance.test.mjs
@@ -237,6 +239,7 @@ web/image-import.mjs
 web/index.html
 web/inspector.mjs
 web/instances.mjs
+web/library-panel.mjs
 web/lighting.mjs
 web/live-panel.mjs
 web/live-session.mjs
@@ -262,7 +265,9 @@ web/movie-worker.mjs
 web/movie.mjs
 web/node-editor.mjs
 web/optics.mjs
+web/part-library.mjs
 web/part-reuse.mjs
+web/part-thumbnails.mjs
 web/parts-editor.mjs
 web/parts.mjs
 web/parts.png
