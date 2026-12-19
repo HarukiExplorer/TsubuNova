@@ -150,6 +150,7 @@ test/elevenlabs.test.mjs
 test/export-cost.test.mjs
 test/export-memo.test.mjs
 test/fixtures.mjs
+test/flipbook-loop.test.mjs
 test/forces.test.mjs
 test/game-audio-editor.test.mjs
 test/game-audio.test.mjs
