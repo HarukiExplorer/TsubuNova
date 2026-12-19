@@ -10,7 +10,7 @@ import {editTravel} from './action-panel.mjs';
 import {readMesh} from './geometry.mjs';
 import {kernel} from './renderer.mjs';
 import {starter} from './shader.mjs';
-import {lookDefaults,lookLimits,qualityNames,limits,paths,shapes,surfaces,gridChoices,canTessellate,hasSurface,depthLimit,depthOf,total,validate} from './project.mjs';
+import {lookDefaults,finishLimits,lookLimits,qualityNames,limits,paths,shapes,surfaces,gridChoices,canTessellate,hasSurface,depthLimit,depthOf,total,validate} from './project.mjs';
 
 const $=id=>document.getElementById(id);
 export function cleanName(value,original) {
@@ -61,6 +61,9 @@ export function bindInspector({bytes,button,el,slider,notice,download,current,cl
       field(tr('main.gasQuality'),quality);
       root.append(el('div','spatial-help',tr('main.globalQuality')));
       for(const [key,spec] of Object.entries(lookLimits)) root.append(slider(look,key,[tr(spec[0]),...spec.slice(1)],changed,record));
+      for(const [key,[label,...spec]] of Object.entries(finishLimits))
+        root.append(slider(look,key,[tr(label),...spec],changed,record));
+      root.append(el('p','spatial-help',tr('finish.hint')));
       root.append(el('h3','force-heading',tr('rig.title')));
       const smoke=quality.value!=='legacy'&&project.layers.some(l=>l.enabled&&l.motion==='volume');
       const lit=smoke||project.layers.some(l=>l.enabled&&['rock','debris'].includes(l.motion));

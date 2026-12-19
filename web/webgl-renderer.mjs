@@ -28,11 +28,26 @@ in vec2 tex;
 in vec3 color;
 flat in vec2 props;
 uniform vec3 eye;
+uniform highp sampler2D solidDepth;
+uniform float contactFade,span,perspective;
+float along(float depth) {
+  float z=2.*depth-1.;
+  return perspective>0.?span*(.12/max(.000001,.94-z)-1.)/perspective:z*10000.;
+}
 out vec4 result;
 ${optics}
 void main(){
+  float visibility=1.;
+  if(contactFade>0.) {
+    float solid=texelFetch(solidDepth,ivec2(gl_FragCoord.xy),0).r;
+    if(solid<1.) {
+      float gap=along(solid)-along(gl_FragCoord.z);
+      if(gap<=0.) discard;
+      if(props.y<8.||props.y>=61.) visibility=smoothstep(0.,contactFade,gap);
+    }
+  }
   if(props.y>=8.) {
-    result=fxSurface(tex.x,tex.y,props.y,props.x,color.r,color.g,color.b,abs(dot(eye,vec3(-.2471,-.1224,.9612))));
+    result=visibility*fxSurface(tex.x,tex.y,props.y,props.x,color.r,color.g,color.b,abs(dot(eye,vec3(-.2471,-.1224,.9612))));
     return;
   }
   vec2 q=abs(tex);
@@ -45,7 +60,7 @@ void main(){
   else if(style>.5) energy=exp2(-42.*r*r)+.6*exp2(-62.*min(q.x,q.y))*(1.-smoothstep(0.,1.,length(q)));
   else energy+=.7*exp2(-55.*r*r);
   if(streak) energy*=(1.-q.y)*smoothstep(0.,.055,q.y);
-  result=vec4(color*energy*props.x,0.);
+  result=vec4(color*energy*props.x*visibility,0.);
 }`;
 const screen = `#version 300 es
 out vec2 uv;
@@ -61,6 +76,7 @@ uniform float aspect,span,focus,perspective;
 uniform vec3 right,up,eye;
 uniform bool grid,cinematic;
 uniform vec3 lens,grade;
+uniform float highlightColor;
 out vec4 result;
 float lines(vec2 p) {
   vec2 f=abs(fract(p-.5)-.5)/max(fwidth(p),vec2(.0001));
@@ -87,7 +103,13 @@ void main(){
             .68*textureLod(scene,uv,4.5).rgb+.62*textureLod(scene,uv,6.).rgb;
   vec3 c=(base+glow*(cinematic ? .38 : .80)*grade.y)*grade.x;
   vec3 excess=max(c-.36,vec3(0.));
-  if(cinematic||grade.z!=1.) c=min(c,vec3(.36))+.64*excess/(.64+excess);
+  vec3 original=c;
+  if(cinematic||grade.z!=1.||highlightColor>0.) c=min(c,vec3(.36))+.64*excess/(.64+excess);
+  if(highlightColor>0.) {
+    float top=max(original.r,max(original.g,original.b));
+    float scale=top>.36?(.36+.64*(top-.36)/(top+.28))/top:1.;
+    c=mix(c,original*scale,highlightColor);
+  }
   c+=2.3*(grade.z-1.)*c*(1.-c)*(c-.38);
   result=vec4(bg*(1.-sample0.a)+c,1.);
 }`;
@@ -109,19 +131,25 @@ function program(gl,vs,fs) {
     const error=gl.getProgramInfoLog(p);gl.deleteProgram(p);throw Error(error);
   }
   const loc = key=>gl.getUniformLocation(p,key);
-  const uniforms = Object.fromEntries(['up','eye','right','focus','span','aspect','perspective','grid','cinematic','lens','grade'].map(key=>[key,loc(key)]));
+  const uniforms = Object.fromEntries(['up','eye','right','focus','span','aspect','perspective','grid','cinematic','lens','grade','highlightColor','solidDepth','contactFade'].map(key=>[key,loc(key)]));
   const use=(cam,aspect,grid)=>{
     gl.useProgram(p);
     for(const k of ['up','right','eye']) gl.uniform3fv(uniforms[k],cam[k]);
     for(const k of ['focus','span','perspective']) gl.uniform1f(uniforms[k],cam[k]);
     gl.uniform1f(uniforms.aspect,aspect);
+    if(uniforms.contactFade) {
+      gl.uniform1i(uniforms.solidDepth,3);
+      gl.uniform1f(uniforms.contactFade,0);
+    }
     if(uniforms.grid) {
       gl.uniform1i(uniforms.grid,grid?1:0);
       gl.uniform1i(uniforms.cinematic,cam.cinematic?1:0);
       gl.uniform3fv(uniforms.lens,cam.lens);
+      gl.uniform1f(uniforms.highlightColor,cam.look?.highlightColor??0);
       gl.uniform3f(uniforms.grade,2**(cam.look?.exposure??0),cam.look?.bloom??1,cam.look?.contrast??1);
     }
   };
+  use.fade=value=>gl.uniform1f(uniforms.contactFade,value);
   use.program=p;
   use.release=()=>gl.deleteProgram(p);
   return use;
@@ -205,16 +233,29 @@ export function hardware(canvas,gl,core) {
     if(rocks) {
       gl.enable(gl.DEPTH_TEST);batch(0,rocks);gl.depthMask(false);
     }
+    // Detach the opaque depth texture only while sampling it. Other surfaces
+    // still obey the depth test in the fragment shader, including after smoke.
+    function transparent(begin,end) {
+      const fade=cam.look?.contactFade;
+      if(!rocks||!fade||end<=begin) {batch(begin,end);return;}
+      gl.disable(gl.DEPTH_TEST);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,null,0);
+      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,depth);
+      particles.fade(fade);batch(begin,end);particles.fade(0);
+      gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
+      gl.enable(gl.DEPTH_TEST);
+    }
     if(cam.batches) instanced(cam.batches,cam,w,h,particles);
     else if(cam.field) {
-      batch(rocks,cam.underQuads);
+      transparent(rocks,cam.underQuads);
       gl.disable(gl.DEPTH_TEST);
       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,null,0);
       march(cam,w/h,depth);
       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
       if(rocks) gl.enable(gl.DEPTH_TEST);
-      particles(cam,w/h,grid);batch(cam.underQuads,data.length/40);
-    } else batch(rocks,data.length/40);
+      particles(cam,w/h,grid);transparent(cam.underQuads,data.length/40);
+    } else transparent(rocks,data.length/40);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
