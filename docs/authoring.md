@@ -343,6 +343,14 @@ On shaders, `shape` chooses the chart orientation. `spark` places it in XZ with 
 
 **Older projects.** Omitting `surface` selects `shell` and omitting `depth` selects 0.86 on shaders and 0.48 on waves. Opening an older project can therefore change its appearance. To restore a previous square shader or flat wave, choose **Plane (2D)**. Choose **Face camera** for a view-aligned shader. Re-export engine assets to include the new geometry.
 
+## Compare five quality levels
+
+Open **Variations → 5 quality levels** in the browser demo or the downloaded editor. Choose Low, turn on **Original on the left**, drag the divider and scrub the same moment. Orbit the preview to check every angle. Apply to replace the current project in one undoable step. Each level starts from the project you opened, independent of edits to the nine creative variations.
+
+Cinematic preserves the original. Ultra, High, Medium and Low aim for 88%, 70%, 45% and 22% of the adjustable particles above one per layer. The four levels target up to 6,500 / 4,500 / 2,600 / 1,100 visible particles and 32,000 / 22,000 / 12,000 / 5,200 reserved quads. Locks, hidden layers, geometry, timing, sound, seed, distance settings and every layer slot are retained. Fixed costs can exceed the soft targets. Some simple or completely locked effects will look identical. Brightness is compensated for thinner sprays. High and Medium cap volume quality at medium and Low caps it at low unless a smoke layer is locked.
+
+In the downloaded editor choose **Measure all five levels**. Local renders use six moments and six principal views at the strongest sampled moment. The peak screen ratio (×) includes overlapping draws. Δ counts visibly changed pixels in the union of both effects, with a 14/255 threshold on any color channel. A dash means no visible samples. MiB is the raw smoke sequence before compression. These estimates do not predict device frame rates. Inspect gameplay on your target hardware.
+
 ## Fade particle detail with distance
 
 Open **Solar Vortex**, pause it, select **Look → Enable distance fade** and try **Far detail**. The **Test distance** slider simulates the game distance without changing framing. **Full detail** restores the near preview. The test distance is temporary. The project saves the start and end distances in meters. The defaults are 8 m and 28 m. The range must fit within 0–1,000 m and span at least 0.1 m.

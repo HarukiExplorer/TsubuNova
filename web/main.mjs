@@ -682,7 +682,9 @@ const openAsset=bindAssets({bytes,modal,button,el,notice,current:()=>project,sna
   commit(next,i);
   $('layers').children[i]?.scrollIntoView({block:'nearest'});
 }});
-bindVariations({bytes,modal,button,el,notice,current:()=>({project,view,time}),apply(p,base,cam,stamp) {
+bindVariations({bytes,modal,button,el,notice,
+  measure:import.meta.webDemo?null:async(p,signal)=>(await post('detail-levels',p,signal)).json(),
+  current:()=>({project,view,time}),apply(p,base,cam,stamp) {
   acceptEdit(p,base);
   orbitMode(false);time=stamp;setView(cam);playing=false;updatePlay();tickTime();
 }});

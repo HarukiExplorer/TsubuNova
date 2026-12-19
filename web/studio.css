@@ -831,6 +831,30 @@ dialog:has(#variant-panel)>.heading{padding:0 21px;height:50px;border-bottom:1px
 .variant-left,.variant-right{padding:17px 20px;min-width:0}
 .variant-right{background:#191a20;border-left:1px solid var(--border)}
 .variant-tools,.variant-tools label,.variant-heading,.variant-actions,.variant-scrub,.variant-foot,#var-switches,#var-groups,#variant-panel label{display:flex;align-items:center;gap:8px}
+.variant-tabs{display:flex;gap:5px;margin-bottom:12px;padding:3px;border-radius:9px;background:#13151a}
+.variant-tabs button{flex:1;background:transparent;color:#bcbec9}
+.variant-tabs button[aria-pressed=true]{background:#38333a;color:#ffc499}
+#variant-panel:not(.levels) #detail,#variant-panel.levels :is(.variant-tools,#var-switches,#var-hold,.variant-actions){display:none}
+#variant-panel.levels #var-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+#variant-panel.levels .var-card{grid-column:span 2}
+#variant-panel.levels .var-card:nth-child(-n+2){grid-column:span 3}
+#variant-panel.levels .var-card span{padding-bottom:4px;justify-content:center}
+#var-status.over{color:#ffc390}
+.var-card small,.var-card b{display:block;color:#bec1cb;font:11px var(--mono);margin:0 7px 7px}
+.var-card b{color:#93e0ce}
+.var-card.over small::before{content:'! ';color:#ffbf88}
+#detail-wipe{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#detail-wipe.unavailable{opacity:.5}
+#detail-edge{min-width:78px;width:75px;flex:1}
+#detail-stats{margin:10px 0;color:#dddde5;font:12px/1.6 var(--mono)}
+#detail-report:empty{display:none}
+#variant-panel.levels #var-help{margin-top:10px}
+@media(max-width:540px){
+  #variant-panel.levels #var-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #variant-panel.levels #var-grid .var-card{grid-column:auto}
+  #variant-panel.levels #var-grid .var-card:first-child{grid-column:1/-1}
+  #variant-panel.levels #var-grid .var-card:first-child canvas{max-height:125px;object-fit:contain}
+}
 .variant-tools{justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
 #variant-panel label,#variant-panel summary{color:#c1c3cf;font-size:12px;cursor:pointer}
 #variant-panel button{font-size:12px}

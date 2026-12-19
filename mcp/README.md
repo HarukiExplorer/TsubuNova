@@ -143,6 +143,12 @@ Use `{"group":"recipes"}` for the 72 combinations. Send `{"parts":[{"id":"storm-
 
 Set `baseId` to append to a preset or revision. Without it, the parts form a separate project. The result includes a new immutable revision ID and the same six-direction check as `tsubunova_create`. Use that ID for preview, edits and export. Both tools run locally and need no provider key.
 
+## Compare five quality levels
+
+Call `tsubunova_detail_levels` with `{"id":"solar-vortex"}` to get a read-only sheet. Its rows run from Cinematic (original) to Low. Columns are front, right, back, left, top and bottom. Optional `time` pins the six angles. Inspect `rows` for particles, reserved quads, peak screen coverage, uncompressed smoke bytes and the visibly changed fraction across six moments and six angles. An empty comparison can return null. Locked layers and fixed meshes can leave costs above the soft targets in `over`.
+
+Save one candidate with `tsubunova_apply_detail` and `{"id":"solar-vortex","level":"low"}`. You can reuse the result in other tools. Keep the original ID when comparing different levels so the reductions do not compound.
+
 ## Preview distance detail
 
 Set `settings.lod` to `{"start":8,"end":28}` in `tsubunova_edit`. Send `distance: 28` to `tsubunova_preview` and compare with `distance: 0` using the same time and framing. All distances use meters. Use `settings.lod: null` to remove it. Dense particle layers lose up to three quarters of the particles over the authored distance. The near view is the default. The exported game camera controls the fade.
@@ -202,6 +208,8 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 | `tsubunova_variations` | Compares nine local alternatives in a 3 × 3 PNG. Keeps the source and workspace unchanged. |
 | `tsubunova_apply_variation` | Saves a chosen slot as an editable revision with a six-axis check. |
 | `tsubunova_compare` | Shows `before` and `after` in two rows at matching relative times. Accepts up to four `times` from the first project. |
+| `tsubunova_detail_levels` | Compare `cinematic`, `ultra`, `high`, `medium` and `low` with optional `time`. |
+| `tsubunova_apply_detail` | Save a level by name and return its immutable ID and estimated costs. |
 | `tsubunova_optimize` | Tunes framing, brightness and timing. For a lighter variation without timing or framing edits, set `profile` to `mobile`, `balanced` or `desktop`. Optional `maxParticles` sets a hard budget including disabled layers. Profiles keep locked and hidden layers. Compare the result with the original. |
 | `tsubunova_export_sound` | Saves one 48 kHz, 24-bit PCM WAV. Pass an `id`, optional `style` (`natural`, `cinematic`, `game`), `take` (0–7), `yaw` in degrees and `layout` (`stereo`, `5.1`, `7.1.4`). These overrides do not change the project. Uses the bundled recordings only. For a linked WAV, open the project in the editor, link the same file to the layer and save the mix there. The MCP server never tries to open a recording on disk. |
 | `tsubunova_export_card` | Saves one editable 1280 × 720 PNG for `id`. Set `time` in seconds, `yaw` and `pitch` in degrees, `zoom` and `ortho`. The file includes hidden layers and shader source. Send the original file for editing, or use `tsubunova_preview` for an image without the project. |

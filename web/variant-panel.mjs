@@ -1,6 +1,8 @@
 import {tr} from './i18n.mjs';
 import {camera,kernel,createRenderer} from './renderer.mjs';
 import {previewStep} from './timing.mjs';
+import {detailLevels} from './detail.mjs';
+import {bindDetailPanel,detailControls} from './detail-panel.mjs';
 import {serializeProject} from './project.mjs';
 import {themes,dimensions,variationTime,variations} from './variations.mjs';
 import {members} from './editing.mjs';
@@ -9,7 +11,7 @@ import {icon} from './icons.mjs';
 
 const $=id=>document.getElementById(id);
 
-export function bindVariations({bytes,modal,el,button,current,apply,notice}) {
+export function bindVariations({bytes,modal,el,button,current,apply,notice,measure}) {
   let simulation,render,surface;
   $('variations').onclick=async()=>{
     const {project:original,view,time}=current();
@@ -20,6 +22,10 @@ export function bindVariations({bytes,modal,el,button,current,apply,notice}) {
     modal(tr('variants.title'),`
       <div id="variant-panel">
         <div class="variant-left">
+          <div class="variant-tabs">
+            <button id="var-looks" aria-pressed="true">${tr('detail.looks')}</button>
+            <button id="var-levels" aria-pressed="false">${tr('detail.levels')}</button>
+          </div>
           <div class="variant-tools">
             <label>${tr('variants.seed')}<input id="var-seed" type="number" min="0" max="999999" step="1"></label>
             <button id="var-shuffle" class="quiet">${icon('stars',15)}${tr('variants.shuffle')}</button>
@@ -38,6 +44,7 @@ export function bindVariations({bytes,modal,el,button,current,apply,notice}) {
             <input id="var-time" type="range" min="0" step=".005" aria-label="${tr('ui.scrub')}">
             <output id="var-seconds"></output>
           </div>
+          ${detailControls(!!measure)}
           <p id="var-help">${tr('variants.hint')}</p>
           <div id="var-status" role="status"></div>
           <div class="variant-actions">
@@ -45,7 +52,7 @@ export function bindVariations({bytes,modal,el,button,current,apply,notice}) {
             <button id="var-derive">${tr('variants.derive')}</button>
           </div>
         </div>
-        <div class="variant-foot"><span>${tr('variants.note')}</span>
+        <div class="variant-foot"><span id="var-note">${tr('variants.note')}</span>
           <button id="var-cancel">${tr('main.cancel')}</button>
           <button id="var-apply" class="primary">${icon('check',15)}${tr('parts.apply')}</button>
         </div>
@@ -78,16 +85,35 @@ export function bindVariations({bytes,modal,el,button,current,apply,notice}) {
       const box=check($('var-groups'),(i+1)+' · '+targetName(original,i),fixed);
       box.disabled=fixed;groups.push({box,indices});
     }
-    const canvases=themes.map(([id,a,b],i)=>{
+    let quality=false,canvases=[];
+    const detail=bindDetailPanel({el,original,measure,active,refresh:()=>{dirty=true;}});
+    const title=i=>quality?tr('detail.'+detail.ids[i]):tr('variants.'+themes[i][0]);
+    function createTile(i) {
       const card=button('',()=>{chosen=i;held=false;select();},'var-card');
-      const tile=el('canvas'),caption=el('span','',tr('variants.'+id));
+      const tile=el('canvas'),caption=el('span','',title(i));
       tile.width=272;tile.height=153;
-      for(const color of [a,b]) {
+      if(quality) card.dataset.level=detail.ids[i];
+      for(const color of quality?[]:themes[i].slice(1,3)) {
         const swatch=el('i');swatch.style.background=color;caption.append(swatch);
       }
       card.append(tile,caption);grid.append(card);
       return tile;
-    });
+    }
+    function mode(on) {
+      const labels=on?detail.ids:themes;
+      quality=on;chosen=on?2:0;
+      root.classList.toggle('levels',on);
+      $('var-looks').setAttribute('aria-pressed',String(!on));
+      $('var-levels').setAttribute('aria-pressed',String(on));
+      $('var-note').textContent=tr(on?'detail.note':'variants.note');
+      $('var-help').textContent=tr(on?'detail.help':'variants.hint');
+      grid.setAttribute('aria-label',tr(on?'detail.levels':'variants.title'));
+      grid.replaceChildren();
+      canvases=labels.map((_,i)=>createTile(i));
+      regenerate();
+    }
+    $('var-looks').onclick=()=>mode(false);
+    $('var-levels').onclick=()=>mode(true);
     function fail(error) {
       status.textContent=error.message;status.className='error';
       commit.disabled=derive.disabled=true;
@@ -100,15 +126,17 @@ export function bindVariations({bytes,modal,el,button,current,apply,notice}) {
         const b=canvas.parentNode;
         b.setAttribute('aria-pressed',i===chosen&&!held);
         b.disabled=!results[i]?.project;
-        b.title=results[i]?.error??tr('variants.'+themes[i][0]);
+        b.title=results[i]?.error??title(i);
+        if(quality&&results[i]) detail.annotate(b,results[i]);
       }
-      $('var-title').textContent=tr(held?'variants.original':'variants.'+themes[chosen][0]);
+      $('var-title').textContent=held?tr('variants.original'):title(chosen);
       $('var-reset').disabled=source===original;
       derive.disabled=held||!entry?.changed;
       commit.disabled=held||!entry?.project||serializeProject(entry.project)===initial;
       status.className='';
       status.textContent=entry?.error??(!entry?.changed?tr('variants.unchanged'):
         tr('variants.round',{n:generation+1}));
+      if(quality) detail.describe(held?results[0]:entry,status,held);
       dirty=true;
     }
     function refreshTiles() {
@@ -119,7 +147,7 @@ export function bindVariations({bytes,modal,el,button,current,apply,notice}) {
       $('var-percent').textContent=amount.value+'%';
       const indices=groups.flatMap(({box,indices})=>box.checked?[]:indices.filter(i=>!original.layers[i].locked));
       try {
-        results=variations(source,{indices,seed:seed.valueAsNumber,amount:+amount.value/100,
+        results=quality?detailLevels(original):variations(source,{indices,seed:seed.valueAsNumber,amount:+amount.value/100,
           change:dimensions.filter((_,i)=>switches[i].checked)});
         if(!results[chosen]?.project) chosen=Math.max(0,results.findIndex(r=>r.project));
         held=false;select();refreshTiles();
@@ -185,11 +213,14 @@ export function bindVariations({bytes,modal,el,button,current,apply,notice}) {
         if(dirty) {
           dirty=false;
           paint(held?original:results[chosen]?.project??source,cameraView,at,ctx);
+          if(quality&&!held&&chosen) detail.wipe(ctx,()=>paint(original,cameraView,at,ctx));
           seek.value=at;$('var-seconds').textContent=at.toFixed(2)+' s';
         }
       } catch(e) {work=[];playing=false;playback();fail(e);}
       requestAnimationFrame(frame);
     }
-    playback();regenerate();requestAnimationFrame(frame);
+    playback();mode(false);
+    detail.onmeasure=()=>{if(active()&&quality) select();};
+    requestAnimationFrame(frame);
   };
 }

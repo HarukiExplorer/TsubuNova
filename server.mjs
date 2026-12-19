@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {compareLevels} from './lib/detail-comparison.mjs';
 import { checkAngles,inspect,inspectSweep,tune } from './lib/quality.mjs';
 import { validate,serializeProject } from './web/project.mjs';
 import { Worker } from 'node:worker_threads';
@@ -16,7 +17,7 @@ import { createSettings,profileId } from './lib/settings.mjs';
 
 const requestLanguage=new AsyncLocalStorage();
 useLanguageResolver(()=>requestLanguage.getStore());
-const assets=new Set(['i18n.mjs',...Object.keys(catalogs).map(code=>'locales/'+code+'.mjs'),'index.html','mark.svg','studio.css','main.mjs','history.mjs','drafts.mjs','inspector.mjs','editing.mjs','effect-id.mjs','lighting.mjs','forces.mjs','colliders.mjs','collider-panel.mjs','force-panel.mjs','projects.mjs','card.mjs','card-panel.mjs','bundle.mjs','bundle-panel.mjs','graph.mjs','node-editor.mjs','shader-panel.mjs','tracks.mjs','effect-graph.mjs','effect-panel.mjs','branch-panel.mjs','views.mjs','sound.mjs','foley.wav','dialogs.mjs','live.mjs','live-panel.mjs','live-session.mjs','renderer.mjs','timing.mjs','curves.mjs','review.mjs','sweep-panel.mjs','volume.mjs','march.mjs','gas.wgsl','icons.mjs','parts.mjs','part-reuse.mjs','variations.mjs','variant-panel.mjs','geometry.mjs','model-import.mjs','action.mjs','action-panel.mjs','audio-worker.mjs','foley.mjs','mix.mjs','tone.mjs','tone-panel.mjs','score.mjs','mixer-panel.mjs','sfx-panel.mjs','takes.mjs','recording.mjs','clip.mjs','clip-panel.mjs','movie.mjs','movie-mux.mjs','movie-worker.mjs','movie-panel.mjs','instances.mjs','model-panel.mjs','texture.mjs','image-import.mjs','recipes.mjs','collections.mjs','patterns.mjs','parts-editor.mjs','parts.png','optics.mjs','shader.mjs','materials.mjs','material-panel.mjs','materials.png','mesh.mjs','presets.mjs','presets.png','project.mjs','tsubunova.wasm','tsubunova-hd.wasm']);
+const assets=new Set(['i18n.mjs',...Object.keys(catalogs).map(code=>'locales/'+code+'.mjs'),'index.html','mark.svg','studio.css','main.mjs','history.mjs','drafts.mjs','inspector.mjs','editing.mjs','detail.mjs','detail-panel.mjs','effect-id.mjs','lighting.mjs','forces.mjs','colliders.mjs','collider-panel.mjs','force-panel.mjs','projects.mjs','card.mjs','card-panel.mjs','bundle.mjs','bundle-panel.mjs','graph.mjs','node-editor.mjs','shader-panel.mjs','tracks.mjs','effect-graph.mjs','effect-panel.mjs','branch-panel.mjs','views.mjs','sound.mjs','foley.wav','dialogs.mjs','live.mjs','live-panel.mjs','live-session.mjs','renderer.mjs','timing.mjs','curves.mjs','review.mjs','sweep-panel.mjs','volume.mjs','march.mjs','gas.wgsl','icons.mjs','parts.mjs','part-reuse.mjs','variations.mjs','variant-panel.mjs','geometry.mjs','model-import.mjs','action.mjs','action-panel.mjs','audio-worker.mjs','foley.mjs','mix.mjs','tone.mjs','tone-panel.mjs','score.mjs','mixer-panel.mjs','sfx-panel.mjs','takes.mjs','recording.mjs','clip.mjs','clip-panel.mjs','movie.mjs','movie-mux.mjs','movie-worker.mjs','movie-panel.mjs','instances.mjs','model-panel.mjs','texture.mjs','image-import.mjs','recipes.mjs','collections.mjs','patterns.mjs','parts-editor.mjs','parts.png','optics.mjs','shader.mjs','materials.mjs','material-panel.mjs','materials.png','mesh.mjs','presets.mjs','presets.png','project.mjs','tsubunova.wasm','tsubunova-hd.wasm']);
 const types={wav:'audio/wav',png:'image/png',svg:'image/svg+xml',wgsl:'text/plain; charset=utf-8',html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',wasm:'application/wasm'};
 function exportJob(input,signal) {
   const {engine,project,options,update}=Object.hasOwn(input,'project')?input:{project:input};
@@ -69,7 +70,7 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
         if(!assets.has(name)) return send(404,{error:'Not found'});
         return send(200,await readFile(new URL('./web/'+name,import.meta.url)),types[name.split('.').pop()]);
       }
-      if(req.method!=='POST' || !['/api/sfx/status','/api/sfx/settings','/api/sfx/clear','/api/sfx/check','/api/sfx/generate','/api/export','/api/update-export','/api/generate','/api/check-angles','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
+      if(req.method!=='POST' || !['/api/sfx/status','/api/sfx/settings','/api/sfx/clear','/api/sfx/check','/api/sfx/generate','/api/export','/api/update-export','/api/generate','/api/check-angles','/api/detail-levels','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
       if(req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json')
         return send(403,{error:'JSON only'});
       const chunks=[];
@@ -96,6 +97,8 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
         const {body,type}=await sounds(req.url.slice('/api/sfx/'.length),input,signal);
         return send(200,body,type);
       }
+      if(req.url==='/api/detail-levels')
+        return send(200,(await compareLevels(validate(input),{image:false,signal})).meta);
       if(req.url==='/api/check-angles') return send(200,await checkAngles(validate(input),{signal}));
       if(req.url==='/api/export'||update) {
         if(update&&(!['unity','unreal','godot'].includes(input.engine)||!input.update?.previous))
