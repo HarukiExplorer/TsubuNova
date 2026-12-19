@@ -67,7 +67,14 @@ test('Both archives compile distinct slots across projects and avoid stale mater
   const read=(zip,suffix)=>[...zip].find(([name])=>name.endsWith(suffix))[1].toString();
   const mat=read(ue,'README.txt').match(/M_TsubuNovaOptics_[0-9a-f]+/)[0];
   assert.ok(read(ue,'TsubuNovaEffectActor.cpp').includes(mat));
-  assert.ok(read(ue,'TsubuNovaEditor.cpp').includes(mat));
+  const editor=read(ue,'TsubuNovaEditor.cpp');
+  assert.ok(editor.includes(mat));
+  assert.ok(editor.includes('float tnKind=floor(TsubuNovaInfo.y+.5)'));
+  assert.ok(editor.includes('if(tnKind>=62.)'));
+  assert.ok(editor.includes('floor(Params0.y+.5)!=8.'));
+  assert.ok(!editor.includes('if(TsubuNovaInfo.y>=62.)'));
+  // In 5.8 the logging macro can expand to multiple statements.
+  assert.doesNotMatch(editor,/\b(?:if\s*\([^\n]*\)|else)\s*UE_LOG\(/);
   assert.ok(!read(entries([other]),'README.txt').includes(mat));
   const hlsl=read(unity,'TsubuNovaOptics.cginc');
   const reconstructed=read(ue,'TsubuNovaOptics.inl').trim().split('\n').map(l=>JSON.parse(l.slice(0,-1))).join('');
