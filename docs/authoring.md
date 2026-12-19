@@ -414,6 +414,14 @@ On curved meshes, x and y cover a disc shared by the two sides. Use z in the pat
 
 The language accepts scalar float assignments, arithmetic, math functions, noise and a final `vec4` return. It excludes loops, arbitrary function definitions, texture reads and reassignment. Each program has limits of 3,072 characters and 256 operations. Expensive noise calls also count toward a computation budget. Up to eight distinct programs and 12,288 source characters fit in one project. See [the parser and built-in examples](../web/shader.mjs).
 
+## Review six views over time
+
+In the downloaded editor select **Check quality → 6 times × 6 views**. Each of the six moments shows the front, right, back, left, top and bottom. Times follow the same event-aware samples as the quick check. Click a picture to pause there and orbit from that view. Clicking a frame on a suggested revision also applies that revision. Go back to the quick check to compare versions or tune your effect.
+
+The value under each time is the weakest angle divided by the strongest at that instant. The six image labels use that same reference. The measure uses squared color differences from the empty background, so 100% means the strongest angle in that row. A dim moment can have a high ratio. A blank row has no ratio and is skipped when reporting the minimum. Try Crystal Vein at 3.6 seconds and compare left with back.
+
+A warning sign marks a sampled angle with very little contrast, a dominant billboard, a near-white area or possible cropping. For a deliberately directional slash, hide angle warnings to focus on highlights and framing. Individual samples can miss a brief flash. Review the timeline as well. The detailed pass and its cached images stay local to the open review. It does not trigger AI calls.
+
 ## Use AI and inspect results
 
 For a variation, enable **Use current project**. For a new design, clear it. A useful prompt names a shape, palette, timing and constraints.
