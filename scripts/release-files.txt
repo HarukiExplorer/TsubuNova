@@ -21,6 +21,7 @@ demo/_headers
 demo/card-worker.mjs
 demo/check-browser.mjs
 demo/check-live.mjs
+demo/check-quality.mjs
 demo/check-sound.mjs
 demo/demo.css
 demo/deploy.mjs
@@ -271,6 +272,7 @@ web/shader-panel.mjs
 web/shader.mjs
 web/sound.mjs
 web/studio.css
+web/sweep-panel.mjs
 web/takes.mjs
 web/texture.mjs
 web/timing.mjs

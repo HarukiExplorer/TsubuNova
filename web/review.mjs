@@ -1,4 +1,5 @@
 import {tr,language} from './i18n.mjs';
+import {showSweep} from './sweep-panel.mjs';
 // Contact sheets and review history only live for this modal session. Closing
 // it aborts the pending request and prevents any remaining paid requests.
 import {serializeProject,total,hasSurface,validate} from './project.mjs';
@@ -55,7 +56,11 @@ function showPerformance({project,report},base) {
 export async function review({project,target,targets,reference,goal=tr('review.goal'),customShader=false,rounds=0,modal,post,apply,seek,prepare}) {
   modal(tr('ui.quality'),`
     <div id="review">
-      <div class="review-title"><div id="versions"></div><button id="compare-view" aria-pressed="false" disabled>${tr('review.compare')}</button></div>
+      <div class="review-title"><div id="versions"></div>
+        <button id="review-sweep" aria-pressed="false" aria-controls="sweep-panel" disabled>${tr('sweep.open')}</button>
+        <button id="compare-view" aria-pressed="false" disabled>${tr('review.compare')}</button></div>
+      <div id="sweep-panel" hidden></div>
+      <div id="quick-review">
       <div id="sheets"></div>
       <div id="measures"></div>
       <details id="performance" hidden>
@@ -93,6 +98,7 @@ export async function review({project,target,targets,reference,goal=tr('review.g
           <button id="refine">${tr('review.refine')}</button></div>
         </div>
       </div>
+      </div>
       <div class="review-footer"><div id="review-progress" role="status"></div><button id="review-stop" hidden>${tr('export.stop')}</button><button id="review-save" class="primary">${tr('review.use')}</button></div>
     </div>`);
   const dialog=$('dialog'),root=$('review'),status=$('review-progress');
@@ -114,12 +120,18 @@ export async function review({project,target,targets,reference,goal=tr('review.g
     $('try-shell').disabled=running||!history.length;
     $('refine').disabled=running||!target||!history.length;
     $('review-save').disabled=running||!selected;
-    $('compare-view').disabled=!selected;
+    $('review-sweep').disabled=running||!history.length;
+    $('compare-view').disabled=running||!selected||!$('sweep-panel').hidden;
     $('compare-view').setAttribute('aria-pressed',comparing);
     $('review-stop').hidden=!running;
     $('rounds').disabled=running;
     $('review-goal').disabled=running;
     for(const b of $('versions').children) b.disabled=running;
+  }
+  function jump(entry,original,f) {
+    if(running) return;
+    if(!original) apply(entry.project);
+    seek(f);dialog.close();
   }
   function panel(entry,original) {
     const box=document.createElement('div');
@@ -138,16 +150,22 @@ export async function review({project,target,targets,reference,goal=tr('review.g
       label.append(text);
       label.title=original?tr('review.jump'):tr('review.choose');
       label.setAttribute('aria-label',text.textContent+' · '+label.title);
-      label.onclick=()=>{
-        if(running) return;
-        if(!original) apply(entry.project);
-        seek(f);dialog.close();
-      };
+      label.onclick=()=>jump(entry,original,f);
       box.append(label);
     });
     return box;
   }
+  function detail(on) {
+    $('sweep-panel').hidden=!on;
+    $('quick-review').hidden=on;
+    $('review-sweep').setAttribute('aria-pressed',on);
+    $('review-sweep').textContent=tr(on?'sweep.back':'sweep.open');
+    if(!on) $('sweep-panel').replaceChildren();
+    buttons();
+  }
   function show() {
+    if(!$('sweep-panel').hidden) status.textContent=tr('review.rows');
+    detail(false);
     const entry=history[selected],a=history[0].report.summary,b=entry.report.summary;
     const versions=$('versions'),sheets=$('sheets'),measures=$('measures');
     versions.replaceChildren();sheets.replaceChildren();measures.replaceChildren();
@@ -214,6 +232,18 @@ export async function review({project,target,targets,reference,goal=tr('review.g
       if(data.finish) break;
     }
   }
+  $('review-sweep').onclick=()=>{
+    if(!$('sweep-panel').hidden) {
+      detail(false);status.textContent=tr('review.rows');return;
+    }
+    run(async()=>{
+      const entry=history[selected],original=selected===0;
+      status.textContent=tr('sweep.progress');
+      entry.sweep??=await call('inspect',{project:entry.project,detailed:true});
+      showSweep($('sweep-panel'),entry.sweep,f=>jump(entry,original,f),original);
+      detail(true);status.textContent=tr('sweep.done');
+    });
+  };
   $('compare-view').onclick=()=>{comparing=!comparing;show();};
   $('review-save').onclick=()=>{if(selected&&!running) {apply(history[selected].project);dialog.close();}};
   $('try-shell').onclick=()=>run(async()=>{
