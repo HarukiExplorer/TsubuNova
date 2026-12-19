@@ -33,7 +33,7 @@ function remember(storage,text) {
 }
 
 export function createDrafts(key,{shared=()=>localStorage,tab=()=>sessionStorage}={}) {
-  const copy=key+'.tab';
+  const copy='tsubunova.tab.1.'+key;
   let expected,conflict=false,status='new';
   function load(reload=false) {
     let saved;
@@ -67,7 +67,7 @@ export function createDrafts(key,{shared=()=>localStorage,tab=()=>sessionStorage
     status='failed';
     const storage=shared();
     const observed=storage.getItem(key);
-    if(expected===undefined&&observed!==null||expected!==undefined&&observed!==expected) conflict=true;
+    if(observed!==(expected??null)) conflict=true;
     if(!conflict) {
       storage.setItem(key,text);
       expected=text;

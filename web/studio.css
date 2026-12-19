@@ -656,6 +656,15 @@ dialog:has(#parts-editor)>.heading{margin:0;padding:0 20px 0 23px;height:51px;bo
 .track-lane.clipped .clip{border-right:2px dashed #ffc284}
 .silent .track-head button,.silent .clip,.silent .trim,.silent .cue{opacity:.5}
 .track-row.current .track-name{color:var(--accent)}
+#draft-status{color:#a9aeba;font-weight:400;gap:6px}
+#draft-status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#draft-status[data-state=saved]{color:#91d4b9}
+#draft-status[data-state=failed],#draft-status[data-state=conflict],#draft-status[data-missing]{color:#ffb77d}
+.draft-conflict{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:12px;background:#36291f;color:#ffcb9c;border-radius:8px;font-size:13px}
+.draft-conflict span{flex:1 1 230px}
+.draft-conflict button{font-size:12px;background:#503624;padding-inline:10px}
+.recent-drafts{margin-bottom:10px}
+.recent-drafts summary{cursor:pointer;color:#b9becd;font-size:13px;padding:10px 0}
 .snapshot-form input{height:35px;font-size:13px}
 .snapshot-list{max-height:48dvh;overflow:auto}
 .snapshot-row{padding:10px 0;border-top:1px solid #373943;flex-wrap:wrap}

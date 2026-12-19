@@ -2,9 +2,10 @@ import {language,languageKey,setLanguage,tr,translatePage} from './i18n.mjs';
 import {review,referenceSheet} from './review.mjs';
 import {bindInspector,cleanName} from './inspector.mjs';
 import {timeline,removeLayers,previewStep} from './timing.mjs';
-import {createAudition} from './sound.mjs';
+import {createAudition,recordingChanges,recordingStatus} from './sound.mjs';
 import {drawGuides} from './force-panel.mjs';
 import {createHistory} from './history.mjs';
+import {createDrafts} from './drafts.mjs';
 import {bindTracks} from './tracks.mjs';
 import {maxBundleBytes,readBundle} from './bundle.mjs';
 import {openBundlePanel} from './bundle-panel.mjs';
@@ -123,9 +124,9 @@ const cards=presets;
 let project=structuredClone(example||presets[0]),selected=0;
 const storage='tsubunova.studio.1'+(example?'.'+demo:'');
 let repeatPreview=!!example;
+const drafts=createDrafts(storage);
 try {
-  const last=localStorage.getItem(storage)??localStorage.getItem(storage.replace('tsubunova.','flux.'));
-  if(last) project=parseProject(last);
+  project=drafts.load(performance.getEntriesByType('navigation')[0]?.type==='reload')??project;
   selected=Math.min(selected,project.layers.length-1);
 } catch { notice(tr('main.restore')); }
 
@@ -148,7 +149,21 @@ thumbnails();
 
 const snapshot=()=>serializeProject(project);
 const cardSnapshots=cards.map(serializeProject);
-const revisions=createHistory(snapshot(),text=>localStorage.setItem(storage,text),()=>notice(tr('main.autosave')));
+const revisions=createHistory(snapshot(),drafts.save,()=>notice(tr('main.autosave')));
+function draftStatus() {
+  const badge=$('draft-status'),wav=recordingStatus(project);
+  badge.dataset.state=drafts.status;
+  badge.toggleAttribute('data-missing',wav==='missing');
+  badge.textContent=tr('draft.'+drafts.status)+(wav?' · '+tr('draft.'+wav):'');
+  badge.title=wav==='missing'?tr('sound.missing'):wav?tr('draft.audio'):tr('draft.hint');
+}
+$('draft-status').onclick=()=>$('projects').click();
+document.addEventListener('tsubunova:language',draftStatus);
+recordingChanges.addEventListener('change',draftStatus);
+window.addEventListener('storage',e=>{
+  if(e.key!==storage&&e.key!==null) return;
+  drafts.check();draftStatus();
+});
 historyControls();
 let angleTimer,angleRequest;
 const scheduleAngleCheck=import.meta.webDemo?()=>{}:checkAngles;
@@ -180,6 +195,7 @@ function checkAngles() {
   },650);
 }
 function historyControls() {
+  draftStatus();
   $('undo').disabled=!revisions.canUndo;
   $('redo').disabled=!revisions.canRedo;
   for(const [i,card] of [...$('cards').children].entries())
@@ -642,7 +658,13 @@ function modal(title,markup='') {
   body.innerHTML=markup;
   if(!dialog.open) dialog.showModal();
 }
-bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin});
+bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin,
+  conflict:()=>drafts.conflict,resume() {
+    const latest=drafts.latest();
+    if(latest) replace(latest);
+    else drafts.save(revisions.current);
+    draftStatus();
+  }});
 bindMixer({bytes,modal,button,el,slider,download,post:import.meta.webDemo?null:post,current:()=>project,selection:()=>selected,
   cameraView:()=>({...view}),apply:p=>commit(p),
   retained:id=>revisions.referencesSample(id)||referenceA?.layers.some(l=>l.sfx?.sample===id)});

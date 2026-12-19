@@ -350,6 +350,7 @@ try {
   await page.check('#mix-loop');
   await page.waitForSelector('#mix-save:enabled');
   await page.click('#mix-apply');
+  assert.match(await page.textContent('#draft-status'),/WAV linked/);
   const rawSound=(await download('#save')).toString();
   assert.doesNotMatch(rawSound,/private-session-file|audio\/wav/);
   const linked=parseProject(rawSound).layers.find(l=>l.sfx?.voice==='sample').sfx;
@@ -394,6 +395,22 @@ try {
     await fresh.click('#mix-rack summary');
     const [source]=await Promise.all([fresh.waitForEvent('download'),fresh.click('#mix-rack-list button:first-of-type')]);
     assert.ok(readFileSync(await source.path()).equals(file.buffer));
+    await fresh.reload();
+    await fresh.waitForSelector('#draft-status[data-missing]');
+    const other=await fresh.context().newPage();
+    other.on('pageerror',e=>issues.push(e.message));
+    await other.goto(origin+'/');
+    await other.waitForSelector('#cards .card');
+    await fresh.fill('#name','First edit');await fresh.press('#name','Enter');
+    await other.waitForSelector('#draft-status[data-state=conflict]');
+    await other.fill('#name','Separate copy');await other.press('#name','Enter');
+    await other.reload();await other.waitForSelector('#draft-status[data-state=conflict]');
+    assert.equal(await other.inputValue('#name'),'Separate copy');
+    await other.click('#draft-status');
+    await other.click('.recent-drafts summary');
+    assert.ok((await other.locator('.recent-drafts strong').allTextContents()).includes('Separate copy'));
+    await other.click('#draft-resume');
+    assert.equal(await other.inputValue('#name'),'First edit');
   } finally {await fresh.context().close();}
   await page.click('#undo');
   assert.deepEqual(parseProject((await download('#save')).toString()),cast);

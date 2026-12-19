@@ -7,9 +7,18 @@ export function soundContext() {
   if(!context||context.state==='closed') context=new AudioContext();
   return context;
 }
-const requests=new Map();
+const requests=new Map(),linked=new Set();
+export const recordingChanges=new EventTarget();
+export function recordingStatus(p) {
+  const ids=p.layers.flatMap(l=>l.sfx?.sample?[l.sfx.sample]:[]);
+  return ids.some(id=>!linked.has(id))?'missing':ids.length?'linked':null;
+}
+function changed() {
+  library++;
+  recordingChanges.dispatchEvent(new Event('change'));
+}
 function broken() {
-  worker?.terminate();worker=undefined;library++;
+  worker?.terminate();worker=undefined;linked.clear();changed();
   for(const {reject} of requests.values()) reject(Error(tr('sound.error')));
   requests.clear();
 }
@@ -25,14 +34,17 @@ export function soundJob(type,project,options) {
         requests.delete(key);
         if(error) pending.reject(Error(tr(error)));
         else {
-          if(['link','import-clips','forget'].includes(pending.type)) library++;
+          if(pending.type==='forget') linked.delete(pending.id);
+          if(pending.type==='link') linked.add(data.id);
+          if(pending.type==='import-clips') for(const clip of data) linked.add(clip.id);
+          if(['link','import-clips','forget'].includes(pending.type)) changed();
           pending.resolve(data);
         }
       };
     }
     const key=++serial;
     worker.postMessage({key,type,project,options},type==='link'||type==='preview'?[options.bytes.buffer]:[]);
-    requests.set(key,{type,resolve,reject});
+    requests.set(key,{type,id:options?.id,resolve,reject});
   });
 }
 export function playbackBuffer(ctx,{channels,rate}) {
