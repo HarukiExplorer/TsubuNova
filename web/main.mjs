@@ -6,6 +6,7 @@ import {createAudition} from './sound.mjs';
 import {drawGuides} from './force-panel.mjs';
 import {openDraft,bindHistory} from './editor-state.mjs';
 import {bindCamera} from './camera-controller.mjs';
+import {bindPreviewBudget,previewSize,previewCamera} from './preview-budget.mjs';
 import {bindPlayback} from './playback.mjs';
 import {saveFile,bindFiles} from './project-io.mjs';
 import {createAngleCheck,bindGeneration} from './generation.mjs';
@@ -399,7 +400,8 @@ $('fullscreen').onclick=()=>{
   dirty=true;
 };
 new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
-let last,fpsStart,frames=0;
+const fastPreview=bindPreviewBudget($('fast-preview'),invalidate);
+let last,fpsStart,frames=0,previousFast=false;
 async function animate(now) {
   fpsStart??=now;
   if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('cast-panel')||$('mixer-panel')||$('movie-panel')||$('model-panel')||$('card-editor')||$('export-name'))) {
@@ -411,19 +413,21 @@ async function animate(now) {
   last=now;
   live?.tick(now);
   if(audition.enabled) audition.sync(displayed,revision,clock.time,parseFloat($('speed').value),clock.playing&&!document.hidden&&!dialog.open,view.yaw);
-  if(clock.playing||dirty) {
-    const ratio=Math.min(Math.max(devicePixelRatio,1.5),2,Math.sqrt((comparing?1036800:2073600)/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
-    const w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));
-    const cam=camera(view,displayed,w,h);cam.distance=lodDistance;
+  const fast=fastPreview(clock.playing);
+  if(clock.playing||dirty||previousFast!==fast) {
+    previousFast=fast;
+    const {w,h}=previewSize(canvas.clientWidth,canvas.clientHeight,devicePixelRatio,comparing,fast);
+    const stageCamera=p=>previewCamera(camera(view,p,w,h),view.zoom,fast);
+    const cam=stageCamera(displayed);cam.distance=lodDistance;
     const stamp=revision,when=clock.time,redrawAxes=dirty;
     dirty=false;
     try {
       const vertices=draw.sample(displayed.seed,when,cam);
       // Both views share B's framing and clock. Each owns independent shader and gas state.
-      const a=comparing?{...camera(view,referenceA,w,h),span:cam.span,focus:cam.focus,distance:lodDistance}:null;
+      const a=comparing?{...stageCamera(referenceA),span:cam.span,focus:cam.focus,distance:lodDistance}:null;
       const before=a&&pair.draw.sample(referenceA.seed,Math.min(when,referenceA.duration),a);
       const [backend]=await Promise.all([draw.field(cam,stamp),a&&pair.draw.field(a,comparisonId)]);
-      if(stamp===revision&&when===clock.time) {
+      if(stamp===revision&&when===clock.time&&fast===fastPreview(clock.playing)) {
         if(a) pair.draw(before,a,w,h,grid);
         draw(vertices,cam,w,h,grid);
         const active=displayed.layers[selected];

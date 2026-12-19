@@ -416,6 +416,8 @@ export default {
   "identity.duplicate": "These names produce duplicate IDs. Set unique game IDs and create a new full export first.",
   "identity.missing": "Missing previous ID {id}. Restore that game ID or make a fresh full export.",
   "main.fileChanged": "The project changed while opening the file. Your edits were kept. Open the file again to replace them.",
+  "fast.mode": "Fast preview",
+  "fast.hint": "Use fewer pixels and a 32³ smoke grid during playback. Pause for full detail. Does not affect files.",
   "main.restore": "Could not restore the last project.",
   "main.autosave": "Autosave failed. Use Save to download the JSON project.",
   "main.count": "{count} particles",

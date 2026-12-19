@@ -416,6 +416,8 @@ export default {
   "identity.duplicate": "名称生成了重复 ID。请先设置唯一的游戏 ID，重新完整导出。",
   "identity.missing": "缺少原 ID {id}。请恢复该游戏 ID 或重新完整导出。",
   "main.fileChanged": "读取文件时项目发生了更改。已保留你的编辑。如需替换，请重新打开文件。",
+  "fast.mode": "快速预览",
+  "fast.hint": "播放时降低像素数并将烟雾网格限制为 32³。暂停后恢复原有精度，导出文件不受影响。",
   "main.restore": "无法恢复上一次的项目。",
   "main.autosave": "自动保存失败。请点击“保存”下载 JSON 项目。",
   "main.count": "{count} 个粒子",
