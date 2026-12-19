@@ -27,5 +27,21 @@ export async function checkUpdate(page,download) {
   assert.ok(patch.includes('TsubuNova.changes.json'));
   assert.ok(patch.includes(buffer));
   assert.equal(patch.readUInt16LE(patch.length-12),2);
-  console.log('Chrome verified game IDs, cross-engine rejection and an unchanged two-file patch.');
+  await page.click('#export');
+  await page.check('#export-levels');
+  assert.match(await page.textContent('#export-detail-note'),/stone_test-2-low/);
+  const levels=await download('.target[value=godot]');
+  const full=entries([project],'godot',undefined,{allLevels:true});
+  assert.ok(levels.includes(full.get(manifestName)));
+  assert.equal(levels.readUInt16LE(levels.length-12),full.size);
+  assert.deepEqual(JSON.parse(await download('#save')),project);
+  await page.click('#export');
+  assert.ok(!await page.isChecked('#export-levels'));
+  await page.check('#export-levels');
+  await page.click('#export-update summary');
+  await page.setInputFiles('#export-base',{name:manifestName,mimeType:'application/json',buffer:full.get(manifestName)});
+  await page.check('#export-changes');
+  const again=await download('.target[value=godot]');
+  assert.equal(again.readUInt16LE(again.length-12),2);
+  console.log('Chrome verified game IDs, cross-engine rejection, five quality levels and unchanged patches.');
 }

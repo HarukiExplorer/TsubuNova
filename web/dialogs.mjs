@@ -1,4 +1,4 @@
-import {effectId} from './effect-id.mjs';
+import {effectId,levelId} from './effect-id.mjs';
 import {moviePanel,movieButton} from './movie-panel.mjs';
 import {bundleButton,bundlePanel} from './bundle-panel.mjs';
 import {cardPanel} from './card-panel.mjs';
@@ -178,8 +178,10 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     const p=structuredClone(current()),view=camera(),mark=shot();
     modal(tr('export.choose'),`
       <p id="export-name"></p>
+      <label class="export-detail"><input type="checkbox" id="export-levels" aria-describedby="export-detail-note"> ${tr('detail.include')}</label>
+      <p class="hint" id="export-detail-note" hidden></p>
       <details id="export-update">
-        <summary>${tr('identity.update')} · <code id="export-key"></code></summary>
+        <summary>${tr('identity.update')} <code id="export-key"></code></summary>
         <p class="hint">${tr('identity.install')}</p>
         <label>TsubuNova.manifest.json <input id="export-base" type="file" accept=".json,application/json"></label>
         <div><label><input type="checkbox" id="export-changes" disabled> ${tr('identity.delta')}</label>
@@ -229,9 +231,16 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     const issue=$('export-issue'),buttons=[...dialog.querySelectorAll('.target')];
     const sheet=$('flip-options'),info=$('export-info'),save=$('flip-download');
     const unity=$('unity-options'),pipeline=$('unity-pipeline'),saveUnity=$('unity-download');
-    $('export-key').textContent=effectId(p);
+    const levels=$('export-levels'),levelNote=$('export-detail-note');
+    levelNote.textContent=tr('detail.install',{id:levelId(p,'low')});
+    function showLevels() {
+      levelNote.hidden=!levels.checked;
+      $('export-key').textContent=levels.checked?levelId(p,'cinematic')+' … '+levelId(p,'low'):effectId(p);
+    }
+    levels.onchange=showLevels;
+    showLevels();
     const base=$('export-base'),changes=$('export-changes'),reset=$('export-reset');
-    const controls=[...buttons,save,saveUnity,pipeline,base,reset,changes,...sheet.querySelectorAll('input,select')];
+    const controls=[...buttons,save,saveUnity,pipeline,levels,base,reset,changes,...sheet.querySelectorAll('input,select')];
     function changeBase() {
       reset.disabled=changes.disabled=!base.files.length;
       if(changes.disabled) changes.checked=false;
@@ -286,12 +295,13 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           try {previous=JSON.parse(await file.text());} catch {throw Error(tr('identity.invalid'));}
           data.update={previous,changesOnly:changes.checked};
         }
+        if(levels.checked&&engine!=='flipbook') data.update={...data.update,allLevels:true};
         signal.throwIfAborted();
         const res=await post(file?'update-export':'export',data,signal);
         const blob=await res.blob();
         if(!signal.aborted&&dialog.open&&issue.isConnected) {
-          const name=suffix[engine];
-          download(blob,data.update?.changesOnly?name.replace('.zip','-Patch.zip'):name,p.name);
+          const label=(data.update?.allLevels?'-Levels':'')+(data.update?.changesOnly?'-Patch':'');
+          download(blob,suffix[engine].replace('.zip',label+'.zip'),p.name);
           dialog.close();
           notice(tr('export.success',{target:names[engine]}));
         }
