@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
+import {checkUpdate} from './check-update.mjs';
 import {checkQuality} from './check-quality.mjs';
 import {checkLive} from './check-live.mjs';
 import {server} from '../server.mjs';
@@ -114,6 +115,7 @@ export async function checkSound(browser) {
     assert.equal(parseProject(json).layers[0].sfx.voice,'sample');
     await checkLive(page,json);
     await checkQuality(page);
+    await checkUpdate(page,download);
     assert.deepEqual(issues,[]);
     console.log('Chrome verified private sound generation, original WAV download and linking with synthetic audio.');
   } finally {
