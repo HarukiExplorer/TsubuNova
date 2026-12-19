@@ -187,6 +187,8 @@ Use the returned path to open **Parts → My parts → Import pack**. Names and 
 
 To check a batch before writing, call `tsubunova_plan_export` with `{"engine":"godot","ids":["solar-vortex"],"allLevels":true}`. For an update pass the matching manifest ID as well. Clip order follows the manifest. The geometry fields are per-clip estimates. Volume sizes describe raw data before compression. Only the completed bake can establish whether it fits the shared 192 MiB compressed limit. Cache matches are a snapshot and can expire. Use the target's export tool to write the ZIP.
 
+For optional game sound, pass `"gameAudio":{"mode":"spatial","nearMeters":1,"farMeters":30}` or `"gameAudio":{"mode":"stereo"}` to a game export or plan. The spatial distances are optional and describe linear attenuation in metres. The near distance must be at least 0.1 and below the far distance, which may be up to 1000. ZIPs include mono or stereo WAVs (48 kHz, 16-bit, 64 MiB total), source credits and `TsubuNova.audio.json` with sample offsets. Connect playback manually. The five levels share one original mix. Omit this field for visual files only, which retires audio on updates. MCP cannot access linked recordings. See [game sound](../docs/authoring.md#add-sound-to-a-game-library).
+
 To export the five quality levels of one project in a single game library, pass `allLevels: true` to `tsubunova_export_ue`, `tsubunova_export_unity` or `tsubunova_export_godot`.
 
 ```json

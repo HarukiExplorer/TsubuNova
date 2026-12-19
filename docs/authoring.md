@@ -559,6 +559,15 @@ node scripts/export.mjs --engine unity --pipeline urp examples/AzureHelix.tsubun
 node scripts/export.mjs --engine godot examples/AstralBloom.tsubunova.json examples/Stone.tsubunova.json
 ```
 
+To check an export from a source checkout, add `--plan`. It prints JSON without creating an output directory or running the bake. Use the same flags without `--plan` to build the ZIP.
+
+```sh
+node scripts/export.mjs --plan --engine godot --game-audio spatial --near 2 --far 20 examples/AstralBloom.tsubunova.json
+node scripts/export.mjs --engine godot --game-audio spatial --near 2 --far 20 examples/AstralBloom.tsubunova.json
+```
+
+Use `--game-audio stereo` without distances for a stereo mix. The optional sound modes add `-Spatial` or `-Stereo` to the output name, before `-Patch` if present. Leave out the audio flag to keep the usual silent export. The CLI uses built-in sounds. See [game audio and update rules](#add-sound-to-a-game-library).
+
 Without project arguments the command packages all six presets. The ZIPs are written to `output/`.
 
 For **Unity 6**, select **Export → Unity 6**, choose **Built-in**, **Universal (URP)** or **High Definition (HDRP)**, then download the ZIP. The CLI accepts `--engine unity --pipeline builtin`, `urp` or `hdrp`. Omit the pipeline to keep Built-in. The ZIP only includes the pass for the selected pipeline. Import into a project already configured to use it. Back up earlier exports before replacing the library.
@@ -578,6 +587,27 @@ node scripts/render.mjs examples/AstralBloom.tsubunova.json output/Bloom.mp4 --h
 ```
 
 The renderer protects existing videos unless you pass `--overwrite`. For volume rendering on supported hardware, see the [optional GPU setup](../CONTRIBUTING.md) and use `--gpu --quality high`.
+
+### Add sound to a game library
+
+Call `tsubunova_plan_export` with `{"engine":"godot","ids":["solar-vortex"],"gameAudio":{"mode":"spatial","nearMeters":1,"farMeters":30}}`. The reported WAV size includes headers. Repeat `gameAudio` on the target export, including updates. Omitting it on a patch retires previously generated audio. MCP accepts only built-in sounds. Open the editor for linked recordings.
+
+- Choose `spatial` for a point source. Use full level through the near distance and linear attenuation to silence at the far distance in metres. Values must satisfy `0.1 ≤ near < far ≤ 1000`. Choose `stereo` without distances for the mixed left and right channels.
+- Import the 48 kHz, 16-bit WAVs from `Audio/`. Look up the stable `effectId` in `TsubuNova.audio.json`. Start the WAV with the effect and mirror pause, loop and stop in the game. Playback is manual. One original mix serves every detail level. The full audio library must fit 64 MiB, including unchanged WAVs in an update.
+- All times are sample frames per channel. Divide by 48000 for seconds. Cast launch and hit offsets are seek points, with null for missing or out-of-range events. Cue times are scheduled layer ranges. `tailSample` ends the last scheduled cue, exclusive, and may coincide with the clip end. Reflections or release can continue after that point. The WAV already contains every cue.
+- Keep the credits and license. For multichannel production audio, use the separate 24-bit WAV export.
+
+#### Start a game sound at impact
+
+For example, if the current clip has `hitSample: 36000`, the hit begins 0.75 seconds into the WAV. Start the visual hit and seek the matching sound together. If the value is `null`, skip the hit. For a normal full cast, start both at zero and let them run. Triggering the sound a second time at impact would double the hit.
+
+| Engine | Hook up one exported clip |
+| --- | --- |
+| Unreal Engine 5.8 | [Import the WAV](https://dev.epicgames.com/documentation/en-us/unreal-engine/importing-audio-files) and assign the Sound Wave to an Audio Component. Pass `hitSample / 48000.0` to [Play → Start Time](https://dev.epicgames.com/documentation/en-us/unreal-engine/BlueprintAPI/Audio/Components/Audio/Play). |
+| Unity 6 | Assign the imported clip to an AudioSource. For [timeSamples](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AudioSource-timeSamples.html), use the closest valid sample at the [imported frequency](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AudioClip-frequency.html). At 48 kHz, use the exported sample index directly. |
+| Godot 4.8 .NET | Assign the [WAV stream](https://docs.godotengine.org/en/stable/classes/class_audiostreamwav.html) to an [AudioStreamPlayer3D](https://docs.godotengine.org/en/stable/classes/class_audiostreamplayer3d.html) for a mono source or AudioStreamPlayer for stereo. Call `Play(hitSample / 48000f)`. |
+
+Try an uninterrupted cast, then a hit on its own. Compare the transient with the flash in your game, including after import and any compression. Test pause, cancel and restart together. For a spatial mix, check that the level fades between the exported near and far distances.
 
 ### Check the cost before writing
 
