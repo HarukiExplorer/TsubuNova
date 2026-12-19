@@ -126,7 +126,9 @@ const storage='tsubunova.studio.1'+(example?'.'+demo:'');
 let repeatPreview=!!example;
 const drafts=createDrafts(storage);
 try {
-  project=drafts.load(performance.getEntriesByType('navigation')[0]?.type==='reload')??project;
+  // If navigation timing is unavailable, favor the recoverable tab copy.
+  const navigation=performance.getEntriesByType?.('navigation')?.[0];
+  project=drafts.load(!navigation||navigation.type==='reload'||navigation.type==='back_forward')??project;
   selected=Math.min(selected,project.layers.length-1);
 } catch { notice(tr('main.restore')); }
 
