@@ -318,6 +318,16 @@ Add a volume and choose a source such as fire, smoke, jet or dust. **Follow path
 - This path starts at 128 eligible quads. Solid meshes, debris, gas, diagnostics and CPU rendering keep the expanded buffer. Rendering automatically falls back if instancing is unavailable. Engine exports retain their own players.
 - Try **Storm Engine** (`storm-engine`) for smoke. Set **Look → High** and render a short video around a bright frame. When the clip contains a volume, its summary also shows the last active smoke grid. WebGPU supports 32³, 64³ and 128³ depending on quality. Without WebGPU, a high-quality movie uses a 64³ Wasm grid. The live portable preview and other movie quality levels use 32³. A larger grid takes more memory and time.
 
+### Soften contact with geometry
+
+Open **Look** and try **Soft particles** at 8 cm on sparks passing through a rock. Increase the distance to hide a hard intersection. Zero keeps the original edge. The preview uses solid mesh depth. In a game, check the result against a wall or floor that writes opaque depth.
+
+- In Unreal, run `TsubuNova.InstallMaterial` and assign the new named material after enabling the option. It uses [DepthFade](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/UMaterialExpressionDepthFade).
+- In Unity, enable **Sample Scene Depth** on the effect. For [URP](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/writing-shaders-urp-reconstruct-world-position.html), also enable **Depth Texture** on the pipeline asset or camera.
+- Godot exports with contact fading request the viewport [depth texture](https://docs.godotengine.org/en/stable/tutorials/shaders/advanced_postprocessing.html) in their material.
+
+**Highlight color** controls how much hue to keep when bright channels approach white. Compare it at 0 and 1 in a rendered image. It applies inside TsubuNova. The game uses its own exposure and tone mapping.
+
 ### Light smoke
 
 1. Open **Parts → New effect**. Search for `smoke-column`, select **Smoke Column** and apply it. Pause at 1.3 seconds and press **Pin A**.

@@ -22,6 +22,7 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 - Reuse the same motion, shape, animation and surface settings in every player. Export an existing effect for Unreal Engine, Unity or Godot and compare the same frame. Shared runtime definitions keep identifiers and limits aligned without a project conversion.
 - Find short flashes in **Quality → 6 times × 6 views**. The six times now favor missed layers. Jump to remaining cues and choose which corrections to try, including an optional loop adjustment for independent emitters within 20%. The timing count describes sampled intervals. Inspect the images for occlusion.
 - Try **Surface detail** on an untextured wave or shader. Medium and Low simplify unlocked curves, starting with smaller patches on crowded effects. Choose **By LOD distance** with distance LOD enabled to merge patches smoothly. Auto keeps full buffer capacity. Cinematic, imported meshes and images keep their original detail.
+- Under **Look**, set **Soft particles** to 8 cm to soften contact with a rock. Try **Highlight color** on bright sparks in previews, images and movies. Both default to zero. Game contact fading needs opaque scene depth. Enable Sample Scene Depth in Unity and Depth Texture in URP. Reinstall the named material in Unreal.
 <!-- next-release -->
 </details>
 

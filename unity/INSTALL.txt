@@ -33,6 +33,16 @@ For projects with distance fade, Use Particle Lod follows the camera distance
 from the effect origin. Author its start and end in meters in TsubuNova.
 Disable it to keep full particle detail. The volume slice control is separate.
 
+Soft particles
+Under Look set a contact distance in centimeters to soften particles and
+smoke against opaque scene geometry. Other transparent objects do not write
+to the scene depth texture. Zero disables the fade.
+On the effect component enable Sample Scene Depth. In URP enable Depth
+Texture on the active renderer or camera. Built-in requests a camera depth
+texture while the effect is active. Leave sampling off without depth support.
+Highlight color is applied to rendered images and movies in TsubuNova.
+Use the game's color grading and exposure controls for runtime output.
+
 Control one instance during play
 On a TsubuNova.TsubuNovaEffect component named fx, call these from C#.
 If you override the shader, keep the _TsubuNovaResponse vector.
