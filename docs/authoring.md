@@ -273,13 +273,21 @@ A project has 1–24 layers and a total particle budget of 8,192, including hidd
 
 ### Edit a group of keys
 
-Select **Animation → Glow** and try the pulse preset. Shift-click two or more numbered keys or points. Drag the selection, or type a new value or time for the active point to offset all of them. The selection stops before neighboring keys. The first and last progress keys stay pinned. Pick a percent step or a project frame rate for snapping. Hold Alt while dragging to ignore it.
+Select **Timing & curves → Glow / density** and try the **Pulse** preset. Shift-click two or more numbered keys or points. Drag the selection, or type a new value or time for the active point to offset all of them. The selection stops before neighboring keys. The first and last progress keys stay pinned. Pick a percent step or a project frame rate for snapping. Hold Alt while dragging to ignore it.
 
 **Copy keys** keeps a private copy in this editor tab. Seek, choose a destination curve and **Paste here**. The earliest copied key lands at the playhead, preserving relative positions in layer time. Occupied times, invalid levels and backward progress are refused. Ctrl/Cmd+C and Ctrl/Cmd+V work while a curve button has focus. The clipboard clears on reload.
 
-For fire or a quick impact, try **Ignite and decay** on Glow, then **Cool to embers** on Color. Pick a bright start and a darker end color for this layer. The curves use layer-relative time.
+For fire or a quick impact, try **Ignite and decay** on **Glow / density**, then **Cool to embers** on **Color blend**. Pick a bright start and a darker end color for this layer. The curves use layer-relative time.
 
 For a segment, select its **starting** key and choose **Bézier**. Drag either handle in the square or enter the X/Y percentages. X controls time and Y controls the amount of change. Each handle stays within 0–100%. Dragging a handle edits the active segment. The two points can coincide, so the fields are also useful for separating them. AI revisions preserve channels with these controls.
+
+### Find a frame or audition an impact
+
+Open **Tracks** and raise the zoom from 1× to 8×. The track ruler zooms around the playhead. Scroll sideways to pan and click the ruler to seek. Type a marker name and choose **+ Mark**. The menu jumps to markers even when zoomed in. Use × to delete the selected marker. Up to 32 names and absolute times are saved in the project and editable PNG. Shortening a project keeps later markers in the list. Direct generation requests omit these annotations.
+
+Pause at the desired start, click **IN**, then seek to the end and click **OUT**. Press Play to review that range repeatedly. The interval must be at least 50 ms. Choose **Clear range** for ordinary playback. Zoom and range belong to this editing session. Camera moves, exported project looping and game timing keep their own boundaries.
+
+**Waveform** computes a stereo mix on this computer, including linked recordings. A missing recording must be relinked first. Sound remains muted until you turn it on. Peak height is relative to the loudest point. The 2,400 columns show timing and dynamics, not individual samples.
 
 ### Connect layers in the Effect Graph
 

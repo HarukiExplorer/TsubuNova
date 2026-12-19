@@ -24,7 +24,8 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 - Try **Surface detail** on an untextured wave or shader. Medium and Low simplify unlocked curves, starting with smaller patches on crowded effects. Choose **By LOD distance** with distance LOD enabled to merge patches smoothly. Auto keeps full buffer capacity. Cinematic, imported meshes and images keep their original detail.
 - Under **Look**, set **Soft particles** to 8 cm to soften contact with a rock. Try **Highlight color** on bright sparks in previews, images and movies. Both default to zero. Game contact fading needs opaque scene depth. Enable Sample Scene Depth in Unity and Depth Texture in URP. Reinstall the named material in Unreal.
 - Toggle **Fast preview** by the FPS counter to lower resolution and smoke cost during playback. Pause to restore full detail. Zoomed WebGL views also skip offscreen instances. The switch stays on this browser and leaves exports alone.
-- In **Animation**, Shift-click several keys to move them together. Copy them to a free time on another curve, snap to frames or drag the two Bézier controls. Progress stays monotonic and the game runtimes play the same authored curves.
+- In **Timing & curves**, Shift-click several keys to move them together. Copy them to a free time on another curve, snap to frames or drag the two Bézier controls. Progress stays monotonic and the game runtimes play the same authored curves.
+- Open **Tracks** to zoom up to 8× and save up to 32 named markers. Set IN and OUT to audition a range of at least 50 ms. **Waveform** mixes stereo peaks locally on demand. The preview range and zoom are temporary.
 <!-- next-release -->
 </details>
 
