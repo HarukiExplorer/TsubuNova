@@ -1,3 +1,4 @@
+import {motionId,shapeId,profileId,choices,runtime,scalarFields,defaultLook} from './runtime-schema.mjs';
 import {formats} from './formats.mjs';
 import {effectPattern} from './effect-id.mjs';
 import {minClip} from './clip.mjs';
@@ -11,21 +12,22 @@ import {colliderLimits,validateColliders} from './colliders.mjs';
 import {carriesForces,forceLimits} from './forces.mjs';
 import {travelKeys,carriesTravel,channels,events,timeline,continuous} from './timing.mjs';
 import {shaderGuide,shaderPlan} from './shader.mjs';
-export const paths = {vortex:'motion.vortex', orbit:'motion.orbit', burst:'motion.burst', fountain:'motion.fountain', rain:'motion.rain', drift:'motion.drift',infall:'motion.infall',horizon:'motion.horizon',wave:'motion.wave',nova:'motion.nova',fireball:'motion.fireball',ground:'motion.ground',ice:'motion.ice',bolt:'motion.bolt',arc:'motion.arc',surge:'motion.surge',shader:'motion.shader',rock:'motion.rock',volume:'motion.volume',debris:'motion.debris'};
-export const shapes = {spark:'shape.spark',star:'shape.star',mist:'shape.mist',shard:'shape.shard',dust:'shape.dust',petal:'shape.petal'};
-export const surfaces={shell:'surface.shell',petals:'surface.petals',plane:'surface.plane'};
+export const paths=choices('motion',motionId);
+export const shapes=choices('shape',shapeId);
+export const surfaces=choices('surface',profileId);
 export const depthLimit=['surface.depth',.1,1.5,.01,'×'];
 export const hasSurface=l=>l.motion==='shader'||l.motion==='wave';
 export const depthOf=l=>l.depth??(l.motion==='wave'?.48:.86);
-export const surfaceQuads=2*96*12;
-export const maxQuads=8192*8+6*3072+24*surfaceQuads+textureLimit*(2*textureQuads-surfaceQuads);
+export const surfaceQuads=2*runtime.SurfaceSectors*runtime.SurfaceRings;
+export const maxQuads=runtime.MaxParticles*runtime.TrailSteps+runtime.MaxSpatial*runtime.MaxSpatialQuads+
+  runtime.MaxLayers*surfaceQuads+textureLimit*(2*textureQuads-surfaceQuads);
 export function quadCount(l) {
   if(!l.enabled) return 0;
   if(l.texture) return textureQuads*(l.surface==='plane'?1:2);
   if(l.mesh) return readMesh(l.mesh).faces;
   if(hasSurface(l)&&l.surface!=='plane') return surfaceQuads;
   const crystal=l.motion==='ice'&&l.shape==='shard';
-  return l.count*(l.motion==='rock'?1536:l.trail>0||l.motion==='debris'||crystal?8:1);
+  return l.count*(l.motion==='rock'?runtime.RockQuads:l.trail>0||l.motion==='debris'||crystal?runtime.TrailSteps:1);
 }
 export const limits = {
   count:['param.count',1,4096,1,''],
@@ -47,7 +49,7 @@ export const globalLimits = {
   focus:['param.focus',-500,500,1,'cm'],
   span:['param.span',20,2000,1,'cm']
 };
-export const lookDefaults={quality:'medium',exposure:0,bloom:.8,contrast:1.06,light:1,shadow:1,turbulence:1};
+export const lookDefaults=defaultLook;
 export const qualityNames={legacy:'param.legacy',low:'param.low',medium:'param.medium',high:'param.high'};
 export const lookLimits={
   exposure:['param.exposure',-3,3,.05,'EV'],bloom:['param.bloom',0,2,.01,''],contrast:['param.contrast',.6,1.6,.01,''],
@@ -63,13 +65,13 @@ const key=object({channel:{type:'string',enum:Object.keys(channels)},at:{type:'n
   value:{type:'number',minimum:0,maximum:4},ease:{type:'string',enum:['smooth','linear']}});
 const physics=object({...Object.fromEntries(Object.entries(forceLimits).map(([key,range])=>[key,number([key,...range])])),ground:bool});
 const layer = object({cueAt:{anyOf:[{type:'number',minimum:0,maximum:1},{type:'null'}]},physics:{anyOf:[physics,{type:'null'}]},linger:{type:'number',minimum:0,maximum:3},trigger:{type:'integer',minimum:-1,maximum:23},event:{type:'string',enum:Object.keys(events)},
-  keys:{type:'array',items:key,minItems:0,maxItems:32},name,enabled:bool,motion:{type:'string',enum:Object.keys(paths)},shape:{type:'string',enum:Object.keys(shapes)},
+  keys:{type:'array',items:key,minItems:0,maxItems:runtime.MaxKeys},name,enabled:bool,motion:{type:'string',enum:Object.keys(paths)},shape:{type:'string',enum:Object.keys(shapes)},
   surface:{type:'string',enum:Object.keys(surfaces),description:'Geometry for shader and wave. Prefer shell or petals for all-angle effects. Use plane only by request. Use shell on unrelated layers.'},
   depth:{...number(depthLimit),description:'Axial extent of a 3D shell or petal fold, typically 0.86. Applies only to shader and wave.'},
   color,endColor:color,shader:{type:'string',description:'Scalar GLSL body for motion shader, optional 3D material on volume or rock, empty string on other layers.'},...numbers(limits)});
 const look=object({rig:{anyOf:[object(numbers(rigLimits)),{type:'null'}]},quality:{type:'string',enum:Object.keys(qualityNames)},...numbers(lookLimits)});
 export const generationSchema = object({look,version:{type:'integer',enum:[formats.project]},name,...numbers(globalLimits),loop:bool,
-  layers:{type:'array',items:layer,minItems:1,maxItems:24}});
+  layers:{type:'array',items:layer,minItems:1,maxItems:runtime.MaxLayers}});
 
 // Older projects omit the start time. Keep their serialized representation and IDs stable.
 export const schema=structuredClone(generationSchema);
@@ -154,10 +156,10 @@ export function validatedSnapshot(p) {
   if(p.layers.some(l=>l.shape==='dust'&&l.motion!=='volume')) throw Error(tr('project.dust'));
   if(p.layers.some(l=>l.shape==='petal'&&(!continuous(l)||l.trail!==0))) throw Error(tr('project.petal'));
   const effective=timeline(p.layers);
-  if(effective.some(l=>l.keys?.length>32)) throw Error(tr('project.keys'));
+  if(effective.some(l=>l.keys?.length>runtime.MaxKeys)) throw Error(tr('project.keys'));
   shaderPlan([p]);
   const spatial=p.layers.filter(l=>['rock','volume','debris'].includes(l.motion));
-  if(spatial.length>6) throw Error(tr('project.spatial'));
+  if(spatial.length>runtime.MaxSpatial) throw Error(tr('project.spatial'));
   if(p.layers.some(l=>l.travel&&!carriesTravel(l))) throw Error(tr('travel.invalid'));
   const textures=p.layers.filter(l=>l.texture!==undefined);
   if(textures.length>textureLimit) throw Error(tr('tex.count'));
@@ -175,7 +177,7 @@ export function validatedSnapshot(p) {
     if(l.motion==='rock'&&l.count!==1) throw Error(tr('project.stone'));
     if(l.motion==='volume'&&l.count>2048) throw Error(tr('project.volume'));
   }
-  if(total(p)>8192) throw Error(tr('project.budget'));
+  if(total(p)>runtime.MaxParticles) throw Error(tr('project.budget'));
   const text=serializeProject(p);
   if(new TextEncoder().encode(text).byteLength>65536) throw Error(tr('project.size'));
   return text;
@@ -189,17 +191,10 @@ export function parseProject(text) {
   try { return validate(JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''))); }
   catch(e) { if(e instanceof SyntaxError) throw Error(tr('project.syntax')); throw e; }
 }
-// Native identifiers are part of the export format. Keep them independent
-// of the order in which the inspector presents translated choices.
-const motionId={vortex:0,orbit:1,burst:2,fountain:3,rain:4,drift:5,infall:6,horizon:7,wave:8,nova:9,
-  fireball:10,ground:11,ice:12,bolt:13,arc:14,surge:15,shader:16,rock:17,volume:18,debris:19};
-const shapeId={spark:0,star:1,mist:2,shard:3,dust:4,petal:5};
-const profileId={shell:0,petals:1,plane:2};
-const scalarFields=['size','glow','life','radius','height','turns','spread','trail','gravity','offset','delay'];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 export function fields(l,slot=0,look=null) {
   const shape=shapeId[l.shape];
-  const style=l.motion==='shader'?slot+32*shape:l.motion==='rock'&&l.shader?128+slot:shape;
+  const style=l.motion==='shader'?slot+runtime.ShaderSlots*shape:l.motion==='rock'&&l.shader?runtime.RockShaderBase+slot:shape;
   return [motionId[l.motion],style,l.enabled?l.count:0,...rgb(l.color),...rgb(l.endColor),
     ...scalarFields.map(k=>l[k]??0),
     l.motion==='volume'?(l.linger??0):0,look&&look.quality!=='legacy'?look.turbulence:0,l.obstacle??0,

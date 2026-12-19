@@ -1,28 +1,25 @@
     // Two hemispheres use the same disc chart. The petals profile folds each
     // chart from its root, so a single azimuth can have several depths. There
     // is no camera input. Closing the seam at angle zero keeps the edges exact.
-    SURFACE_CONSTANT int SurfaceSectors = 96;
-    SURFACE_CONSTANT int SurfaceRings = 12;
-    SURFACE_CONSTANT int SurfaceQuads = 2*SurfaceSectors*SurfaceRings;
+    SURFACE_CONSTANT int SurfaceQuads = 2*RuntimeLimits.SurfaceSectors*RuntimeLimits.SurfaceRings;
 
     // Vertex colours carry the premultiplied drawing so one small RGB grid
     // works in every player without extra samplers, file IO or image codecs.
-    SURFACE_CONSTANT int TextureSteps = 64;
-    SURFACE_CONSTANT int TextureQuads = TextureSteps*TextureSteps;
+    SURFACE_CONSTANT int TextureQuads = RuntimeLimits.TextureSteps*RuntimeLimits.TextureSteps;
 
     static Vertex TexturePoint(V center,V axisX,V axisY,V axisZ,V tint,
             float energy,float style,int profile,float depth,float phase,
             PIXEL_BUFFER pixels,float side,int column,int row) {
-        float u=2.0f*column/TextureSteps-1.0f,v=1.0f-2.0f*row/TextureSteps;
-        int p=(row*(TextureSteps+1)+column)*3;
+        float u=2.0f*column/RuntimeLimits.TextureSteps-1.0f,v=1.0f-2.0f*row/RuntimeLimits.TextureSteps;
+        int p=(row*(RuntimeLimits.TextureSteps+1)+column)*3;
         V rgb=VECTOR(tint.X*pixels[p],tint.Y*pixels[p+1],tint.Z*pixels[p+2]);
         float x=u,y=v,h=0.0f;
-        if(profile!=2) {
+        if(profile!=ProfileId.Plane) {
             // Map the square to two hemispheres with a shared equator.
             x*=Root(1.0f-0.5f*v*v);
             y*=Root(1.0f-0.5f*u*u);
             h=depth*side*Root((1.0f-u*u)*(1.0f-v*v));
-            if(profile==1) h*=0.65f+0.35f*Cos(7.0f*x+phase)*Sin(6.0f*y+phase);
+            if(profile==ProfileId.Petals) h*=0.65f+0.35f*Cos(7.0f*x+phase)*Sin(6.0f*y+phase);
         }
         V position=center+axisX*x+axisY*y+axisZ*h;
         return MAKE_VERTEX(position,u,v,rgb,energy,style);
@@ -30,12 +27,12 @@
     TEXTURE_SIGNATURE {
         V hor=axisX*Cos(spin)+axisY*Sin(spin),ver=axisY*Cos(spin)-axisX*Sin(spin);
         tint=tint*(1.0f/255.0f);
-        if(profile!=2) energy*=0.5f;
-        for(int side=profile==2?1:-1;side<=1;side+=2) {
-            for(int row=0;row<TextureSteps;row++) {
+        if(profile!=ProfileId.Plane) energy*=0.5f;
+        for(int side=profile==ProfileId.Plane?1:-1;side<=1;side+=2) {
+            for(int row=0;row<RuntimeLimits.TextureSteps;row++) {
                 Vertex a=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row+1);
                 Vertex d=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row);
-                for(int column=1;column<=TextureSteps;column++) {
+                for(int column=1;column<=RuntimeLimits.TextureSteps;column++) {
                     Vertex b=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row+1);
                     Vertex c=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row);
                     EMIT_SURFACE
@@ -48,10 +45,10 @@
     static Vertex SurfacePoint(V center,V axisX,V axisY,V axisZ,V tint,
             float energy,float style,int profile,float depth,float phase,float spin,
             float side,int sector,int ring,bool shader) {
-        float a=sector==SurfaceSectors?0.0f:Tau*sector/SurfaceSectors;
-        float f=(float)ring/SurfaceRings;
+        float a=sector==RuntimeLimits.SurfaceSectors?0.0f:Tau*sector/RuntimeLimits.SurfaceSectors;
+        float f=(float)ring/RuntimeLimits.SurfaceRings;
         float h,r,uv,angle=a+spin;
-        if(profile==1) {
+        if(profile==ProfileId.Petals) {
             float wave=Cos(3.0f*(a+0.50f*f)+phase+0.18f*Sin(6.0f*f+phase)+side*0.58f);
             float tilt=depth*(0.55f+0.62f*wave+0.06f*f)*(0.23f+0.77f*Fade(f*3.4f));
             uv=f;
@@ -60,12 +57,12 @@
             angle+=side*(0.04f+0.22f*f);
         } else {
             float latitude=Tau*0.25f*f;
-            uv=r=ring==SurfaceRings?1.0f:Sin(latitude);
-            h=ring==SurfaceRings?0.0f:side*depth*Cos(latitude);
+            uv=r=ring==RuntimeLimits.SurfaceRings?1.0f:Sin(latitude);
+            h=ring==RuntimeLimits.SurfaceRings?0.0f:side*depth*Cos(latitude);
         }
         // A pressure wave rolls out in three dimensions. Displace both
         // halves together to keep a continuous equator at the shock front.
-        if(!shader&&profile==0)
+        if(!shader&&profile==ProfileId.Shell)
             h+=depth*r*r*(0.23f*Sin(3.0f*a+phase)+0.12f*Cos(5.0f*a-phase));
         V position=center+axisX*(r*Cos(angle))+axisY*(r*Sin(angle))+axisZ*h;
         // Red carries signed depth in [0,1] on the same channel as a rock's
@@ -89,10 +86,10 @@
             axisY=(axisY*0.946f-originalX*0.324f)*0.73f;
         }
         for(int side=-1;side<=1;side+=2) {
-            for(int sector=0;sector<SurfaceSectors;sector++) {
+            for(int sector=0;sector<RuntimeLimits.SurfaceSectors;sector++) {
                 Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader);
                 Vertex b=a;
-                for(int ring=1;ring<=SurfaceRings;ring++) {
+                for(int ring=1;ring<=RuntimeLimits.SurfaceRings;ring++) {
                     Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader);
                     Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader);
                     EMIT_SURFACE
@@ -180,7 +177,7 @@
     // distances. Fade one sixth of the transition at a time, retiring the tail
     // first. Small accents, authored meshes, surfaces and gas are preserved.
     static float ParticleWeight(int path,int count,int index,float lod) {
-        if(!(lod>0.0f)||count<=12||!(path<=6||path==9||path==14||path==15)) return 1.0f;
+        if(!(lod>0.0f)||count<=12||!(path<=MotionId.Infall||path==MotionId.Nova||path==MotionId.Arc||path==MotionId.Surge)) return 1.0f;
         int floorCount=(count+3)/4;
         if(floorCount<12) floorCount=12;
         if(index<floorCount) return 1.0f;

@@ -108,6 +108,7 @@ const assets=new Set([
   'recording.mjs',
   'renderer.mjs',
   'review.mjs',
+  'runtime-schema.mjs',
   'score.mjs',
   'sfx-panel.mjs',
   'shader-panel.mjs',

@@ -1,9 +1,10 @@
+import {runtime} from './runtime-schema.mjs';
 import {tr} from './i18n.mjs';
 
 // A fixed, row-major premultiplied RGB8 grid. Models, project cards, MCP
 // and engine packs never need to decode or retain the original image file.
-export const textureSide=65,textureLength=4*textureSide*textureSide;
-export const textureQuads=(textureSide-1)**2,textureLimit=3;
+export const textureSide=runtime.TextureSteps+1,textureLength=4*textureSide*textureSide;
+export const textureQuads=(textureSide-1)**2,textureLimit=runtime.MaxTextures;
 export function readTexture(value) {
   if(typeof value==='string'&&value.length===textureLength&&/^[A-Za-z0-9+/]+$/.test(value))
     return Uint8Array.from(atob(value),c=>c.charCodeAt(0));

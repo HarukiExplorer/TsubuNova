@@ -4,6 +4,67 @@ using System;
 
 namespace TsubuNova
 {
+// BEGIN GENERATED RUNTIME
+// Generated from web/runtime-schema.mjs.
+internal static class MotionId {
+    internal const int Vortex = 0;
+    internal const int Orbit = 1;
+    internal const int Burst = 2;
+    internal const int Fountain = 3;
+    internal const int Rain = 4;
+    internal const int Drift = 5;
+    internal const int Infall = 6;
+    internal const int Horizon = 7;
+    internal const int Wave = 8;
+    internal const int Nova = 9;
+    internal const int Fireball = 10;
+    internal const int Ground = 11;
+    internal const int Ice = 12;
+    internal const int Bolt = 13;
+    internal const int Arc = 14;
+    internal const int Surge = 15;
+    internal const int Shader = 16;
+    internal const int Rock = 17;
+    internal const int Volume = 18;
+    internal const int Debris = 19;
+}
+internal static class ShapeId {
+    internal const int Spark = 0;
+    internal const int Star = 1;
+    internal const int Mist = 2;
+    internal const int Shard = 3;
+    internal const int Dust = 4;
+    internal const int Petal = 5;
+}
+internal static class ProfileId {
+    internal const int Shell = 0;
+    internal const int Petals = 1;
+    internal const int Plane = 2;
+}
+internal static class ChannelId {
+    internal const int Glow = 0;
+    internal const int Scale = 1;
+    internal const int Color = 2;
+    internal const int Progress = 3;
+    internal const int Heat = 4;
+}
+internal static class RuntimeLimits {
+    internal const int MaxLayers = 24;
+    internal const int MaxParticles = 8192;
+    internal const int MaxKeys = 32;
+    internal const int MaxSpatial = 6;
+    internal const int MaxTextures = 3;
+    internal const int MaxSpatialQuads = 3072;
+    internal const int RockQuads = 1536;
+    internal const int TrailSteps = 8;
+    internal const int SurfaceSectors = 96;
+    internal const int SurfaceRings = 12;
+    internal const int TextureSteps = 64;
+    internal const int ShaderSlots = 32;
+    internal const int RockShaderBase = 128;
+}
+// END GENERATED RUNTIME
+
     internal struct V
     {
         internal float X, Y, Z;
@@ -69,9 +130,9 @@ namespace TsubuNova
             get {
                 if(Count==0) return 0;
                 if(MeshFaces>0) return MeshFaces;
-                if(Texture!=null) return Simulation.TextureQuads*(Profile==2?1:2);
-                if((Path==16||Path==8)&&Profile!=2) return Simulation.SurfaceQuads;
-                return Count*(Path==17?1536:Path==19||(Path==12&&Sprite==3)||Trail>0?Simulation.Steps:1);
+                if(Texture!=null) return Simulation.TextureQuads*(Profile==ProfileId.Plane?1:2);
+                if((Path==MotionId.Shader||Path==MotionId.Wave)&&Profile!=ProfileId.Plane) return Simulation.SurfaceQuads;
+                return Count*(Path==MotionId.Rock?RuntimeLimits.RockQuads:Path==MotionId.Debris||(Path==MotionId.Ice&&Sprite==ShapeId.Shard)||Trail>0?Simulation.Steps:1);
             }
         }
         public Key[] Keys;
@@ -110,19 +171,19 @@ namespace TsubuNova
         if(KeyCount==0||time<Delay) return l;
         float t=(time-Delay)/Life;
         int path=Path;
-        int cycle=(path<=5&&path!=2)?(int)t:0;
+        int cycle=(path<=MotionId.Drift&&path!=MotionId.Burst)?(int)t:0;
         t=t-cycle;
         if(t>1.0f) t=1.0f;
-        float progress=Curve(3,t,-1.0f);
+        float progress=Curve(ChannelId.Progress,t,-1.0f);
         if(progress>=0.0f&&time<Delay+(cycle+1)*Life) time=Delay+(cycle+progress)*Life;
-        l.Glow*=Curve(0,t,1.0f);
-        if(path==17 && l.Glow==0.0f) l.Glow=0.000001f;
-        l.Scale=Curve(1,t,1.0f);
-        if(path==7||path==8||path==11||path==16) l.Radius*=l.Scale;
-        else if(path!=18) l.Size*=l.Scale;
-        float mix=Curve(2,t,-1.0f);
+        l.Glow*=Curve(ChannelId.Glow,t,1.0f);
+        if(path==MotionId.Rock && l.Glow==0.0f) l.Glow=0.000001f;
+        l.Scale=Curve(ChannelId.Scale,t,1.0f);
+        if(path==MotionId.Horizon||path==MotionId.Wave||path==MotionId.Ground||path==MotionId.Shader) l.Radius*=l.Scale;
+        else if(path!=MotionId.Volume) l.Size*=l.Scale;
+        float mix=Curve(ChannelId.Color,t,-1.0f);
         if(mix>=0.0f) l.Start=l.End=Start*(1.0f-mix)+End*mix;
-        l.Thermal=Curve(4,t,1.0f);
+        l.Thermal=Curve(ChannelId.Heat,t,1.0f);
         return l;
     }
     // END GENERATED ANIMATION
@@ -232,7 +293,7 @@ namespace TsubuNova
     internal static class Simulation
     {
         const float Tau=6.28318530718f;
-        public const int Steps=8;
+        public const int Steps=RuntimeLimits.TrailSteps;
         static float Sin(float x) {return (float)Math.Sin(x);}
         static float Cos(float x) {return (float)Math.Cos(x);}
         static float Root(float x) {return (float)Math.Sqrt(x);}
@@ -261,42 +322,42 @@ namespace TsubuNova
                 float r=l.Radius*(1f-s*Radial),z=l.Height*t;
                 switch(l.Path)
                 {
-                    case 0:
+                    case MotionId.Vortex:
                         a=Tau*(Band+(Direction-.5f)*s+l.Turns*t)+s*.52f*Sin(11f*t+Noise*4f);
                         r*=.22f+.92f*Sin(2.3f*t)+s*.16f*Sin(14f*t+Phase*Tau);
                         z+=s*l.Height*.09f*Noise;
                         break;
-                    case 1: z=Noise*l.Height+s*l.Height*Sin(a*2f);break;
-                    case 2:
+                    case MotionId.Orbit: z=Noise*l.Height+s*l.Height*Sin(a*2f);break;
+                    case MotionId.Burst:
                         r*=1f-(1f-t)*(1f-t)*(1f-t);
                         z=l.Height*Noise*(2f*t-t*t);
                         break;
-                    case 13:
+                    case MotionId.Bolt:
                         return BoltPoint(t,clock,l.Radius,l.Height,l.Offset,s,Phase,Direction,Radial,Noise);
-                    case 14:
+                    case MotionId.Arc:
                         if(l.Route.AimedArc)
                             return l.Route.From*(1f-t)+l.Route.To*(l.Radius*s*Noise*.17f)+
                                 new V(0,0,l.Offset+4f*t*(1f-t)*l.Height*(1f+.26f*Noise*s));
                         return new V(l.Radius*(t-1f),l.Radius*s*Noise*.17f,l.Offset+4f*t*(1f-t)*l.Height*(1f+.26f*Noise*s));
-                    case 15:
+                    case MotionId.Surge:
                         a=Tau*(Band+.08f*s*Noise+t*l.Turns);
                         r*=1f-.94f*t*t;
                         z=l.Height*(.072f*Sin(t*12f+Direction*2f)+t*t*t+.22f*Sin(3.14f*t)*Radial);
                         break;
-                    case 9: {
+                    case MotionId.Nova: {
                         float range=(1f-s*Radial)*(1f-(1f-t)*(1f-t)*(1f-t));
                         r=l.Radius*range*Root(1f-Noise*Noise);
                         a+=s*range*(.18f*Sin(7f*t+Tau*Phase)+.28f*t*Noise);
                         z=l.Height*range*(Noise+.085f*s*Sin(t*12f+Direction*Tau));
                         break;
                     }
-                    case 3: r*=t;z*=1f+s*.6f*Noise;break;
-                    case 4: r=l.Radius*Root(Radial);z=l.Height*(1f-t);break;
-                    case 5:
+                    case MotionId.Fountain: r*=t;z*=1f+s*.6f*Noise;break;
+                    case MotionId.Rain: r=l.Radius*Root(Radial);z=l.Height*(1f-t);break;
+                    case MotionId.Drift:
                         r=l.Radius*(Root(Radial)+s*.14f*Sin(t*9f+Noise*4f));
                         z+=Noise*l.Height*s*.2f;
                         break;
-                    case 6: {
+                    case MotionId.Infall: {
                         float phi=Tau*(Direction+l.Turns*t*(.42f+.58f*t));
                         float dist=l.Radius*(1f-.985f*t*t)*(.69f+.31f*Radial);
                         V p=(new V(.894f,.36f,.268f)*Cos(phi)+new V(-.134f,-.352f,.926f)*(s*Sin(phi)+.021f*Noise)
@@ -310,7 +371,7 @@ namespace TsubuNova
                     }
                 }
                 float finalZ=z+l.Offset+.5f*l.Gravity*d*d;
-                if(l.Forces.Range==0f&&l.Path==9&&l.Gravity<0&&l.Offset>=0&&finalZ<0) finalZ=-finalZ*.14f*(1f-t);
+                if(l.Forces.Range==0f&&l.Path==MotionId.Nova&&l.Gravity<0&&l.Offset>=0&&finalZ<0) finalZ=-finalZ*.14f*(1f-t);
                 return new V(r*Cos(a),r*Sin(a),finalZ);
             }
         // BEGIN GENERATED FORCES
@@ -392,7 +453,7 @@ namespace TsubuNova
             ForceField f=l.Forces;
             V center=XYZ(f.X,f.Y,f.Z),wind=XYZ(f.WindX,f.WindY,f.WindZ);
             V basePoint=At(l,0.0f,right,up,mass,clock);
-            if(l.Sprite==5) basePoint=basePoint+PetalSlip(0.0f,Phase,Noise,l.Size,l.Spread);
+            if(l.Sprite==ShapeId.Petal) basePoint=basePoint+PetalSlip(0.0f,Phase,Noise,l.Size,l.Spread);
             V pos=Outside(basePoint,center,f),drift=XYZ(0.0f,0.0f,0.0f);
             int steps=24+(int)(l.Life*14.0f);
             if(steps>72) steps=72;
@@ -402,7 +463,7 @@ namespace TsubuNova
             for(int s=1;s<=steps;s++) {
                 float t=(float)s/steps;
                 V goal=At(l,t,right,up,mass,clock);
-                if(l.Sprite==5) goal=goal+PetalSlip(t,Phase,Noise,l.Size,l.Spread);
+                if(l.Sprite==ShapeId.Petal) goal=goal+PetalSlip(t,Phase,Noise,l.Size,l.Spread);
                 V natural=(goal-basePoint)*invDt;
                 basePoint=goal;
                 V force=wind;
@@ -496,7 +557,7 @@ namespace TsubuNova
             }
             int start=0,q=0;
             for(int k=0;k<=clip.Layers.Length;k++){
-                if(k<clip.Layers.Length&&(clip.Layers[k].Path==17||clip.Layers[k].Path==18||clip.Layers[k].Path==19)){
+                if(k<clip.Layers.Length&&(clip.Layers[k].Path==MotionId.Rock||clip.Layers[k].Path==MotionId.Volume||clip.Layers[k].Path==MotionId.Debris)){
                     Layer l=clip.Layers[k];
                     int end=q+l.QuadCount;
                     for(;q<end;q++){
@@ -527,28 +588,25 @@ namespace TsubuNova
     // Two hemispheres use the same disc chart. The petals profile folds each
     // chart from its root, so a single azimuth can have several depths. There
     // is no camera input. Closing the seam at angle zero keeps the edges exact.
-    internal const int SurfaceSectors = 96;
-    internal const int SurfaceRings = 12;
-    internal const int SurfaceQuads = 2*SurfaceSectors*SurfaceRings;
+    internal const int SurfaceQuads = 2*RuntimeLimits.SurfaceSectors*RuntimeLimits.SurfaceRings;
 
     // Vertex colours carry the premultiplied drawing so one small RGB grid
     // works in every player without extra samplers, file IO or image codecs.
-    internal const int TextureSteps = 64;
-    internal const int TextureQuads = TextureSteps*TextureSteps;
+    internal const int TextureQuads = RuntimeLimits.TextureSteps*RuntimeLimits.TextureSteps;
 
     static Vertex TexturePoint(V center,V axisX,V axisY,V axisZ,V tint,
             float energy,float style,int profile,float depth,float phase,
             byte[] pixels,float side,int column,int row) {
-        float u=2.0f*column/TextureSteps-1.0f,v=1.0f-2.0f*row/TextureSteps;
-        int p=(row*(TextureSteps+1)+column)*3;
+        float u=2.0f*column/RuntimeLimits.TextureSteps-1.0f,v=1.0f-2.0f*row/RuntimeLimits.TextureSteps;
+        int p=(row*(RuntimeLimits.TextureSteps+1)+column)*3;
         V rgb=new V(tint.X*pixels[p],tint.Y*pixels[p+1],tint.Z*pixels[p+2]);
         float x=u,y=v,h=0.0f;
-        if(profile!=2) {
+        if(profile!=ProfileId.Plane) {
             // Map the square to two hemispheres with a shared equator.
             x*=Root(1.0f-0.5f*v*v);
             y*=Root(1.0f-0.5f*u*u);
             h=depth*side*Root((1.0f-u*u)*(1.0f-v*v));
-            if(profile==1) h*=0.65f+0.35f*Cos(7.0f*x+phase)*Sin(6.0f*y+phase);
+            if(profile==ProfileId.Petals) h*=0.65f+0.35f*Cos(7.0f*x+phase)*Sin(6.0f*y+phase);
         }
         V position=center+axisX*x+axisY*y+axisZ*h;
         return new Vertex(position,u,v,rgb,energy,style);
@@ -557,12 +615,12 @@ namespace TsubuNova
             int profile,float depth,float phase,float spin,byte[] pixels,Vertex[] vertices,ref int n) {
         V hor=axisX*Cos(spin)+axisY*Sin(spin),ver=axisY*Cos(spin)-axisX*Sin(spin);
         tint=tint*(1.0f/255.0f);
-        if(profile!=2) energy*=0.5f;
-        for(int side=profile==2?1:-1;side<=1;side+=2) {
-            for(int row=0;row<TextureSteps;row++) {
+        if(profile!=ProfileId.Plane) energy*=0.5f;
+        for(int side=profile==ProfileId.Plane?1:-1;side<=1;side+=2) {
+            for(int row=0;row<RuntimeLimits.TextureSteps;row++) {
                 Vertex a=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row+1);
                 Vertex d=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row);
-                for(int column=1;column<=TextureSteps;column++) {
+                for(int column=1;column<=RuntimeLimits.TextureSteps;column++) {
                     Vertex b=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row+1);
                     Vertex c=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row);
                     vertices[n++]=a;vertices[n++]=b;vertices[n++]=c;vertices[n++]=d;
@@ -575,10 +633,10 @@ namespace TsubuNova
     static Vertex SurfacePoint(V center,V axisX,V axisY,V axisZ,V tint,
             float energy,float style,int profile,float depth,float phase,float spin,
             float side,int sector,int ring,bool shader) {
-        float a=sector==SurfaceSectors?0.0f:Tau*sector/SurfaceSectors;
-        float f=(float)ring/SurfaceRings;
+        float a=sector==RuntimeLimits.SurfaceSectors?0.0f:Tau*sector/RuntimeLimits.SurfaceSectors;
+        float f=(float)ring/RuntimeLimits.SurfaceRings;
         float h,r,uv,angle=a+spin;
-        if(profile==1) {
+        if(profile==ProfileId.Petals) {
             float wave=Cos(3.0f*(a+0.50f*f)+phase+0.18f*Sin(6.0f*f+phase)+side*0.58f);
             float tilt=depth*(0.55f+0.62f*wave+0.06f*f)*(0.23f+0.77f*Fade(f*3.4f));
             uv=f;
@@ -587,12 +645,12 @@ namespace TsubuNova
             angle+=side*(0.04f+0.22f*f);
         } else {
             float latitude=Tau*0.25f*f;
-            uv=r=ring==SurfaceRings?1.0f:Sin(latitude);
-            h=ring==SurfaceRings?0.0f:side*depth*Cos(latitude);
+            uv=r=ring==RuntimeLimits.SurfaceRings?1.0f:Sin(latitude);
+            h=ring==RuntimeLimits.SurfaceRings?0.0f:side*depth*Cos(latitude);
         }
         // A pressure wave rolls out in three dimensions. Displace both
         // halves together to keep a continuous equator at the shock front.
-        if(!shader&&profile==0)
+        if(!shader&&profile==ProfileId.Shell)
             h+=depth*r*r*(0.23f*Sin(3.0f*a+phase)+0.12f*Cos(5.0f*a-phase));
         V position=center+axisX*(r*Cos(angle))+axisY*(r*Sin(angle))+axisZ*h;
         // Red carries signed depth in [0,1] on the same channel as a rock's
@@ -617,10 +675,10 @@ namespace TsubuNova
             axisY=(axisY*0.946f-originalX*0.324f)*0.73f;
         }
         for(int side=-1;side<=1;side+=2) {
-            for(int sector=0;sector<SurfaceSectors;sector++) {
+            for(int sector=0;sector<RuntimeLimits.SurfaceSectors;sector++) {
                 Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader);
                 Vertex b=a;
-                for(int ring=1;ring<=SurfaceRings;ring++) {
+                for(int ring=1;ring<=RuntimeLimits.SurfaceRings;ring++) {
                     Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader);
                     Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader);
                     vertices[n++]=a;vertices[n++]=b;vertices[n++]=c;vertices[n++]=d;
@@ -708,7 +766,7 @@ namespace TsubuNova
     // distances. Fade one sixth of the transition at a time, retiring the tail
     // first. Small accents, authored meshes, surfaces and gas are preserved.
     static float ParticleWeight(int path,int count,int index,float lod) {
-        if(!(lod>0.0f)||count<=12||!(path<=6||path==9||path==14||path==15)) return 1.0f;
+        if(!(lod>0.0f)||count<=12||!(path<=MotionId.Infall||path==MotionId.Nova||path==MotionId.Arc||path==MotionId.Surge)) return 1.0f;
         int floorCount=(count+3)/4;
         if(floorCount<12) floorCount=12;
         if(index<floorCount) return 1.0f;
@@ -725,35 +783,35 @@ namespace TsubuNova
             {
                 Layer l=placement.Bind(clip.Layers[k],k);
                 uint seed=clip.Seed+(uint)k*1000003u;
-                if(l.Path==17||l.Path==18||l.Path==19) {
-                    if(baked&&l.Path==18&&l.Sprite!=0) {Array.Clear(vertices,n,l.Count*4);n+=l.Count*4;continue;}
+                if(l.Path==MotionId.Rock||l.Path==MotionId.Volume||l.Path==MotionId.Debris) {
+                    if(baked&&l.Path==MotionId.Volume&&l.Sprite!=ShapeId.Spark) {Array.Clear(vertices,n,l.Count*4);n+=l.Count*4;continue;}
                     int startGas=n;
                     var storage=states??clip.Fields;
                     if(storage[k]==null) storage[k]=new Spatial();
                     n=storage[k].Render(l,seed,time,right,up,vertices,n);
-                    if(baked&&l.Path==18) for(int j=startGas;j<n;j+=4)
+                    if(baked&&l.Path==MotionId.Volume) for(int j=startGas;j<n;j+=4)
                         if(vertices[j].Style>=61f) Array.Clear(vertices,j,4);
                     continue;
                 }
                 float sampleTime=time;
                 l=l.Animated(ref sampleTime);
-                bool burst=l.Path==2||l.Path==9, infall=l.Path==6;
-                bool ground=l.Path==11,fire=l.Path==10,ice=l.Path==12,bolt=l.Path==13,flight=l.Path==14||l.Path==15;
+                bool burst=l.Path==MotionId.Burst||l.Path==MotionId.Nova, infall=l.Path==MotionId.Infall;
+                bool ground=l.Path==MotionId.Ground,fire=l.Path==MotionId.Fireball,ice=l.Path==MotionId.Ice,bolt=l.Path==MotionId.Bolt,flight=l.Path==MotionId.Arc||l.Path==MotionId.Surge;
                 float local=sampleTime-l.Delay,clock=Clamp(local/l.Life);
                 float mass=Fade(clock*6f)*(1f-Fade((clock-.745f)/.255f));
                 int slots=l.QuadCount*4;
                 if(slots==0) continue;
-                if(local<0 || (l.Path>=6 && l.Path!=9 && clock>=1)) {
+                if(local<0 || (l.Path>=MotionId.Infall && l.Path!=MotionId.Nova && clock>=1)) {
                     Array.Clear(vertices,n,slots);n+=slots;continue;
                 }
-                if(l.Path==7||l.Path==8||ground||l.Path==16) {
-                    bool custom=l.Path==16;
-                    bool curved=(custom||l.Path==8)&&l.Profile!=2;
-                    bool horizon=l.Path==7;
+                if(l.Path==MotionId.Horizon||l.Path==MotionId.Wave||ground||l.Path==MotionId.Shader) {
+                    bool custom=l.Path==MotionId.Shader;
+                    bool curved=(custom||l.Path==MotionId.Wave)&&l.Profile!=ProfileId.Plane;
+                    bool horizon=l.Path==MotionId.Horizon;
                     float d=1f-clock,r=l.Radius*(custom?1f:horizon?3.95f*mass:ground?.52f+.48f*Fade(clock*6f):1.12f*(1f-d*d*d));
-                    int mount=custom?l.Sprite/32:0;
+                    int mount=custom?l.Sprite/RuntimeLimits.ShaderSlots:0;
                     V hor=new V(r,0,0),ver=new V(0,0,r),c=new V(0,0,l.Offset);
-                    if(ground||mount==1||(l.Path==8&&l.Sprite!=2)) ver=new V(0,r,0);
+                    if(ground||mount==1||(l.Path==MotionId.Wave&&l.Sprite!=ShapeId.Mist)) ver=new V(0,r,0);
                     if(mount==3) hor=new V(0,r,0);
                     if(mount==2&&!curved) {hor=right*r;ver=up*r;}
                     if(horizon) {
@@ -763,10 +821,10 @@ namespace TsubuNova
                         hor=(right*py-up*px)*scale;ver=(up*py+right*px)*scale;
                     }
                     float energy=l.Glow*(custom?1f:horizon?Fade(mass*8f):ground?Fade(clock*9f)*Fade(d*1.6f):Fade(clock*45f)*d*d);
-                    V tint=custom?new V(.5f,0,l.Curve(2,Clamp((time-l.Delay)/l.Life),clock)):l.Start*d+l.End*clock;
-                    float kind=(custom?16f+l.Sprite%32:horizon?8f:ground?11f:l.Sprite==2?14f:9f)+clock*.875f*(horizon?Clamp(l.Life*.29f):1f);
+                    V tint=custom?new V(.5f,0,l.Curve(ChannelId.Color,Clamp((time-l.Delay)/l.Life),clock)):l.Start*d+l.End*clock;
+                    float kind=(custom?16f+l.Sprite%RuntimeLimits.ShaderSlots:horizon?8f:ground?11f:l.Sprite==ShapeId.Mist?14f:9f)+clock*.875f*(horizon?Clamp(l.Life*.29f):1f);
                     if(curved||l.Texture!=null) {
-                        V axis=mount==3?new V(r,0,0):(mount==1||(l.Path==8&&l.Sprite!=2))?new V(0,0,r):new V(0,r,0);
+                        V axis=mount==3?new V(r,0,0):(mount==1||(l.Path==MotionId.Wave&&l.Sprite!=ShapeId.Mist))?new V(0,0,r):new V(0,r,0);
                         if(l.Texture!=null) {
                             V color=l.Start*(1f-tint.Z)+l.End*tint.Z;
                             TextureMesh(c,hor,ver,axis,color,energy,kind,l.Profile,l.Depth,clock*Tau,clock*Tau*l.Turns,l.Texture,vertices,ref n);
@@ -802,7 +860,7 @@ namespace TsubuNova
                         V y=ice?rise:up*(w*Root(growth)*(.87f+.64f*t));
                         float energy=l.Glow*(.65f+.55f*p.Bright);
                         V tint=(l.Start*(1f-t)+l.End*t)*(.78f+.22f*p.Bright);
-                        if(ice&&l.Sprite==3) {
+                        if(ice&&l.Sprite==ShapeId.Shard) {
                             float scale=growth*Fade((1f-t)*5f);
                             IceCrystal(c-rise,rise,axis,w*Root(scale),p.Phase,tint,energy*scale,right,up,vertices,ref n);
                             continue;
@@ -833,7 +891,7 @@ namespace TsubuNova
                     {
                         V x=right*width,y=up*width;
                         float kind=l.Sprite;
-                        if(l.Sprite==5) {
+                        if(l.Sprite==ShapeId.Petal) {
                             if(!simulated) start=start+PetalSlip(age,p.Phase,p.Noise,l.Size,l.Spread);
                             x=PetalAxis(age,p.Phase,p.Noise,p.Direction,width,true);
                             y=PetalAxis(age,p.Phase,p.Noise,p.Direction,width,false);

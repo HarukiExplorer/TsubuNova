@@ -1,3 +1,4 @@
+import {channelId,choices} from './runtime-schema.mjs';
 import {tr} from './i18n.mjs';
 // UI, rendering, diagnostics, MCP and exporters all use the same event graph.
 // Layer indices never depend on visibility. Resolve once per edit, not per vertex.
@@ -10,13 +11,11 @@ export function positionAt(l,time) {
   const {x,y,z,toX,toY,toZ,lift}=l.travel;
   return [d*x+t*toX,d*y+t*toY,d*z+t*toZ+4*lift*d*t];
 }
-export const channels={glow:'channel.glow',scale:'channel.scale',color:'channel.color',progress:'channel.progress',heat:'channel.heat'};
+export const channels=choices('channel',channelId);
 export const events={start:'event.start',end:'event.end',cue:'event.cue',follow:'event.follow'};
 export const continuous=l=>['vortex','orbit','rain','drift','fountain'].includes(l.motion);
 export const spatial=l=>['rock','volume'].includes(l.motion);
 export const unitRange=c=>c==='progress'||c==='color';
-// Key.Channel in the C++ and C# simulation kernels.
-const channelId={glow:0,scale:1,color:2,progress:3,heat:4};
 export const keyArgs=k=>[channelId[k.channel],k.at,k.value,k.ease==='smooth'?1:0];
 export const follows=l=>l.trigger>=0&&l.event==='follow';
 
