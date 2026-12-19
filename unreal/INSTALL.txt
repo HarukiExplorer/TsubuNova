@@ -85,6 +85,17 @@ Keep this file out of source control and game builds. Export again when
 changing assets, paths, the layer layout or particle counts, and to keep
 the finished effect in your game.
 
+For optional confirmation, copy the matching TsubuNova.tnack next to
+TsubuNova.tnlive. Click the Live Link badge and Select receipt file.
+A check mark confirms the latest update reached the player. The game
+editor must be able to update the receipt. Keep both files out of builds.
+
+Game events
+Call ChargeComplete() to jump to a Cast launch, or set the target and
+call Hit() to jump to contact. Both return false for ordinary clips.
+Hit returns false on a miss. Cancel() hides without destroying the
+instance. Call Play() to reuse it. A held Live Link frame takes priority.
+
 Stable IDs and patches
 The table below lists each case-sensitive game ID. Call SelectEffect
 with that ID to select and restart an effect. An unknown ID returns false

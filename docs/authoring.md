@@ -515,8 +515,13 @@ Export a fresh ZIP and follow its `README.txt` to install the player and matchin
 | `SetRadius(1.5f)` | Draw at 1.5 times the original size. The range is 0.01–100. |
 | `SetTargetLocation(point)` | Set the world-space destination in engine units. Unreal uses centimeters. Unity and Godot use meters. |
 | `Play()` | Restart with the current settings. |
+| `ChargeComplete()` | Start at the authored projectile launch time of a Cast. |
+| `Hit()` | Start at contact, using the linked impact branch. A miss returns false. |
+| `Cancel()` | Hide the effect without destroying it. Call Play to reuse the instance. |
 | `ClearTargetLocation()` | Restore the authored path while keeping the other changes. |
 | `ResetParameters()` | Clear the target and reset the color, intensity and radius multipliers to 1. |
+
+For a charged attack, play the Cast, then call `ChargeComplete()` when your game releases the projectile. On a collision set the target and call `Hit()`. On an interruption call `Cancel()`. The two phase controls return false for unrelated clips. They jump to authored times and do not wait for game input by themselves. A paused Live Link frame takes priority. The game owns collision detection and sound playback.
 
 The player applies changes on the next frame. For a moving destination, pass an updated point each frame. A clip marked `[Cast]` in the ZIP launches at the player origin and bends the trail to reach the target. Keep the first five Cast layers in order with their original path and trigger links. Other clips place their focus at the destination. Scaling preserves that point. The action keeps its original duration and hit or miss animation. Implement collisions, damage and sound in your game.
 
@@ -539,7 +544,9 @@ The downloaded editor can update a running effect in Unreal Engine 5.8, Unity 6 
 
 Pause Pulse Relay at 1.38 s. Change the start color or radius of Crown. In **Graph**, move its trigger from 75% to 50% and scrub back to 0.60 s to see the difference. The player polls the file about eight times per second. Updates include colors, size, glow, lifetime, radius, height, turns, spread, gravity, offset, resolved delays, existing trail lengths and force values. Realtime playback uses each player's own clock, speed and camera. Scrubbing sends time directly.
 
-**Live Link** in the viewport shows file status. It cannot confirm that an engine read the file. Click the badge and choose **Stop updates** before closing the tab or sharing the project. This marks the file inactive so enabled players return to the exported values. If the tab closes unexpectedly the file can keep its last values. Disable the control in the engine, or replace the file with the original inactive copy. Keep the file out of source control and packaged games. The readers are editor-only.
+**Confirm receipt (optional).** Export the game project again with v4.3 or later. Copy the matching `TsubuNova.tnack` next to `TsubuNova.tnlive`. While linked, open the **Live Link** badge and choose **Select receipt file**. The browser only reads this second file. The game editor validates each update and replaces the matching 36-byte receipt. A check mark confirms the latest request ID and frame checksum, even if a new edit repeats an old value. It does not verify the rendered image. No network port is used. A missing or read-only receipt can leave the display waiting. Check the editor is running and both files came from the same export.
+
+Click the badge and choose **Stop updates** before closing the tab or sharing the project. This marks the file inactive so enabled players return to the exported values. If the tab closes unexpectedly the file can keep its last values. Disable the control in the engine, or replace the file with the original inactive copy. Keep both files out of source control and packaged games. The readers are editor-only.
 
 - **Changes that need a new export** include project or layer renames, layer order, visibility, motion, particle count, adding or removing trails, project settings, motion paths, keys, shaders, textures, meshes, adding forces and changing collision geometry. An incompatible edit pauses updates. Undo it or stop, export and install the new assets. Reopen the player after rebuilding its scripts.
 - **Preview limits** include one connected file per tab. All enabled instances of a matching clip in that project can read it. They use the live particle fallback for smoke while linked. Sound, baked volumes and scene objects stay outside the link. Export again to keep the final settings in the game build.
