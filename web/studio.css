@@ -531,12 +531,12 @@ dialog:has(#parts-editor)>.heading{margin:0;padding:0 20px 0 23px;height:51px;bo
 .parts-gallery,.parts-work{min-width:0;min-height:0;display:flex;flex-direction:column;gap:14px;padding:18px 20px}
 .parts-gallery{padding-right:15px}
 .parts-tools,#parts-mode,.parts-search,.parts-caption,.parts-foot,.part-row,.parts-playback{display:flex;align-items:center}
-.parts-tools{gap:8px 12px;justify-content:space-between;flex-wrap:wrap;padding-right:6px}
+.parts-tools{gap:8px;justify-content:space-between;flex-wrap:wrap;padding-right:6px}
 .parts-category{flex:0 1 170px;min-width:137px}
 .parts-category:after{z-index:2}
 #parts-filters{width:100%;border:1px solid #3c3e49;font-size:12px;border-radius:7px;background:#292b33;padding:0 27px 0 10px;height:32px;font-weight:600}
-#parts-saved{border:1px solid #3c3e49;height:32px;color:#c0c3cf}
-#parts-saved[aria-pressed=true]{border-color:#ffad6e77;background:#ff924c1a;color:#ffae7b}
+#parts-saved,#parts-organize{border:1px solid #3c3e49;height:32px;color:#c0c3cf;font-size:12px}
+#parts-saved[aria-pressed=true],#parts-organize[aria-expanded=true]{border-color:#ffad6e77;background:#ff924c1a;color:#ffae7b}
 #parts-saved[aria-pressed=true] svg,.part-star[aria-pressed=true] svg{fill:currentColor}
 .part-card{position:relative;min-width:0}
 .part-card .part-star{position:absolute;top:5px;right:5px;height:24px;width:24px;background:#0d0e1485;color:#d8dbe2;border-radius:50%;opacity:.68}
@@ -598,7 +598,35 @@ dialog:has(#parts-editor)>.heading{margin:0;padding:0 20px 0 23px;height:51px;bo
 .reuse-tools button,#reuse-form button,#reuse-import{font-size:12px;height:30px;padding:0 8px}
 #reuse-mine,#reuse-import{background:#30313b;border:1px solid #3c3e49}
 #reuse-mine[aria-pressed=true]{border-color:#ffad6e77;background:#ff924c1a;color:#ffae7b}
-.my-part .part-star.save-part{right:34px}
+.my-part .part-star:is(.save-part,.remove-part){top:auto;bottom:34px}
+.my-part .part-star.save-part{right:auto;left:5px}
+.part-motion{position:absolute;top:0;left:0;width:100%;aspect-ratio:14/9;pointer-events:none}
+.part-card .part-star:is(.part-play,.part-organize){right:auto;left:5px}
+.part-card .part-organize,.parts-gallery:has(#library-tools:not([hidden])) .part-play{display:none}
+.parts-gallery:has(#library-tools:not([hidden])) .part-organize{display:flex}
+.part-card .has-labels,.part-card .part-play[aria-pressed=true]{opacity:1;background:#32251b;color:#ffb370}
+@media(hover:hover) and (pointer:fine){
+  .part-card:not(:hover,:focus-within) :is(.part-play[aria-pressed=false],.save-part,.remove-part){opacity:0}
+}
+#library-tools{display:grid;gap:7px;border-radius:8px;background:#22242d;border:1px solid #393c47;padding:9px;margin-right:6px;font-size:12px}
+.library-line{display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px}
+.library-line label,.library-line select{flex:1;min-width:104px;max-width:100%}
+.library-line label{display:grid;gap:4px;color:#bfc2d1}
+.library-line label:nth-of-type(2){flex:1.5}
+#library-tools :is(select,input,button){height:29px;font-size:12px}
+#library-tools :is(input,select){appearance:auto;background:#171820;color:#f0f1f6;padding:4px 7px;border:1px solid #393b47;border-radius:6px}
+#library-tools input{width:100%;min-width:0}
+#library-tip{color:#bfc2d1;line-height:1.45}
+#library-name{display:block;overflow-wrap:anywhere;margin:0 0 5px;color:#ffb37c}
+.parts-gallery:has(#library-tools:not([hidden])){gap:9px;overflow-y:auto}
+.parts-gallery:has(#library-tools:not([hidden]))>*{flex-shrink:0}
+.parts-gallery:has(#library-tools:not([hidden])) #parts-tiles{min-height:116px;flex-shrink:1}
+@media(max-width:640px){
+  .parts-tools,#library-edit .library-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .parts-tools :is(.parts-search,.parts-category),#library-edit .library-line label{min-width:0}
+  #parts-organize,#parts-saved{gap:5px;padding:0 5px;font-size:11px}
+  .parts-search input{min-width:0}
+}
 .my-part .part-art{background-image:none}
 #parts-stack.dropping{outline:1px dashed var(--accent);outline-offset:-1px}
 .part-row.drop-target{background:#ff97402a;border-color:var(--accent)}
@@ -639,7 +667,6 @@ dialog:has(#parts-editor)>.heading{margin:0;padding:0 20px 0 23px;height:51px;bo
 @media(max-width:455px){
   #parts-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .parts-category{flex:1}
-  .parts-search{order:3;flex-basis:100%}
 }
 @media(max-width:410px){.brand{display:none}}
 

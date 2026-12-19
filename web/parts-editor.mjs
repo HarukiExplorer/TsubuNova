@@ -1,10 +1,13 @@
 import {tr,language} from './i18n.mjs';
-import {parts,partAtlas,partControls,composeParts,matchingParts,localPart,partById} from './parts.mjs';
+import {parts,partAtlas,partControls,composeParts,localPart,partById} from './parts.mjs';
 import {camera,kernel,createRenderer} from './renderer.mjs';
 import {icon} from './icons.mjs';
 import {previewStep} from './timing.mjs';
 import {members} from './editing.mjs';
-import {targetName,extractPart,importPart,readParts,writeParts,shelfKey,shelfLimit} from './part-reuse.mjs';
+import {targetName,extractPart,readParts,writeParts,shelfKey,shelfLimit} from './part-reuse.mjs';
+import {readPartFiles,newProjects} from './part-library.mjs';
+import {libraryFields,libraryPanel} from './library-panel.mjs';
+import {thumbnailRenderer,partThumbnails} from './part-thumbnails.mjs';
 import {serializeProject} from './project.mjs';
 
 const $=id=>document.getElementById(id);
@@ -13,17 +16,19 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
   // One lazily allocated renderer shared between openings. The draft never
   // writes to the editor, undo history or MCP workspace before Apply.
   let canvas,simulation,render;
+  const thumbnail=thumbnailRenderer(bytes);
   $('parts').onclick=()=>open();
   return open;
   async function open(savedId) {
     const dialog=$('dialog');
     const base=current();
-    const stack=[],custom=new Map(),thumbnails=[];
+    const stack=[],custom=new Map();
     const label=id=>custom.get(id)?.name??tr('part.'+id);
     const metadata=id=>custom.get(id)??partById(id);
-    let entries=[],snapshot,storageError=false,dragged,bundle=false;
+    let entries=[],snapshot,storage,storageError=false,dragged,bundle=false;
     try {
-      snapshot=localStorage.getItem(shelfKey);
+      storage=localStorage;
+      snapshot=storage.getItem(shelfKey);
       entries=readParts(snapshot);
       for(const entry of entries) custom.set(entry.id,localPart(entry.id,entry.project));
     } catch {storageError=true;}
@@ -34,9 +39,11 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
         <div class="parts-gallery">
           <div class="parts-tools">
             <label class="select parts-category"><select id="parts-filters" aria-label="${tr('parts.category')}"></select></label>
-            <label class="parts-search">${icon('search',15)}<input id="part-search" type="search" autocomplete="off" placeholder="${tr('parts.search')}" aria-label="${tr('parts.search')}"></label>
+            <label class="parts-search">${icon('search',15)}<input id="part-search" maxlength="160" type="search" autocomplete="off" placeholder="${tr('parts.search')}" aria-label="${tr('parts.search')}"></label>
+            <button id="parts-organize" class="plain" aria-expanded="false" aria-controls="library-tools">${icon('bookmark',15)}${tr('library.title')}</button>
             <button id="parts-saved" class="plain" aria-pressed="false" title="${tr('parts.favorites')}">${icon('favorite',16)}${tr('parts.favorites')}</button>
           </div>
+          ${libraryFields()}
           <div class="reuse-tools">
             <label class="select"><select id="reuse-target" aria-label="${tr('reuse.target')}"></select></label>
             <button id="reuse-adjust" class="plain">${icon('control',15)}${tr('reuse.adjust')}</button>
@@ -51,7 +58,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
           <div id="reuse-info" hidden>
             <span>${tr('reuse.hint')}</span>
             <button id="reuse-import" class="plain">${icon('open',15)}${tr('reuse.import')}</button>
-            <input type="file" accept=".json" id="reuse-file" hidden>
+            <input type="file" accept=".json,application/json" id="reuse-file" multiple hidden>
           </div>
           <div id="reuse-status" role="status" hidden></div>
           <div id="parts-tiles"></div>
@@ -223,30 +230,21 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
       b.value=key;modeBar.append(b);
     }
     tabs(modeBar,mode);
-    const saved=$('parts-saved'),storage='tsubunova.favoriteParts';
-    let favorites=new Set(),onlySaved=false;
-    try {
-      const ids=JSON.parse(localStorage.getItem(storage));
-      if(Array.isArray(ids)) favorites=new Set(ids.filter(id=>metadata(id)));
-    } catch {}
+    const thumbnails=partThumbnails({gallery,renderer:thumbnail,metadata,label,button,tell,active});
+    const library=libraryPanel({storage,metadata,label,button,tell,filter,stop:thumbnails.stop});
     function filter() {
-      const mine=group==='mine';
+      thumbnails.stop();
+      const mine=group==='mine',matches=library.matcher(group,search.value);
       $('reuse-mine').setAttribute('aria-pressed',mine);
       $('reuse-info').hidden=!mine;
-      saved.disabled=mine;
-      const words=search.value.normalize('NFKC').trim().toLowerCase().split(/\s+/);
-      const matches=mine?entries.filter(e=>words.every(word=>e.project.name.normalize('NFKC').toLowerCase().includes(word))):
-        matchingParts({query:search.value,group:group==='all'?undefined:group});
-      const ids=new Set(matches.map(p=>p.id));
       let count=0;
       for(const tile of gallery.children) {
-        const id=tile.dataset.part;
-        tile.hidden=(onlySaved&&!favorites.has(id))||!ids.has(id);
+        tile.hidden=!matches(tile.dataset.part);
         if(!tile.hidden) count++;
       }
       gallery.scrollTop=0;
       $('parts-no-match').hidden=count>0;
-      $('parts-no-match').textContent=tr(mine&&!entries.length?'reuse.empty':onlySaved&&!favorites.size?'parts.noneSaved':'parts.empty');
+      $('parts-no-match').textContent=tr(mine&&!entries.length?'reuse.empty':library.starredOnly?'parts.noneSaved':'parts.empty');
     }
     for(const key of new Set(['all','recipes',...parts.map(part=>part.group)])) {
       const n=key==='all'?parts.length:parts.filter(p=>p.group===key).length;
@@ -256,13 +254,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     const mineOption=el('option');mineOption.value='mine';filters.insertBefore(mineOption,filters.children[1]);
     filters.onchange=()=>{
       group=filters.value;
-      if(group==='mine') {onlySaved=false;saved.setAttribute('aria-pressed',false);}
-      filter();
-    };
-    saved.onclick=()=>{
-      onlySaved=!onlySaved;
-      saved.setAttribute('aria-pressed',onlySaved);
-      filter();
+      library.closeEdit();filter();
     };
     search.oninput=filter;
     function addPart(id,index=stack.length) {
@@ -300,44 +292,35 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
       art.style.backgroundSize=partAtlas.size;
       art.style.backgroundPosition=partAtlas.position(i);
       add.append(art,el('span','part-title',label(id)),el('span','part-plus','+'));
-      const star=button('',()=>{
-        if(favorites.has(id)) favorites.delete(id);
-        else favorites.add(id);
-        try {localStorage.setItem(storage,JSON.stringify([...favorites]));}
-        catch {status.className='error';status.textContent=tr('parts.saveFailed');}
-        mark();
-        if(onlySaved) filter();
-      },'plain part-star','favorite');
-      function mark() {
-        const on=favorites.has(id);
-        star.setAttribute('aria-pressed',on);
-        star.title=tr(on?'parts.unfavorite':'parts.favorite',{part:label(id)});
-        star.setAttribute('aria-label',star.title);
-      }
-      mark();
-      tile.append(star);
+      library.attach(tile,id);
+      thumbnails.attach(tile,add,id);
       gallery.append(tile);
     }
     function openShelf(on=true) {
-      search.value='';filters.value=on?'mine':'all';filters.onchange();
+      library.reset();search.value='';filters.value=on?'mine':'all';filters.onchange();
     }
     function persist(next) {
       if(storageError) throw Error(tr('reuse.storage'));
       if(next.length>shelfLimit) throw Error(tr('reuse.full'));
-      snapshot=writeParts(localStorage,snapshot,next);
+      snapshot=writeParts(storage,snapshot,next);
       entries=next;redrawShelf();openShelf();showSelection();
     }
+    function addProjects(projects) {
+      if(!projects.length) return;
+      const added=projects.map(project=>({id:'mine-'+crypto.randomUUID(),project}));
+      const sources=added.map(({id,project})=>localPart(id,project));
+      for(const source of sources) custom.set(source.id,source);
+      try {persist([...added,...entries]);}
+      catch(e) {for(const source of sources) custom.delete(source.id);throw e;}
+      form.hidden=true;
+    }
     function addLocal(project) {
-      const id='mine-'+crypto.randomUUID();
-      const source=localPart(id,project);
-      custom.set(id,source);
-      try {persist([{id,project},...entries]);}
-      catch(e) {custom.delete(id);throw e;}
-      form.hidden=true;tell(tr('reuse.saved',{name:project.name}));
+      addProjects([project]);
+      tell(tr('reuse.saved',{name:project.name}));
     }
     function redrawShelf() {
       gallery.querySelectorAll('.my-part').forEach(node=>node.remove());
-      thumbnails.length=0;
+      thumbnails.reset();library.refresh();
       const title=tr('reuse.mine')+' ('+entries.length+')';
       $('reuse-mine').textContent=mineOption.textContent=title;
       for(const {id,project} of entries) {
@@ -347,16 +330,17 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
         add.title=name;
         const cover=el('canvas','part-art');cover.width=224;cover.height=144;
         add.append(cover,el('span','part-title',name),el('span','part-plus','+'));
-        thumbnails.push({id,project,cover});
+        library.attach(tile,id);
+        thumbnails.attach(tile,add,id,project,cover);
         const save=button('',()=>download(new Blob([serializeProject(project)],{type:'application/json'}),'.part.tsubunova.json',name),'plain part-star save-part','export');
         const remove=button('',()=>{
           if(stack.some(item=>item.id===id)) {tell(tr('reuse.used'),true);return;}
           if(!confirm(tr('reuse.remove',{name}))) return;
           try {
             persist(entries.filter(item=>item.id!==id));
-            custom.delete(id);tell();
+            custom.delete(id);library.refresh();tell();
           } catch(e) {tell(e.message,true);}
-        },'plain part-star','trash');
+        },'plain part-star remove-part','trash');
         for(const [b,key] of [[save,'reuse.download'],[remove,'reuse.remove']]) {
           b.title=tr(key,{name});b.setAttribute('aria-label',b.title);
         }
@@ -365,7 +349,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     }
     $('reuse-mine').onclick=()=>openShelf(group!=='mine');
     function startSave(all) {
-      bundle=all;
+      library.closeEdit();bundle=all;
       inputName.value=all?stack.map(s=>label(s.id)).join(' + ').slice(0,48):targetName(base,+target.value);
       form.hidden=false;inputName.focus();inputName.select();
     }
@@ -382,12 +366,18 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     inputName.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing) {e.preventDefault();$('reuse-confirm').click();}};
     $('reuse-import').onclick=()=>$('reuse-file').click();
     $('reuse-file').onchange=async e=>{
-      const file=e.target.files[0];e.target.value='';
-      if(!file) return;
+      const files=Array.from(e.target.files);e.target.value='';
+      if(!files.length) return;
+      const open=$('reuse-import');
+      open.disabled=true;
       try {
-        const p=await importPart(file);
-        if(active()) addLocal(p);
+        const projects=await readPartFiles(files);
+        if(!active()) return;
+        const added=newProjects(projects,entries);
+        addProjects(added);
+        tell(tr('library.imported',{n:added.length,skipped:files.length-added.length}));
       } catch(e) {if(active()) tell(e.message,true);}
+      finally {open.disabled=false;}
     };
     $('reuse-adjust').onclick=()=>{
       if(stack.length&&!confirm(tr('reuse.reset'))) return;
@@ -431,18 +421,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     let last=performance.now(),handle;
     function paint(now) {
       if(!active()) return;
-      // Draw at most one thumbnail per frame. Reuse the existing renderer
-      // and restore the draft before painting its live preview.
-      if(group==='mine'&&thumbnails.length) {
-        const {id,project,cover}=thumbnails.shift();
-        try {
-          simulation.set(project);
-          const cam=camera({yaw:.48,pitch:.3,zoom:1,ortho:false},project,224,144);
-          render(render.sample(project.seed,custom.get(id).at,cam),cam,224,144,false);
-          cover.getContext('2d').drawImage(canvas,0,0,224,144);
-        } catch(e) {tell(e.message,true);}
-        if(candidate) {simulation.set(candidate);dirty=true;}
-      }
+      thumbnails.paint(now);
       if(candidate&&(dirty||playing&&now-last>=1000/30)) {
         if(playing&&!dirty) at=(at+previewStep(now,last))%candidate.duration;
         last=now;dirty=false;
@@ -457,7 +436,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
       handle=requestAnimationFrame(paint);
     }
     dialog.addEventListener('close',()=>{
-      cancelAnimationFrame(handle);
+      cancelAnimationFrame(handle);thumbnails.reset();
       audition.stop();
       canvas.onpointerdown=canvas.onpointermove=canvas.onlostpointercapture=canvas.onkeydown=null;
       root.remove();
