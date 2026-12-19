@@ -1,5 +1,5 @@
 import {tr} from './i18n.mjs';
-import {validate,serializeProject,limits} from './project.mjs';
+import {validate,validatedSnapshot,serializeProject,limits} from './project.mjs';
 import {timeline,follows} from './timing.mjs';
 
 const round=n=>+n.toFixed(5);
@@ -64,6 +64,14 @@ export function protectLocked(base,next,removed=[]) {
       throw Error(tr('tracks.lockedChild',{name:l.name}));
   }
   return next;
+}
+
+// Commit boundary used by direct manipulation, AI edits and MCP commands.
+// Always compare against the state before the edit, even on explicit unlock.
+export function checkEdit(base,next,removed=[]) {
+  const snapshot=validatedSnapshot(next);
+  if(base) protectLocked(base,next,removed);
+  return snapshot;
 }
 
 export function shiftLayers(p,indices,seconds) {
@@ -146,11 +154,12 @@ export function mergeEdit(base,candidate,indices) {
     if(old?.group&&old.name===data.name) data.group=old.group;
     next.layers[i]=data;
   }
-  validate(next);
   if(targets) {
+    validate(next);
     const before=timeline(base.layers),after=timeline(next.layers);
     if(before.some((l,i)=>!targets.includes(i)&&serializeProject(l)!==serializeProject(after[i])))
       throw Error(tr('tracks.dependent'));
   }
+  checkEdit(base,next);
   return next;
 }

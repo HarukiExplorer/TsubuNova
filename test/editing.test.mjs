@@ -1,3 +1,4 @@
+import {editProject} from '../web/edit-commands.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generate} from '../lib/ai.mjs';
@@ -112,4 +113,22 @@ test('Snapshots are immutable, bounded, isolated from credentials and tolerant o
   assert.throws(()=>store.save('more',p));
   assert.equal(store.list().length,32);
   assert.equal(map.get('other'),'unrelated');
+});
+
+test('Batch edits use original indices, roll back on failures and retain unrelated links',()=>{
+  const p=base(),before=serializeProject(p);
+  const next=editProject(p,{changes:[{index:1,motion:'volume',count:606}],remove:[0]});
+  assert.equal(next.layers[0].count,606);
+  assert.equal(next.layers[0].motion,'volume');
+  assert.equal(next.layers[0].delay,timeline(p.layers)[1].delay);
+  assert.equal(next.layers[1].trigger,0);
+  for(const invalid of [{remove:[0,0]},{changes:[{index:-1}]},{settings:{layers:p.layers}},
+    {changes:[{index:1,count:1}],remove:[1]},
+    {settings:{duration:2},changes:[{index:2,life:2},{index:3,life:-2}]}])
+    assert.throws(()=>editProject(p,invalid));
+  assert.equal(serializeProject(p),before);
+  const locked=lockLayers(p,[2],true);
+  assert.throws(()=>editProject(locked,{changes:[{index:0,delay:1}]}));
+  assert.throws(()=>editProject(locked,{changes:[{index:2,locked:false,life:2}]}));
+  assert.ok(!editProject(locked,{changes:[{index:2,locked:false}]}).layers[2].locked);
 });

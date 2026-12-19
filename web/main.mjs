@@ -1,7 +1,8 @@
+import {editProject} from './edit-commands.mjs';
 import {language,languageKey,setLanguage,tr,translatePage} from './i18n.mjs';
 import {review,referenceSheet} from './review.mjs';
 import {bindInspector,cleanName} from './inspector.mjs';
-import {timeline,removeLayers,previewStep} from './timing.mjs';
+import {timeline,previewStep} from './timing.mjs';
 import {createAudition,recordingChanges,recordingStatus} from './sound.mjs';
 import {drawGuides} from './force-panel.mjs';
 import {createHistory} from './history.mjs';
@@ -11,7 +12,7 @@ import {maxBundleBytes,readBundle} from './bundle.mjs';
 import {openBundlePanel} from './bundle-panel.mjs';
 import {maxCardBytes,parseCard} from './card.mjs';
 import {bindProjects} from './projects.mjs';
-import {editTargets,mergeEdit,protectLocked} from './editing.mjs';
+import {editTargets,mergeEdit,checkEdit} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
 import {imageHeader} from './image-import.mjs';
 import {bindMixer} from './mixer-panel.mjs';
@@ -209,9 +210,7 @@ function record() {
   // Inspector controls preview in place. Restore the last committed snapshot
   // if releasing a slider would alter a locked descendant or exceed a limit.
   try {
-    const text=validatedSnapshot(project);
-    if(project.layers.some(l=>l.locked)) protectLocked(JSON.parse(revisions.current),project);
-    publish(text);
+    publish(checkEdit(JSON.parse(revisions.current),project));
   } catch(e) {
     restore(JSON.parse(revisions.current));
     notice(e.message);
@@ -263,8 +262,7 @@ function choose(i,cue) {
   $('layers').children[i]?.scrollIntoView({block:'nearest'});
 }
 function commit(p,i=selected) {
-  const next=validatedSnapshot(p);
-  protectLocked(project,p);
+  const next=checkEdit(project,p);
   selected=i;project=p;
   publish(next);update();
 }
@@ -366,9 +364,8 @@ function addLayer(copy) {
   const l=copy ? structuredClone(project.layers[selected]) :
     makeLayer(tr('main.newLayer'),'drift','#ffc172','#ff6542',{count:Math.min(8192-total(project),120)});
   if(copy) {l.name=tr('main.copy',{name:l.name.slice(0,43)});delete l.locked;}
-  try {validate({...project,layers:[...project.layers,l]});} catch(e) {notice(e.message);return;}
-  selected=project.layers.push(l)-1;
-  record();update();
+  try {commit(editProject(project,{addLayers:[l]}),project.layers.length);}
+  catch(e) {notice(e.message);return;}
   $('layers').scrollTop=$('layers').scrollHeight;
 }
 function addSpatial(motion) {
@@ -377,12 +374,12 @@ function addSpatial(motion) {
     count:stone?1:Math.min(1024,8192-total(project)),size:Math.round(Math.min(90,project.span*(stone?.17:.071))*10)/10,
     spread:.65,radius:0,height:0,offset:project.focus,life:Math.min(project.duration,20),turns:stone?1:.78
   });
-  const candidate={...project,layers:[...project.layers,layer]};
-  if(!stone&&!candidate.look) candidate.look={...lookDefaults};
-  try {validate(candidate);} catch(e) {notice(e.message);return;}
-  project=candidate;
-  selected=project.layers.length-1;
-  time=0;playing=true;record();update();
+  try {
+    const settings=!stone&&!project.look?{look:{...lookDefaults}}:{};
+    const next=editProject(project,{settings,addLayers:[layer]});
+    time=0;playing=true;
+    commit(next,next.layers.length-1);
+  } catch(e) {notice(e.message);return;}
   $('layers').scrollTop=$('layers').scrollHeight;
 }
 $('add-rock').onclick=()=>addSpatial('rock');
@@ -391,9 +388,8 @@ $('add').onclick=()=>addLayer(false);
 $('duplicate').onclick=()=>addLayer(true);
 $('remove').onclick=()=>{
   if(project.layers[selected].locked) return;
-  const removed=[selected],next={...project,layers:removeLayers(project.layers,removed)};
   try {
-    protectLocked(project,validate(next),removed);
+    const next=editProject(project,{remove:[selected]});
     tracks.reset();project=next;
     selected=Math.min(selected,project.layers.length-1);
     publish(snapshot());update();
