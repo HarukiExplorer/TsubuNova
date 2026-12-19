@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -170,4 +170,32 @@ test('CLI and MCP share the game IDs and do not invent new workspace revisions',
   assert.deepEqual(zip(''),readFileSync(full.path));
   run('--previous',join('exports',full.manifestId+'.manifest.json'),'--changes-only');
   assert.deepEqual(zip('-Patch'),readFileSync(patch.path));
+});
+
+test('A CLI plan writes nothing and the audio ZIP matches the MCP workspace',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'tsubunova-game-plan-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const project={...presets[0],duration:.5};
+  const file='project with spaces.json';
+  writeFileSync(join(dir,file),serializeProject(project));
+  const cli=fileURLToPath(new URL('../scripts/export.mjs',import.meta.url));
+  const run=(...args)=>execFileSync(process.execPath,[cli,...args,file],{cwd:dir,stdio:'pipe'});
+  const flags=['--engine','godot','--game-audio','spatial','--near','2','--far','20'];
+  const plan=JSON.parse(run('--plan',...flags));
+  assert.equal(plan.engine,'godot');
+  assert.equal(plan.gameAudio.wavBytes,44+24000*2);
+  assert.throws(()=>run('--plan','--game-audio','stereo','--far','10'));
+  assert.throws(()=>run('--game-audio','spatial','--near','12','--far','12'));
+  assert.throws(()=>run('--plan','--plan'));
+  assert.equal(existsSync(join(dir,'output')),false);
+  const store=workspace(dir),id=store.save(project).id;
+  const gameAudio={mode:'spatial',nearMeters:2,farMeters:20};
+  const saved=store.exportGodot([id],{gameAudio});
+  run(...flags);
+  const zip=kind=>readFileSync(join(dir,'output','TsubuNova-Godot-Spatial'+kind+'.zip'));
+  assert.deepEqual(zip(''),readFileSync(saved.path));
+  const manifest=join('exports',saved.manifestId+'.manifest.json');
+  run(...flags,'--previous',manifest,'--changes-only');
+  const patch=zip('-Patch');
+  assert.equal(patch.readUInt16LE(patch.length-12),2);
 });

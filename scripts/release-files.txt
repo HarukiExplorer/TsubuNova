@@ -79,6 +79,7 @@ lib/export-session.mjs
 lib/export-worker.mjs
 lib/export.mjs
 lib/flipbook.mjs
+lib/game-audio.mjs
 lib/gpu.mjs
 lib/live.mjs
 lib/performance.mjs
@@ -147,6 +148,7 @@ test/export-cost.test.mjs
 test/export-memo.test.mjs
 test/fixtures.mjs
 test/forces.test.mjs
+test/game-audio.test.mjs
 test/godot.test.mjs
 test/graph.test.mjs
 test/history.test.mjs
@@ -259,6 +261,7 @@ web/foley.wav
 web/force-panel.mjs
 web/forces.mjs
 web/formats.mjs
+web/game-sound.mjs
 web/gas.wgsl
 web/generation.mjs
 web/geometry.mjs

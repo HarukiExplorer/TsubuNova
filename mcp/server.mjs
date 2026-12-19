@@ -23,7 +23,12 @@ const list=(items,maxItems=24)=>({type:'array',items,minItems:1,maxItems});
 const number=(minimum,maximum,description)=>({type:'number',minimum,maximum,description});
 const id={type:'string',description:'Preset id or immutable fx-… revision from tsubunova_list. Never a path.',
   pattern:'^(?:fx-[0-9a-f]{20}|'+presetIds.join('|')+')$'};
-const exportInput={ids:{...list(id,64),uniqueItems:true},
+const gameAudio={...object({
+  mode:{type:'string',enum:['spatial','stereo']},
+  nearMeters:number(.1,1000,'Spatial only. Full volume through this distance, default 1 m.'),
+  farMeters:number(.1,1000,'Spatial only. Fade to silence here, default 30 m. Must exceed nearMeters.')
+},['mode']),description:'Optional 48 kHz 16-bit WAV and event sheet with manual playback instructions. Spatial uses mono. Omit for visual assets only. Bundled sounds only.'};
+const exportInput={gameAudio,ids:{...list(id,64),uniqueItems:true},
   allLevels:{type:'boolean',description:'Expand one revision into five independent game IDs, from -cinematic to -low. Repeat on updates. Returns sourceId and level per clip.'},
   previousManifestId:{type:'string',pattern:'^export-[0-9a-f]{20}$',description:'Previous local manifestId. Preserve indices, require all previous effect IDs and append new effects.'},
   changesOnly:{type:'boolean',description:'Output a patch ZIP for that previous manifest only. Merge into the matching export, then inspect retired files.'}};
@@ -38,6 +43,7 @@ Use tsubunova_material for editable metal, glass, lava, ice and liquid on a new 
 For local parts, browse tsubunova_list_parts and use tsubunova_compose with a list of part ids and transforms. For a layered preset, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_extract_part with root for a whole branch or indices for a custom selection. Reuse its id as a sourceId for compose or an impactId for cast.
 Use tsubunova_get to inspect layer indices. With the creator's name and terms, use tsubunova_export_pack to share up to 24 revisions. Never guess a license.
 For linked charging, projectile flight and contact events call tsubunova_cast. Pass impactId to reuse an unlocked effect on a hit. Preview times are in seconds, distances in centimeters. The target is a preview guide only.
+For WAVs inside a game ZIP request gameAudio with mode spatial (mono) or stereo on plan_export and the target export. Only bundled sounds are available through MCP. TsubuNova.audio.json maps effect IDs to cues and Cast sample offsets. Playback must be connected in the game.
 Use tsubunova_export_sound with one id for a separate 48 kHz WAV. Use settings.audio and layer sfx in tsubunova_edit for a persistent mix. Never send audio files or local paths.
 Compare draw costs and visible changes with tsubunova_detail_levels and save one named level with tsubunova_apply_detail. High to Low reduces particle density. Cinematic preserves the authored effect.
 For nine local alternatives call tsubunova_variations. Save one with tsubunova_apply_variation using the same options and its zero-based slot.

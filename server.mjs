@@ -55,6 +55,7 @@ const assets=new Set([
   'force-panel.mjs',
   'forces.mjs',
   'formats.mjs',
+  'game-sound.mjs',
   'gas.wgsl',
   'generation.mjs',
   'geometry.mjs',

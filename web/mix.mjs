@@ -227,25 +227,33 @@ export function mixSound(project,bank,{layout='stereo',mix={},yaw=0,move,samples
   return {channels:output,layout,rate,events:events.length,level:loudness(output)};
 }
 
+// Allocate a canonical PCM header for both game mixes and soundtrack exports.
+export function waveBuffer(count,frames,bits) {
+  if(!(bits===16?[1,2]:bits===24?counts:[]).includes(count)||
+     !Number.isInteger(frames)||frames<1||frames>rate*30) throw Error('Invalid wave format.');
+  const header=count<=2?44:68,stride=count*bits/8,length=frames*stride;
+  const out=new Uint8Array(header+length),view=new DataView(out.buffer);
+  const u16=(i,v)=>view.setUint16(i,v,true),u32=(i,v)=>view.setUint32(i,v,true);
+  const tag=(i,s)=>out.set(new TextEncoder().encode(s),i);
+  tag(0,'RIFF');u32(4,out.length-8);tag(8,'WAVEfmt ');u32(16,header-28);
+  u16(20,count<=2?1:65534);u16(22,count);u32(24,rate);u32(28,rate*stride);
+  u16(32,stride);u16(34,bits);
+  if(count>2) {
+    u16(36,22);u16(38,24);u32(40,count===6?0x3f:0x2d63f);
+    out.set([1,0,0,0,0,0,16,0,128,0,0,170,0,56,155,113],44);
+  }
+  tag(header-8,'data');u32(header-4,length);
+  return out;
+}
+
 // Interleaved signed 24-bit PCM. Surround files follow WAVEFORMATEXTENSIBLE
 // channel-mask bit order, including back surrounds before sides and heights.
 export function waveFile({channels,layout}) {
   const count=channels.length,frames=channels[0].length;
   if(count!==counts[layouts.indexOf(layout)]||!frames||frames>rate*30||channels.some(x=>x.length!==frames))
     throw Error('Invalid channel layout.');
-  const header=count===2?44:68,length=frames*count*3;
-  const out=new Uint8Array(header+length),view=new DataView(out.buffer);
-  const u16=(i,v)=>view.setUint16(i,v,true),u32=(i,v)=>view.setUint32(i,v,true);
-  const tag=(i,s)=>out.set(new TextEncoder().encode(s),i);
-  tag(0,'RIFF');u32(4,out.length-8);tag(8,'WAVEfmt ');u32(16,header-28);
-  u16(20,count===2?1:65534);u16(22,count);u32(24,rate);u32(28,rate*count*3);
-  u16(32,count*3);u16(34,24);
-  if(count>2) {
-    u16(36,22);u16(38,24);u32(40,count===6?0x3f:0x2d63f);
-    out.set([1,0,0,0,0,0,16,0,128,0,0,170,0,56,155,113],44);
-  }
-  tag(header-8,'data');u32(header-4,length);
-  for(let i=0,k=header;i<frames;i++) for(let j=0;j<count;j++) {
+  const out=waveBuffer(count,frames,24);
+  for(let i=0,k=out.length-frames*count*3;i<frames;i++) for(let j=0;j<count;j++) {
     const value=Math.round(clamp(channels[j][i],-1,1)*8388607);
     out[k++]=value;out[k++]=value>>8;out[k++]=value>>16;
   }

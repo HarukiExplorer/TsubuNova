@@ -222,3 +222,25 @@ test('MCP can estimate a five-level export without writing files and clear only 
   assert.equal(readFileSync(file.path).length,file.bytes);
   assert.equal((await call('get',{id:rock.id})).id,rock.id);
 });
+
+test('Plan and export game audio with matching options over MCP without exposing a file selector',async t=>{
+  const dir=temp(),{call,raw}=await connect(t,dir);
+  const one=await call('edit',{id:'solar-vortex',settings:{duration:.5}});
+  const ids=[one.id],gameAudio={mode:'spatial',nearMeters:1,farMeters:36};
+  const plan=await call('plan_export',{ids,engine:'godot',gameAudio});
+  assert.equal(plan.gameAudio.wavBytes,44+24000*2);
+  const project=(await call('get',{id:one.id})).project;
+  for(const [target,tool] of [['godot','export_godot'],['unity','export_unity'],['unreal','export_ue']]) {
+    const file=await call(tool,{ids,gameAudio});
+    assert.deepEqual(file.gameAudio,plan.gameAudio);
+    assert.deepEqual(readFileSync(file.path),archive([project],target,undefined,undefined,{gameAudio}));
+    const patch=await call(tool,{ids,gameAudio,previousManifestId:file.manifestId,changesOnly:true});
+    assert.equal(patch.changed.length,0);
+  }
+  const linked=await call('edit',{id:one.id,changes:[{index:0,sfx:{voice:'sample',sample:'a'.repeat(64)}}]});
+  assert.ok((await raw('plan_export',{ids:[linked.id],engine:'unity',gameAudio})).isError);
+  assert.ok((await raw('export_ue',{ids:[linked.id],gameAudio})).isError);
+  for(const invalid of [{mode:'surround'},{...gameAudio,file:'sound.wav'},{...gameAudio,pcm:'AAAA'},
+    {...gameAudio,farMeters:.5},{mode:'stereo',nearMeters:1}])
+    assert.ok((await raw('export_godot',{ids,gameAudio:invalid})).isError);
+});
