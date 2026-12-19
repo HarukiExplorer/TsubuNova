@@ -364,6 +364,7 @@ export default {
   "main.init": "미리보기를 시작할 수 없습니다. {error}",
   "main.stonePrompt": "바위의 결정맥을 조금 더 굵게 하고 하얀빛이 중심을 향해 맥동하게 해 주세요.",
   "main.shaderPrompt": "빛나는 꽃잎 위에 은은한 금빛 물결을 더해 주세요.",
+  "tracks.lockedChild": "이 편집은 ‘{name}’에도 영향을 줍니다. 먼저 잠금을 해제하세요.",
   "main.restore": "마지막 프로젝트를 복원할 수 없습니다.",
   "main.autosave": "자동 저장에 실패했습니다. 저장을 눌러 프로젝트를 JSON으로 내려받으세요.",
   "main.count": "입자 {count}개",

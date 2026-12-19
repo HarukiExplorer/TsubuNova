@@ -364,6 +364,7 @@ export default {
   "main.init": "无法初始化预览。{error}",
   "main.stonePrompt": "请将岩石中的晶脉稍微加粗，让白色脉冲向中心流动。",
   "main.shaderPrompt": "请为发光花瓣叠加淡金色的涟漪。",
+  "tracks.lockedChild": "此编辑会影响“{name}”。请先将其解锁。",
   "main.restore": "无法恢复上一次的项目。",
   "main.autosave": "自动保存失败。请点击“保存”下载 JSON 项目。",
   "main.count": "{count} 个粒子",

@@ -472,7 +472,8 @@ test('MCP respects locks and shifts related layers atomically',async t=>{
     {name:'Dust',motion:'burst',trigger:0,event:'end',delay:.1,group:'A',locked:true}
   ]});
   const shift={indices:[0,1],seconds:.4};
-  for(const args of [{shift},{remove:[1]},{changes:[{index:1,locked:false,count:60}]}])
+  for(const args of [{shift},{shift:{indices:[0],seconds:.3}},{changes:[{index:0,life:1.6}]},
+    {remove:[0]},{remove:[1]},{changes:[{index:1,locked:false,count:60}]}])
     assert.ok((await raw('edit',{id:p.id,...args})).isError);
   const q=await call('edit',{id:p.id,changes:[{index:1,locked:false}]});
   const r=await call('edit',{id:q.id,shift});

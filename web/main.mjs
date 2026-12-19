@@ -10,7 +10,7 @@ import {maxBundleBytes,readBundle} from './bundle.mjs';
 import {openBundlePanel} from './bundle-panel.mjs';
 import {maxCardBytes,parseCard} from './card.mjs';
 import {bindProjects} from './projects.mjs';
-import {editTargets,mergeEdit} from './editing.mjs';
+import {editTargets,mergeEdit,protectLocked} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
 import {imageHeader} from './image-import.mjs';
 import {bindMixer} from './mixer-panel.mjs';
@@ -186,7 +186,16 @@ function historyControls() {
     card.classList.toggle('active',cardSnapshots[i]===revisions.current);
 }
 function record() {
-  publish(validatedSnapshot(project));
+  // Inspector controls preview in place. Restore the last committed snapshot
+  // if releasing a slider would alter a locked descendant or exceed a limit.
+  try {
+    const text=validatedSnapshot(project);
+    if(project.layers.some(l=>l.locked)) protectLocked(JSON.parse(revisions.current),project);
+    publish(text);
+  } catch(e) {
+    restore(JSON.parse(revisions.current));
+    notice(e.message);
+  }
 }
 function publish(next) {
   if(!revisions.push(next)) return;
@@ -235,6 +244,7 @@ function choose(i,cue) {
 }
 function commit(p,i=selected) {
   const next=validatedSnapshot(p);
+  protectLocked(project,p);
   selected=i;project=p;
   publish(next);update();
 }
@@ -360,10 +370,13 @@ $('add').onclick=()=>addLayer(false);
 $('duplicate').onclick=()=>addLayer(true);
 $('remove').onclick=()=>{
   if(project.layers[selected].locked) return;
-  tracks.reset();
-  project.layers=removeLayers(project.layers,[selected]);
-  selected=Math.min(selected, project.layers.length-1);
-  record();update();
+  const removed=[selected],next={...project,layers:removeLayers(project.layers,removed)};
+  try {
+    protectLocked(project,validate(next),removed);
+    tracks.reset();project=next;
+    selected=Math.min(selected,project.layers.length-1);
+    publish(snapshot());update();
+  } catch(e) {notice(e.message);}
 };
 function slider(obj,key,[label,min,max,step,unit,barMax=max],onInput,onEnd,fallback=0) {
   const row=el('div','params'), bar=el('input'), number=el('input');

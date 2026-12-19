@@ -364,6 +364,7 @@ export default {
   "main.init": "Could not start the preview. {error}",
   "main.stonePrompt": "Thicken the crystal veins slightly and make white pulses travel toward the center.",
   "main.shaderPrompt": "Layer soft golden ripples over the glowing petals.",
+  "tracks.lockedChild": "This edit would change “{name}”. Unlock it first.",
   "main.restore": "Could not restore the last project.",
   "main.autosave": "Autosave failed. Use Save to download the JSON project.",
   "main.count": "{count} particles",

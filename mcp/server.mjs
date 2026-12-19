@@ -2,7 +2,7 @@ import {version as appVersion} from '../lib/version.mjs';
 import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
 import {schema,validate,instructions,lookDefaults} from '../web/project.mjs';
 import {carriesForces} from '../web/forces.mjs';
-import {shiftLayers} from '../web/editing.mjs';
+import {shiftLayers,protectLocked} from '../web/editing.mjs';
 import {buildShot,elements,shotLimits,shotDefaults} from '../web/action.mjs';
 import {editLink,flowLayout} from '../web/effect-graph.mjs';
 import {carriesTravel,removeLayers,timeline} from '../web/timing.mjs';
@@ -78,6 +78,7 @@ async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shif
   }
   if(!patch)
     throw Error('Supply settings, changes, remove or addLayers.');
+  const before=structuredClone(p);
   Object.assign(p,settings);
   const used=new Set();
   for(const i of [...remove,...changes.map(c=>c.index)]) {
@@ -107,6 +108,7 @@ async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shif
   }
   p.layers=removeLayers(p.layers,remove).concat(addLayers.map(l=>complete(l,p)));
   if(!p.look&&p.layers.some(l=>l.motion==='volume'&&l.shader)) p.look={...lookDefaults};
+  protectLocked(before,validate(p),remove);
   return {...await saveWithCheck(store,p),baseId:id};
 }
 function compose(store,{name,baseId,replaceIndex,grouped,parts:items}) {

@@ -364,6 +364,7 @@ export default {
   "main.init": "プレビューを初期化できません。{error}",
   "main.stonePrompt": "岩の結晶脈を少し太くして、中心に向かって白く脈打つようにしてください",
   "main.shaderPrompt": "花びらの発光に、淡い金色の波紋を重ねてください",
+  "tracks.lockedChild": "「{name}」にも影響します。先にロックを解除してください。",
   "main.restore": "前回の作品を復元できませんでした",
   "main.autosave": "自動保存ができません。保存ボタンで JSON を保存してください。",
   "main.count": "{count} 粒子",

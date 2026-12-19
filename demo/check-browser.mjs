@@ -463,7 +463,17 @@ try {
   assert.equal(await page.inputValue('#name'),'Pulse Relay');
   assert.equal(await page.inputValue('#flow-at'),'75');
   assert.equal(await page.locator('#flow-stage svg path').count(),6);
-  await page.click('#effect-graph');
+  await page.click('#tracks');
+  const relayClip=i=>page.locator('#track-rows .clip').nth(i);
+  await page.locator('#track-rows .track-name').nth(4).click();
+  await page.click('#lock');
+  assert.ok(await relayClip(4).isDisabled());
+  await relayClip(1).press('ArrowRight');
+  assert.match(await page.textContent('#status'),/Arc/);
+  assert.match(await relayClip(4).getAttribute('title'),/0\.930/);
+  await page.click('#undo');
+  assert.ok(await relayClip(4).isEnabled());
+  await page.click('#tracks');
 
   // The same layer graph controls sound and exported timing. Drag, tap and
   // keyboard editing must each create exactly one undoable operation.
