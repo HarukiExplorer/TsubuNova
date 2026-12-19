@@ -3,7 +3,7 @@ import {tr} from './i18n.mjs';
 import {checkEdit,selection} from './editing.mjs';
 import {continuous,carriesTravel,removeLayers} from './timing.mjs';
 import {carriesForces} from './forces.mjs';
-import {hasSurface,depthOf,lookDefaults,total,schema} from './project.mjs';
+import {canTessellate,hasSurface,depthOf,lookDefaults,total,schema} from './project.mjs';
 
 // Start from existing values, discard attributes that cannot survive a
 // motion change, and apply explicit values last. Never repair invalid input
@@ -42,6 +42,8 @@ function changeLayer(project,layer,patch) {
     else delete replacement.shader;
   }
   const next={...replacement,...patch};
+  if(!canTessellate(next)&&!Object.hasOwn(patch,'tessellation')) delete next.tessellation;
+  if(next.tessellation==='full'&&canTessellate(next)) delete next.tessellation;
   if(patch.shape==='petal'&&continuous(next)&&patch.trail===undefined) next.trail=0;
   if(patch.surface&&next.motion==='shader'&&patch.surface!=='plane'&&
     next.shape==='mist'&&patch.shape===undefined) next.shape='spark';

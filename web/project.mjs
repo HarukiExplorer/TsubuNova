@@ -19,13 +19,26 @@ export const depthLimit=['surface.depth',.1,1.5,.01,'×'];
 export const hasSurface=l=>l.motion==='shader'||l.motion==='wave';
 export const depthOf=l=>l.depth??(l.motion==='wave'?.48:.86);
 export const surfaceQuads=2*runtime.SurfaceSectors*runtime.SurfaceRings;
+export const surfaceGrids=Object.freeze({
+  full:{id:0,quads:surfaceQuads},
+  medium:{id:runtime.GridMedium,quads:2*runtime.MediumSectors*runtime.MediumRings},
+  low:{id:runtime.GridLow,quads:2*runtime.LowSectors*runtime.LowRings},
+  compact:{id:runtime.GridCompact,quads:surfaceQuads/4},
+  auto:{id:runtime.GridAuto,quads:surfaceQuads}
+});
+export const gridChoices=choices('grid',surfaceGrids);
+export const canTessellate=l=>hasSurface(l)&&l.surface!=='plane'&&!l.texture;
+const gridOf=l=>surfaceGrids[l.tessellation??'full'];
+// The scalar profile slot also identifies the mesh density for untextured
+// curved surfaces. Unset density is byte-compatible with the original API.
+const profileValue=l=>profileId[l.surface??'shell']+runtime.ProfileStride*gridOf(l).id;
 export const maxQuads=runtime.MaxParticles*runtime.TrailSteps+runtime.MaxSpatial*runtime.MaxSpatialQuads+
   runtime.MaxLayers*surfaceQuads+textureLimit*(2*textureQuads-surfaceQuads);
 export function quadCount(l) {
   if(!l.enabled) return 0;
   if(l.texture) return textureQuads*(l.surface==='plane'?1:2);
   if(l.mesh) return readMesh(l.mesh).faces;
-  if(hasSurface(l)&&l.surface!=='plane') return surfaceQuads;
+  if(canTessellate(l)) return gridOf(l).quads;
   const crystal=l.motion==='ice'&&l.shape==='shard';
   return l.count*(l.motion==='rock'?runtime.RockQuads:l.trail>0||l.motion==='debris'||crystal?runtime.TrailSteps:1);
 }
@@ -77,6 +90,7 @@ export const generationSchema = object({look,version:{type:'integer',enum:[forma
 export const schema=structuredClone(generationSchema);
 schema.properties.effectId={type:'string',pattern:effectPattern,description:'Stable game ID. Pin before renaming or updating an exported effect.'};
 Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
+  tessellation:{type:'string',enum:Object.keys(surfaceGrids),description:'Mesh density on untextured curved wave and shader layers. Auto uses the project LOD range.'},
   travel:object(Object.fromEntries(travelKeys.map(k=>[k,{type:'number',minimum:-1000,maximum:1000}]))),
   texture:{type:'string',maxLength:textureLength,description:'Embedded emissive drawing on a shader layer.'},
   mesh:{type:'string',maxLength:40968,description:'Compact static geometry on rock layers, set in the editor.'}});
@@ -151,6 +165,7 @@ export function validatedSnapshot(p) {
     if(linked!==Object.hasOwn(sfx,'sample')||(!linked&&sfx.repeat!==undefined)) throw Error(tr('sound.badLink'));
   }
   if(p.lod&&p.lod.end-p.lod.start<.1-1e-8) throw Error(tr('lod.range'));
+  if(p.layers.some(l=>l.tessellation!==undefined&&!canTessellate(l))) throw Error(tr('grid.invalid'));
   validateColliders(p.layers);
   if(p.layers.some(l=>l.physics&&!carriesForces(l))) throw Error(tr('force.unsupported'));
   if(p.layers.some(l=>l.shape==='dust'&&l.motion!=='volume')) throw Error(tr('project.dust'));
@@ -198,7 +213,7 @@ export function fields(l,slot=0,look=null) {
   return [motionId[l.motion],style,l.enabled?l.count:0,...rgb(l.color),...rgb(l.endColor),
     ...scalarFields.map(k=>l[k]??0),
     l.motion==='volume'?(l.linger??0):0,look&&look.quality!=='legacy'?look.turbulence:0,l.obstacle??0,
-    hasSurface(l)?depthOf(l):0,hasSurface(l)?profileId[l.surface??'shell']:0];
+    hasSurface(l)?depthOf(l):0,hasSurface(l)?profileValue(l):0];
 }
 export const instructions = `You design real-time luminous 3D VFX. Return a complete TsubuNova project JSON object only, no Markdown.
 Design for a camera orbit by default. The main form must have real world-space depth and a readable silhouette at front, back, left, right, top, bottom and oblique angles. Distribute the defining details through all three axes. Combine depth layers, varied heights and radii, and secondary sparks. Keep ground marks, flat planes and camera-facing accents secondary unless the request explicitly calls for a flat effect. A particle cloud must not be the only thing left when viewed from the side. For shader or wave use surface shell (closed ellipsoid, depth 0.86, use 1 for sphere) or petals (two folded layers, depth 0.9). Set surface shell and depth 0.86 for unrelated layers, where they have no effect.
@@ -219,8 +234,8 @@ export function requestText(prompt,base,custom=false,targets) {
     base={...visual,layers:base.layers.map(({sfx,...l})=>l)};
   }
   // Local artwork is retained by mergeEdit. Keep mesh and image bytes out of prompts.
-  if(base?.layers.some(l=>l.mesh||l.texture||l.physics?.collider))
-    base={...base,layers:base.layers.map(({mesh,texture,...layer})=>{
+  if(base?.layers.some(l=>l.mesh||l.texture||l.tessellation||l.physics?.collider))
+    base={...base,layers:base.layers.map(({mesh,texture,tessellation,...layer})=>{
       if(!layer.physics?.collider) return layer;
       const {collider,...physics}=layer.physics;
       return {...layer,physics};

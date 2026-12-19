@@ -107,6 +107,7 @@ export function bindAssets({bytes,modal,el,button,current,snapshot,apply,notice}
         try {
           const item={...layer,...styles[style]};
           if(image) {
+            delete item.tessellation;
             item.texture=storePixels(pic.pixels,axis.checked);
             item.surface=profile.value;
             if(item.shape==='mist'&&item.surface!=='plane') item.shape='spark';

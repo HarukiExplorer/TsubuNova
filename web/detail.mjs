@@ -1,5 +1,5 @@
 import {protectLocked} from './editing.mjs';
-import {quadCount,serializeProject,total,validate} from './project.mjs';
+import {canTessellate,surfaceGrids,quadCount,serializeProject,total,validate} from './project.mjs';
 import {tr} from './i18n.mjs';
 
 const round=n=>Math.round(n*1000)/1000;
@@ -19,8 +19,8 @@ export function gasCost(p) {
 // Hardware-independent starting points. Locked layers, hidden alternatives and
 // fixed meshes take precedence over soft targets. An explicit cap remains hard.
 export const profiles={
-  mobile:{particles:1200,quads:6000,screens:2,gas:'low'},
-  balanced:{particles:3000,quads:14000,screens:4,gas:'medium'},
+  mobile:{grid:'low',particles:1200,quads:6000,screens:2,gas:'low'},
+  balanced:{grid:'medium',particles:3000,quads:14000,screens:4,gas:'medium'},
   desktop:{particles:6000,quads:28000,screens:8,gas:'high'}
 };
 export function optimizeDraw(p,report,profile,budget) {
@@ -34,6 +34,14 @@ function fitDraw(p,report,goal,budget,density=1) {
   if(!Number.isInteger(budget)||budget<floor||budget>8192) throw Error(tr('perf.locked',{n:floor}));
   const hidden=p.layers.reduce((n,l)=>n+(l.enabled?0:l.count),0);
   const cap=Math.min(budget,Math.max(floor,goal.particles+hidden));
+  if(goal.grid) {
+    const size=surfaceGrids[goal.grid].quads;
+    for(const l of next.layers) if(!l.locked&&l.enabled&&canTessellate(l)&&quadCount(l)>size)
+      l.tessellation=goal.grid;
+    // Near the JSON limit retain original grids rather than losing the clip.
+    if(new TextEncoder().encode(serializeProject(next)).length>65536)
+      next.layers=structuredClone(p.layers);
+  }
   const stats=report.performance;
   const pressure=stats?Math.max(1,stats.screens/goal.screens):1;
   // Allocate fewer samples to thick layers when they dominate screen coverage.
@@ -55,8 +63,42 @@ function fitDraw(p,report,goal,budget,density=1) {
     });
     return quads;
   }
+  // On crowded mobile tiers reduce the smallest projected shells first.
+  // Leave the large silhouette, textures, authored meshes and locks intact.
+  if(goal.grid==='low') {
+    const extent=l=>l.radius*Math.max(1,l.depth??1);
+    const small=next.layers.filter(l=>l.enabled&&!l.locked&&l.tessellation==='low'&&canTessellate(l))
+      .sort((a,b)=>extent(a)-extent(b));
+    const initial=next.layers.map(l=>l.count);
+    let estimated=allocate(1);
+    for(const l of small) {
+      if(estimated<=goal.quads) break;
+      l.tessellation='compact';
+      estimated-=surfaceGrids.low.quads-surfaceGrids.compact.quads;
+    }
+    // Large petals carry fine detail across the radial folds. Preserve
+    // all 12 rings where a redistribution can pay for them without taking
+    // particles from the spray or exceeding the original surface detail.
+    const largest=small.at(-1);
+    const upgrade=surfaceGrids.medium.quads-surfaceGrids.low.quads;
+    const saving=surfaceGrids.low.quads-surfaceGrids.compact.quads;
+    for(const l of [...small].reverse()) {
+      if(l.surface!=='petals'||l.tessellation!=='low'||extent(l)<extent(largest)*.7||
+          quadCount(p.layers[next.layers.indexOf(l)])<surfaceGrids.medium.quads) continue;
+      const cheaper=small.filter(s=>s.tessellation==='low'&&extent(s)<extent(l)*.7);
+      if(estimated+upgrade-cheaper.length*saving>goal.quads) continue;
+      estimated+=upgrade;l.tessellation='medium';
+      for(const patch of cheaper) {
+        if(estimated<=goal.quads) break;
+        patch.tessellation='compact';estimated-=saving;
+      }
+    }
+    next.layers.forEach((l,i)=>{l.count=initial[i];});
+    if(new TextEncoder().encode(serializeProject(next)).length>65536) next.layers=structuredClone(p.layers);
+  }
+  const startingQuads=next.layers.reduce((n,l)=>n+quadCount(l),0);
   const minQuads=allocate(0);
-  const flexible=p.layers.reduce((n,l)=>n+quadCount(l),0)-minQuads;
+  const flexible=startingQuads-minQuads;
   // When the meshes alone exceed the target, reserve some headroom for
   // secondary motion rather than reducing every editable layer to one point.
   const reserve=Math.min(goal.quads*.5,Math.ceil(flexible*.55));
@@ -84,14 +126,14 @@ function fitDraw(p,report,goal,budget,density=1) {
   return next;
 }
 
-// These are independent quality variants. Distance-based fade, timing, geometry,
-// seed and the soundtrack belong to the effect and remain identical across them.
+// Timing, seed, imported geometry and audio stay intact. Medium and Low can
+// also use fewer patches on unlocked, procedurally generated curves.
 export const levels={
   cinematic:null,
   ultra:{density:.88,particles:6500,quads:32000,gas:'high'},
   high:{density:.70,particles:4500,quads:22000,gas:'medium'},
-  medium:{density:.45,particles:2600,quads:12000,gas:'medium'},
-  low:{density:.22,particles:1100,quads:5200,gas:'low'}
+  medium:{grid:'medium',density:.45,particles:2600,quads:12000,gas:'medium'},
+  low:{grid:'low',density:.22,particles:1100,quads:5200,gas:'low'}
 };
 
 export function detailStats(p) {
