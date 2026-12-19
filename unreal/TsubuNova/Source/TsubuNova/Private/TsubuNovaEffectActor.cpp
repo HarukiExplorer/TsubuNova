@@ -103,6 +103,21 @@ void ATsubuNovaEffectActor::RestartEffect()
     SetActorTickEnabled(EffectMaterial != nullptr);
 }
 
+bool ATsubuNovaEffectActor::SelectEffect(const FString& Id)
+{
+    if (Id.IsEmpty() || Id.Len() > 48) return false;
+    char Key[49] = {};
+    for (int32 i = 0; i < Id.Len(); ++i) {
+        if (!Id[i] || static_cast<uint32>(Id[i]) > 127u) return false;
+        Key[i] = static_cast<char>(Id[i]);
+    }
+    const int32 Next = TsubuNova::FindEffectIndex(Key);
+    if (Next < 0) return false;
+    EffectIndex = Next;
+    Play();
+    return true;
+}
+
 void ATsubuNovaEffectActor::Play()
 {
     RestartEffect();
