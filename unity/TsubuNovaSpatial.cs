@@ -93,14 +93,14 @@ void Rotate(Layer l,float t,int n) {
 }
 void Spin(Layer l,float t,V eye) {
     Rotate(l,t,1734);
-    for(int i=0;i<1536;i++) {
+    for(int i=0;i<RuntimeLimits.RockQuads;i++) {
         int k=Corner(i);
         V sum=world[k]+world[k+1]+world[k+17]+world[k+18];
         Sort(i,0.078f*sum.Dot(eye));
     }
 }
 Vertex RockVertex(int k,V origin,Layer l,V tint,float style) {
-    if(Mode(l)>=128) {
+    if(Mode(l)>=RuntimeLimits.RockShaderBase) {
         V p=pos[k];
         return Point(origin+world[k]*l.Size,p.X,p.Y,P(.5f+.25f*p.Z,tint.Y,tint.Z),l.Glow,style);
     }
@@ -146,7 +146,7 @@ void ResetGas(Layer l,U32 seed) {
     frame=0;
     for(int i=0;i<l.Count;i++) {
         U32 id=seed+13u*(U32)i;
-        born[i]=R(id)*(Mode(l)==4?0.072f:Mode(l)==1?0.145f:0.96f);
+        born[i]=R(id)*(Mode(l)==ShapeId.Dust?0.072f:Mode(l)==ShapeId.Star?0.145f:0.96f);
         pos[i]=P(0,0,0);prev[i]=P(0,0,0);velocity[i]=P(0,0,0);
         temp[i]=0.0f;
     }
@@ -154,8 +154,8 @@ void ResetGas(Layer l,U32 seed) {
 void Step(Layer l,U32 seed) {
     float t=(frame+1)/96.0f;
     V center=Origin(l,t)*(1.0f/l.Size);
-    bool dust=Mode(l)==4;
-    bool blast=Mode(l)==1||dust;
+    bool dust=Mode(l)==ShapeId.Dust;
+    bool blast=Mode(l)==ShapeId.Star||dust;
     for(int k=0;k<5832;k++) {
         weight[k]=0;heat[k]=0;pressure[k]=0;grid[k]=P(0,0,0);
     }
@@ -183,9 +183,9 @@ void Step(Layer l,U32 seed) {
                 n=Unit(n*(1.0f-groupMix)+dir*groupMix);
                 speed*=.62f+.83f*R(tag+11u);
             }
-            if(Mode(l)==0 && i%5==0) speed*=4.5f;
+            if(Mode(l)==ShapeId.Spark && i%5==0) speed*=4.5f;
             pos[i]=Origin(l,born[i])*(1.0f/l.Size)+n*((blast?0.46f:1.0f)*Root(R(id+4u)));
-            velocity[i]=n*speed+P(0,0,dust?0.6f:blast?2.4f:Mode(l)==3?13.0f:0.4f);
+            velocity[i]=n*speed+P(0,0,dust?0.6f:blast?2.4f:Mode(l)==ShapeId.Shard?13.0f:0.4f);
             temp[i]=0.73f+0.45f*R(id+5u);
             if(dust) temp[i]=0.0f;
             else if(blast&&l.Detail>0.0f) temp[i]*=.67f+.49f*R(seed+151u*(U32)(i%9)+12u);
@@ -219,7 +219,7 @@ void Step(Layer l,U32 seed) {
                 thermal+=w*heat[q]/(weight[q]+0.00001f);
             }
             float f=dust?0.025f+0.19f*Fade(age*3.3f):blast?0.065f+0.35f*Fade(age*4.0f):0.26f;
-            if(Mode(l)==0 && i%5==0) f=0.042f;
+            if(Mode(l)==ShapeId.Spark && i%5==0) f=0.042f;
             vel=vel+(drift-vel)*f;
             temp[i]=Mix1(temp[i],thermal,0.025f);
         }
@@ -279,17 +279,17 @@ void Draw(Layer l,U32 seed,float time,V right,V up) {
     float sceneTime=time;
     float rawT=Clamp01((time-l.Delay)/l.Life);
     l=l.Animated(ref time);
-    int count=Path(l)==17?(l.MeshFaces>0?l.MeshFaces:1536):Path(l)==19?8*l.Count:l.Count;
+    int count=Path(l)==MotionId.Rock?(l.MeshFaces>0?l.MeshFaces:RuntimeLimits.RockQuads):Path(l)==MotionId.Debris?8*l.Count:l.Count;
     if(l.Count==0) return;
     float t=(time-l.Delay)/l.Life;
-    float linger=Path(l)==18?l.Linger:0.0f;
+    float linger=Path(l)==MotionId.Volume?l.Linger:0.0f;
     if(t<0||time>=l.Delay+l.Life+linger) {
         Vertex empty=Point(P(0,0,0),0,0,P(0,0,0),0,0);
         for(int i=0;i<count;i++) Emit(empty,empty,empty,empty);
         return;
     }
     if(t>1.0f&&linger>0.0f) t=1.0f+.44f*Clamp01((time-l.Delay-l.Life)/linger);
-    if(Path(l)==19) {
+    if(Path(l)==MotionId.Debris) {
         // Tumbled octahedral fragments. Analytic ballistic segments make
         // arbitrary seeks identical to playing forward at any frame rate.
         for(int i=0;i<l.Count;i++) {
@@ -346,7 +346,7 @@ void Draw(Layer l,U32 seed,float time,V right,V up) {
         }
         return;
     }
-    if(Path(l)==17&&l.MeshFaces>0) {
+    if(Path(l)==MotionId.Rock&&l.MeshFaces>0) {
         // Imported triangle positions are normalized once on import. Use the
         // same spin, path, material, lighting and paint order as a rock.
         valid=false;
@@ -365,7 +365,7 @@ void Draw(Layer l,U32 seed,float time,V right,V up) {
             Sort(i,0.16f*(world[a]+world[b]+world[c]).Dot(modelEye));
         }
         V baseTint=l.Start*(1.0f-t)+l.End*t;
-        float materialTime=l.Curve(2,rawT,t);
+        float materialTime=l.Curve(ChannelId.Color,rawT,t);
         V sunDir=Unit(P(0.38f,-0.51f,0.84f));
         for(int bin=0;bin<256;bin++) for(int face=head[bin];face>=0;face=next[face]) {
             int a=l.MeshIndices[3*face],b=l.MeshIndices[3*face+1],c=l.MeshIndices[3*face+2];
@@ -375,8 +375,8 @@ void Draw(Layer l,U32 seed,float time,V right,V up) {
                 V samplePoint=modelOrigin+(world[a]+world[b]+world[c])*(l.Size/3.0f);
                 diffuse=SurfaceLight(l.Lights,normal,modelEye,samplePoint,sceneTime);
             }
-            float material=Mode(l)>=128?16.0f+(Mode(l)-128)+0.875f*Clamp01(t):60.0f+diffuse;
-            V color=Mode(l)>=128?P(0,diffuse,materialTime):baseTint;
+            float material=Mode(l)>=RuntimeLimits.RockShaderBase?16.0f+(Mode(l)-RuntimeLimits.RockShaderBase)+0.875f*Clamp01(t):60.0f+diffuse;
+            V color=Mode(l)>=RuntimeLimits.RockShaderBase?P(0,diffuse,materialTime):baseTint;
             Vertex last=RockVertex(c,modelOrigin,l,color,material);
             Emit(RockVertex(a,modelOrigin,l,color,material),RockVertex(b,modelOrigin,l,color,material),last,last);
         }
@@ -390,11 +390,11 @@ void Draw(Layer l,U32 seed,float time,V right,V up) {
     lastLayer=l;lastSeed=seed;valid=true;
     for(int i=0;i<256;i++) head[i]=-1;
     V eye=Cross3(up,right),origin=Origin(l,t);
-    if(Path(l)==17) {
+    if(Path(l)==MotionId.Rock) {
         if(reset) Mesh(l,seed);
         Spin(l,t,eye);
         V tint=l.Start*(1.0f-t)+l.End*t;
-        float tintTime=l.Curve(2,rawT,t);
+        float tintTime=l.Curve(ChannelId.Color,rawT,t);
         V sun=Unit(P(0.38f,-0.51f,0.84f));
         for(int b=0;b<256;b++) for(int i=head[b];i>=0;i=next[i]) {
             int k=Corner(i);
@@ -405,9 +405,9 @@ void Draw(Layer l,U32 seed,float time,V right,V up) {
                 light=SurfaceLight(l.Lights,normal,eye,point,sceneTime);
             }
             float style=60.0f+light;
-            if(Mode(l)>=128) {
+            if(Mode(l)>=RuntimeLimits.RockShaderBase) {
                 tint=P(0,light,tintTime);
-                style=16.0f+(Mode(l)-128)+0.875f*Clamp01(t);
+                style=16.0f+(Mode(l)-RuntimeLimits.RockShaderBase)+0.875f*Clamp01(t);
             }
             Emit(RockVertex(k,origin,l,tint,style),RockVertex(k+1,origin,l,tint,style),
                  RockVertex(k+18,origin,l,tint,style),RockVertex(k+17,origin,l,tint,style));
@@ -422,8 +422,8 @@ void Draw(Layer l,U32 seed,float time,V right,V up) {
         world[i]=(prev[i]*(1.0f-f)+pos[i]*f)*l.Size;
         Sort(i,(world[i]-origin).Dot(eye)/(l.Size*16.0f));
     }
-    bool dust=Mode(l)==4;
-    bool blast=Mode(l)==1||dust;
+    bool dust=Mode(l)==ShapeId.Dust;
+    bool blast=Mode(l)==ShapeId.Star||dust;
     float scale=Root(1000.0f/(float)count);
     for(int b=0;b<256;b++) for(int i=head[b];i>=0;i=next[i]) {
         float age=t-born[i];
@@ -432,14 +432,14 @@ void Draw(Layer l,U32 seed,float time,V right,V up) {
             Emit(empty,empty,empty,empty);
             continue;
         }
-        float heatNow=Mode(l)==2||dust?0.0f:Clamp01(l.Thermal*temp[i]*(1.0f+(1.0f-f)*(blast?0.025f:0.031f)));
-        float decay=Fade(age*55.0f)*Fade(((linger>0?1.44f:1.0f)-t)*(Mode(l)==0?14.0f:5.0f))*(blast?1.0f:Fade((0.56f-age)*3.5f));
+        float heatNow=Mode(l)==ShapeId.Mist||dust?0.0f:Clamp01(l.Thermal*temp[i]*(1.0f+(1.0f-f)*(blast?0.025f:0.031f)));
+        float decay=Fade(age*55.0f)*Fade(((linger>0?1.44f:1.0f)-t)*(Mode(l)==ShapeId.Spark?14.0f:5.0f))*(blast?1.0f:Fade((0.56f-age)*3.5f));
         float w=(blast?0.29f+0.86f*age:0.30f+0.82f*age)*(0.8f+0.5f*R(seed+13u*(U32)i+7u));
         w*=0.74f+0.26f*scale;
         float opacity=Clamp01(decay*(blast?0.49f:0.54f)*scale/(0.55f+w*w));
         V tint=l.Start*heatNow+l.End*(1.0f-heatNow);
         V c=world[i],dx=right*(l.Scale*l.Size*w),dy=up*(l.Scale*l.Size*w);
-        if(Mode(l)==0 && i%5==0) {
+        if(Mode(l)==ShapeId.Spark && i%5==0) {
             float s=l.Scale*l.Size*(0.022f+0.035f*R(seed+(U32)i+548u));
             V axis=Unit(velocity[i]+P(0.04f,0.0f,0.0f));
             V tangent=Unit(right*axis.Dot(right)+up*axis.Dot(up));

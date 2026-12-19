@@ -1,8 +1,10 @@
+import {resolveNames,runtimeSource,buildBridge} from './runtime.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 
 // Core math is the common arithmetic subset of C++ and C#. Only storage,
 // vertex emission and scalar intrinsics vary between the two hosts.
 export function buildSpatial() {
+  buildBridge();
   const src=readFileSync('core/spatial.inc','utf8').replaceAll('\r','');
   const fields={
     V:{pos:2048,prev:2048,velocity:2048,world:2048,grid:5832},
@@ -47,14 +49,14 @@ export function buildSpatial() {
       .replace(/BASE\(([^)]+)\)/g,cs?'At(l,$1,right,up,mass,clock)':'At(l,$1,camera,mass,clock)')
       .replace('NORMAL_ARGUMENT',cs?'ref V normal':'V& normal')
       .replace('NORMAL_VALUE',cs?'ref normal':'normal')
-      .replaceAll('PETAL',cs?'l.Sprite==5':'l.Sprite==Shape::Petal')
+      .replaceAll('PETAL',cs?'l.Sprite==ShapeId.Petal':'l.Sprite==Shape::Petal')
       .replace(/\bV\b/g,cs?'V':'Vec');
     const vector=cs?'static V XYZ(float x,float y,float z) {return new V(x,y,z);}':
       'static Vec XYZ(float x,float y,float z) {return {x,y,z};}';
     const existing=readFileSync(target,'utf8');
-    const updated=existing.replace(/\/\/ BEGIN GENERATED SURFACES[\s\S]*?\/\/ END GENERATED SURFACES/,
-      '// BEGIN GENERATED SURFACES\n'+surface+'\n    // END GENERATED SURFACES').replace(/\/\/ BEGIN GENERATED ANIMATION[\s\S]*?\/\/ END GENERATED ANIMATION/,
-      '// BEGIN GENERATED ANIMATION\n'+animation+'\n    // END GENERATED ANIMATION')
+    const updated=runtimeSource(existing,cs).replace(/\/\/ BEGIN GENERATED SURFACES[\s\S]*?\/\/ END GENERATED SURFACES/,
+      '// BEGIN GENERATED SURFACES\n'+resolveNames(surface,cs)+'\n    // END GENERATED SURFACES').replace(/\/\/ BEGIN GENERATED ANIMATION[\s\S]*?\/\/ END GENERATED ANIMATION/,
+      '// BEGIN GENERATED ANIMATION\n'+resolveNames(animation,cs)+'\n    // END GENERATED ANIMATION')
       .replace(/\/\/ BEGIN GENERATED FORCES[\s\S]*?\/\/ END GENERATED FORCES/,
         '// BEGIN GENERATED FORCES\n        '+vector+'\n'+forces+'\n        // END GENERATED FORCES');
     if(existing!==updated) writeFileSync(target,updated);
@@ -101,7 +103,7 @@ public int Render(Layer l,U32 seed,float time,V right,V up,Vertex[] vertices,int
   output=null;return cursor;
 }
 `;
-    const code=src.replace('ANIMATE_LAYER',cs?'l=l.Animated(ref time);':'l=l.Animated(time);').replace('RENDER_SIGNATURE',cs?
+    const code=resolveNames(src,cs).replace('ANIMATE_LAYER',cs?'l=l.Animated(ref time);':'l=l.Animated(time);').replace('RENDER_SIGNATURE',cs?
       'void Draw(Layer l,U32 seed,float time,V right,V up)':
       'template<class Sink> void Render(Layer l,U32 seed,float time,V right,V up,Sink Emit)');
     writeFileSync(cs?'unity/TsubuNovaSpatial.cs':'unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaSpatial.h',

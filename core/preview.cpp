@@ -26,11 +26,9 @@ extern "C" const void* shade(float U,float V,float Kind,float Energy,float R,flo
     return &Surface;
 }
 namespace {
-    constexpr int MaxSpatial=6;
-    constexpr int MaxTextures=3;
     unsigned char Images[MaxTextures][3*(TextureSteps+1)*(TextureSteps+1)];
     Spatial State[MaxSpatial];
-    Vertex Output[(MaxParticles * TrailSteps + MaxSpatial * 3072 + MaxLayers * SurfaceQuads + MaxTextures * (2 * TextureQuads - SurfaceQuads)) * 4];
+    Vertex Output[(MaxParticles * TrailSteps + MaxSpatial * MaxSpatialQuads + MaxLayers * SurfaceQuads + MaxTextures * (2 * TextureQuads - SurfaceQuads)) * 4];
     Layer Layers[MaxLayers];
     // Each pair is the draw mode and exclusive end in 40-byte records.
     // A frame uses either these batches or the original four vertices per quad.
@@ -41,7 +39,7 @@ namespace {
            path!=Motion::Bolt && path!=Motion::Arc && path!=Motion::Surge)) return 0;
         return l.Trail>0.f?2:1;
     }
-    Key Curves[MaxLayers][32];
+    Key Curves[MaxLayers][MaxKeys];
     struct GasSample {Vec Center;float Radius;Vec Color;float Weight;Vec Velocity;float Heat;};
     GasSample Gas[MaxParticles];
     int GasCount=0, GasEnd[MaxLayers]={};
@@ -95,6 +93,7 @@ extern "C" {
         L.MeshIndices=M.Indices;L.MeshFaces=faces;
         return M.Points;
     }
+    // BEGIN GENERATED LAYER
     void addLayer(int Path, int Style, int Count, float R, float G, float B, float R2, float G2, float B2,
                   float Size, float Glow, float Life, float Radius, float Height, float Turns, float Spread,
                   float Trail, float Gravity, float Offset, float Delay, float Linger, float Detail, float Obstacle,
@@ -103,6 +102,7 @@ extern "C" {
         Layers[Slots++] = {Motion(Path), Shape(Style), Count, {R,G,B}, {R2,G2,B2},
                            Size, Glow, Life, Radius, Height, Turns, Spread, Trail, Gravity, Offset, Delay, Linger, Detail, Obstacle, Depth, Profile};
     }
+    // END GENERATED LAYER
     void setLights(float X,float Y,float Z,float Key,float Fill,float Rim,float Power,
                    float Px,float Py,float Pz,float Reach,float Pulse) {
         if(Slots) Layers[Slots-1].Lights={X,Y,Z,Key,Fill,Rim,Power,Px,Py,Pz,Reach,Pulse};
@@ -124,7 +124,7 @@ extern "C" {
     void addKey(int Channel,float At,float Value,int Smooth) {
         if (!Slots) return;
         Layer& L=Layers[Slots-1];
-        if (L.KeyCount>=32) return;
+        if (L.KeyCount>=MaxKeys) return;
         Curves[Slots-1][L.KeyCount++]={Channel,At,Value,Smooth};
         L.Keys=Curves[Slots-1];
     }

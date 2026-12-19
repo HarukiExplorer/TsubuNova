@@ -30,18 +30,18 @@
         if(KeyCount==0||time<Delay) return l;
         float t=(time-Delay)/Life;
         int path=PATH_VALUE;
-        int cycle=(path<=5&&path!=2)?(int)t:0;
+        int cycle=(path<=MotionId.Drift&&path!=MotionId.Burst)?(int)t:0;
         t=t-cycle;
         if(t>1.0f) t=1.0f;
-        float progress=Curve(3,t,-1.0f);
+        float progress=Curve(ChannelId.Progress,t,-1.0f);
         if(progress>=0.0f&&time<Delay+(cycle+1)*Life) time=Delay+(cycle+progress)*Life;
-        l.Glow*=Curve(0,t,1.0f);
-        if(path==17 && l.Glow==0.0f) l.Glow=0.000001f;
-        l.Scale=Curve(1,t,1.0f);
-        if(path==7||path==8||path==11||path==16) l.Radius*=l.Scale;
-        else if(path!=18) l.Size*=l.Scale;
-        float mix=Curve(2,t,-1.0f);
+        l.Glow*=Curve(ChannelId.Glow,t,1.0f);
+        if(path==MotionId.Rock && l.Glow==0.0f) l.Glow=0.000001f;
+        l.Scale=Curve(ChannelId.Scale,t,1.0f);
+        if(path==MotionId.Horizon||path==MotionId.Wave||path==MotionId.Ground||path==MotionId.Shader) l.Radius*=l.Scale;
+        else if(path!=MotionId.Volume) l.Size*=l.Scale;
+        float mix=Curve(ChannelId.Color,t,-1.0f);
         if(mix>=0.0f) l.Start=l.End=Start*(1.0f-mix)+End*mix;
-        l.Thermal=Curve(4,t,1.0f);
+        l.Thermal=Curve(ChannelId.Heat,t,1.0f);
         return l;
     }

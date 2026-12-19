@@ -10,9 +10,36 @@ extern "C" float tsubunovaCos(float);
 
 namespace TsubuNova
 {
+// BEGIN GENERATED RUNTIME
+// Generated from web/runtime-schema.mjs.
+enum class Motion : int { Vortex, Orbit, Burst, Fountain, Rain, Drift, Infall, Horizon, Wave, Nova, Fireball, Ground, Ice, Bolt, Arc, Surge, Shader, Rock, Volume, Debris };
+enum class Shape : int { Spark, Star, Mist, Shard, Dust, Petal };
+namespace ProfileId {
+    constexpr int Shell = 0;
+    constexpr int Petals = 1;
+    constexpr int Plane = 2;
+}
+namespace ChannelId {
+    constexpr int Glow = 0;
+    constexpr int Scale = 1;
+    constexpr int Color = 2;
+    constexpr int Progress = 3;
+    constexpr int Heat = 4;
+}
 constexpr int MaxLayers = 24;
 constexpr int MaxParticles = 8192;
+constexpr int MaxKeys = 32;
+constexpr int MaxSpatial = 6;
+constexpr int MaxTextures = 3;
+constexpr int MaxSpatialQuads = 3072;
+constexpr int RockQuads = 1536;
 constexpr int TrailSteps = 8;
+constexpr int SurfaceSectors = 96;
+constexpr int SurfaceRings = 12;
+constexpr int TextureSteps = 64;
+constexpr int ShaderSlots = 32;
+constexpr int RockShaderBase = 128;
+// END GENERATED RUNTIME
 constexpr float Tau = 6.28318530718f;
 
 inline float Sin(float X) {
@@ -54,9 +81,6 @@ struct Vec {
     Vec operator*(float K) const { return {X*K, Y*K, Z*K}; }
     float Dot(Vec B) const { return X*B.X + Y*B.Y + Z*B.Z; }
 };
-enum class Motion : int { Vortex, Orbit, Burst, Fountain, Rain, Drift, Infall, Horizon, Wave, Nova,
-                          Fireball, Ground, Ice, Bolt, Arc, Surge, Shader, Rock, Volume, Debris };
-enum class Shape : int { Spark, Star, Mist, Shard, Dust, Petal };
 struct Key { int Channel; float At,Value; int Smooth; };
 struct LightRig {
     float X, Y, Z, Key, Fill, Rim, Power, Px, Py, Pz, Reach, Pulse;
@@ -124,19 +148,19 @@ struct Layer {
         if(KeyCount==0||time<Delay) return l;
         float t=(time-Delay)/Life;
         int path=static_cast<int>(Path);
-        int cycle=(path<=5&&path!=2)?(int)t:0;
+        int cycle=(path<=static_cast<int>(Motion::Drift)&&path!=static_cast<int>(Motion::Burst))?(int)t:0;
         t=t-cycle;
         if(t>1.0f) t=1.0f;
-        float progress=Curve(3,t,-1.0f);
+        float progress=Curve(ChannelId::Progress,t,-1.0f);
         if(progress>=0.0f&&time<Delay+(cycle+1)*Life) time=Delay+(cycle+progress)*Life;
-        l.Glow*=Curve(0,t,1.0f);
-        if(path==17 && l.Glow==0.0f) l.Glow=0.000001f;
-        l.Scale=Curve(1,t,1.0f);
-        if(path==7||path==8||path==11||path==16) l.Radius*=l.Scale;
-        else if(path!=18) l.Size*=l.Scale;
-        float mix=Curve(2,t,-1.0f);
+        l.Glow*=Curve(ChannelId::Glow,t,1.0f);
+        if(path==static_cast<int>(Motion::Rock) && l.Glow==0.0f) l.Glow=0.000001f;
+        l.Scale=Curve(ChannelId::Scale,t,1.0f);
+        if(path==static_cast<int>(Motion::Horizon)||path==static_cast<int>(Motion::Wave)||path==static_cast<int>(Motion::Ground)||path==static_cast<int>(Motion::Shader)) l.Radius*=l.Scale;
+        else if(path!=static_cast<int>(Motion::Volume)) l.Size*=l.Scale;
+        float mix=Curve(ChannelId::Color,t,-1.0f);
         if(mix>=0.0f) l.Start=l.End=Start*(1.0f-mix)+End*mix;
-        l.Thermal=Curve(4,t,1.0f);
+        l.Thermal=Curve(ChannelId::Heat,t,1.0f);
         return l;
     }
     // END GENERATED ANIMATION
@@ -187,13 +211,10 @@ struct Vertex {
     // Two hemispheres use the same disc chart. The petals profile folds each
     // chart from its root, so a single azimuth can have several depths. There
     // is no camera input. Closing the seam at angle zero keeps the edges exact.
-    constexpr int SurfaceSectors = 96;
-    constexpr int SurfaceRings = 12;
     constexpr int SurfaceQuads = 2*SurfaceSectors*SurfaceRings;
 
     // Vertex colours carry the premultiplied drawing so one small RGB grid
     // works in every player without extra samplers, file IO or image codecs.
-    constexpr int TextureSteps = 64;
     constexpr int TextureQuads = TextureSteps*TextureSteps;
 
     inline Vertex TexturePoint(Vec center,Vec axisX,Vec axisY,Vec axisZ,Vec tint,
@@ -203,12 +224,12 @@ struct Vertex {
         int p=(row*(TextureSteps+1)+column)*3;
         Vec rgb=Vec{tint.X*pixels[p],tint.Y*pixels[p+1],tint.Z*pixels[p+2]};
         float x=u,y=v,h=0.0f;
-        if(profile!=2) {
+        if(profile!=ProfileId::Plane) {
             // Map the square to two hemispheres with a shared equator.
             x*=Root(1.0f-0.5f*v*v);
             y*=Root(1.0f-0.5f*u*u);
             h=depth*side*Root((1.0f-u*u)*(1.0f-v*v));
-            if(profile==1) h*=0.65f+0.35f*Cos(7.0f*x+phase)*Sin(6.0f*y+phase);
+            if(profile==ProfileId::Petals) h*=0.65f+0.35f*Cos(7.0f*x+phase)*Sin(6.0f*y+phase);
         }
         Vec position=center+axisX*x+axisY*y+axisZ*h;
         return Vertex{position,u,v,rgb,energy,style};
@@ -217,8 +238,8 @@ struct Vertex {
             int profile,float depth,float phase,float spin,const unsigned char* pixels,Sink& Emit) {
         Vec hor=axisX*Cos(spin)+axisY*Sin(spin),ver=axisY*Cos(spin)-axisX*Sin(spin);
         tint=tint*(1.0f/255.0f);
-        if(profile!=2) energy*=0.5f;
-        for(int side=profile==2?1:-1;side<=1;side+=2) {
+        if(profile!=ProfileId::Plane) energy*=0.5f;
+        for(int side=profile==ProfileId::Plane?1:-1;side<=1;side+=2) {
             for(int row=0;row<TextureSteps;row++) {
                 Vertex a=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row+1);
                 Vertex d=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row);
@@ -238,7 +259,7 @@ struct Vertex {
         float a=sector==SurfaceSectors?0.0f:Tau*sector/SurfaceSectors;
         float f=(float)ring/SurfaceRings;
         float h,r,uv,angle=a+spin;
-        if(profile==1) {
+        if(profile==ProfileId::Petals) {
             float wave=Cos(3.0f*(a+0.50f*f)+phase+0.18f*Sin(6.0f*f+phase)+side*0.58f);
             float tilt=depth*(0.55f+0.62f*wave+0.06f*f)*(0.23f+0.77f*Fade(f*3.4f));
             uv=f;
@@ -252,7 +273,7 @@ struct Vertex {
         }
         // A pressure wave rolls out in three dimensions. Displace both
         // halves together to keep a continuous equator at the shock front.
-        if(!shader&&profile==0)
+        if(!shader&&profile==ProfileId::Shell)
             h+=depth*r*r*(0.23f*Sin(3.0f*a+phase)+0.12f*Cos(5.0f*a-phase));
         Vec position=center+axisX*(r*Cos(angle))+axisY*(r*Sin(angle))+axisZ*h;
         // Red carries signed depth in [0,1] on the same channel as a rock's
@@ -368,7 +389,7 @@ struct Vertex {
     // distances. Fade one sixth of the transition at a time, retiring the tail
     // first. Small accents, authored meshes, surfaces and gas are preserved.
     inline float ParticleWeight(int path,int count,int index,float lod) {
-        if(!(lod>0.0f)||count<=12||!(path<=6||path==9||path==14||path==15)) return 1.0f;
+        if(!(lod>0.0f)||count<=12||!(path<=static_cast<int>(Motion::Infall)||path==static_cast<int>(Motion::Nova)||path==static_cast<int>(Motion::Arc)||path==static_cast<int>(Motion::Surge))) return 1.0f;
         int floorCount=(count+3)/4;
         if(floorCount<12) floorCount=12;
         if(index<floorCount) return 1.0f;
@@ -660,7 +681,7 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
     const bool Custom = L.Path == Motion::Shader;
     const bool Horizon = L.Path == Motion::Horizon;
     const bool Wave = L.Path == Motion::Wave;
-    const bool Curved = (Custom || Wave) && L.Profile != 2;
+    const bool Curved = (Custom || Wave) && L.Profile != ProfileId::Plane;
     const bool Crystal = L.Path==Motion::Ice && L.Sprite==Shape::Shard;
     const int Quads = L.Texture && L.Count>0 ? TextureQuads*(Curved?2:1) :
                       Curved && L.Count>0 ? SurfaceQuads : L.Count*((Ribbon||Crystal)?TrailSteps:1);
@@ -674,7 +695,7 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
     if (Custom || Horizon || Wave || Ground) {
         const float D = 1.f-Clock;
         const float R = L.Radius*(Custom ? 1.f : Horizon ? 3.95f*Mass : Ground ? .52f+.48f*Fade(Clock*6.f) : 1.12f*(1.f-D*D*D));
-        const int Mount=Custom?static_cast<int>(L.Sprite)/32:0;
+        const int Mount=Custom?static_cast<int>(L.Sprite)/ShaderSlots:0;
         Vec X{R,0,0}, Y{0,0,R}, C{0,0,L.Offset};
         if(Ground||Mount==1||(Wave&&L.Sprite!=Shape::Mist)) Y=Vec{0,R,0};
         if(Mount==3) X=Vec{0,R,0};
@@ -687,10 +708,10 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
             Y=(Camera.Up*y+Camera.Right*x)*scale;
         }
         const float E = L.Glow*(Custom ? 1.f : Horizon ? Fade(Mass*8.f) : Ground ? Fade(Clock*9.f)*Fade(D*1.6f) : Fade(Clock*45.f)*D*D);
-        const float TintTime = Custom ? L.Curve(2,Clamp01((TimeBeforeKeys-L.Delay)/L.Life),Clock) : Clock;
+        const float TintTime = Custom ? L.Curve(ChannelId::Color,Clamp01((TimeBeforeKeys-L.Delay)/L.Life),Clock) : Clock;
         const Vec Tint = Custom ? Vec{.5f,0,TintTime} : L.Start*D+L.End*Clock;
         // Shader layers store their compiled program index in the sprite slot.
-        const float Style = (Custom ? 16.f+float(static_cast<int>(L.Sprite)%32) : Horizon ? 8.f : Ground ? 11.f : L.Sprite==Shape::Mist ? 14.f : 9.f)+Clock*.875f*(Horizon?Clamp01(L.Life*.29f):1.f);
+        const float Style = (Custom ? 16.f+float(static_cast<int>(L.Sprite)%ShaderSlots) : Horizon ? 8.f : Ground ? 11.f : L.Sprite==Shape::Mist ? 14.f : 9.f)+Clock*.875f*(Horizon?Clamp01(L.Life*.29f):1.f);
         if(Curved || L.Texture) {
             const Vec Z = Mount==3 ? Vec{R,0,0} : (Mount==1 || (Wave&&L.Sprite!=Shape::Mist)) ? Vec{0,0,R} : Vec{0,R,0};
             if(L.Texture) {
