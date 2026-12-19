@@ -781,6 +781,7 @@ async function readFile(file) {
   if(!file) return;
   if(/\.(obj|glb|webp|svg)$/i.test(file.name)) return openAsset(file);
   try {
+    if(/\.zip$/i.test(file.name)) return await openParts(null,file);
     if(/\.tsubunova$/i.test(file.name)) {
       if(file.size>maxBundleBytes) throw Error(tr('bundle.invalid'));
       const before=snapshot();
