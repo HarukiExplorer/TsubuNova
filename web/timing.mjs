@@ -16,7 +16,27 @@ export const events={start:'event.start',end:'event.end',cue:'event.cue',follow:
 export const continuous=l=>['vortex','orbit','rain','drift','fountain'].includes(l.motion);
 export const spatial=l=>['rock','volume'].includes(l.motion);
 export const unitRange=c=>c==='progress'||c==='color';
-export const keyArgs=k=>[channelId[k.channel],k.at,k.value,k.ease==='smooth'?1:0];
+// The fourth field of each key remains a signed 32-bit integer. Legacy
+// linear/smooth are 0/1. Other values pack four 7-bit handle percentages.
+const handles=k=>k.ease==='bezier'
+  ?2+k.handles.reduce((bits,n,i)=>bits|(n<<(7*i)),0)
+  :k.ease==='smooth'?1:0;
+export const keyArgs=k=>[channelId[k.channel],k.at,k.value,handles(k)];
+
+// Solve x(u) = f before sampling y(u). The handles stay in the unit square,
+// so progress is monotonic and a segment can never overshoot its endpoints.
+export function cubicEase(f,[x1,y1,x2,y2]) {
+  if(f<=0||f>=1) return f;
+  const axis=(u,a,b)=>3*u*(1-u)*((1-u)*a+u*b)*.01+u*u*u;
+  let lo=0,hi=1,u;
+  for(let j=0;j<22;j++) {
+    u=(lo+hi)*.5;
+    const x=axis(u,x1,x2);
+    if(x===f) break;
+    if(x<f) lo=u;else hi=u;
+  }
+  return axis(u,y1,y2);
+}
 export const follows=l=>l.trigger>=0&&l.event==='follow';
 
 // The editor and library use the same normalized, editable envelope.
@@ -34,6 +54,7 @@ function checkTrack(l,i) {
   for(const k of l.keys??[]) {
     const a=last.get(k.channel);
     const fail=why=>{throw Error(tr('timing.layer',{n:i+1,track:tr(channels[k.channel]),reason:why}));};
+    if((k.ease==='bezier')!==(k.handles!==undefined)) fail(tr('curve.badHandles'));
     if(k.channel==='heat'&&l.motion!=='volume') fail(tr('timing.volume'));
     if(unitRange(k.channel)&&k.value>1) fail(tr('timing.range'));
     if(a && k.at-a.at<.00009) fail(tr('timing.order'));
@@ -97,6 +118,7 @@ export function curve(keys,channel,t,fallback=1) {
       if(!a) return k.value;
       let f=(t-a.at)/(k.at-a.at);
       if(a.ease==='smooth') f=f*f*(3-2*f);
+      else if(a.ease==='bezier') f=cubicEase(f,a.handles);
       return a.value+(k.value-a.value)*f;
     }
     a=k;

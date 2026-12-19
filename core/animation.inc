@@ -9,7 +9,22 @@
                 if(previous<0) return point.Value;
                 Key a=Keys[previous];
                 float f=(t-a.At)/(point.At-a.At);
-                if(a.Smooth!=0) f=f*f*(3.0f-2.0f*f);
+                if(a.Smooth==1) f=f*f*(3.0f-2.0f*f);
+                else if(a.Smooth>1 && f>0.0f && f<1.0f) {
+                    // A packed cubic segment uses four unsigned percentage
+                    // controls in the existing integer easing slot.
+                    int bits=a.Smooth-2;
+                    float x1=(bits&127)*0.01f,y1=((bits>>7)&127)*0.01f;
+                    float x2=((bits>>14)&127)*0.01f,y2=((bits>>21)&127)*0.01f;
+                    float lo=0.0f,hi=1.0f,u=0.5f;
+                    for(int j=0;j<22;j++) {
+                        u=(lo+hi)*0.5f;
+                        float x=3.0f*u*(1.0f-u)*((1.0f-u)*x1+u*x2)+u*u*u;
+                        if(x==f) break;
+                        if(x<f) lo=u;else hi=u;
+                    }
+                    f=3.0f*u*(1.0f-u)*((1.0f-u)*y1+u*y2)+u*u*u;
+                }
                 return a.Value+(point.Value-a.Value)*f;
             }
             previous=i;
