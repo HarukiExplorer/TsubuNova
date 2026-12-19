@@ -252,6 +252,22 @@ test('MCP updates use immutable local manifests and stable game IDs across clien
       assert.ok((await b.raw(method,{...args,previousManifestId})).isError);
   }
 });
+test('MCP exports and updates five levels without creating extra revisions',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const args={ids:['solar-vortex'],allLevels:true};
+  for(const method of ['export_ue','export_unity','export_godot']) {
+    const {effects,manifestId}=await call(method,args);
+    assert.deepEqual(effects.map(e=>e.level),['cinematic','ultra','high','medium','low']);
+    for(const row of effects) {
+      assert.equal(row.sourceId,'solar-vortex');
+      assert.equal(row.effectId,'solar-vortex-'+row.level);
+    }
+    const patch=await call(method,{...args,previousManifestId:manifestId,changesOnly:true});
+    assert.deepEqual(patch.changed,[]);
+    assert.ok((await raw(method,{...args,ids:['solar-vortex','storm-engine']})).isError);
+  }
+  assert.equal((await call('list')).totalSaved,0);
+});
 test('MCP exports deterministic WAV mixes from trusted ids with no path inputs',async t=>{
   const {call,raw}=await connect(t,temp());
   const args={id:'solar-vortex',layout:'5.1',style:'game',take:7,yaw:45};
