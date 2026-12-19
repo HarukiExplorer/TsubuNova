@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v4.3.0** · Set a game effect ID, [export changed files](docs/authoring.md#update-an-existing-game-export) and play the same ID after a rename. Call `ChargeComplete()`, `Hit()` or `Cancel()` from your game. In the downloaded editor, open **Live Link → Select receipt file** during play to check whether the editor accepted the latest values. Receipts require a new export.
+**New in v4.4.0** · Compare Cinematic through Low in **Variations → 5 quality levels**. In the download, choose **Export → Include 5 quality levels in game exports** to get all five versions of one effect. Select `ice_hit-low` by ID in Unreal, Unity or Godot. [How to choose a level](docs/authoring.md#compare-five-quality-levels) and check the 192 MiB smoke limit.
 
 **Time a chain reaction** · Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) and move the first trigger in **Graph**. Its flash and lightning follow the new timing. Use **Live Link** in the downloaded editor to preview color, motion and timing edits while a game scene plays.
 

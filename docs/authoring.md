@@ -351,6 +351,19 @@ Cinematic preserves the original. Ultra, High, Medium and Low aim for 88%, 70%, 
 
 In the downloaded editor choose **Measure all five levels**. Local renders use six moments and six principal views at the strongest sampled moment. The peak screen ratio (×) includes overlapping draws. Δ counts visibly changed pixels in the union of both effects, with a 14/255 threshold on any color channel. A dash means no visible samples. MiB is the raw smoke sequence before compression. These estimates do not predict device frame rates. Inspect gameplay on your target hardware.
 
+To ship all five choices, open the **original** in the downloaded editor, set a game ID such as `ice_hit` and choose **Export → Include 5 quality levels in game exports**. Choose Unreal, Unity or Godot. The editor builds one game library from this one project without applying a level to your original. Applying Low first would make that lighter version the new starting point. In your game, use `SelectEffect("ice_hit-low")` to pick the clip before playing. Your game chooses when to change levels. Particle distance fade still works inside each clip.
+
+The first export uses `-cinematic`, `-ultra`, `-high`, `-medium`, `-low` in that order. Read `README.txt` for the exact keys. For keys over 38 characters the exporter keeps the first 29 characters and adds a short tag from the whole key. Each generated JSON must still fit in 64 KiB including its ID. Baked smoke data has a combined 192 MiB limit. Open the matching `Projects/<index>.tsubunova.json` and use the files under `Live/<index>/` for Live Link with one of these variants.
+
+```sh
+node scripts/export.mjs --engine unity --pipeline urp --levels examples/AstralBloom.tsubunova.json
+node scripts/export.mjs --engine unity --pipeline urp --levels --previous output/base/TsubuNova.manifest.json --changes-only examples/AstralBloom.tsubunova.json
+```
+
+Extract the first ZIP into `output/base` before the second command. For updates, keep the five-level option on and supply the previous five-level manifest for the same engine, pipeline and IDs. Start a new full export when switching from a single clip to five.
+
+In a source checkout, `npm run benchmark` compares a vortex, a projectile, a smoke column and Astral Bloom. Run `node scripts/benchmark.mjs --json` for the rows and platform details. Each local Wasm timing uses 12 warm-up calls and 60 simulation samples across six moments. The p50 and p95 times exclude rendering, GPU work and loading. `retention` is the weakest view's energy divided by the strongest. The regression tests check draw budgets and visible changes independently of machine speed.
+
 ## Fade particle detail with distance
 
 Open **Solar Vortex**, pause it, select **Look → Enable distance fade** and try **Far detail**. The **Test distance** slider simulates the game distance without changing framing. **Full detail** restores the near preview. The test distance is temporary. The project saves the start and end distances in meters. The defaults are 8 m and 28 m. The range must fit within 0–1,000 m and span at least 0.1 m.

@@ -12,7 +12,7 @@
 
 TsubuNova는 내 컴퓨터에서 실행됩니다. 생성형 AI, 코딩, API 키, 게임 엔진, Blender 없이 파츠 240개와 조합 예제 72개를 모두 오프라인으로 사용할 수 있습니다. [MCP](../mcp/README.md)로 Codex나 Claude에서 작업할 수도 있습니다.
 
-**v4.3.0 새 기능** · 게임 이펙트 ID를 지정하면 이름을 바꿔도 같은 ID로 재생하고 [변경 파일만 내보낼 수 있습니다](authoring.md#update-an-existing-game-export). 게임에서 `ChargeComplete()`, `Hit()`, `Cancel()`을 호출하세요. 새로 내보낸 뒤 다운로드 버전의 Live Link → 수신 확인 파일 선택에서 게임 편집기의 수신 여부를 확인하세요.
+**v4.4.0 새 기능** · **변형 → 5단계 품질**에서 Cinematic부터 Low까지 비교하세요. 다운로드 버전에서 **내보내기 → 게임용으로 화질 5단계 모두 내보내기**를 선택하면 한 효과로 5가지 버전을 만들 수 있습니다. Unreal, Unity, Godot에서 `ice_hit-low` 같은 ID로 재생하세요. [화질 선택 방법](authoring.md#compare-five-quality-levels)을 확인하세요. 연기 베이크 데이터는 총 192 MiB까지 가능합니다.
 
 **연쇄 효과** · [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay)의 **그래프**에서 첫 트리거 위치를 바꾸면 섬광과 번개 시점이 함께 바뀝니다. 다운로드판의 **Live Link**로 게임이 실행되는 동안 색상과 움직임, 타이밍을 확인하세요.
 

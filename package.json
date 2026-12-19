@@ -1,6 +1,6 @@
 {
   "name": "tsubunova",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,6 +14,7 @@
     "build": "node scripts/build.mjs",
     "test": "node --test test/*.test.mjs",
     "test:mcp": "node scripts/check-mcp.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
     "verify": "node scripts/verify.mjs",
     "verify:shaders": "node scripts/verify-shaders.mjs",
     "verify:godot": "node scripts/verify-godot.mjs",
