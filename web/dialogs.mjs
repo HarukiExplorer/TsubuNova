@@ -186,6 +186,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
         <label>TsubuNova.manifest.json <input id="export-base" type="file" accept=".json,application/json"></label>
         <div><label><input type="checkbox" id="export-changes" disabled> ${tr('identity.delta')}</label>
           <button id="export-reset" disabled>${tr('identity.clear')}</button></div>
+        <div><span id="cache-state" role="status"></span><button id="cache-clear" disabled>${tr('export.clearMemo')}</button></div>
       </details>
       <div class="targets">
         <button class="target" value="unreal"><span class="engine-icon">C++</span>
@@ -240,7 +241,22 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     levels.onchange=showLevels;
     showLevels();
     const base=$('export-base'),changes=$('export-changes'),reset=$('export-reset');
-    const controls=[...buttons,save,saveUnity,pipeline,levels,base,reset,changes,...sheet.querySelectorAll('input,select')];
+    const wipe=$('cache-clear'),cacheLabel=$('cache-state');
+    let stored=0,checking=false;
+    async function cache(action) {
+      if(checking||request) return;
+      checking=true;wipe.disabled=true;
+      try {
+        const {bytes,entries}=await (await post('export-cache',{action})).json();
+        stored=entries;
+        cacheLabel.textContent=tr('export.memo',{n:entries,size:(bytes/1048576).toFixed(1)});
+      } catch(e) {cacheLabel.textContent=e.message;}
+      finally {checking=false;wipe.disabled=!stored||!!request;}
+    }
+    const updatePanel=$('export-update');
+    updatePanel.ontoggle=()=>{if(updatePanel.open) cache('stats');};
+    wipe.onclick=()=>cache('clear');
+    const controls=[...buttons,wipe,save,saveUnity,pipeline,levels,base,reset,changes,...sheet.querySelectorAll('input,select')];
     function changeBase() {
       reset.disabled=changes.disabled=!base.files.length;
       if(changes.disabled) changes.checked=false;
@@ -303,7 +319,8 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           const label=(data.update?.allLevels?'-Levels':'')+(data.update?.changesOnly?'-Patch':'');
           download(blob,suffix[engine].replace('.zip',label+'.zip'),p.name);
           dialog.close();
-          notice(tr('export.success',{target:names[engine]}));
+          const n=Number(res.headers.get('X-TsubuNova-Reused'));
+          notice(tr('export.success',{target:names[engine]})+(n>0?' '+tr('export.hits',{n}):''));
         }
       } catch(e){issue.textContent=signal.aborted?tr('export.cancelled'):e.message;}
       finally {
@@ -311,7 +328,9 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
         if(issue.isConnected) {
           $('export-state').hidden=true;
           for(const item of controls) item.disabled=false;
+          wipe.disabled=!stored||checking;
           changeBase();detail();
+          if(updatePanel.open) cache('stats');
         }
       }
     }

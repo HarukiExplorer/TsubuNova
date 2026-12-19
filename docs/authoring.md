@@ -579,6 +579,12 @@ node scripts/render.mjs examples/AstralBloom.tsubunova.json output/Bloom.mp4 --h
 
 The renderer protects existing videos unless you pass `--overwrite`. For volume rendering on supported hardware, see the [optional GPU setup](../CONTRIBUTING.md) and use `--gpu --quality high`.
 
+### Repeat a game export
+
+Export the same effect after changing a name, marker or sound. The editor can reuse matching compressed volumes, rock OBJ files and generated shader code. The success message counts reused assets. Changes to a simulation input such as seed or timing trigger fresh work. The original 192 MiB compressed bake limit applies even on a cache hit. ZIPs, project JSON and manifests are rebuilt on every request.
+
+Open **Export → Update a game export** to inspect or clear the editor cache. Up to 96 entries and 64 MiB of generated data are kept in process memory and discarded after five minutes without use. A second concurrent export runs in isolation. Failed or canceled jobs discard their worker. Cards and flipbooks have separate renderers. The MCP workspace has a separate cache with the same bounds. Restarting either process releases its own cache.
+
 ### Update an existing game export
 
 1. In **Playback and camera**, assign a **Game effect ID** like `ice_hit`. Start with a lowercase letter. Use up to 48 characters from a–z, 0–9, hyphen and underscore. An empty field derives an ID from the name. Pin that ID before renaming. Older project files keep their original bytes until edited.
