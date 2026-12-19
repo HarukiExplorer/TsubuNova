@@ -80,6 +80,7 @@ lib/gpu.mjs
 lib/live.mjs
 lib/performance.mjs
 lib/quality.mjs
+lib/sample-plan.mjs
 lib/settings.mjs
 lib/sfx.mjs
 lib/stable_audio.py
@@ -171,6 +172,7 @@ test/providers.test.mjs
 test/recording.test.mjs
 test/review.test.mjs
 test/runtime-fields.test.mjs
+test/sample-plan.test.mjs
 test/sfx.test.mjs
 test/shader.test.mjs
 test/sound.test.mjs
