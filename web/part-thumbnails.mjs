@@ -1,4 +1,4 @@
-import {camera,kernel,createRenderer} from './renderer.mjs';
+import {camera,kernel,createRenderer,referenceFrame} from './renderer.mjs';
 import {composeParts,partAtlas} from './parts.mjs';
 import {tr} from './i18n.mjs';
 import {icon} from './icons.mjs';
@@ -11,15 +11,25 @@ export function thumbnailRenderer(bytes) {
   let promise;
   async function create() {
     const core=await kernel(bytes),canvas=document.createElement('canvas');
-    const render=createRenderer(canvas,core);
-    let source;
-    return (project,time,output)=>{
+    let source,render;
+    return (project,time,output,animate=false)=>{
       if(project!==source) {
         source=null;core.set(project);source=project;
       }
       const cam=camera({yaw:.48,pitch:.3,zoom:1,ortho:false},project,width,height);
+      const ctx=output.getContext('2d');
+      // Covers can have 24 different shader programs. Draw one still per
+      // frame with the catalog rasterizer and skip WebGL compilation until
+      // the user actually plays a thumbnail.
+      if(!animate) {
+        const frame=core.frame(project.seed,time,cam);
+        const image=referenceFrame(frame,cam,height,width,core,true);
+        ctx.putImageData(new ImageData(image,width,height),0,0);
+        return;
+      }
+      render??=createRenderer(canvas,core);
       render(render.sample(project.seed,time,cam),cam,width,height,false);
-      output.getContext('2d').drawImage(canvas,0,0,width,height);
+      ctx.drawImage(canvas,0,0,width,height);
     };
   }
   return ()=>promise??=create().catch(e=>{promise=null;throw e;});
@@ -85,7 +95,7 @@ export function partThumbnails({gallery,renderer,metadata,label,button,tell,acti
       const part=metadata(id);
       const project=current.project??=composeParts(part.recipe??[{id}]);
       const time=(part.at+(now-at)/1000)%project.duration;
-      draw(project,time,motion);
+      draw(project,time,motion,true);
       if(!motion.isConnected) {
         add.firstChild.after(motion);
         play.innerHTML=icon('pause',13);play.setAttribute('aria-pressed','true');

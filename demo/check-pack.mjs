@@ -22,7 +22,12 @@ export async function checkPartPack(page,download) {
     assert.equal(await page.textContent('#pack-title'),info.title);
     assert.equal(await page.locator('#pack-title *').count(),0);
     assert.ok(await page.isHidden('#pack-sources'));
-    await page.waitForSelector('#pack-items canvas:visible');
+    await page.waitForSelector('#pack-items label:last-child canvas:visible');
+    const covers=await page.locator('#pack-items canvas').evaluateAll(nodes=>nodes.map(canvas=>{
+      const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+      return data.some((value,i)=>i%4!==3&&value>80);
+    }));
+    assert.deepEqual(covers,[true,true]);
     assert.ok(!await page.isChecked('#pack-audio'));
     await page.locator('#pack-items input').last().uncheck();
   };
