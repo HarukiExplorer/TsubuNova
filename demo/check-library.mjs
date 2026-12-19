@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {presets} from '../web/presets.mjs';
 import {serializeProject} from '../web/project.mjs';
 
@@ -134,6 +135,38 @@ export async function checkMigration(browser,origin) {
     assert.equal(await page.locator('#pack-items input:checked').count(),24);
     assert.ok(await page.locator('#pack-items input').last().isDisabled());
     await page.click('#pack-close');
+    await page.click('#parts-organize');
+    const [copy]=await Promise.all([page.waitForEvent('download'),page.click('#library-backup')]);
+    const buffer=readFileSync(await copy.path());
+    const parsed=JSON.parse(buffer.toString());
+    assert.equal(parsed.personal.length,25);
+    assert.equal(parsed.personal[1].credit.author,'Artist');
+    assert.ok(!buffer.toString().includes(rows[0].id));
+    const input={name:copy.suggestedFilename(),mimeType:'application/json',buffer};
+    await other.click('#parts-cancel');await other.click('#parts');
+    await other.click('#parts-organize');
+    await other.setInputFiles('#library-file',{...input,buffer:Buffer.from('{}')});
+    await other.waitForSelector('#reuse-status.error');
+    let preview;
+    other.once('dialog',dialog=>{preview=dialog.message();return dialog.accept();});
+    await other.setInputFiles('#library-file',input);
+    await other.waitForSelector('#reuse-status:not(.error):visible');
+    assert.match(preview,/25/);
+    assert.equal((await storedEntries(other)).length,25);
+    await other.selectOption('#library-usage','used');
+    assert.equal(await other.locator('.my-part').count(),0);
+    await other.selectOption('#library-usage','unused');
+    assert.equal(await other.locator('.my-part').count(),24);
+    await other.selectOption('#mine-sort','name');
+    await other.fill('#part-search','Flame');
+    await other.click('.my-part .part-tile');
+    await other.click('#parts-mode [value="new"]');
+    await other.click('#parts-apply');
+    await other.click('#parts');await other.click('#reuse-mine');
+    await other.click('#parts-organize');
+    await other.selectOption('#library-usage','used');
+    assert.equal(await other.locator('.my-part').count(),1);
+    assert.equal(await other.textContent('.my-part .part-title'),'Saved 0');
     assert.deepEqual(errors,[]);
     console.log('Chrome verified local migration, stale-tab protection, paging and the 24-part pack limit.');
   } finally {await context.close();}

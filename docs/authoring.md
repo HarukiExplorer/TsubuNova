@@ -145,6 +145,14 @@ On the first successful open, IndexedDB copies the previous shelf, favorites, fo
 
 Saved parts use the destination project's seed, focus, view size and look when added. They keep their own relative heights and timing. Keep a copy of the original project for exact playback. [MCP can reuse a group in a shared revision](../mcp/README.md#reuse-an-edited-layer-group).
 
+### Move your personal library
+
+In **Parts → Folders & tags**, filter by usage or choose **Back up library**. The private JSON includes the projects, original credits, favorites, labels and usage of both personal and built-in parts. Applying a stack counts each distinct part once. Trying, canceling and exporting leave usage alone. In **My parts**, sort by name, most used or recently used.
+
+Keep the backup private. It can contain use times and custom shaders. Audio recordings stay separate. Save your original WAVs and link them again after moving. To send a few parts to someone else, use **Create pack**.
+
+Open **Restore** on the destination device and choose the library JSON (40 MiB maximum). Review the proposed counts before confirming. Matching requires the same project and credits. Repeated copies are matched one by one. The merge keeps existing local labels, combines stars and uses the higher count and later use time. A failed validation, stale tab, storage failure or shortage of room cancels the entire merge. The limit is 512 personal parts, with up to 2,097,152 UTF-16 code units each for labels, favorites and usage data.
+
 ### Share a part pack
 
 Use a pack to give someone a selection of editable effects. The web demo and the downloaded editor can both send and receive these ZIPs without an account. An individual project with its camera and preview still uses [Portable project](#move-a-project-with-its-sound).

@@ -3,6 +3,9 @@ import {importPart,shelfLimit} from './part-reuse.mjs';
 import {serializeProject} from './project.mjs';
 
 export const favoriteKey='tsubunova.favoriteParts';
+// Enough room for 1024 fully tagged rows including escaped Unicode.
+export const noteLimit=2*1024*1024;
+export const usageKey='tsubunova.partUsage.v1';
 export const labelKey='tsubunova.partLabels.v1';
 
 const bad=()=>{throw Error(tr('library.invalid'));};
@@ -23,6 +26,12 @@ export function partLabels(folder,tags) {
   return {folder:label(folder),tags:[...unique.values()]};
 }
 
+export function usageInfo(info) {
+  if(!info||!Number.isSafeInteger(info.count)||info.count<1||info.count>1e9||
+    !Number.isSafeInteger(info.last)||info.last<0||info.last>8640000000000000) bad();
+  return {count:info.count,last:info.last};
+}
+
 // Keep the user's existing stars. Labels stay outside projects, exports and
 // MCP revisions. Reject stale writes when another tab has organized parts.
 export function partLibrary(storage,known) {
@@ -31,7 +40,7 @@ export function partLibrary(storage,known) {
     try {
       previous=storage.getItem(key);
       if(previous!==null) {
-        if(previous.length>256*1024) throw Error();
+        if(previous.length>noteLimit) throw Error();
         const rows=JSON.parse(previous);
         if(!Array.isArray(rows)||rows.length>1024) throw Error();
         value=parse(rows);
@@ -45,7 +54,7 @@ export function partLibrary(storage,known) {
           if(failed||storage.getItem(key)!==previous) throw Error();
           const rows=[...next].filter(item=>known(typeof item==='string'?item:item[0]));
           const validated=parse(rows),text=JSON.stringify(rows);
-          if(text.length>256*1024) throw Error();
+          if(text.length>noteLimit) throw Error();
           const result=storage.setItem(key,text);
           const done=()=>{previous=text;value=validated;};
           if(result?.then) return result.then(done,()=>{throw Error(tr('library.storage'));});
@@ -64,8 +73,26 @@ export function partLibrary(storage,known) {
     }
     return notes;
   });
+  const usage=collection(usageKey,rows=>{
+    const visits=new Map();
+    for(const row of rows) {
+      if(!Array.isArray(row)||row.length!==2||typeof row[0]!=='string') bad();
+      if(known(row[0])) visits.set(row[0],usageInfo(row[1]));
+    }
+    return visits;
+  });
   return {
-    failed:stars.failed||labels.failed,
+    failed:stars.failed||labels.failed||usage.failed,
+    usage:id=>usage.value.get(id),
+    used(ids,now=Date.now()) {
+      const next=new Map(usage.value);
+      let changed=false;
+      for(const id of new Set(ids)) if(known(id)) {
+        const count=Math.min(1e9,(next.get(id)?.count??0)+1);
+        next.set(id,usageInfo({count,last:now}));changed=true;
+      }
+      if(changed) return usage.save(next);
+    },
     starred:id=>stars.value.has(id),
     info:id=>labels.value.get(id)??{folder:'',tags:[]},
     values:()=>[...labels.value].filter(([id])=>known(id)).map(([,info])=>info),

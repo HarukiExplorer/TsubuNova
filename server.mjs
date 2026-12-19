@@ -65,6 +65,7 @@ const assets=new Set([
   'inspector.mjs',
   'instances.mjs',
   'key-tools.mjs',
+  'library-backup.mjs',
   'library-panel.mjs',
   'light-filter.mjs',
   'lighting.mjs',

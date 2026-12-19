@@ -1,6 +1,7 @@
 import {tr,language} from './i18n.mjs';
 import {partLibrary} from './part-library.mjs';
 import {partSearch} from './parts.mjs';
+import {backupLibrary,readLibraryBackup,planRestore} from './library-backup.mjs';
 
 const $=id=>document.getElementById(id);
 
@@ -9,7 +10,18 @@ export function libraryFields() {
     <div class="library-line">
       <select id="library-folder" aria-label="${tr('library.folder')}"></select>
       <select id="library-tag" aria-label="${tr('library.tags')}"></select>
+      <select id="library-usage" aria-label="${tr('library.anyUse')}">
+        <option value="">${tr('library.anyUse')}</option>
+        <option value="used">${tr('library.used')}</option>
+        <option value="unused">${tr('library.unused')}</option>
+      </select>
       <button id="library-clear" class="plain">${tr('library.clear')}</button>
+    </div>
+    <div class="library-line">
+      <button class="plain" id="library-backup">${tr('library.backup')}</button>
+      <button class="plain" id="library-restore">${tr('library.restore')}</button>
+      <input type="file" id="library-file" accept=".json,application/json" hidden>
+      <small>${tr('library.private')}</small>
     </div>
     <div id="library-tip">${tr('library.tip')}</div>
     <div id="library-edit" hidden>
@@ -26,8 +38,10 @@ export function libraryFields() {
 }
 
 // The library never modifies a part's project or its immutable recipe.
-export function libraryPanel({storage,label,metadata,button,tell,filter,stop}) {
-  const library=partLibrary(storage,id=>!!metadata(id));
+export function libraryPanel({storage,label,metadata,button,tell,filter,stop,download,restored}) {
+  const read=()=>partLibrary(storage,id=>!!metadata(id));
+  let library=read();
+  const builtin=[],usage=$('library-usage'),sort=$('mine-sort');
   const toggle=$('parts-organize'),tools=$('library-tools'),edit=$('library-edit');
   const folder=$('library-folder'),tag=$('library-tag'),saved=$('parts-saved');
   const folderName=$('library-name-folder'),tags=$('library-name-tags');
@@ -56,7 +70,8 @@ export function libraryPanel({storage,label,metadata,button,tell,filter,stop}) {
   function mark(organize,id) {
     const info=library.info(id);
     const hint=[info.folder,...info.tags].filter(Boolean).join(' · ');
-    const text=tr('library.edit',{part:label(id)});
+    const n=library.usage(id)?.count??0;
+    const text=tr('library.edit',{part:label(id)})+(n?' · '+tr('library.uses',{n}):'');
     organize.title=hint?text+' · '+hint:text;
     organize.setAttribute('aria-label',organize.title);
     organize.classList.toggle('has-labels',!!hint);
@@ -84,6 +99,7 @@ export function libraryPanel({storage,label,metadata,button,tell,filter,stop}) {
     },'plain part-star part-organize','edit');
     mark(organize,id);organize.disabled=!!storage.readOnly;
     tile.append(star,organize);
+    if(!id.startsWith('mine-')) builtin.push(()=>{markStar();mark(organize,id);});
   }
   $('library-save').onclick=async()=>{
     if(!editing) return;
@@ -106,7 +122,7 @@ export function libraryPanel({storage,label,metadata,button,tell,filter,stop}) {
     }
   };
   function clear() {
-    folder.value=tag.value='';
+    folder.value=tag.value=usage.value='';
     resetEdit();
   }
   function reset() {
@@ -123,15 +139,52 @@ export function libraryPanel({storage,label,metadata,button,tell,filter,stop}) {
     clear();filter();
   };
   $('library-clear').onclick=()=>{clear();filter();};
-  folder.onchange=tag.onchange=()=>filter();
+  folder.onchange=tag.onchange=usage.onchange=sort.onchange=()=>filter();
+  const file=$('library-file'),restore=$('library-restore'),backup=$('library-backup');
+  restore.disabled=backup.disabled=storage.readOnly;
+  backup.onclick=()=>{
+    try {download(backupLibrary(storage),'.tsubunova-library.json','My parts');}
+    catch(e) {tell(e.message,true);}
+  };
+  restore.onclick=()=>file.click();
+  file.onchange=async()=>{
+    const input=file.files[0];file.value='';
+    if(!input||restore.disabled) return;
+    restore.disabled=true;
+    try {
+      const incoming=await readLibraryBackup(input);
+      if(!tools.isConnected||!tools.closest('dialog')?.open) return;
+      const plan=planRestore(storage,incoming);
+      const {added,matched,builtin:stock}=plan;
+      if(!confirm(tr('library.confirmRestore',{added,matched,stock}))) return;
+      await plan.save();
+      if(!tools.isConnected) return;
+      restored(()=>{
+        library=read();
+        for(const mark of builtin) mark();
+      });
+      tell(tr('library.restored',{added}));
+    } catch(e) {if(tools.isConnected) tell(e.message,true);}
+    finally {restore.disabled=false;}
+  };
+  function order(a,b) {
+    if(sort.value==='name') return label(a.id).localeCompare(label(b.id),language(),{numeric:true});
+    if(sort.value==='count'||sort.value==='last')
+      return (library.usage(b.id)?.[sort.value]??0)-(library.usage(a.id)?.[sort.value]??0);
+    return 0;
+  }
+  async function applied(ids) {
+    if(!storage.readOnly) await library.used(ids.filter(id=>!id.startsWith('edit-')));
+  }
 
   function matcher(group,query) {
     const match=partSearch(query);
-    const inAll=group==='all'&&(onlySaved||folder.value||tag.value||query.trim());
+    const inAll=group==='all'&&(onlySaved||folder.value||tag.value||usage.value||query.trim());
     return id=>{
       const mine=id.startsWith('mine-'),item=metadata(id);
       if(mine?group!=='mine'&&!inAll:group!=='all'&&group!==item.group) return false;
       if(onlySaved&&!library.starred(id)) return false;
+      if(usage.value&&!!library.usage(id)!==(usage.value==='used')) return false;
       const info=library.info(id);
       if(folder.value&&info.folder.toLowerCase()!==folder.value) return false;
       if(tag.value&&!info.tags.some(s=>s.toLowerCase()===tag.value)) return false;
@@ -139,5 +192,5 @@ export function libraryPanel({storage,label,metadata,button,tell,filter,stop}) {
     };
   }
   refresh();
-  return {attach,refresh,matcher,reset,closeEdit:resetEdit,get starredOnly(){return onlySaved;}};
+  return {attach,refresh,matcher,reset,applied,order,closeEdit:resetEdit,get starredOnly(){return onlySaved;}};
 }
