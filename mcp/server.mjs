@@ -7,7 +7,7 @@ import {buildShot,elements,shotLimits,shotDefaults} from '../web/action.mjs';
 import {editLink,flowLayout} from '../web/effect-graph.mjs';
 import {carriesTravel,removeLayers,timeline} from '../web/timing.mjs';
 import {parts,listParts,composeParts,localPart} from '../web/parts.mjs';
-import {extractPart} from '../web/part-reuse.mjs';
+import {extractPart,branchIndices,extractSelection} from '../web/part-reuse.mjs';
 import {materialNames,materialStudy,withMaterial} from '../web/materials.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {workspace,presetIds,summary} from '../lib/workspace.mjs';
@@ -29,7 +29,8 @@ const design=instructions.slice(instructions.indexOf('Design for a camera'),inst
   instructions.slice(instructions.indexOf('Centimeters'),instructions.indexOf('Include every key.'));
 const guide=`Design VFX directly with TsubuNova tools. No API key or external generation call is needed.
 Use tsubunova_material for editable metal, glass, lava, ice and liquid on a new shell or rock, or on an existing shader or rock layer.
-For local parts, browse tsubunova_list_parts and use tsubunova_compose with a list of part ids and transforms. For a layered preset, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_get to inspect layer indices.
+For local parts, browse tsubunova_list_parts and use tsubunova_compose with a list of part ids and transforms. For a layered preset, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_extract_part with root for a whole branch or indices for a custom selection. Reuse its id as a sourceId for compose or an impactId for cast.
+Use tsubunova_get to inspect layer indices.
 For linked charging, projectile flight and contact events call tsubunova_cast. Pass impactId to reuse an unlocked effect on a hit. Preview times are in seconds, distances in centimeters. The target is a preview guide only.
 Use tsubunova_export_sound with one id for a separate 48 kHz WAV. Use settings.audio and layer sfx in tsubunova_edit for a persistent mix. Never send audio files or local paths.
 For nine local alternatives call tsubunova_variations. Save one with tsubunova_apply_variation using the same options and its zero-based slot.
@@ -188,6 +189,16 @@ function buildServer() {
       if(mode!==undefined||!project.layers[index]) throw Error('Choose an existing layer index without mode.');
       project.layers[index]=withMaterial(project.layers[index],material,options);
       return saveWithCheck(store,validate(project));
+    });
+  tool('extract_part','Save a reusable branch or selection',
+    'Supply root for a layer and all descendants, or indices for a custom selection. Keeps internal links, relative starts and layer sounds. The first visual or sound starts at zero. External parents become local timing and motion. WAV references only. Returns a new local project id, original indices and original start in seconds.',
+    object({id,root:index,indices:{...list(index),uniqueItems:true},name:globals.name},['id']),
+    false,async({id,root,indices,name})=>{
+      if((root===undefined)===(indices===undefined)) throw Error('Supply exactly one of root or indices.');
+      const p=store.read(id);
+      const selection=indices??branchIndices(p,root);
+      const part=extractSelection(p,selection,name??p.layers[root]?.name);
+      return {...await saveWithCheck(store,part.project),baseId:id,indices:part.indices,start:part.start,graph:flowLayout(part.project)};
     });
   tool('compose','Combine local VFX parts',
     'Combine part ids or copy layers from sourceId. Set grouped to name each instance, then use baseId and replaceIndex to swap an unlocked group with no external links. The original stays unchanged. Up to 24 layers, 8192 particles, 6 spatial layers and 8 shaders. Returns an immutable revision and a six-angle check.',

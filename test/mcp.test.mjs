@@ -76,7 +76,7 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   const {rpc,call}=await connect(t,temp());
   assert.deepEqual(await rpc('ping'),{});
   const {tools}=await rpc('tools/list');
-  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_variation','tsubunova_cast','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_sound','tsubunova_export_ue','tsubunova_export_unity','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_material','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_variation','tsubunova_cast','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_sound','tsubunova_export_ue','tsubunova_export_unity','tsubunova_extract_part','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_material','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
   const resources=await rpc('resources/list');
   assert.equal(resources.resources.length,2);
@@ -463,6 +463,26 @@ test('The documented MCP edit renders the example and leaves the preset intact',
   const sheet=await call('render_sequence',{id:edited.id,times:[.5,1,1.5],width:192});
   assert.deepEqual(sheet.frames.map(frame=>frame.time),[.5,1,1.5]);
   assert.deepEqual(await call('get',{id:request.id}),before);
+});
+
+test('Extract a branch to an immutable revision and reuse its id in a composition',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const original=JSON.parse(readFileSync(new URL('../examples/PulseRelay.tsubunova.json',import.meta.url)));
+  const {id}=await call('create',original);
+  const a=await call('extract_part',{id,root:1,name:'Branch'});
+  const b=await call('extract_part',{id,indices:[4,1],name:'Branch'});
+  assert.notEqual(a.id,id);
+  assert.equal(a.id,b.id);
+  assert.deepEqual(a.indices,[1,4]);
+  assert.equal(a.start,.75);
+  assert.equal(a.graph.nodes[1].start,.18);
+  const next=await call('compose',{parts:[{sourceId:a.id,start:.5}]});
+  const {project,graph}=await call('get',{id:next.id});
+  assert.equal(project.layers[1].sfx.voice,'electric');
+  assert.equal(graph.nodes[1].start,.68);
+  assert.equal((await call('get',{id})).graph.nodes[4].start,.93);
+  for(const options of [{},{indices:[]},{indices:[1,1]},{root:23},{indices:[0],root:0}])
+    assert.ok((await raw('extract_part',{id,...options})).isError);
 });
 
 test('MCP respects locks and shifts related layers atomically',async t=>{

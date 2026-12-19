@@ -13,8 +13,9 @@ try {
   await client.connect(transport);
   assert.equal(client.getServerVersion().version,version);
   const {tools}=await client.listTools();
-  assert.equal(tools.length,23);
+  assert.equal(tools.length,24);
   assert.ok(tools.some(t=>t.name==='tsubunova_material'));
+  assert.ok(tools.some(t=>t.name==='tsubunova_extract_part'));
   const frame=await client.callTool({name:'tsubunova_preview',arguments:{id:'solar-vortex',size:256}});
   assert.equal(frame.content[1].mimeType,'image/png');
   console.log('TsubuNova MCP connected:',tools.map(t=>t.name).join(', '));
