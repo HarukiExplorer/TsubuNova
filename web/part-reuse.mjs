@@ -1,4 +1,5 @@
 import {tr} from './i18n.mjs';
+import {detach,timeline} from './timing.mjs';
 import {members,selection} from './editing.mjs';
 import {parseProject,validate} from './project.mjs';
 
@@ -25,6 +26,50 @@ export function extractPart(p,index,name) {
   selection(p,[index],{allowLocked:true});
   const layers=subset(p.layers,members(p,index));
   return validate({...structuredClone(p),name:name??targetName(p,index),layers});
+}
+
+// Collect descendants in authored order, including children stored before
+// the selected root. The source project is never unlinked or regrouped.
+export function branchIndices(p,root) {
+  validate(p);
+  selection(p,[root],{allowLocked:true});
+  const included=i=>{
+    for(let j=i;j>=0;j=p.layers[j].trigger) if(j===root) return true;
+    return false;
+  };
+  return p.layers.flatMap((_,i)=>included(i)?[i]:[]);
+}
+
+export function selectionStart(resolved,indices) {
+  return Math.min(...indices.map(i=>{
+    const l=resolved[i];
+    return Math.max(0,+((l.delay??0)+Math.min(0,lead(l))).toFixed(8));
+  }));
+}
+const lead=l=>l.enabled&&l.sfx?.voice!=='silent'?l.sfx?.delay??0:0;
+
+// Crossing edges become local roots with the resolved path and timing.
+// Rebase once across the whole selection, not once per disconnected branch.
+export function extractSelection(p,indices,name) {
+  validate(p);
+  const chosen=selection(p,indices,{allowLocked:true});
+  const order=p.layers.flatMap((_,i)=>chosen.has(i)?[i]:[]);
+  const resolved=timeline(p.layers);
+  const start=selectionStart(resolved,order);
+  const layers=order.map(i=>{
+    const source=p.layers[i];
+    if(chosen.has(source.trigger)) return {...structuredClone(source),trigger:order.indexOf(source.trigger)};
+    const delay=+((resolved[i].delay??0)-start).toFixed(8);
+    if(delay>30) throw Error(tr('flow.long'));
+    return {...detach(structuredClone(resolved[i])),delay};
+  });
+  const end=Math.max(...order.map(i=>{
+    const l=resolved[i];
+    return (l.delay??0)+l.life+(l.linger??0)+Math.max(0,lead(l));
+  }));
+  const duration=Math.max(.5,Math.min(30,+((p.loop?Math.max(p.duration,end):end)-start).toFixed(8)));
+  const result=validate({...structuredClone(p),name:name??p.layers[order[0]].name,duration,layers});
+  return {project:result,indices:order,start};
 }
 
 export function replacement(p,index) {
