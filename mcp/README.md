@@ -185,6 +185,8 @@ For an editable collection, call `tsubunova_export_pack` with the creator's actu
 
 Use the returned path to open **Parts → My parts → Import pack**. Names and credits are stored as plain text in the ZIP. The server never reads sound files from paths. If `unlinkedRecordings` is greater than zero, link the original WAVs in the editor. Use the editor's **Create pack** to include those originals with permission. See [Share a part pack](../docs/authoring.md#share-a-part-pack).
 
+To check a batch before writing, call `tsubunova_plan_export` with `{"engine":"godot","ids":["solar-vortex"],"allLevels":true}`. For an update pass the matching manifest ID as well. Clip order follows the manifest. The geometry fields are per-clip estimates. Volume sizes describe raw data before compression. Only the completed bake can establish whether it fits the shared 192 MiB compressed limit. Cache matches are a snapshot and can expire. Use the target's export tool to write the ZIP.
+
 To export the five quality levels of one project in a single game library, pass `allLevels: true` to `tsubunova_export_ue`, `tsubunova_export_unity` or `tsubunova_export_godot`.
 
 ```json
@@ -231,6 +233,8 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 | `tsubunova_export_pack` | Creates an editable part pack from 1–24 distinct preset or revision IDs and explicit credits. No original WAVs or browser labels. |
 | `tsubunova_export_card` | Saves one editable 1280 × 720 PNG for `id`. Set `time` in seconds, `yaw` and `pitch` in degrees, `zoom` and `ortho`. The file includes hidden layers and shader source. Send the original file for editing, or use `tsubunova_preview` for an image without the project. |
 | `tsubunova_export_flipbook` | Bakes one `id` to a transparent PNG atlas. Set `frames` to 16, 36 or 64 and `tile` to 128, 256 or 512. Optional `start` and `end` select a range. Set `scale: 2` for 2×2 antialiasing, `samples: 2` or `4` for motion blur. `shutter` is a fraction of a frame (0–1, default 0.5). Up to 16 samples per pixel. |
+| `tsubunova_plan_export` | Check `ids` and `engine` (`unreal`, `unity`, `godot`) before writing. Accepts the same optional `allLevels`, `previousManifestId`, `changesOnly` and Unity `pipeline`. Returns per-clip IDs, geometry, cache matches, shader slots and raw volume costs. |
+| `tsubunova_clear_export_cache` | Call with `{}` to release generated export buffers in this MCP server. Returns `cleared` and `bytesFreed`. Saved projects, archives and the editor cache stay intact. |
 | `tsubunova_export_ue` | Packs 1–64 unique `ids` into one Unreal Engine C++ plugin ZIP, in Effect Index order. |
 | `tsubunova_export_godot` | Exports 1–64 unique `ids` in order as a [Godot 4.8 .NET project](../godot/INSTALL.txt) with C# code, reusable scene, spatial shader and orbit preview. |
 | `tsubunova_export_unity` | Packs 1–64 unique `ids` into one Unity 6 ZIP in the same order. Choose `pipeline` from `builtin` (default), `urp` or `hdrp`. Import it in a project with the matching pipeline. |
