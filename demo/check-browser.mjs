@@ -572,12 +572,13 @@ try {
   assert.equal(await page.locator('#flow-stage svg path').count(),2);
   await page.click('#effect-graph');
   await page.setViewportSize({width:1320,height:805});
-  const {checkLibrary}=await import('./check-library.mjs');
+  const {checkLibrary,checkMigration}=await import('./check-library.mjs');
   await checkLibrary(page);
   const {checkPartPack}=await import('./check-pack.mjs');
   await checkPartPack(page,download);
   assert.deepEqual(issues,[]);
   await page.close();
+  await checkMigration(browser,origin);
   const {checkTimeline}=await import('./check-timeline.mjs');
   await checkTimeline(browser,origin);
   const {checkSound}=await import('./check-sound.mjs');

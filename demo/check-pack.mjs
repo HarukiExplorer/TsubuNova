@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {storedEntries} from './check-library.mjs';
 import {presets} from '../web/presets.mjs';
 import {waveFile} from '../web/mix.mjs';
 import {clipRack} from '../web/recording.mjs';
@@ -42,7 +43,7 @@ export async function checkPartPack(page,download) {
     await page.fill('#pack-license','See credits');
     assert.ok(!await page.isChecked('#pack-audio'));
   };
-  const shelf=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('tsubunova.myParts.v1'))??[]);
+  const shelf=()=>storedEntries(page);
   const previous=await shelf(),before=await download('#save');
   await page.setInputFiles('#file',file);
   await page.waitForSelector('#pack-items label');

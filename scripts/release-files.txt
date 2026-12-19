@@ -296,6 +296,7 @@ web/part-library.mjs
 web/part-pack-panel.mjs
 web/part-pack.mjs
 web/part-reuse.mjs
+web/part-store.mjs
 web/part-thumbnails.mjs
 web/parts-editor.mjs
 web/parts.css

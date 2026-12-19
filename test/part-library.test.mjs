@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {checkParts,localLimit,readParts,shelfLimit} from '../web/part-reuse.mjs';
 import assert from 'node:assert/strict';
 import {newProjects,readPartFiles,partLabels,partLibrary,favoriteKey,labelKey} from '../web/part-library.mjs';
 import {partSearch,partById} from '../web/parts.mjs';
@@ -60,4 +61,32 @@ test('Batch JSON import validates every file before merging exact duplicates or 
   assert.throws(()=>newProjects(projects,Array(24).fill({project:p})));
   for(const wrong of [[],Array(25).fill(files[0]),[...files,new Blob(['{'])],[...files,new Blob(['x'.repeat(65537)])]])
     await assert.rejects(readPartFiles(wrong));
+});
+
+test('A local collection grows past one public pack without changing the import limits',()=>{
+  const rows=Array.from({length:shelfLimit},(_,i)=>({
+    id:'mine-'+String(i).padStart(36,'0'),project:{...presets[0],seed:i+1234}
+  }));
+  assert.equal(readParts(JSON.stringify(rows)).length,shelfLimit);
+  const extra={...rows[0],id:'mine-'+'c'.repeat(36),credit:{author:'A',title:'Sun',license:'MIT'}};
+  assert.throws(()=>readParts(JSON.stringify([...rows,extra])));
+  assert.equal(checkParts([...rows,extra]).at(-1).credit.author,'A');
+  assert.throws(()=>checkParts([...rows,rows[0]]));
+  assert.throws(()=>checkParts(Array(localLimit+1).fill(extra)));
+  assert.throws(()=>newProjects([presets[1]],rows));
+  assert.equal(newProjects([presets[1]],rows,localLimit).length,1);
+  assert.throws(()=>newProjects(Array(shelfLimit+1).fill(presets[0]),[],localLimit));
+});
+
+test('Favorites and tags become visible only after their storage transaction succeeds',async()=>{
+  const storage=mock(),update=storage.setItem;
+  storage.setItem=async()=>{throw Error('aborted');};
+  const library=partLibrary(storage,known);
+  await assert.rejects(library.toggle('silk-bloom'));
+  await assert.rejects(library.organize('silk-bloom','Sun',['Fire']));
+  assert.equal(library.starred('silk-bloom'),false);
+  assert.deepEqual(library.values(),[]);
+  storage.setItem=async(k,v)=>update(k,v);
+  await library.toggle('silk-bloom');
+  assert.equal(library.starred('silk-bloom'),true);
 });
