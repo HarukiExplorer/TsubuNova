@@ -134,6 +134,8 @@ export function mergeEdit(base,candidate,indices) {
   const next=structuredClone(targets?base:candidate);
   if(base?.effectId) next.effectId=base.effectId;
   else delete next.effectId;
+  if(base?.markers) next.markers=structuredClone(base.markers);
+  else delete next.markers;
   if(base?.audio) next.audio={...base.audio};
   if(base?.lod) next.lod={...base.lod};
   if(base?.look) for(const key of ['contactFade','highlightColor']) {

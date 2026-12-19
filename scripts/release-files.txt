@@ -25,6 +25,7 @@ demo/check-live.mjs
 demo/check-pack.mjs
 demo/check-quality.mjs
 demo/check-sound.mjs
+demo/check-timeline.mjs
 demo/check-update.mjs
 demo/demo.css
 demo/deploy.mjs
@@ -183,6 +184,7 @@ test/studio.test.mjs
 test/surface-lod.test.mjs
 test/surfaces.test.mjs
 test/texture.test.mjs
+test/timeline-range.test.mjs
 test/tone.test.mjs
 test/unity.test.mjs
 test/variations.test.mjs
@@ -325,6 +327,8 @@ web/studio.css
 web/sweep-panel.mjs
 web/takes.mjs
 web/texture.mjs
+web/time-strip.mjs
+web/timeline-range.mjs
 web/timeline.css
 web/timing.mjs
 web/tone-panel.mjs
@@ -336,5 +340,6 @@ web/variant-panel.mjs
 web/variations.mjs
 web/views.mjs
 web/volume.mjs
+web/waveform.mjs
 web/webgl-renderer.mjs
 web/workspace.css

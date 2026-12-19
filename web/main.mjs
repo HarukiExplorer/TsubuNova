@@ -7,6 +7,7 @@ import {drawGuides} from './force-panel.mjs';
 import {openDraft,bindHistory} from './editor-state.mjs';
 import {bindCamera} from './camera-controller.mjs';
 import {bindPreviewBudget,previewSize,previewCamera} from './preview-budget.mjs';
+import {previewRange} from './timeline-range.mjs';
 import {bindPlayback} from './playback.mjs';
 import {saveFile,bindFiles} from './project-io.mjs';
 import {createAngleCheck,bindGeneration} from './generation.mjs';
@@ -195,7 +196,8 @@ function commit(p,i=selected) {
   selected=i;project=p;
   publish(next);update();
 }
-const tracks=bindTracks({current:()=>project,selected:()=>selected,button,el,notice,
+const tracks=bindTracks({current:()=>project,selected:()=>selected,button,el,notice,clock,
+  source:()=>({project:displayed,stamp:revision,yaw:view.yaw}),
   select:choose,commit,preview,seek,savePart:(index,indices)=>
     saveSelection(project,index,indices,{el,button,modal,openParts})});
 let referenceA,pair,comparing=false,comparisonId=0;
@@ -412,7 +414,8 @@ async function animate(now) {
   tick(step,parseFloat($('speed').value));
   last=now;
   live?.tick(now);
-  if(audition.enabled) audition.sync(displayed,revision,clock.time,parseFloat($('speed').value),clock.playing&&!document.hidden&&!dialog.open,view.yaw);
+  if(audition.enabled) audition.sync(displayed,revision,clock.time,parseFloat($('speed').value),clock.playing&&!document.hidden&&!dialog.open,view.yaw,
+    previewRange(clock,displayed,controls.moveEnd)?.end);
   const fast=fastPreview(clock.playing);
   if(clock.playing||dirty||previousFast!==fast) {
     previousFast=fast;

@@ -101,7 +101,7 @@ export function createAudition({open=soundContext,read=prepare,changed=()=>{},fa
   }
   function play(state) {
     const {time,rate}=state,now=context.currentTime;
-    const left=(cache.buffer.duration-time)/rate;
+    const left=(Math.min(state.end??Infinity,cache.buffer.duration)-time)/rate;
     if(left<=.0005) return;
     const source=context.createBufferSource(),volume=context.createGain();
     source.buffer=cache.buffer;
@@ -116,15 +116,15 @@ export function createAudition({open=soundContext,read=prepare,changed=()=>{},fa
     source.start(now,time);source.stop(now+left);
     active={...state,at:now,source,volume,last:time};
   }
-  function sync(project,stamp,time,rate,playing,yaw=0) {
+  function sync(project,stamp,time,rate,playing,yaw=0,end) {
     if(!enabled||pending||!playing||!project||context.state!=='running') {stop();return;}
     // Hold the listening direction for a take. A new loop or manual seek
     // uses the new camera without restarting during an orbit.
     const sameClip=requested?.project===project&&requested.stamp===stamp&&time>=requested.time;
-    const state={project,stamp,time,rate,library,yaw:sameClip?requested.yaw:yaw};
+    const state={project,stamp,time,rate,end,library,yaw:sameClip?requested.yaw:yaw};
     requested=state;
     const now=context.currentTime;
-    if(same(active,state)&&rate===active.rate&&time>=active.last&&Math.abs(active.time+(now-active.at)*rate-time)<.075*rate) {
+    if(same(active,state)&&active.end===end&&rate===active.rate&&time>=active.last&&Math.abs(active.time+(now-active.at)*rate-time)<.075*rate) {
       active.last=time;return;
     }
     silence();

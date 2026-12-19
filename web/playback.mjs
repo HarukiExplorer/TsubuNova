@@ -1,9 +1,17 @@
+import {previewRange} from './timeline-range.mjs';
 import {tr} from './i18n.mjs';
 import {icon} from './icons.mjs';
 
 // A camera move always plays to its last key, even in a looping project.
 export function advanceClock(clock,project,elapsed,moveEnd) {
   if(!clock.playing) return;
+  const range=previewRange(clock,project,moveEnd);
+  if(range) {
+    const {start,end}=range;
+    if(clock.time<start||clock.time>=end) clock.time=start;
+    clock.time=start+(clock.time-start+elapsed)%(end-start);
+    return;
+  }
   clock.time+=elapsed;
   const end=moveEnd??project.duration;
   if(clock.time<end) return;
@@ -41,10 +49,12 @@ export function bindPlayback({$,el,clock,current,camera,record,invalidate,drawCu
     $('progress').style.width=(time/project.duration*100)+'%';
   }
   $('scrub').oninput=e=>seek(Number(e.target.value));
-  $('restart').onclick=()=>{camera.cancelMove();clock.time=0;invalidate();};
+  $('restart').onclick=()=>{camera.cancelMove();clock.time=previewRange(clock,current())?.start??0;invalidate();};
   $('play').onclick=()=>{
     clock.playing=!clock.playing;
-    if(clock.playing&&clock.time>=current().duration) clock.time=0;
+    const range=previewRange(clock,current(),camera.moveEnd);
+    if(clock.playing&&range&&(clock.time<range.start||clock.time>=range.end)) clock.time=range.start;
+    else if(clock.playing&&clock.time>=current().duration) clock.time=0;
     updatePlay();
   };
   $('loop').onclick=()=>{

@@ -7,6 +7,7 @@ import {gestures,styles,soundLimits} from './score.mjs';
 import {readTexture,textureLength,textureLimit,textureQuads} from './texture.mjs';
 import {readMesh} from './geometry.mjs';
 import {tr} from './i18n.mjs';
+import {markerLimit} from './timeline-range.mjs';
 import {rigLimits} from './lighting.mjs';
 import {colliderLimits,validateColliders} from './colliders.mjs';
 import {carriesForces,forceLimits} from './forces.mjs';
@@ -93,6 +94,8 @@ export const generationSchema = object({look,version:{type:'integer',enum:[forma
 
 // Older projects omit the start time. Keep their serialized representation and IDs stable.
 export const schema=structuredClone(generationSchema);
+schema.properties.markers={type:'array',maxItems:markerLimit,minItems:1,
+  items:object({name,time:{type:'number',minimum:0,maximum:30}})};
 const localKey=schema.properties.layers.items.properties.keys.items.properties;
 localKey.ease.enum.push('bezier');
 localKey.handles={type:'array',items:{type:'integer',minimum:0,maximum:100},minItems:4,maxItems:4,
@@ -239,6 +242,10 @@ export function requireShader(p,required) {
 }
 export function requestText(prompt,base,custom=false,targets) {
   const scope=targets?{editableLayerIndices:targets,editRule:'Zero-based indices. Return the complete project with the same layer count, order and names. Only edit the listed layers. Do not change global settings or timing inherited by other layers. Omit group and locked metadata in the response.'}:{};
+  if(base?.markers) {
+    const {markers,...project}=base;
+    base=project;
+  }
   if(base?.audio||base?.layers.some(l=>l.sfx)) {
     const {audio,...visual}=base;
     base={...visual,layers:base.layers.map(({sfx,...l})=>l)};

@@ -3,9 +3,9 @@
 const rate=48000;
 export const minClip=.01;
 
-export function clipOverview(channels) {
+export function clipOverview(channels,columns=640) {
   const length=channels[0].length;
-  const peaks=new Float32Array(640);
+  const peaks=new Float32Array(columns===2400?2400:640);
   let maximum=0;
   for(let i=0;i<length;i++) {
     const value=Math.max(Math.abs(channels[0][i]),Math.abs(channels[1]?.[i]??0));

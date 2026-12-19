@@ -99,7 +99,7 @@
         <label class="select speed"><select id="speed" aria-label="Playback speed" data-i18n-aria-label="ui.speed"><option>0.25×</option><option>0.5×</option><option selected>1.0×</option><option>1.5×</option><option>2.0×</option></select></label>
         <button id="settings" title="Duration, seed and view size" data-i18n-title="ui.settings" data-icon="settings"></button>
       </div>
-      <div class="ruler"><div id="ticks"></div><div id="layer-window"></div><div id="view-marks" aria-hidden="true"></div><div id="progress"><i></i></div><input type="range" min="0" max="6" step="0.001" id="scrub" aria-label="Playhead position" data-i18n-aria-label="ui.scrub"></div>
+      <div class="ruler"><div id="ticks"></div><div id="track-selection" hidden></div><div id="layer-window"></div><div id="view-marks" aria-hidden="true"></div><div id="progress"><i></i></div><input type="range" min="0" max="6" step="0.001" id="scrub" aria-label="Playhead position" data-i18n-aria-label="ui.scrub"></div>
     </div>
     <div class="studio-tools">
       <button id="effect-graph" data-icon="flow" aria-controls="flow-panel" aria-expanded="false" data-i18n-title="flow.title"><span data-i18n="flow.button">Graph</span></button>
@@ -127,7 +127,25 @@
           <option value="0.041666666666666664">24 fps</option><option value="0.03333333333333333">30 fps</option><option value="0.016666666666666666">60 fps</option>
         </select></label>
       </div>
-      <div id="track-rows"></div>
+      <div id="track-editor-tools" class="track-tools">
+        <label class="select"><select id="track-zoom" data-i18n-aria-label="rail.zoom" data-i18n-title="rail.zoom">
+          <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+        </select></label>
+        <button id="range-in" data-i18n-title="rail.in">IN</button>
+        <button id="range-out" data-i18n-title="rail.out">OUT</button>
+        <button id="range-reset" data-i18n="rail.reset" disabled>Clear range</button>
+        <input id="marker-name" maxlength="48" data-i18n-placeholder="rail.marker" data-i18n-aria-label="rail.marker">
+        <button id="marker-add" data-i18n="rail.add">+ Mark</button>
+        <label class="select"><select id="marker-pick" data-i18n-aria-label="rail.jump"></select></label>
+        <button id="marker-drop" data-i18n-title="rail.drop" data-i18n-aria-label="rail.drop">×</button>
+      </div>
+      <div id="track-scroll">
+        <div id="track-scale" class="track-row">
+          <div class="track-head"><button id="wave-show" aria-pressed="false" data-i18n="rail.wave" data-i18n-title="rail.waveHint">Waveform</button></div>
+          <div id="time-strip"><div id="strip-labels"></div><canvas id="strip-wave" width="2400" height="56" hidden></canvas><div id="strip-markers"></div></div>
+        </div>
+        <div id="track-rows"></div>
+      </div>
     </div>
   </article>
   <aside class="right">
