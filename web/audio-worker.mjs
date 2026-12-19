@@ -30,7 +30,7 @@ self.onmessage=async({data:{key,type,project,options}})=>{
       return self.postMessage({key,data:item});
     }
     if(type==='import-clips') {
-      const data=await rack.linkAll(options.audio);
+      const data=await rack.linkAll(options.audio,{trackAdded:options.trackAdded===true});
       return self.postMessage({key,data});
     }
     if(type==='original') {

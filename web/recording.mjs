@@ -127,7 +127,7 @@ export function clipRack() {
     return remember(id,cache.get(id)??decodeRecording(item.bytes));
   }
   const describe=({id,seconds,channels,bytes})=>({id,seconds,channels,size:bytes.length});
-  async function linkAll(files) {
+  async function linkAll(files,{trackAdded=false}={}) {
     check(Array.isArray(files)&&files.length<=recordingLimit,'sound.full');
     const staged=new Map(),ids=[];
     let last,amount=0;
@@ -151,10 +151,13 @@ export function clipRack() {
       count++;total+=item.bytes.length;
     }
     check(count<=recordingLimit&&total<=sourceBudget,'sound.full');
-    for(const [id,item] of staged) if(!sources.has(id)) sources.set(id,item);
+    const added=new Set();
+    for(const [id,item] of staged) if(!sources.has(id)) {
+      sources.set(id,item);added.add(id);
+    }
     stored=total;
     if(last) remember(Array.from(staged.keys()).at(-1),last);
-    return ids.map(id=>describe(sources.get(id)));
+    return ids.map(id=>({...describe(sources.get(id)),...(trackAdded?{added:added.has(id)}:{})}));
   }
   return {
     samples:{get:sample,has:id=>sources.has(id)},

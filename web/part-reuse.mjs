@@ -86,6 +86,18 @@ export function replacement(p,index) {
   }};
 }
 
+// Package credits are plain text. They travel with an imported shelf entry
+// but never enter project data, shaders, paths, or standalone JSON exports.
+export function partCredit(raw) {
+  function field(value,limit,required=true) {
+    if(typeof value!=='string'||value.length>limit||required&&!value.trim()||
+      /[\p{Cc}\p{Cf}]/u.test(value)) throw Error(tr('pack.metadata'));
+    return value.trim();
+  }
+  return {title:field(raw?.title,64),author:field(raw?.author,64),
+    license:field(raw?.license,128),credits:field(raw?.credits??'',512,false)};
+}
+
 export function readParts(text) {
   if(text==null) return [];
   if(text.length>2*1024*1024) throw Error(tr('reuse.storage'));
@@ -96,7 +108,7 @@ export function readParts(text) {
     if(!item||typeof item.id!=='string'||!/^mine-[a-f0-9-]{36}$/.test(item.id)||ids.has(item.id))
       throw Error(tr('reuse.storage'));
     ids.add(item.id);
-    return {id:item.id,project:validate(item.project)};
+    return {id:item.id,project:validate(item.project),...(item.credit===undefined?{}:{credit:partCredit(item.credit)})};
   });
 }
 
