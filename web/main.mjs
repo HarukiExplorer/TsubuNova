@@ -1,5 +1,6 @@
 import {editProject} from './edit-commands.mjs';
 import {language,languageKey,setLanguage,tr,translatePage} from './i18n.mjs';
+import {bindWorkspace} from './workspace-mode.mjs';
 import {bindInspector,cleanName} from './inspector.mjs';
 import {timeline,previewStep} from './timing.mjs';
 import {createAudition} from './sound.mjs';
@@ -187,7 +188,7 @@ function sync() {
 }
 function choose(i,cue) {
   selected=i;
-  if(cue) details.select('animation');
+  if(cue) {workspace.expand();details.select('animation');}
   renderLayers();inspector(cue);
   $('layers').children[i]?.scrollIntoView({block:'nearest'});
 }
@@ -353,7 +354,8 @@ function slider(obj,key,[label,min,max,step,unit,barMax=max],onInput,onEnd,fallb
   return row;
 }
 if(demo==='cascade') selected=Math.max(0,project.layers.findIndex(l=>l.physics));
-const details=bindInspector({bytes,button,el,slider,notice,download,
+const workspace=bindWorkspace($,document.body,()=>inspector());
+const details=bindInspector({workspace,bytes,button,el,slider,notice,download,
   current:()=>({project,selected,lodDistance}),clock:()=>clock.time,seek,
   invalidate:()=>{dirty=true;},
   setDistance:d=>{lodDistance=d;dirty=true;renderCount();},
@@ -500,6 +502,7 @@ const openParts=bindParts({bytes,audition,bindSound,modal,button,el,download,cur
   $('layers').children[index]?.scrollIntoView({block:'nearest'});
   notice(tr('parts.applied'));
 }});
+$('start-combination').onclick=()=>openParts(null,null,{combinations:true});
 const editShader=bindShaderEditor({bytes,modal,button,el,current:()=>({project,view}),save(candidate,index,life) {
   draw.prepare(candidate);
   const start=timeline(candidate.layers)[index].delay??0;
