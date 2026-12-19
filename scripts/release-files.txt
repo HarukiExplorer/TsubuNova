@@ -93,6 +93,7 @@ mcp/server.mjs
 package-lock.json
 package.json
 scripts/GodotProbe.cs
+scripts/benchmark.mjs
 scripts/build-demo.mjs
 scripts/build-mcp.mjs
 scripts/build.mjs
@@ -119,6 +120,7 @@ scripts/verify.mjs
 server.mjs
 test/action.test.mjs
 test/animation.test.mjs
+test/benchmark.test.mjs
 test/bundle.test.mjs
 test/card.test.mjs
 test/clip.test.mjs

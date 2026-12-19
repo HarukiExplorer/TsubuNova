@@ -52,6 +52,13 @@ public partial class GodotProbe : Node3D
                     effect.UseVolumeCache = true;
                 }
             }
+            if (effect.EffectCount == 5) {
+                string[] levels = { "cinematic", "ultra", "high", "medium", "low" };
+                for (int i = 0; i < levels.Length; i++) {
+                    if (!effect.SelectEffect("solar-vortex-" + levels[i]) || effect.EffectIndex != i)
+                        throw new Exception($"Could not select {levels[i]} by ID.");
+                }
+            }
             if (effect.SelectEffect("missing-id") || effect.Hit() || effect.ChargeComplete())
                 throw new Exception("Unexpected game cue on an ordinary clip.");
             if (Library.Clips[effect.EffectCount - 2].Cast) {
@@ -78,7 +85,7 @@ public partial class GodotProbe : Node3D
             effect.Scale = Vector3.One * 1.5f;
             Vector3 target = new Vector3(.4f, 1.6f, -2f);
             Vector3 moved = target + new Vector3(1f, -.2f, .3f);
-            foreach (var index in new[] { 0, 5, effect.EffectCount - 2 }) {
+            foreach (var index in new[] { 0, Math.Min(5, effect.EffectCount - 1), effect.EffectCount - 2 }) {
                 effect.EffectIndex = index;
                 effect.ResetParameters();
                 float seconds = Library.Clips[index].Cast ? 1.64f : .51f;

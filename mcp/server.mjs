@@ -24,6 +24,7 @@ const number=(minimum,maximum,description)=>({type:'number',minimum,maximum,desc
 const id={type:'string',description:'Preset id or immutable fx-… revision from tsubunova_list. Never a path.',
   pattern:'^(?:fx-[0-9a-f]{20}|'+presetIds.join('|')+')$'};
 const exportInput={ids:{...list(id,64),uniqueItems:true},
+  allLevels:{type:'boolean',description:'Expand one revision into five independent game IDs, from -cinematic to -low. Repeat on updates. Returns sourceId and level per clip.'},
   previousManifestId:{type:'string',pattern:'^export-[0-9a-f]{20}$',description:'Previous local manifestId. Preserve indices, require all previous effect IDs and append new effects.'},
   changesOnly:{type:'boolean',description:'Output a patch ZIP for that previous manifest only. Merge into the matching export, then inspect retired files.'}};
 const index={type:'integer',minimum:0,maximum:23,description:'Zero-based layer index in the original project.'};

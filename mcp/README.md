@@ -177,6 +177,14 @@ To check another instant, call `tsubunova_preview_multiview` with the returned `
 
 ## Update a game library
 
+To export the five quality levels of one project in a single game library, pass `allLevels: true` to `tsubunova_export_ue`, `tsubunova_export_unity` or `tsubunova_export_godot`.
+
+```json
+{"ids":["solar-vortex"],"allLevels":true}
+```
+
+Pick `solar-vortex-low` or any returned game ID before playback. Each effect row has `level` and the same `sourceId` instead of a separate revision ID. The original remains unchanged. Repeat `allLevels: true` with the five-level `previousManifestId` to update this export. One input only, 64 KiB per resulting project and 192 MiB of baked smoke across all levels. To create a separately editable workspace revision, use `tsubunova_apply_detail`.
+
 Set `settings.effectId` in `tsubunova_edit` to pin a game key such as `ice_hit`. This ID stays constant across revisions. The immutable project ID changes after edits. The three engine export tools return `effects` with both IDs and each game index, a local `manifestId`, and lists of changed and retired files.
 
 Use the following arguments with the same export tool after making an edit. Substitute IDs from your previous response and the new revisions.

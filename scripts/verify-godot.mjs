@@ -27,14 +27,19 @@ if(process.argv.includes('--materials')) {
   clips.length=0;
   for(const id of materialNames) clips.push(materialStudy(id),materialStudy(id,'rock'));
 }
-for(const [file,bytes] of entries(clips,'godot')) {
+const allLevels=process.argv.includes('--levels');
+if(allLevels&&process.argv.includes('--materials')) throw Error('Choose one Godot fixture set.');
+const files=entries(allLevels?[presets[0]]:clips,'godot',undefined,{allLevels});
+const count=allLevels?5:clips.length;
+for(const [file,bytes] of files) {
   const target=join(dir,file);
   mkdirSync(dirname(target),{recursive:true});
   writeFileSync(target,bytes);
 }
-const moved=structuredClone(clips[0]);
+const first=parseProject(files.get('Projects/0.tsubunova.json').toString());
+const moved=structuredClone(first);
 for(const layer of moved.layers) layer.offset+=25;
-const key=await liveKey(clips[0]);
+const key=await liveKey(first);
 const packet=liveFrame(moved,key,{time:.375,request:Uint8Array.of(1,3,4,7,2,2,0,4)});
 writeFileSync(join(dir,liveName),packet);
 writeFileSync(join(dir,receiptName),receiptBytes(key));
@@ -66,4 +71,4 @@ run(engine,[...options,'--headless','--quit-after','5']);
 const check=run(engine,[...options,...(render?[]:['--headless']),'--quit-after','500','res://Probe.tscn']);
 if(!readFileSync(join(dir,receiptName)).equals(Buffer.from(receiptBytes(key,packet))))
   throw Error('The game did not acknowledge the current Live Link request.');
-if(!check.includes('TSUBUNOVA_VERIFIED '+clips.length+' clips')) throw Error('The scene did not finish verification');
+if(!check.includes('TSUBUNOVA_VERIFIED '+count+' clips')) throw Error('The scene did not finish verification');

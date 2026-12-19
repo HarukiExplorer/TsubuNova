@@ -12,7 +12,7 @@
 
 TsubuNova は自分のPCで動きます。240種類のパーツと72種類の組み合わせ作例をオフラインで使えます。生成AI、コードの記述、API キー、ゲームエンジン、Blender は不要です。[MCP](../mcp/README.md) で Codex や Claude からも操作できます。
 
-**v4.3.0 の新機能** · ゲーム用IDを固定すると、改名後も同じIDで再生でき、[差分の書き出し](authoring.md#update-an-existing-game-export)も可能です。ゲームから `ChargeComplete()`、`Hit()`、`Cancel()` を呼び出せます。再書き出し後、ダウンロード版の「Live Link → 受信確認ファイルを選択」でゲーム側の受信を確認できます。
+**v4.4.0 の新機能** · **バリエーション → 5段階の描画品質** で Cinematic から Low までを比較できます。ダウンロード版で **書き出し → ゲーム用に5段階の画質をまとめて書き出す** を選ぶと、1作品から5種類を生成します。Unreal、Unity、Godotで `ice_hit-low` などのIDを指定して再生できます。[画質の選び方](authoring.md#compare-five-quality-levels)。煙のベイクデータは合計192 MiBまでです。
 
 **エフェクトを連動させる** · [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) の **グラフ** で最初の発火位置を変えると、光と稲妻のタイミングが連動します。ダウンロード版の **Live Link** では、色・動き・タイミングの変更をゲームの再生中に確認できます。
 

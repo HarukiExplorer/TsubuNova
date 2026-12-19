@@ -18,6 +18,10 @@ try {
   assert.ok(tools.some(t=>t.name==='tsubunova_apply_detail'));
   assert.ok(tools.some(t=>t.name==='tsubunova_material'));
   assert.ok(tools.some(t=>t.name==='tsubunova_extract_part'));
+  for(const engine of ['ue','unity','godot']) {
+    const tool=tools.find(t=>t.name==='tsubunova_export_'+engine);
+    assert.equal(tool.inputSchema.properties.allLevels.type,'boolean');
+  }
   const frame=await client.callTool({name:'tsubunova_preview',arguments:{id:'solar-vortex',size:256}});
   assert.equal(frame.content[1].mimeType,'image/png');
   console.log('TsubuNova MCP connected:',tools.map(t=>t.name).join(', '));
