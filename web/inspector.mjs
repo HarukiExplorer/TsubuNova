@@ -1,3 +1,4 @@
+import {essentialSetting} from './workspace-mode.mjs';
 import {editProject} from './edit-commands.mjs';
 import {tr} from './i18n.mjs';
 import {curves} from './curves.mjs';
@@ -17,7 +18,7 @@ export function cleanName(value,original) {
   return value.replace(/[\x00-\x1f]/g,'').trim().slice(0,48)||original;
 }
 
-export function bindInspector({bytes,button,el,slider,notice,download,current,clock,seek,
+export function bindInspector({workspace,bytes,button,el,slider,notice,download,current,clock,seek,
   invalidate,setDistance,prepare,commit,sync,record,renderLayers,openAsset,editShader}) {
   let section='basic',drawCurves;
   function textField(input,obj,cb) {
@@ -35,6 +36,7 @@ export function bindInspector({bytes,button,el,slider,notice,download,current,cl
     const root=$('inspector'),layer=project.layers[selected];
     root.replaceChildren();
     root.scrollTop=0;
+    const simple=workspace.simple;
     const tabs=el('div','param-tabs');
     const sections=[['basic',tr('main.basic')],['animation',tr('main.animation')],['look',tr('main.look')]];
     if(carriesForces(layer)) sections.splice(2,0,['forces',tr('force.title')]);
@@ -45,9 +47,9 @@ export function bindInspector({bytes,button,el,slider,notice,download,current,cl
       tab.setAttribute('aria-pressed',section===key);
       tabs.append(tab);
     }
-    root.append(tabs);
+    if(!simple) root.append(tabs);
     drawCurves=null;
-    if(section==='look') {
+    if(!simple&&section==='look') {
       let look=project.look??{...lookDefaults,quality:'legacy',bloom:1,contrast:1};
       const quality=el('select');
       for(const [k,v] of Object.entries(qualityNames)) {
@@ -143,11 +145,11 @@ export function bindInspector({bytes,button,el,slider,notice,download,current,cl
         button(tr('tracks.unlock'),()=>commit(lockLayers(project,[selected],false)),'code-edit','lock'));
       return;
     }
-    if(section==='forces') {
+    if(!simple&&section==='forces') {
       forcePanel(root,project,selected,{el,button,slider,sync,record,notice,refresh:inspector});
       return;
     }
-    if(section==='animation') {
+    if(!simple&&section==='animation') {
       drawCurves=curves(root,project,selected,{sync,notice,record,render:inspector,cue,current:clock,seek});
       return;
     }
@@ -156,73 +158,75 @@ export function bindInspector({bytes,button,el,slider,notice,download,current,cl
       const box=el('div','box'+(control.tagName==='SELECT'?' select':''));
       box.append(control);row.append(el('span','',label),box);root.append(row);
     }
+    const stone=layer.motion==='rock',gas=layer.motion==='volume';
     const name=el('input');
     textField(name,layer,renderLayers);field(tr('main.name'),name);
-    for(const [key,label,opts] of [['motion',tr('main.motion'),paths],['surface',tr('surface.label'),surfaces],
-      ['tessellation',tr('grid.label'),gridChoices],['shape',tr('main.shape'),shapes]]) {
-      if(key==='surface'&&!hasSurface(layer)) continue;
-      if(key==='tessellation'&&!canTessellate(layer)) continue;
-      if(key==='shape'&&['rock','debris'].includes(layer.motion)) continue;
-      const choices=key==='shape'&&layer.motion==='shader'?{spark:tr('main.xz'),star:tr('main.xy'),shard:tr('main.yz'),...(layer.surface==='plane'?{mist:tr('main.billboard')}:{})}:key==='shape'&&layer.motion==='volume'?{spark:tr('main.fire'),star:tr('main.explosion'),mist:tr('main.smoke'),shard:tr('main.jet'),dust:tr('shape.dust')}:opts;
-      const select=el('select');
-      for(const [v,t] of Object.entries(choices)) {
-        if(v==='dust'&&layer.motion!=='volume'||v==='petal'&&!continuous(layer)) continue;
-        select.add(new Option(choices===opts?tr(t):t,v));
+    if(!simple) {
+      for(const [key,label,opts] of [['motion',tr('main.motion'),paths],['surface',tr('surface.label'),surfaces],
+        ['tessellation',tr('grid.label'),gridChoices],['shape',tr('main.shape'),shapes]]) {
+        if(key==='surface'&&!hasSurface(layer)) continue;
+        if(key==='tessellation'&&!canTessellate(layer)) continue;
+        if(key==='shape'&&['rock','debris'].includes(layer.motion)) continue;
+        const choices=key==='shape'&&layer.motion==='shader'?{spark:tr('main.xz'),star:tr('main.xy'),shard:tr('main.yz'),...(layer.surface==='plane'?{mist:tr('main.billboard')}:{})}:key==='shape'&&layer.motion==='volume'?{spark:tr('main.fire'),star:tr('main.explosion'),mist:tr('main.smoke'),shard:tr('main.jet'),dust:tr('shape.dust')}:opts;
+        const select=el('select');
+        for(const [v,t] of Object.entries(choices)) {
+          if(v==='dust'&&layer.motion!=='volume'||v==='petal'&&!continuous(layer)) continue;
+          select.add(new Option(choices===opts?tr(t):t,v));
+        }
+        const current=key==='surface'?layer.surface??'shell':key==='tessellation'?layer.tessellation??'full':layer[key];
+        if(key==='tessellation') select.id='surface-grid';
+        const value=Object.hasOwn(choices,current)?current:'spark';
+        select.value=value;
+        select.onchange=()=>{
+          try {
+            const candidate=editProject(project,{changes:[{index:selected,[key]:select.value}]});
+            prepare(candidate);
+            commit(candidate);
+          } catch(e) {notice(e.message);select.value=value;}
+        };
+        field(key==='shape'&&layer.motion==='shader'?tr('main.orientation'):key==='shape'&&layer.motion==='volume'?tr('main.emission'):label,select);
       }
-      const current=key==='surface'?layer.surface??'shell':key==='tessellation'?layer.tessellation??'full':layer[key];
-      if(key==='tessellation') select.id='surface-grid';
-      const value=Object.hasOwn(choices,current)?current:'spark';
-      select.value=value;
-      select.onchange=()=>{
+      if(layer.tessellation==='auto') root.append(el('p','spatial-help',tr('grid.hint')));
+      if(layer.motion==='shader') {
+        const input=el('input');
+        input.type='file';input.id='texture-file';input.hidden=true;input.accept='.png,.webp,.svg';
+        input.onchange=()=>{openAsset(input.files[0],selected);input.value='';};
+        root.append(input,button(tr('tex.replace'),()=>input.click(),'code-edit','open'));
+        if(layer.texture) {
+          root.append(el('div','spatial-help',tr('tex.vars')),button(tr('tex.remove'),()=>{
+            const next=structuredClone(project);
+            delete next.layers[selected].texture;
+            next.layers[selected].shader=starter;
+            commit(next);
+          },'code-edit','undo'));
+        }
+      }
+      if(stone) {
+        const file=el('input');
+        file.type='file';file.id='model-file';file.hidden=true;file.accept='.obj,.glb';
+        file.onchange=()=>{openAsset(file.files[0],selected);file.value='';};
+        root.append(file,button(tr('model.replace'),()=>file.click(),'code-edit','open'));
+        if(layer.mesh) {
+          const {points,faces}=readMesh(layer.mesh);
+          root.append(el('div','spatial-help',tr('model.stats',{points,faces})),button(tr('model.restore'),()=>{
+            const next=structuredClone(project);
+            delete next.layers[selected].mesh;
+            commit(next);
+          },'code-edit','undo'));
+        }
+      }
+      if(stone) root.append(button(tr(layer.mesh?'model.obj':'main.obj'),async()=>{
         try {
-          const candidate=editProject(project,{changes:[{index:selected,[key]:select.value}]});
-          prepare(candidate);
-          commit(candidate);
-        } catch(e) {notice(e.message);select.value=value;}
-      };
-      field(key==='shape'&&layer.motion==='shader'?tr('main.orientation'):key==='shape'&&layer.motion==='volume'?tr('main.emission'):label,select);
+          const {rockOBJ}=await import('./mesh.mjs');
+          const text=rockOBJ(await kernel(bytes),project,selected);
+          download(new Blob([text],{type:'text/plain'}),'.obj',layer.name);
+        } catch(e) {notice(e.message);}
+      },'code-edit','rock'));
+      if((stone&&!layer.mesh)||gas) root.append(el('div','spatial-help',stone?tr('main.meshHelp'):tr('main.smokeHelp')));
+      if(stone) root.append(button(layer.shader?tr('main.editRock'):tr('main.addRock'),()=>editShader(selected),'code-edit','shader'));
+      if(gas) root.append(button(layer.shader?tr('main.editSmoke'):tr('main.addSmoke'),()=>editShader(selected),'code-edit','shader'));
+      if(layer.motion==='shader') root.append(button(tr('main.editShader'),()=>editShader(selected),'code-edit','shader'));
     }
-    if(layer.tessellation==='auto') root.append(el('p','spatial-help',tr('grid.hint')));
-    const stone=layer.motion==='rock',gas=layer.motion==='volume';
-    if(layer.motion==='shader') {
-      const input=el('input');
-      input.type='file';input.id='texture-file';input.hidden=true;input.accept='.png,.webp,.svg';
-      input.onchange=()=>{openAsset(input.files[0],selected);input.value='';};
-      root.append(input,button(tr('tex.replace'),()=>input.click(),'code-edit','open'));
-      if(layer.texture) {
-        root.append(el('div','spatial-help',tr('tex.vars')),button(tr('tex.remove'),()=>{
-          const next=structuredClone(project);
-          delete next.layers[selected].texture;
-          next.layers[selected].shader=starter;
-          commit(next);
-        },'code-edit','undo'));
-      }
-    }
-    if(stone) {
-      const file=el('input');
-      file.type='file';file.id='model-file';file.hidden=true;file.accept='.obj,.glb';
-      file.onchange=()=>{openAsset(file.files[0],selected);file.value='';};
-      root.append(file,button(tr('model.replace'),()=>file.click(),'code-edit','open'));
-      if(layer.mesh) {
-        const {points,faces}=readMesh(layer.mesh);
-        root.append(el('div','spatial-help',tr('model.stats',{points,faces})),button(tr('model.restore'),()=>{
-          const next=structuredClone(project);
-          delete next.layers[selected].mesh;
-          commit(next);
-        },'code-edit','undo'));
-      }
-    }
-    if(stone) root.append(button(tr(layer.mesh?'model.obj':'main.obj'),async()=>{
-      try {
-        const {rockOBJ}=await import('./mesh.mjs');
-        const text=rockOBJ(await kernel(bytes),project,selected);
-        download(new Blob([text],{type:'text/plain'}),'.obj',layer.name);
-      } catch(e) {notice(e.message);}
-    },'code-edit','rock'));
-    if((stone&&!layer.mesh)||gas) root.append(el('div','spatial-help',stone?tr('main.meshHelp'):tr('main.smokeHelp')));
-    if(stone) root.append(button(layer.shader?tr('main.editRock'):tr('main.addRock'),()=>editShader(selected),'code-edit','shader'));
-    if(gas) root.append(button(layer.shader?tr('main.editSmoke'):tr('main.addSmoke'),()=>editShader(selected),'code-edit','shader'));
-    if(layer.motion==='shader') root.append(button(tr('main.editShader'),()=>editShader(selected),'code-edit','shader'));
     const colors=el('div','color-row'),ramp=el('div','ramp');
     const paint=()=>ramp.style.background='linear-gradient(90deg,'+layer.color+','+layer.endColor+')';
     for(const key of ['color','endColor']) {
@@ -238,11 +242,12 @@ export function bindInspector({bytes,button,el,slider,notice,download,current,cl
       box.append(input,hex);colors.append(box);
     }
     paint();root.append(colors,ramp);
-    if(carriesTravel(layer)) editTravel(root,layer,project,{button,slider,el,sync,record,refresh:inspector,notice});
+    if(!simple&&carriesTravel(layer)) editTravel(root,layer,project,{button,slider,el,sync,record,refresh:inspector,notice});
     const curved=hasSurface(layer)&&layer.surface!=='plane';
-    if(curved) root.append(slider(layer,'depth',[tr(depthLimit[0]),...depthLimit.slice(1)],sync,record,depthOf(layer)));
+    if(!simple&&curved) root.append(slider(layer,'depth',[tr(depthLimit[0]),...depthLimit.slice(1)],sync,record,depthOf(layer)));
     const single=['ground','horizon','wave','shader'].includes(layer.motion);
     for(const key of ['delay','life',...Object.keys(limits).filter(k=>k!=='delay'&&k!=='life')]) {
+      if(simple&&!essentialSetting(key)) continue;
       if(layer.mesh&&key==='spread') continue;
       if(follows(layer)&&['life','height','radius','offset','gravity'].includes(key)) continue;
       if(single&&!(curved&&key==='turns')&&!['delay','life','radius','glow','offset'].includes(key)) continue;
@@ -266,13 +271,17 @@ export function bindInspector({bytes,button,el,slider,notice,download,current,cl
         sync();
         if(key==='count') renderLayers();
       },record));
-      if(gas&&key===(follows(layer)?'delay':'life')) root.append(slider(layer,'linger',[tr('main.linger'),0,3,.01,'s'],sync,record));
+      if(!simple&&gas&&key===(follows(layer)?'delay':'life')) root.append(slider(layer,'linger',[tr('main.linger'),0,3,.01,'s'],sync,record));
+    }
+    if(simple) {
+      const more=button(tr('mode.expand'),workspace.expand,'quiet','control');
+      more.id='more-controls';root.append(more);
     }
   }
   return {
     render:inspector,
     tick:time=>drawCurves?.(time),
     select:key=>{section=key;},
-    get showForces() {return section==='forces';}
+    get showForces() {return !workspace.simple&&section==='forces';}
   };
 }

@@ -21,7 +21,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
   const thumbnail=thumbnailRenderer(bytes);
   $('parts').onclick=()=>open();
   return open;
-  async function open(savedId,packFile) {
+  async function open(savedId,packFile,{combinations=false}={}) {
     const dialog=$('dialog');
     const base=current();
     const stack=[],custom=new Map();
@@ -487,6 +487,9 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
       root.remove();
     },{once:true});
     showSelection();update();
+    if(combinations) {
+      filters.value='recipes';filters.onchange();setMode('new');
+    }
     if(savedId&&custom.has(savedId)) {
       openShelf();setMode('new');addPart(savedId);
       tell(tr('reuse.saved',{name:label(savedId)}));

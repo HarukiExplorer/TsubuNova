@@ -140,6 +140,7 @@ const assets=new Set([
   'volume.mjs',
   'waveform.mjs',
   'webgl-renderer.mjs',
+  'workspace-mode.mjs',
   'workspace.css'
 ]);
 const types={wav:'audio/wav',png:'image/png',svg:'image/svg+xml',wgsl:'text/plain; charset=utf-8',html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',wasm:'application/wasm'};
