@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v4.4.0** · Compare Cinematic through Low in **Variations → 5 quality levels**. In the download, choose **Export → Include 5 quality levels in game exports** to get all five versions of one effect. Select `ice_hit-low` by ID in Unreal, Unity or Godot. [How to choose a level](docs/authoring.md#compare-five-quality-levels) and check the 192 MiB smoke limit.
+**New in v4.5.0** · Preview a part on hover, star it or file it by folder and tag. In **Parts → My parts → Create pack**, select saved parts, enter credits and [share an editable ZIP](docs/authoring.md#share-a-part-pack). The shelf holds 24 parts. Original WAVs are opt-in on both export and import.
 
 **Time a chain reaction** · Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) and move the first trigger in **Graph**. Its flash and lightning follow the new timing. Use **Live Link** in the downloaded editor to preview color, motion and timing edits while a game scene plays.
 
@@ -102,9 +102,11 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Bounce particles off a ramp or model | In **Ember Cascade → Cinders → Forces**, try **Ramp** or load a static OBJ or GLB. Rotate the amber guide. One fixed, two-sided surface per layer travels with the effect into all three engines. A project allows 4,096 collision triangles. |
 | Create a spell or shield | Pick from 240 parts in 22 categories, or start with one of 72 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
 | Make a lighter version | In **Variations → 5 quality levels**, choose Low and turn on **Original on the left**. Move the divider, orbit and scrub before applying. The downloaded editor can also measure screen overlap and changed pixels. Locks and fixed meshes can keep costs high. |
+| Ship multiple quality levels | In the download choose **Export → Include 5 quality levels in game exports**. Select a variant such as `ice_hit-low` by ID in Unreal, Unity or Godot. One project per library and a combined [192 MiB smoke limit](docs/authoring.md#compare-five-quality-levels). |
 | Compare alternatives | Open **Variations**, choose what to change and compare nine views at one time. **Vary this one** explores a favorite before you apply it. |
 | Find a part again | In **Parts**, hover or focus a card for a silent preview. Choose **Folders & tags** and the pencil to file it, or star it. In **My parts → Import JSON**, select several files at once. Labels stay in this browser. The shelf holds 24 projects of up to 64 KiB each. |
 | Reuse a group | In **Parts**, save a selection to **My parts** (up to 24 per browser). Reopen **Parts** to adjust or replace a group. Download JSON to keep a copy. |
+| Share a collection with a team | In **My parts**, choose **Create pack** or open a `.tsubunova-pack.zip` to select parts. In [MCP](mcp/README.md), `tsubunova_export_pack` takes 1–24 project IDs, a pack name, creator and license. Use the editor to include any original WAVs. |
 | Give a hit more weight | In **Mix → EQ & dynamics**, choose **Impact** or adjust bass, treble, compression and room send. **Flat** resets these controls. **Match preview loudness** in Generate SFX affects listening only. |
 | Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |
 | Add atmosphere to a scene | Layer rain and drifting petals, or try **Fault Line**. Orbit the rock as its cracks light up and it settles back into the dust. Rock and smoke previews now reuse a sorting buffer per view. Large scenes still depend on your GPU. |

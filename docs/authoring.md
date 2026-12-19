@@ -143,6 +143,18 @@ The library contains 240 parts in 22 categories and 72 combinations. Select **Co
 
 Saved parts use the destination project's seed, focus, view size and look when added. They keep their own relative heights and timing. Keep a copy of the original project for exact playback. [MCP can reuse a group in a shared revision](../mcp/README.md#reuse-an-edited-layer-group).
 
+### Share a part pack
+
+Use a pack to give someone a selection of editable effects. The web demo and the downloaded editor can both send and receive these ZIPs without an account. An individual project with its camera and preview still uses [Portable project](#move-a-project-with-its-sound).
+
+1. In **Parts**, save a group or a selection. Open **My parts → Create pack**. Select the parts you want to share. A pack can contain up to 24 projects, each up to 64 KiB.
+2. Fill in the pack name and creator (64 characters each), the license or terms of use (128) and optional credits (512). Keep each field on one line. These are the creator's terms. TsubuNova does not assign a license to your work. Keep all required notices with the asset.
+3. Choose **Download ZIP**. The original projects, creator and terms go into `.tsubunova-pack.zip`. Folders, tags, favorites and browser IDs stay private. Audio cues and sample references stay in each project. **Original WAVs are off by default.** If you include them, confirm you can redistribute the entire files, including muted takes, audio outside trims and embedded metadata. Shared recordings are stored once. Each WAV must fit in 24 MiB and the total must fit in 64 MiB with at most 24 distinct recordings.
+4. On another device, open **Parts → My parts → Import pack** and select the original ZIP. You can also drop the ZIP on the main editor. Review the credits and choose which parts to add. The current project stays open. If you want the included recordings, check the link option **after** choosing parts. Changing the selection clears it. The files are checked locally. Existing projects stay untouched if validation fails or there is insufficient space.
+5. Click **Add to My parts**. The shelf keeps at most 24 projects total. Exact duplicates are skipped. To relink audio after reloading the tab, import the same pack again with the link option on. Shared recordings use the same tab limit as the mixer. Without the original WAVs, sample cues require a separate link.
+
+The ZIP has a `manifest.json`, numbered projects under `parts/` and optional originals under `audio/`. Use the original download for import. Repacking or changing its entries can make it unreadable. Open **Create pack** to review the original credits on an imported part. Those credits follow that shelf entry into later packs. When saving a new composition or sharing individual JSON files, add any required credits yourself.
+
 ### Find a part by the effect you want
 
 Open **Parts → New effect**. Leave the category on **All** to see individual parts and example combinations together. Select **Combinations** to see just the examples. Try `jelly-bell`, `クラゲの傘` or `plankton jelly`. Search matches every word across the four languages, including the names and IDs of the parts in a combination. Use the star to keep the ones you use often.
