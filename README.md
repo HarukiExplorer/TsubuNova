@@ -30,6 +30,7 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 - In **Parts → Folders & tags**, back up the whole library or restore a private JSON (up to 40 MiB). Credits, stars and usage travel with it. WAVs stay separate. Filter unused parts or sort **My parts** by most recent use.
 - Choose **Simple → Browse combinations** to start with a ready-made stack and adjust its colors and timing. **Full** restores the advanced editor. Only the workspace preference is saved in the browser.
 - Repeat a game export after a label or sound edit to reuse matching volume bakes, OBJ meshes and generated shader code. **Export → Update a game export → Clear cache** drops the editor’s in-memory copies. Each process keeps at most 64 MiB for five idle minutes.
+- Expand **Estimate game export work** in Export or call `tsubunova_plan_export` from MCP to check particle, geometry and raw volume budgets before writing. Only a finished bake reveals compressed size.
 <!-- next-release -->
 </details>
 
