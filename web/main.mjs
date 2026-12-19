@@ -900,7 +900,7 @@ function quality(opts={}) {
   return review({project:structuredClone(project),target:aiTarget(),reference,modal,post,prepare:p=>draw.prepare(p),
     apply:p=>{acceptEdit(p,project);changed=true;},
     seek:f=>{
-      changed=true;playing=false;updatePlay();time=f.time;
+      cancelMove();changed=true;playing=false;time=f.time;updatePlay();tickTime();
       view={yaw:f.yaw*Math.PI/180,pitch:f.pitch*Math.PI/180,zoom:f.zoom,ortho:false};
       $('angle').value=f.direction??'custom';$('projection').value='perspective';orbitMode(false);dirty=true;
     },...opts});
