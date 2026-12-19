@@ -150,6 +150,7 @@ test/i18n.test.mjs
 test/identity.test.mjs
 test/instances.test.mjs
 test/key-tools.test.mjs
+test/library-backup.test.mjs
 test/lighting.test.mjs
 test/live.cpp
 test/live.cs
@@ -264,6 +265,7 @@ web/inspector.css
 web/inspector.mjs
 web/instances.mjs
 web/key-tools.mjs
+web/library-backup.mjs
 web/library-panel.mjs
 web/light-filter.mjs
 web/lighting.mjs
