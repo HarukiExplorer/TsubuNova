@@ -26,6 +26,12 @@ const profiles={...presets[0],layers:[
   {...examples[0].layers[1],surface:'plane',shape:'mist'},
   presets[0].layers[0]
 ]};
+const grids=structuredClone(profiles);
+grids.lod={start:1,end:8};
+grids.layers[0].tessellation='medium';
+grids.layers[1].tessellation='low';
+grids.layers[2].tessellation='auto';
+grids.layers.push({...grids.layers[2],name:'Fold',surface:'petals',tessellation:'compact'});
 const illuminated=spatialFixture();
 illuminated.name='Moving light';
 illuminated.look.rig={azimuth:-72,elevation:18,point:1.8,pulse:1.1,x:-22,y:35,z:52,reach:200};
@@ -37,7 +43,7 @@ imported.layers[1].mesh=packMesh([[0,0,1],[.8,.6,0],[-.8,.6,0],[0,-1,.1]],
 const solid=structuredClone(imported);
 delete solid.layers[1].shader;
 solid.look.rig=illuminated.look.rig;
-const projects=[textureFixture(),buildShot({element:'storm'}).project,textureFixture("plane"),textureFixture("petals"),imported,solid,ore,...presets,...examples,profiles,hidden,forceFixture(),colliderFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
+const projects=[textureFixture(),buildShot({element:'storm'}).project,textureFixture("plane"),textureFixture("petals"),imported,solid,ore,...presets,...examples,profiles,grids,hidden,forceFixture(),colliderFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
 projects[1].effectId='chain_arc-01';
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});

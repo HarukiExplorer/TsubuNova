@@ -178,6 +178,7 @@ test/shader.test.mjs
 test/sound.test.mjs
 test/spatial.test.mjs
 test/studio.test.mjs
+test/surface-lod.test.mjs
 test/surfaces.test.mjs
 test/texture.test.mjs
 test/tone.test.mjs

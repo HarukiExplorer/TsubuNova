@@ -3,6 +3,24 @@
     // is no camera input. Closing the seam at angle zero keeps the edges exact.
     SURFACE_CONSTANT int SurfaceQuads = 2*RuntimeLimits.SurfaceSectors*RuntimeLimits.SurfaceRings;
 
+    // The low two profile bits preserve the existing shape ID. A fixed
+    // grid uses fewer slots in exported clips. Auto morphs the intermediate
+    // vertices into their neighbours and keeps the clip's offsets stable.
+    SURFACE_HELPER int SectorsFor(int grid) {
+        return grid==RuntimeLimits.GridCompact?RuntimeLimits.SurfaceSectors/2:
+               grid==RuntimeLimits.GridLow?RuntimeLimits.LowSectors:
+               grid==RuntimeLimits.GridMedium?RuntimeLimits.MediumSectors:RuntimeLimits.SurfaceSectors;
+    }
+    SURFACE_HELPER int RingsFor(int grid) {
+        return grid==RuntimeLimits.GridCompact?RuntimeLimits.SurfaceRings/2:
+               grid==RuntimeLimits.GridLow?RuntimeLimits.LowRings:
+               grid==RuntimeLimits.GridMedium?RuntimeLimits.MediumRings:RuntimeLimits.SurfaceRings;
+    }
+    SURFACE_HELPER int QuadsForSurface(int profile) {
+        int grid=profile/RuntimeLimits.ProfileStride;
+        return 2*SectorsFor(grid)*RingsFor(grid);
+    }
+
     // Vertex colours carry the premultiplied drawing so one small RGB grid
     // works in every player without extra samplers, file IO or image codecs.
     SURFACE_CONSTANT int TextureQuads = RuntimeLimits.TextureSteps*RuntimeLimits.TextureSteps;
@@ -44,9 +62,11 @@
 
     static Vertex SurfacePoint(V center,V axisX,V axisY,V axisZ,V tint,
             float energy,float style,int profile,float depth,float phase,float spin,
-            float side,int sector,int ring,bool shader) {
-        float a=sector==RuntimeLimits.SurfaceSectors?0.0f:Tau*sector/RuntimeLimits.SurfaceSectors;
-        float f=(float)ring/RuntimeLimits.SurfaceRings;
+            float side,int sector,int ring,bool shader,int sectors,int rings,float morph) {
+        float uGrid=sector-(sector%2)*morph;
+        float vGrid=ring-(ring%2)*morph;
+        float a=sector==sectors?0.0f:Tau*uGrid/sectors;
+        float f=vGrid/rings;
         float h,r,uv,angle=a+spin;
         if(profile==ProfileId.Petals) {
             float wave=Cos(3.0f*(a+0.50f*f)+phase+0.18f*Sin(6.0f*f+phase)+side*0.58f);
@@ -57,8 +77,8 @@
             angle+=side*(0.04f+0.22f*f);
         } else {
             float latitude=Tau*0.25f*f;
-            uv=r=ring==RuntimeLimits.SurfaceRings?1.0f:Sin(latitude);
-            h=ring==RuntimeLimits.SurfaceRings?0.0f:side*depth*Cos(latitude);
+            uv=r=ring==rings?1.0f:Sin(latitude);
+            h=ring==rings?0.0f:side*depth*Cos(latitude);
         }
         // A pressure wave rolls out in three dimensions. Displace both
         // halves together to keep a continuous equator at the shock front.
@@ -80,23 +100,33 @@
     }
 
     SURFACE_SIGNATURE {
+        int grid=profile/RuntimeLimits.ProfileStride;
+        int sectors=SectorsFor(grid),rings=RingsFor(grid);
+        int allocated=2*sectors*rings;
+        profile%=RuntimeLimits.ProfileStride;
+        float morph=grid==RuntimeLimits.GridAuto?Fade(lod):0.0f;
+        if(morph>=1.0f) {
+            sectors/=2;rings/=2;morph=0.0f;
+        }
         if(!shader&&style>=14.0f) {
             V originalX=axisX;
             axisX=originalX*0.946f+axisY*0.324f;
             axisY=(axisY*0.946f-originalX*0.324f)*0.73f;
         }
         for(int side=-1;side<=1;side+=2) {
-            for(int sector=0;sector<RuntimeLimits.SurfaceSectors;sector++) {
-                Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader);
+            for(int sector=0;sector<sectors;sector++) {
+                Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader,sectors,rings,morph);
                 Vertex b=a;
-                for(int ring=1;ring<=RuntimeLimits.SurfaceRings;ring++) {
-                    Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader);
-                    Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader);
+                for(int ring=1;ring<=rings;ring++) {
+                    Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader,sectors,rings,morph);
+                    Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader,sectors,rings,morph);
                     EMIT_SURFACE
                     a=d;b=c;
                 }
             }
         }
+        int padding=allocated-2*sectors*rings;
+        if(padding>0) {EMPTY_SURFACE}
     }
 
     // Four tapered faces and four cut tips use the same eight-quad

@@ -10,7 +10,7 @@ import {editTravel} from './action-panel.mjs';
 import {readMesh} from './geometry.mjs';
 import {kernel} from './renderer.mjs';
 import {starter} from './shader.mjs';
-import {lookDefaults,lookLimits,qualityNames,limits,paths,shapes,surfaces,hasSurface,depthLimit,depthOf,total,validate} from './project.mjs';
+import {lookDefaults,lookLimits,qualityNames,limits,paths,shapes,surfaces,gridChoices,canTessellate,hasSurface,depthLimit,depthOf,total,validate} from './project.mjs';
 
 const $=id=>document.getElementById(id);
 export function cleanName(value,original) {
@@ -155,8 +155,10 @@ export function bindInspector({bytes,button,el,slider,notice,download,current,cl
     }
     const name=el('input');
     textField(name,layer,renderLayers);field(tr('main.name'),name);
-    for(const [key,label,opts] of [['motion',tr('main.motion'),paths],['surface',tr('surface.label'),surfaces],['shape',tr('main.shape'),shapes]]) {
+    for(const [key,label,opts] of [['motion',tr('main.motion'),paths],['surface',tr('surface.label'),surfaces],
+      ['tessellation',tr('grid.label'),gridChoices],['shape',tr('main.shape'),shapes]]) {
       if(key==='surface'&&!hasSurface(layer)) continue;
+      if(key==='tessellation'&&!canTessellate(layer)) continue;
       if(key==='shape'&&['rock','debris'].includes(layer.motion)) continue;
       const choices=key==='shape'&&layer.motion==='shader'?{spark:tr('main.xz'),star:tr('main.xy'),shard:tr('main.yz'),...(layer.surface==='plane'?{mist:tr('main.billboard')}:{})}:key==='shape'&&layer.motion==='volume'?{spark:tr('main.fire'),star:tr('main.explosion'),mist:tr('main.smoke'),shard:tr('main.jet'),dust:tr('shape.dust')}:opts;
       const select=el('select');
@@ -164,7 +166,8 @@ export function bindInspector({bytes,button,el,slider,notice,download,current,cl
         if(v==='dust'&&layer.motion!=='volume'||v==='petal'&&!continuous(layer)) continue;
         select.add(new Option(choices===opts?tr(t):t,v));
       }
-      const current=key==='surface'?layer.surface??'shell':layer[key];
+      const current=key==='surface'?layer.surface??'shell':key==='tessellation'?layer.tessellation??'full':layer[key];
+      if(key==='tessellation') select.id='surface-grid';
       const value=Object.hasOwn(choices,current)?current:'spark';
       select.value=value;
       select.onchange=()=>{
@@ -176,6 +179,7 @@ export function bindInspector({bytes,button,el,slider,notice,download,current,cl
       };
       field(key==='shape'&&layer.motion==='shader'?tr('main.orientation'):key==='shape'&&layer.motion==='volume'?tr('main.emission'):label,select);
     }
+    if(layer.tessellation==='auto') root.append(el('p','spatial-help',tr('grid.hint')));
     const stone=layer.motion==='rock',gas=layer.motion==='volume';
     if(layer.motion==='shader') {
       const input=el('input');

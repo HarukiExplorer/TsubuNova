@@ -1,5 +1,5 @@
 import {tr} from './i18n.mjs';
-import {validate,validatedSnapshot,serializeProject,limits} from './project.mjs';
+import {validate,validatedSnapshot,serializeProject,limits,canTessellate} from './project.mjs';
 import {timeline,follows} from './timing.mjs';
 
 const round=n=>+n.toFixed(5);
@@ -115,7 +115,7 @@ export function moveKeys(p,i,at,seconds) {
 
 export function editTargets(p,scope='all',index=0) {
   if(!p) return undefined;
-  if(scope==='all'&&!p.layers.some(l=>l.locked||l.mesh||l.texture||l.travel||l.sfx||l.physics?.collider)) return undefined;
+  if(scope==='all'&&!p.layers.some(l=>l.locked||l.mesh||l.texture||l.tessellation||l.travel||l.sfx||l.physics?.collider)) return undefined;
   const indices=scope==='all'?p.layers.map((_,i)=>i):scope==='group'?members(p,index):[index];
   const targets=indices.filter(i=>!p.layers[i]?.locked);
   if(!targets.length) throw Error(tr('tracks.protected'));
@@ -137,7 +137,7 @@ export function mergeEdit(base,candidate,indices) {
   if(base?.audio) next.audio={...base.audio};
   if(base?.lod) next.lod={...base.lod};
   for(const i of targets??candidate.layers.keys()) {
-    const {group,locked,mesh,texture,travel,sfx,...data}=structuredClone(candidate.layers[i]);
+    const {group,locked,mesh,texture,tessellation,travel,sfx,...data}=structuredClone(candidate.layers[i]);
     const old=base?.layers[i];
     if(old?.sfx) data.sfx={...old.sfx};
     if(data.physics) delete data.physics.collider;
@@ -151,6 +151,7 @@ export function mergeEdit(base,candidate,indices) {
       if(data.motion!=='rock') throw Error(tr('model.rock'));
       data.mesh=old.mesh;
     }
+    if(old?.tessellation&&canTessellate(data)) data.tessellation=old.tessellation;
     if(old?.group&&old.name===data.name) data.group=old.group;
     next.layers[i]=data;
   }
