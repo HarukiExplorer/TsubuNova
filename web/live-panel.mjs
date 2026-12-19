@@ -1,6 +1,6 @@
 import {tr} from './i18n.mjs';
 import {inspectLive} from './live-session.mjs';
-import {liveName} from './live.mjs';
+import {liveName,receiptName} from './live.mjs';
 
 const $=id=>document.getElementById(id);
 const label=(key,args)=>tr('live.'+key,args);
@@ -10,12 +10,14 @@ const reason=e=>['changed','different','invalid','denied'].includes(e?.code)?e.c
 export function bindLive({modal,current,notice}) {
   const dialog=$('dialog'),badge=$('live-badge');
   let link,sending=false,lastRevision,lastEdit,lastTime,next=0,state='off';
-  let written=0,stopping=false;
+  let written=0,stopping=false,receipt='',checking=false,nextCheck=0;
   const warn=e=>{e.preventDefault();e.returnValue=true;};
   function paint() {
-    const status=label(state,{n:written,time:lastTime?.toFixed(3)});
+    const extra=receipt&&state!=='different'?label(receipt):'';
+    const status=label(state,{n:written,time:lastTime?.toFixed(3)})+(extra?' · '+extra:'');
     badge.hidden=!link;
-    badge.textContent=label(state==='different'?'paused':'badge');
+    badge.textContent=label(state==='different'?'paused':receipt==='received'?'confirmed':'badge');
+    badge.dataset.receipt=state==='different'?'':receipt;
     badge.dataset.state=state;
     badge.title=status;
     badge.setAttribute('aria-label','Live Link · '+status);
@@ -27,7 +29,7 @@ export function bindLive({modal,current,notice}) {
     }
   }
   function clear(error) {
-    link=null;
+    link=null;receipt='';nextCheck=0;
     window.removeEventListener('beforeunload',warn);
     state=error?reason(error):'off';
     paint();
@@ -36,11 +38,23 @@ export function bindLive({modal,current,notice}) {
       else notice(label(state),8000);
     }
   }
+  function checkReceipt(now) {
+    if(checking||!link.monitoring||now<nextCheck||receipt==='received'||state==='different') return;
+    checking=true;nextCheck=now+500;
+    const session=link,count=written;
+    function update(value) {
+      if(session!==link||stopping||sending||count!==written||receipt===value) return;
+      receipt=value;paint();
+    }
+    session.received().then(ok=>update(ok?'received':'waiting'))
+      .catch(()=>update('unreadable')).finally(()=>{checking=false;});
+  }
   function tick(now) {
     if(!link||sending||stopping||now<next) return;
     const {project,playing,time,revision,edit}=current();
     const held=playing?-1:time;
-    if(lastRevision===revision&&lastTime===held&&lastEdit===edit) return;
+    if(lastRevision===revision&&lastTime===held&&lastEdit===edit) {checkReceipt(now);return;}
+    if(link.monitoring) {receipt='waiting';nextCheck=0;paint();}
     lastTime=held;lastRevision=revision;lastEdit=edit;
     sending=true;next=now+125;
     link.send(project,held).then(result=>{
@@ -67,6 +81,10 @@ export function bindLive({modal,current,notice}) {
         <li>${label('enable')}</li><li>${label('choose',{file:liveName})}</li></ol>
         <p class="hint">${label('limits')}</p>
         <p id="live-status" role="status"></p>
+        <div id="live-receipt">
+          <p class="hint">${label('confirmHelp',{file:receiptName})}</p>
+          <button id="live-confirm">${label('confirmPick')}</button>
+        </div>
         <div class="buttons">
           <button id="live-choose">${label('pick')}</button>
           <button id="live-start" class="primary" disabled>${label('start')}</button>
@@ -81,6 +99,23 @@ export function bindLive({modal,current,notice}) {
     if(!link&&!supported) state='unsupported';
     else if(!link&&state==='ready') state='off';
     end.onclick=stop;
+    $('live-receipt').hidden=!link;
+    const track=$('live-confirm');
+    track.onclick=async()=>{
+      const session=link;
+      if(!session||stopping) return;
+      track.disabled=true;
+      try {
+        const [handle]=await window.showOpenFilePicker({multiple:false,excludeAcceptAllOption:true,
+          types:[{description:receiptName,accept:{'application/octet-stream':['.tnack']}}]});
+        if(!open()||session!==link||stopping) return;
+        await session.monitor(handle);
+        if(session!==link||stopping) return;
+        receipt='waiting';lastEdit=Symbol();next=0;paint();tick(performance.now());
+      } catch(error) {
+        if(open()&&error.name!=='AbortError') $('live-status').textContent=label('unreadable');
+      } finally {if(open()) track.disabled=false;}
+    };
     paint();
     let begin;
     pick.onclick=async()=>{
