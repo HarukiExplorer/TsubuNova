@@ -11,6 +11,7 @@ import {join} from 'node:path';
 import {inflateSync} from 'node:zlib';
 import {workspace} from '../lib/workspace.mjs';
 import {archive} from '../lib/export.mjs';
+import {readPartPack} from '../web/part-pack.mjs';
 import {parseCard} from '../web/card.mjs';
 import {variations} from '../web/variations.mjs';
 import {composeParts} from '../web/parts.mjs';
@@ -76,7 +77,7 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   const {rpc,call}=await connect(t,temp());
   assert.deepEqual(await rpc('ping'),{});
   const {tools}=await rpc('tools/list');
-  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_detail','tsubunova_apply_variation','tsubunova_cast','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_detail_levels','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_sound','tsubunova_export_ue','tsubunova_export_unity','tsubunova_extract_part','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_material','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_detail','tsubunova_apply_variation','tsubunova_cast','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_detail_levels','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_pack','tsubunova_export_sound','tsubunova_export_ue','tsubunova_export_unity','tsubunova_extract_part','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_material','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
   const resources=await rpc('resources/list');
   assert.equal(resources.resources.length,2);
@@ -268,6 +269,24 @@ test('MCP exports and updates five levels without creating extra revisions',asyn
   }
   assert.equal((await call('list')).totalSaved,0);
 });
+test('MCP part packs are repeatable and accept only local project IDs and explicit terms',async t=>{
+  const dir=temp(),{call,raw}=await connect(t,dir);
+  const saved=await call('create',azure);
+  const args={ids:['solar-vortex',saved.id],author:'Artist',title:'../shared',license:'For review',credits:'A & B'};
+  const one=await call('export_pack',args);
+  assert.equal(one.path,join(dir,'exports','TsubuNova-'+one.sha256.slice(0,20)+'.tsubunova-pack.zip'));
+  assert.deepEqual(one,await call('export_pack',args));
+  assert.deepEqual(one.ids,args.ids);
+  assert.equal(one.unlinkedRecordings,0);
+  const pack=await readPartPack(readFileSync(one.path));
+  assert.equal(pack.audio.length,0);
+  assert.equal(pack.info.credits,args.credits);
+  assert.deepEqual(pack.entries.map(e=>e.project),[presets[0],azure]);
+  for(const patch of [{ids:[]},{ids:['../private']},{ids:[saved.id,saved.id]},{ids:Array(25).fill(saved.id)},
+    {author:' '},{license:''},{license:undefined},{credits:'a'.repeat(513)},{path:'somewhere'},{includeAudio:true}])
+    assert.ok((await raw('export_pack',{...args,...patch})).isError);
+});
+
 test('MCP exports deterministic WAV mixes from trusted ids with no path inputs',async t=>{
   const {call,raw}=await connect(t,temp());
   const args={id:'solar-vortex',layout:'5.1',style:'game',take:7,yaw:45};

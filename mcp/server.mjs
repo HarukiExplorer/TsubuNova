@@ -36,7 +36,7 @@ const design=instructions.slice(instructions.indexOf('Design for a camera'),inst
 const guide=`Design VFX directly with TsubuNova tools. No API key or external generation call is needed.
 Use tsubunova_material for editable metal, glass, lava, ice and liquid on a new shell or rock, or on an existing shader or rock layer.
 For local parts, browse tsubunova_list_parts and use tsubunova_compose with a list of part ids and transforms. For a layered preset, start with solar-vortex or spirit-bloom. Layer delay sets the start time in seconds. Use tsubunova_list to discover presets and shared browser revisions. Use tsubunova_extract_part with root for a whole branch or indices for a custom selection. Reuse its id as a sourceId for compose or an impactId for cast.
-Use tsubunova_get to inspect layer indices.
+Use tsubunova_get to inspect layer indices. With the creator's name and terms, use tsubunova_export_pack to share up to 24 revisions. Never guess a license.
 For linked charging, projectile flight and contact events call tsubunova_cast. Pass impactId to reuse an unlocked effect on a hit. Preview times are in seconds, distances in centimeters. The target is a preview guide only.
 Use tsubunova_export_sound with one id for a separate 48 kHz WAV. Use settings.audio and layer sfx in tsubunova_edit for a persistent mix. Never send audio files or local paths.
 Compare draw costs and visible changes with tsubunova_detail_levels and save one named level with tsubunova_apply_detail. High to Low reduces particle density. Cinematic preserves the authored effect.
@@ -325,6 +325,12 @@ function buildServer() {
     object({id,layout:{type:'string',enum:layouts},style:{type:'string',enum:styles},
       take:{type:'integer',minimum:0,maximum:7,description:'Zero-based variation.'},yaw},['id']),
     false,({id,...options})=>store.exportSound(id,options));
+  tool('export_pack','Export an editable part pack',
+    'Create a local .tsubunova-pack.zip from 1–24 unique preset or revision IDs. Use creator and license terms supplied by the user. Never send recordings or paths. No original WAVs are included. Returns the path, SHA-256 and number of distinct sample references that require relinking. Open with Parts → My parts → Import pack.',
+    object({ids:{...list(id),uniqueItems:true},title:{type:'string',minLength:1,maxLength:64},
+      author:{type:'string',minLength:1,maxLength:64},license:{type:'string',minLength:1,maxLength:128},
+      credits:{type:'string',maxLength:512}},['ids','title','author','license']),
+    false,({ids,...info})=>store.exportPack(ids,info));
   tool('export_card','Export an editable PNG',
     'Write a local 1280 by 720 PNG that opens as a project in TsubuNova. Includes all layers (even hidden ones), names, shader code and one camera mark at full detail. No upload. Use preview for a plain image.',
     object({id,time,yaw,pitch,zoom,ortho:{type:'boolean'}},['id']),false,({id,...view})=>store.exportCard(id,view));

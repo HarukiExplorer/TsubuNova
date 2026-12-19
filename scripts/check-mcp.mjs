@@ -13,7 +13,8 @@ try {
   await client.connect(transport);
   assert.equal(client.getServerVersion().version,version);
   const {tools}=await client.listTools();
-  assert.equal(tools.length,26);
+  assert.equal(tools.length,27);
+  assert.ok(tools.some(t=>t.name==='tsubunova_export_pack'));
   assert.ok(tools.some(t=>t.name==='tsubunova_detail_levels'));
   assert.ok(tools.some(t=>t.name==='tsubunova_apply_detail'));
   assert.ok(tools.some(t=>t.name==='tsubunova_material'));
