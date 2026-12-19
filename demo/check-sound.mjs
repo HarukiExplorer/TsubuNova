@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
-import {checkUpdate} from './check-update.mjs';
+import {checkUpdate,checkLinkedAudio} from './check-update.mjs';
 import {checkQuality} from './check-quality.mjs';
 import {checkLive} from './check-live.mjs';
 import {server} from '../server.mjs';
@@ -43,8 +43,9 @@ export async function checkSound(browser) {
     await page.goto(origin+'/');
     await page.waitForSelector('#cards .card');
     await page.clock.runFor(32);
-    const download=async selector=>{
+    const download=async (selector,ending)=>{
       const [item]=await Promise.all([page.waitForEvent('download'),page.click(selector)]);
+      if(ending) assert.ok(item.suggestedFilename().endsWith(ending),item.suggestedFilename());
       return readFileSync(await item.path());
     };
     await page.click('#mixer');
@@ -113,6 +114,7 @@ export async function checkSound(browser) {
     const storage=await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
     assert.doesNotMatch(storage,/fixture ice crack|fixture-audio-key/);
     assert.equal(parseProject(json).layers[0].sfx.voice,'sample');
+    await checkLinkedAudio(page,download,parseProject(json));
     await checkLive(page,json);
     await checkQuality(page);
     await checkUpdate(page,download);

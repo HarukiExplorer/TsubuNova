@@ -148,6 +148,7 @@ test/export-cost.test.mjs
 test/export-memo.test.mjs
 test/fixtures.mjs
 test/forces.test.mjs
+test/game-audio-editor.test.mjs
 test/game-audio.test.mjs
 test/godot.test.mjs
 test/graph.test.mjs
@@ -261,6 +262,7 @@ web/foley.wav
 web/force-panel.mjs
 web/forces.mjs
 web/formats.mjs
+web/game-audio-panel.mjs
 web/game-sound.mjs
 web/gas.wgsl
 web/generation.mjs
