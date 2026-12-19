@@ -368,7 +368,8 @@ try {
   const portable=await download('#bundle-go');
   assert.ok(portable.includes('preview.png')&&portable.includes('audio/'+linked.sample+'.wav'));
   assert.ok(!portable.includes('private-session-file'));
-  const fresh=await browser.newPage({viewport:{width:1024,height:768}});
+  const transferContext=await browser.newContext({viewport:{width:1024,height:768}});
+  const fresh=await transferContext.newPage();
   try {
     fresh.on('pageerror',e=>issues.push(e.message));
     await fresh.context().route('**/*',route=>{
