@@ -490,6 +490,20 @@ node scripts/render.mjs examples/AstralBloom.tsubunova.json output/Bloom.mp4 --h
 
 The renderer protects existing videos unless you pass `--overwrite`. For volume rendering on supported hardware, see the [optional GPU setup](../CONTRIBUTING.md) and use `--gpu --quality high`.
 
+### Update an existing game export
+
+1. In **Playback and camera**, assign a **Game effect ID** like `ice_hit`. Start with a lowercase letter. Use up to 48 characters from a–z, 0–9, hyphen and underscore. An empty field derives an ID from the name. Pin that ID before renaming. Older project files keep their original bytes until edited.
+2. Export for Unreal, Unity or Godot. Keep the extracted ZIP as your staging folder. Its `TsubuNova.manifest.json` records the target, pipeline, IDs, slots and file hashes. Call `SelectEffect` with the ID in Blueprint, C++ or C# to restart it. It returns false and keeps the current effect on an unknown ID.
+3. After editing, open **Export → Update a game export**, choose that manifest and check **Changed files only**. Choose the same engine and Unity pipeline. The browser works on a single effect. Use MCP or the CLI for multi-effect libraries.
+4. Overlay the patch on the exact staged export. Review `TsubuNova.changes.json` and retire obsolete generated meshes, caches or link templates if needed. Nothing is deleted automatically. Install the updated engine folder as usual and keep the new manifest. A patch on its own cannot run. Shared libraries and shaders are replaced as complete files when changed. This reduces transfer size, not bake time.
+
+The following commands show a two-effect library. Extract the first ZIP into `output/base` before running the second. Supplying the previous manifest preserves slot order even if the inputs are reversed. New IDs are appended. To drop an ID, switch target or resolve colliding automatic IDs, start a fresh full export and check numeric references.
+
+```sh
+node scripts/export.mjs --engine unity --pipeline urp examples/Stone.tsubunova.json examples/AzureHelix.tsubunova.json
+node scripts/export.mjs --engine unity --pipeline urp --previous output/base/TsubuNova.manifest.json --changes-only examples/AzureHelix.tsubunova.json examples/Stone.tsubunova.json
+```
+
 ### Control an effect in a game
 
 Export a fresh ZIP and follow its `README.txt` to install the player and matching shader. Try **Cast → Storm bolt** in the downloaded editor. Place the exported player at the caster's hand and call these methods on that instance. For a second player, try a different color and size. Each keeps its own settings.

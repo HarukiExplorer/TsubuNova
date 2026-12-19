@@ -80,6 +80,8 @@ TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线�
 
 **比较光照**　在 **Ember Cascade** 中点击 **固定 A**，选择 **渲染 → 逆光**，然后点击 **对比**。光照影响岩石、碎片和体积气体。在 **导出 → 序列图集** 中，将 **边缘平滑** 设为 2×2，**运动模糊** 设为 2×，每像素会采样 8 次，耗时更长。两项均可选。
 
+**保持游戏中的引用** · 在“播放与相机设置”中将游戏特效 ID 设为 `ice_hit`，导出后即可从 Unreal、Unity 或 Godot 调用 `SelectEffect`。编辑后在“导出”中选择上次的 `TsubuNova.manifest.json` [仅下载改动](authoring.md#update-an-existing-game-export)。补丁只能用于同一引擎、渲染管线和对应版本。
+
 **在 Unity 中使用。** 选择**导出 → Unity 6** 和项目所用的渲染管线。下载 ZIP 并将 `Assets/TsubuNova` 复制到项目中。每个 ZIP 仅适用于一种管线。若要在 URP 或 HDRP 中折射背景，请按包内 `README.txt` 的说明进行额外设置。
 
 </details>
