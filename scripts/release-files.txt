@@ -74,6 +74,8 @@ lib/card.mjs
 lib/detail-comparison.mjs
 lib/elevenlabs.mjs
 lib/export-manifest.mjs
+lib/export-memo.mjs
+lib/export-session.mjs
 lib/export-worker.mjs
 lib/export.mjs
 lib/flipbook.mjs
@@ -141,6 +143,7 @@ test/editing.test.mjs
 test/editor-state.test.mjs
 test/effect-graph.test.mjs
 test/elevenlabs.test.mjs
+test/export-memo.test.mjs
 test/fixtures.mjs
 test/forces.test.mjs
 test/godot.test.mjs
