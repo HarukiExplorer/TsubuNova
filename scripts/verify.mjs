@@ -59,6 +59,17 @@ compile(['-I.build','test/compare.cpp','-o',exe]);
 execFileSync(exe);
 const native=readFileSync('.build/native.bin');
 const cpp=new Float32Array(native.buffer,native.byteOffset,native.length/4);
+// Materials read the packed style from one vertex per primitive. Check all
+// four corners so both triangles agree regardless of the provoking vertex.
+function verifyStyle(values) {
+  assert.equal(values.length%40,0);
+  for(let i=9;i<values.length;i+=40) {
+    const style=values[i];
+    if(style!==values[i+10]||style!==values[i+20]||style!==values[i+30])
+      throw Error('Inconsistent style on quad '+Math.floor(i/40));
+  }
+}
+verifyStyle(cpp);
 const wasm=await kernel(readFileSync('web/tsubunova.wasm'));
 const sharedPlan=shaderPlan(projects);
 let offset=0,peak=0;
@@ -66,6 +77,7 @@ for(const p of projects) {
   wasm.set(p,sharedPlan);
   for(const t of [0,.125,.47,.75,.93,1.5,2.6,3.44,3.82,4.52,5.32]) {
     const frame=wasm.frame(p.seed,t,{right:[1,0,0],up:[0,-.6,.8],distance:t*8});
+    verifyStyle(frame);
     for(const v of frame) {
       const d=Math.abs(v-cpp[offset++]);
       assert.ok(d<.005,'Native mismatch at '+p.name+' '+t+'s #'+offset+' Δ='+d);
@@ -90,6 +102,7 @@ if(process.platform==='win32') {
   const managed=readFileSync('.build/managed.bin');
   const cs=new Float32Array(managed.buffer,managed.byteOffset,managed.length/4);
   assert.equal(cs.length,cpp.length);
+  verifyStyle(cs);
   let max=0;
   for(let i=0;i<cs.length;i++) max=Math.max(max,Math.abs(cs[i]-cpp[i]));
   console.log('Unity C# simulation / native C++:',cs.length/10,'vertices. Maximum absolute difference:',max);

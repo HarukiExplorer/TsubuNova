@@ -32,7 +32,7 @@ public partial class GodotProbe : Node3D
                         throw new Exception($"Invalid mesh at clip {i}, axis {axis}");
                     if (capture) {
                         string view = axis == Vector3.Up ? "top" : axis == Vector3.Right ? "side" : "front";
-                        await Capture($"{i}-{view}");
+                        await Capture($"{i}-{view}", i == Library.FindEffectIndex("sakura-drift"));
                     }
                 }
                 if (Library.Clips[i].LodEnd > 0f) {
@@ -212,7 +212,30 @@ public partial class GodotProbe : Node3D
         GD.Print("Verified opaque contact in perspective and orthographic views.");
     }
 
-    private async Task Capture(string name)
+    // A tag interpolated just below its boundary selects a different sprite.
+    // Count isolated dark pixels inside the bright pink petals, away from edges.
+    private static void CheckPetals(Image image, string name)
+    {
+        int w = image.GetWidth(), h = image.GetHeight();
+        var red = new float[w * h];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) red[y*w + x] = image.GetPixel(x, y).R;
+        int inside = 0, holes = 0;
+        for (int y = 1; y < h-1; y++)
+            for (int x = 1; x < w-1; x++) {
+                int i = y*w + x;
+                int bright = (red[i-1] > .25f ? 1 : 0) + (red[i+1] > .25f ? 1 : 0)
+                           + (red[i-w] > .25f ? 1 : 0) + (red[i+w] > .25f ? 1 : 0);
+                if (bright < 3) continue;
+                inside++;
+                if (red[i] < .06f) holes++;
+            }
+        GD.Print($"Petal coverage {name}  gaps {holes} / {inside}");
+        if (inside < 100 || holes > inside * .03)
+            throw new Exception($"Check Sakura Drift for missing pixels in {name}");
+    }
+
+    private async Task Capture(string name, bool petals)
     {
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         using var image = GetViewport().GetTexture().GetImage();
@@ -222,6 +245,7 @@ public partial class GodotProbe : Node3D
         for (int y = 0; y < image.GetHeight(); y += 3)
             for (int x = 0; x < image.GetWidth(); x += 3)
                 if (image.GetPixel(x, y).V > .12f) visible++;
+        if (petals) CheckPetals(image, name);
         GD.Print(name, " lit samples ", visible);
         if (visible < 8) throw new Exception("Unexpectedly dark frame " + name);
     }
