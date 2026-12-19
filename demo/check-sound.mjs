@@ -116,6 +116,11 @@ export async function checkSound(browser) {
     await checkLive(page,json);
     await checkQuality(page);
     await checkUpdate(page,download);
+    await page.click('#variations');await page.waitForSelector('.var-card');
+    await page.click('#var-levels');await page.click('#detail-measure');
+    await page.waitForSelector('.var-card b');
+    assert.equal(await page.locator('.var-card b').count(),5);
+    await page.click('#var-cancel');
     assert.deepEqual(issues,[]);
     console.log('Chrome verified private sound generation, original WAV download and linking with synthetic audio.');
   } finally {
