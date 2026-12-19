@@ -63,6 +63,7 @@ examples/Stone.tsubunova.json
 godot/INSTALL.txt
 godot/Preview.cs
 godot/Preview.tscn
+godot/PreviewMix.cs
 godot/TsubuNova.gdshader.in
 godot/TsubuNovaEffect.cs
 godot/TsubuNovaEffect.tscn

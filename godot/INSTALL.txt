@@ -5,6 +5,10 @@ Run this ZIP
 2. In this folder run "dotnet build". Import project.godot in Godot .NET.
 3. Press F5. Drag to orbit, scroll to zoom, press A for auto-orbit, Space to
    pause and R to restart. Left and Right switch between exported effects.
+4. When exported with sound, press S to audition or mute the WAV. Orbit and
+   zoom to hear the mono source in space. Stereo stays fixed. Live Link
+   mutes this baked audio. Keep the Audio folder with the preview. For a
+   game, connect your own player to TsubuNova.audio.json as described below.
 
 Use the scene in your own game
 1. Copy addons/tsubunova to res://addons/tsubunova in a Godot .NET project.

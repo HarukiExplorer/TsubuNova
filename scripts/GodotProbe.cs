@@ -9,6 +9,7 @@ public partial class GodotProbe : Node3D
     public override async void _Ready()
     {
         try {
+            await CheckPreviewControls();
             var camera = new Camera3D { Fov = 35.489f, Near = .01f };
             AddChild(camera);
             camera.MakeCurrent();
@@ -16,6 +17,7 @@ public partial class GodotProbe : Node3D
             var effect = packed.Instantiate<TsubuNovaEffect>();
             effect.Paused = true;
             AddChild(effect);
+            await CheckAudio(camera, effect);
             var capture = DisplayServer.GetName() != "headless";
             for (int i = 0; i < effect.EffectCount; i++) {
                 effect.EffectIndex = i;
@@ -169,6 +171,131 @@ public partial class GodotProbe : Node3D
             GD.PrintErr(e);
             GetTree().Quit(1);
         }
+    }
+
+    private async Task CheckPreviewControls()
+    {
+        var preview = GD.Load<PackedScene>("res://Preview.tscn").Instantiate<Preview>();
+        AddChild(preview);
+        var label = preview.GetNode<Label>("Controls");
+        var effect = preview.GetNode<TsubuNovaEffect>("Effect");
+        void Press(Godot.Key key)
+        {
+            using var input = new InputEventKey { Keycode = key, Pressed = true };
+            preview._UnhandledInput(input);
+        }
+        void Instruction(string value)
+        {
+            if (!label.Text.Contains(value))
+                throw new Exception("Missing preview control " + value);
+        }
+        try {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (PreviewMix.Available) Instruction("Sound OFF");
+            Press(Godot.Key.Space);
+            Press(Godot.Key.S);
+            if (!effect.Paused) throw new Exception("S must preserve pause.");
+            if (PreviewMix.Available) Instruction("Sound ON");
+            else if (label.Text.Contains("Sound")) throw new Exception("Sound shortcut without audio.");
+            Press(Godot.Key.Right);
+            if (effect.EffectIndex != 1) throw new Exception("Preview selection did not advance.");
+            Press(Godot.Key.Left);
+            Press(Godot.Key.R);
+            if (effect.EffectIndex != 0 || effect.Seconds != 0) throw new Exception("Preview did not restart.");
+#if TOOLS
+            Press(Godot.Key.L);
+            Press(Godot.Key.S);
+            if (PreviewMix.Available) Instruction("muted during Live Link");
+            Press(Godot.Key.L);
+            if (PreviewMix.Available) Instruction("Sound ON");
+#endif
+            Press(Godot.Key.S);
+            if (PreviewMix.Available) Instruction("Sound OFF");
+            GD.Print("Verified preview shortcuts and audio labels.");
+        } finally {
+            RemoveChild(preview);
+            preview.QueueFree();
+        }
+    }
+
+    private async Task CheckAudio(Camera3D camera, TsubuNovaEffect effect)
+    {
+        const string path = "res://TsubuNova.audio.json";
+        if (!PreviewMix.Available) {
+            if (FileAccess.FileExists(path)) throw new Exception("Unexpected audio sheet.");
+            return;
+        }
+        using var sheet = System.Text.Json.JsonDocument.Parse(FileAccess.GetFileAsBytes(path));
+        var info = sheet.RootElement;
+        int channels = info.GetProperty("channels").GetInt32();
+        var tracks = info.GetProperty("clips");
+        if (tracks.GetArrayLength() != effect.EffectCount || channels != Framing.AudioChannels ||
+            info.GetProperty("sampleRate").GetInt32() != 48000)
+            throw new Exception("Invalid game sound mapping.");
+        foreach (var row in tracks.EnumerateArray()) {
+            int i = row.GetProperty("index").GetInt32();
+            var id = row.GetProperty("effectId").GetString();
+            if (Library.FindEffectIndex(id) != i ||
+                row.GetProperty("file").GetString() != $"Audio/Clip{(Framing.SharedMix ? 0 : i)}.wav")
+                throw new Exception($"Wrong game sound slot {i}.");
+            using var clip = PreviewMix.Load(i);
+            int frames = row.GetProperty("frames").GetInt32();
+            if (clip == null || clip.Data.Length != frames * channels * 2)
+                throw new Exception($"Invalid PCM for clip {i}.");
+            foreach (bool hit in new[]{false,true}) {
+                var time = Library.Clips[i].EventTime(hit);
+                var sample = row.GetProperty("events").GetProperty(hit ? "hitSample" : "launchSample");
+                if (time < 0 ? sample.ValueKind != System.Text.Json.JsonValueKind.Null :
+                        Math.Abs(sample.GetInt32() - time * 48000.0) > 1.01)
+                    throw new Exception($"Invalid Cast time on clip {i}.");
+            }
+        }
+        if (channels == 1 && (PreviewMix.Level(0) != 1f || PreviewMix.Level(Framing.FarMeters) != 0f ||
+            Math.Abs(PreviewMix.Level((Framing.NearMeters + Framing.FarMeters) * .5f) - .5f) > .001f))
+            throw new Exception("Invalid attenuation.");
+        var mix = new PreviewMix();
+        effect.EffectIndex = 0;
+        effect.Paused = false;
+        effect.Restart();
+        mix.Sync(effect, camera);
+        if (mix.Enabled || mix.Playing) throw new Exception("Sound must stay off on startup.");
+        effect.Paused = true;
+        mix.Toggle();
+        mix.Sync(effect, camera);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        if (mix.Playing) throw new Exception("Enabling audio during pause must stay silent.");
+        effect.Paused = false;
+        mix.Sync(effect, camera);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        if (!mix.Playing) throw new Exception("Expected game sound.");
+        effect.Paused = true;
+        mix.Sync(effect, camera);
+        if (!mix.Paused) throw new Exception("Sound did not follow pause.");
+        mix.Toggle();
+        mix.Toggle();
+        mix.Sync(effect, camera);
+        if (mix.Playing) throw new Exception("Re-enabling audio during pause started playback.");
+        effect.EffectIndex = effect.EffectCount - 1;
+        effect.Restart();
+        mix.Sync(effect, camera);
+        effect.Paused = false;
+        mix.Sync(effect, camera);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        if (mix.Paused || !mix.Playing) throw new Exception("Sound did not follow resume.");
+#if TOOLS
+        effect.LiveLinkEnabled = true;
+        mix.Sync(effect, camera);
+        if (mix.Playing) throw new Exception("Live Link must silence the baked mix.");
+        effect.LiveLinkEnabled = false;
+        mix.Sync(effect, camera);
+#endif
+        mix.Toggle();
+        if (mix.Enabled || mix.Playing) throw new Exception("Sound did not stop.");
+        effect.Paused = true;
+        GD.Print("Verified game sound on ", effect.EffectCount, " clips, channels ", channels);
     }
 
     private async Task CheckDepth(Camera3D camera, TsubuNovaEffect effect)

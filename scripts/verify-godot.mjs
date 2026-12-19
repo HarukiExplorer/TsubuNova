@@ -5,7 +5,7 @@ import {dirname,join,resolve} from 'node:path';
 import {buildShot} from '../web/action.mjs';
 import {colliderFixture,modelFixtures,textureFixture} from '../test/fixtures.mjs';
 import {materialNames,materialStudy} from '../web/materials.mjs';
-import {entries} from '../lib/export.mjs';
+import {exportPackage} from '../lib/export.mjs';
 import {liveFrame,liveKey,liveName,receiptName,receiptBytes} from '../web/live.mjs';
 import {lookDefaults,parseProject} from '../web/project.mjs';
 import {makeLayer,presets} from '../web/presets.mjs';
@@ -35,7 +35,8 @@ if(process.argv.includes('--materials')) {
 }
 const allLevels=process.argv.includes('--levels');
 if(allLevels&&process.argv.includes('--materials')) throw Error('Choose one Godot fixture set.');
-const files=entries(allLevels?[presets[0]]:clips,'godot',undefined,{allLevels});
+const gameAudio=process.argv.includes('--materials')?undefined:{mode:allLevels?'stereo':'spatial'};
+const {files}=exportPackage(allLevels?[presets[0]]:clips,'godot',undefined,{allLevels},{gameAudio});
 const count=allLevels?5:clips.length;
 for(const [file,bytes] of files) {
   const target=join(dir,file);
@@ -81,4 +82,6 @@ if(render&&!allLevels&&!process.argv.includes('--materials')&&(check.match(/Peta
   throw Error('Missing a Sakura Drift coverage check.');
 if(render&&!allLevels&&!process.argv.includes('--materials')&&!check.includes('Verified opaque contact'))
   throw Error('The contact probe did not run.');
+if(gameAudio&&!check.includes('Verified game sound on '+count+' clips'))
+  throw Error('The game sound probe did not run.');
 if(!check.includes('TSUBUNOVA_VERIFIED '+count+' clips')) throw Error('The scene did not finish verification');

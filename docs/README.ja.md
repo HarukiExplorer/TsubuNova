@@ -34,6 +34,7 @@ TsubuNova は自分のPCで動きます。240種類のパーツと72種類の組
 - MCPのゲーム用書き出しに `"gameAudio":{"mode":"spatial"}` を加えると、3D用のモノラルWAVと発射・命中の同期情報が付きます。`stereo` も選択可能です。MCPでは内蔵音のみ合計64 MiBまで。再生はゲーム側で接続します。 ソース版では `node scripts/export.mjs --plan --game-audio stereo` でZIPを作らずに見積もれます。
 - ダウンロード版の**書き出し → ゲーム用ZIPの効果音**でモノラルまたはステレオを選択できます。初期状態では音声なしです。持ち込み音源は配布許諾を確認し、完成ミックスだけを端末内でZIPに追加します。
 - **Unreal Engine 5.8** でビルドエラーと煙が青い四角になる問題を修正。再書き出しと再ビルド後に `TsubuNova.InstallMaterial` を実行してください。新しい名前で作られるため、手動で割り当てた場合は差し替えてください。Windowsでは `UE_ROOT` を設定し、`npm run verify:unreal -- --render` でD3D12の描画を確認できます。 Unity・Godot向けに再書き出しすると、花びらや光の軌跡が滑らかに表示されます。GodotではSakura Driftを開き、カメラを回して輪郭を確認できます。
+- 音声付きで書き出したGodotのデモは **S** で試聴できます。モノラルはカメラとの距離で音量が変わります。起動時とLive Link中は消音です。自作シーンでは別途再生を設定してください。
 <!-- next-release -->
 </details>
 

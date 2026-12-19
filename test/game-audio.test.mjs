@@ -62,7 +62,7 @@ test('Spatial game assets match the mixed soundtrack, Cast event offsets and man
     assert.equal(wav.length,out.summary.gameAudio.wavBytes);
     assert.ok(out.manifest.files[clip.file]);
     for(const [key,value] of off.files)
-      if(!['TsubuNova.manifest.json','README.txt'].includes(key)) assert.deepEqual(out.files.get(key),value);
+      if(!['TsubuNova.manifest.json','README.txt','Framing.cs'].includes(key)) assert.deepEqual(out.files.get(key),value);
   }
 });
 
