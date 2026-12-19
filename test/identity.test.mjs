@@ -14,9 +14,25 @@ import {mergeEdit} from '../web/editing.mjs';
 import {effectId,levelId,validEffectId} from '../web/effect-id.mjs';
 import {parseProject,serializeProject,validate,generationSchema} from '../web/project.mjs';
 import {exportPackage,archive} from '../lib/export.mjs';
-import {manifestName,identities} from '../lib/export-manifest.mjs';
+import {manifestName,identities,planUpdate} from '../lib/export-manifest.mjs';
 
 const first={...presets[0],effectId:'cast_1'},second={...presets[1],effectId:'land-1'};
+test('Schema compatibility follows the wire format across producer versions',()=>{
+  const {manifest}=exportPackage([first],'godot');
+  const update=previous=>planUpdate([first],'godot',null,{previous,changesOnly:true});
+  for(const version of ['4.3.0','4.12.4','5.0.0','10.3.5']) {
+    const previous={...manifest,version};
+    const result=update(previous);
+    assert.equal(result.effects[0].effectId,'cast_1');
+    assert.equal(result.base.version,version);
+    assert.throws(()=>update({...previous,format:'tsubunova.export/2'}));
+    assert.throws(()=>update({...previous,engine:'unity'}));
+    assert.throws(()=>update({...previous,unknown:true}));
+  }
+  for(const version of [5,'','5','5.0','05.0.0','5.-1.0','3.9.0','6.0.0\n',null])
+    assert.throws(()=>update({...manifest,version}));
+});
+
 test('Game IDs are optional, strict and independent of names and generator output',()=>{
   assert.ok(!Object.hasOwn(generationSchema.properties,'effectId'));
   assert.equal(effectId(presets[0]),'solar-vortex');

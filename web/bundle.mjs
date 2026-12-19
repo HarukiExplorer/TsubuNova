@@ -1,3 +1,4 @@
+import {formats} from './formats.mjs';
 import {tr} from './i18n.mjs';
 import {maxCardBytes,parseCard} from './card.mjs';
 import {parseProject,validatedSnapshot} from './project.mjs';
@@ -11,7 +12,7 @@ const projectName='project.tsubunova.json',viewsName='camera.views.json';
 const limits=new Map([['manifest.json',4096],[projectName,65536],['preview.png',maxCardBytes],[viewsName,maxViewBytes]]);
 function check(ok) {if(!ok) throw Error(tr('bundle.invalid'));}
 function manifest(ids,views) {
-  return JSON.stringify({format:'tsubunova.bundle',version:1,recordings:ids,views},null,2)+'\n';
+  return JSON.stringify({...formats.bundle,recordings:ids,views},null,2)+'\n';
 }
 function checkedCard(bytes,text) {
   const {project,view}=parseCard(bytes);

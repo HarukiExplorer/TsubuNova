@@ -1,11 +1,11 @@
 import {version as appVersion} from '../lib/version.mjs';
 import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
 import {schema,validate,instructions,lookDefaults} from '../web/project.mjs';
-import {carriesForces} from '../web/forces.mjs';
-import {shiftLayers,protectLocked} from '../web/editing.mjs';
+import {editProject} from '../web/edit-commands.mjs';
+import {shiftLayers} from '../web/editing.mjs';
 import {buildShot,elements,shotLimits,shotDefaults} from '../web/action.mjs';
 import {editLink,flowLayout} from '../web/effect-graph.mjs';
-import {carriesTravel,removeLayers,timeline} from '../web/timing.mjs';
+import {timeline} from '../web/timing.mjs';
 import {parts,listParts,composeParts,localPart} from '../web/parts.mjs';
 import {extractPart,branchIndices,extractSelection} from '../web/part-reuse.mjs';
 import {materialNames,materialStudy,withMaterial} from '../web/materials.mjs';
@@ -86,38 +86,8 @@ async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shif
   }
   if(!patch)
     throw Error('Supply settings, changes, remove or addLayers.');
-  const before=structuredClone(p);
-  Object.assign(p,settings);
-  const used=new Set();
-  for(const i of [...remove,...changes.map(c=>c.index)]) {
-    if(!p.layers[i]) throw Error('Unknown layer index '+i+'. Check tsubunova_get.');
-    if(used.has(i)) throw Error('Layer '+i+' must only be changed or removed once.');
-    const unlock=changes.find(c=>c.index===i);
-    if(p.layers[i].locked&&!(unlock?.locked===false&&Object.keys(unlock).length===2)) throw Error('Unlock the layer in a separate edit first.');
-    used.add(i);
-  }
-  for(const {index,...patch} of changes) {
-    const l=p.layers[index];
-    if(['shader','wave','rock'].includes(patch.motion)) Object.assign(l,{count:1,trail:0});
-    if(patch.motion==='debris') Object.assign(l,{count:27,trail:0});
-    if(patch.motion==='volume') Object.assign(l,{count:1000,trail:0});
-    if(patch.motion&&patch.motion!==l.motion) {
-      delete l.shader;delete l.surface;delete l.depth;
-      delete l.mesh;delete l.texture;
-      if(!carriesTravel(patch)) delete l.travel;
-      if(!carriesForces(patch)) delete l.physics;
-      if(patch.motion!=='volume') {
-        if(l.shape==='dust') l.shape='mist';
-        delete l.linger;
-        if(l.keys) l.keys=l.keys.filter(k=>k.channel!=='heat');
-      }
-    }
-    Object.assign(l,patch);
-  }
-  p.layers=removeLayers(p.layers,remove).concat(addLayers.map(l=>complete(l,p)));
-  if(!p.look&&p.layers.some(l=>l.motion==='volume'&&l.shader)) p.look={...lookDefaults};
-  protectLocked(before,validate(p),remove);
-  return {...await saveWithCheck(store,p),baseId:id};
+  const next=editProject(p,{settings,changes,remove,addLayers},complete);
+  return {...await saveWithCheck(store,next),baseId:id};
 }
 function compose(store,{name,baseId,replaceIndex,grouped,parts:items}) {
   if(replaceIndex!==undefined&&!baseId) throw Error('replaceIndex requires baseId.');

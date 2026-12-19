@@ -1,3 +1,4 @@
+import {editProject} from './edit-commands.mjs';
 import {tr} from './i18n.mjs';
 import {curves} from './curves.mjs';
 import {follows,continuous,carriesTravel} from './timing.mjs';
@@ -167,44 +168,11 @@ export function bindInspector({bytes,button,el,slider,notice,download,current,cl
       const value=Object.hasOwn(choices,current)?current:'spark';
       select.value=value;
       select.onchange=()=>{
-        const replacement={...layer,[key]:select.value};
-        if(replacement.shape==='petal') {
-          if(continuous(replacement)) replacement.trail=0;
-          else replacement.shape='spark';
-        }
-        if(key==='motion') {
-          if(replacement.motion!=='rock') delete replacement.mesh;
-          if(replacement.motion!=='shader') delete replacement.texture;
-          if(!carriesTravel(replacement)) delete replacement.travel;
-          if(!carriesForces(replacement)) delete replacement.physics;
-          if(replacement.motion==='ice') {replacement.shape='shard';replacement.trail=0;}
-          if(['wave','horizon','ground','shader'].includes(replacement.motion)) {replacement.trail=0;replacement.count=1;}
-          if(['rock','volume'].includes(replacement.motion)) {
-            const stone=replacement.motion==='rock';
-            Object.assign(replacement,{count:stone?1:Math.min(1024,8192-total(project)+layer.count),size:stone?42:27,
-              radius:0,height:0,trail:0,gravity:0,offset:project.focus,turns:.6});
-          }
-          if(replacement.motion==='debris') Object.assign(replacement,{count:Math.min(27,8192-total(project)+layer.count),
-            size:8,radius:226,height:144,gravity:-620,offset:25,turns:2,spread:.8,trail:0});
-          if(replacement.motion!=='volume') {
-            if(replacement.shape==='dust') replacement.shape='mist';
-            delete replacement.linger;
-            if(replacement.keys) replacement.keys=replacement.keys.filter(k=>k.channel!=='heat');
-          }
-          if(hasSurface(replacement)) {
-            replacement.surface='shell';replacement.depth=depthOf({motion:replacement.motion});
-            if(replacement.motion==='shader'&&replacement.shape==='mist') replacement.shape='spark';
-          } else {delete replacement.surface;delete replacement.depth;}
-          if(replacement.motion==='shader') replacement.shader=starter;
-          else delete replacement.shader;
-        }
-        if(key==='surface'&&replacement.motion==='shader'&&replacement.surface!=='plane'&&replacement.shape==='mist') replacement.shape='spark';
-        const candidate=structuredClone(project);
-        candidate.layers[selected]=replacement;
-        try {validate(candidate);prepare(candidate);}
-        catch(e) {notice(e.message);select.value=value;return;}
-        if(replacement.motion==='volume'&&!candidate.look) candidate.look={...lookDefaults};
-        commit(candidate);
+        try {
+          const candidate=editProject(project,{changes:[{index:selected,[key]:select.value}]});
+          prepare(candidate);
+          commit(candidate);
+        } catch(e) {notice(e.message);select.value=value;}
       };
       field(key==='shape'&&layer.motion==='shader'?tr('main.orientation'):key==='shape'&&layer.motion==='volume'?tr('main.emission'):label,select);
     }

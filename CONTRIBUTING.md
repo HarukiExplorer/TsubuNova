@@ -87,6 +87,12 @@ npm run verify:gpu
 
 Edit [English](web/locales/en.mjs), [Japanese](web/locales/ja.mjs), [Simplified Chinese](web/locales/zh-CN.mjs) and [Korean](web/locales/ko.mjs) together. Keep message keys and named placeholders consistent. Use `tr` when a message is displayed, especially in long-lived panels. Never translate project data, shader source or MCP identifiers in place. Check the language menu, labels and tooltips, and confirm a typed prompt survives a switch.
 
+## Release cadence
+
+Use small commits and reviewable feature PRs. Group related improvements into one release. Keep the current release number during development and describe the changes for main in all four READMEs. After the combined checks, update the version and the release highlights once in a dedicated PR. An urgent fix may warrant its own release.
+
+Project, view, card, portable project, pack, game manifest and runtime formats are versioned independently of application releases. Preserve existing payloads and IDs on read. When a format changes, add a compatibility test with a previous export and a rejection test for unsupported data.
+
 ## Prepare downloads for GitHub Releases
 
 Before tagging, update the package and lockfile, [runtime version](lib/version.mjs) and Unreal plugin descriptor together. Update the short release highlights in all four READMEs, including the new `v<version>`. The release check verifies version numbers, download links and gallery references.

@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inflateSync} from 'node:zlib';
+import {variations} from '../web/variations.mjs';
+import {presets} from '../web/presets.mjs';
+import {connect,temp} from './mcp-client.mjs';
+
+test('MCP produces a deterministic in-chat PNG from Wasm at the requested time',async t=>{
+  const {raw,call}=await connect(t,temp());
+  const {id}=await call('create',{name:'Blue',preset:'frost-nova'});
+  const render=time=>raw('preview',{id,time,size:256});
+  const a=await render(.4),b=await render(.4),c=await render(.8);
+  assert.equal(a.structuredContent.time,.4);
+  const pic=a.content[1];
+  assert.equal(pic.type,'image');assert.equal(pic.mimeType,'image/png');
+  assert.equal(pic.data,b.content[1].data);assert.notEqual(pic.data,c.content[1].data);
+  const png=Buffer.from(pic.data,'base64');
+  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16),256);
+  const rgb=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+  assert.equal(rgb.length,256*(3*256+1));
+  assert.ok(rgb.some(n=>n>240));
+});
+
+test('MCP compares all quality levels without writing, then saves a single named level',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const id='solar-vortex';
+  const review=await raw('detail_levels',{id,time:.4});
+  assert.ok(!review.isError);
+  const {rows,layout,time}=review.structuredContent;
+  assert.equal(rows.length,5);
+  assert.equal(layout.rows,5);assert.equal(layout.columns,6);
+  assert.equal(time,.4);
+  assert.equal(review.content[1].mimeType,'image/png');
+  assert.equal((await call('list')).totalSaved,0);
+  const result=await call('apply_detail',{id,level:'low'});
+  assert.equal(result.stats.particles,rows[4].particles);
+  assert.equal(result.stats.quads,rows[4].quads);
+  assert.ok(result.changed);
+  assert.equal((await call('list')).totalSaved,1);
+  assert.ok((await raw('apply_detail',{id,level:'max'})).isError);
+  assert.ok((await raw('detail_levels',{id,time:30})).isError);
+});
+
+test('MCP previews nine candidates without saving, then saves only the requested slot',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const options={id:'solar-vortex',seed:1618,amount:.8,indices:[0],change:['palette']};
+  const original=await call('list');
+  const response=await raw('variations',{...options,yaw:45,pitch:30,time:.2});
+  assert.ok(!response.isError,response.content[0].text);
+  assert.equal(response.content[1].mimeType,'image/png');
+  const {slots,layout}=response.structuredContent;
+  assert.equal(layout.columns,3);assert.equal(layout.rows,3);
+  assert.equal(slots.length,9);
+  assert.equal(slots[4].frame.time,.2);
+  assert.equal(slots[4].frame.yaw,45);
+  assert.deepEqual(original,await call('list'));
+  const made=await call('apply_variation',{...options,slot:4});
+  const {project}=await call('get',{id:made.id});
+  assert.equal(made.theme,slots[4].theme);
+  assert.deepEqual(project,variations(presets[0],options)[4].project);
+  assert.equal(made.id,(await call('apply_variation',{...options,slot:4})).id);
+  assert.ok((await raw('apply_variation',{...options,slot:9})).isError);
+  assert.ok((await raw('variations',{...options,time:30})).isError);
+  assert.ok((await raw('variations',{...options,indices:[0,0]})).isError);
+});
+
+test('MCP analyzes and compares contact sheets and preserves the source when tuning',async t=>{
+  const client=await connect(t,temp());
+  const id='solar-vortex';
+  const a=await client.raw('render_sequence',{id,times:[.3,1,1.1],width:192});
+  assert.equal(a.content[1].mimeType,'image/png');
+  assert.equal(a.structuredContent.layout.columns,3);
+  assert.deepEqual(a.structuredContent.frames.map(f=>f.time),[.3,1,1.1]);
+  const b=await client.call('preview_multiview',{id,time:.4});
+  assert.equal(b.frames.length,6);
+  assert.equal(new Set(b.frames.map(f=>f.time)).size,1);
+  const c=await client.call('analyze_quality',{id});
+  assert.equal(c.frames.length,12);
+  assert.deepEqual(b.frames.map(f=>[f.yaw,f.pitch]),[[0,0],[-90,0],[180,0],[90,0],[0,90],[0,-90]]);
+  assert.deepEqual(c.frames.slice(6).map(f=>f.direction),['front','right','back','left','top','bottom']);
+  assert.ok(c.summary.retention>0&&c.summary.retention<=1);
+  assert.ok(c.summary.coverage>0);
+  assert.ok(c.performance.heat.peak>0);
+  assert.equal(c.performance.layers.length,presets[0].layers.length);
+  const d=await client.call('optimize',{id,maxParticles:125,profile:'mobile'});
+  assert.ok(d.before.quads>d.after.quads);
+  assert.ok((await client.raw('optimize',{id,profile:'other'})).isError);
+  assert.ok(d.after.particles<=125);assert.notEqual(d.id,id);
+  const pair=await client.call('compare',{before:id,after:d.id,times:[.2,.7]});
+  assert.equal(pair.layout.rows,2);assert.equal(pair.frames.length,4);
+  assert.equal((await client.raw('render_sequence',{id,times:[28]})).isError,true);
+});
