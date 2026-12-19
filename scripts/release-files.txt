@@ -112,6 +112,7 @@ scripts/parts-gallery.mjs
 scripts/portable.cmd
 scripts/release-files.txt
 scripts/render.mjs
+scripts/runtime.mjs
 scripts/spatial.mjs
 scripts/verify-godot.mjs
 scripts/verify-gpu.mjs
@@ -304,6 +305,7 @@ web/recipes.mjs
 web/recording.mjs
 web/renderer.mjs
 web/review.mjs
+web/runtime-schema.mjs
 web/score.mjs
 web/sfx-panel.mjs
 web/shader-panel.mjs

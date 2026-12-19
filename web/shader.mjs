@@ -1,3 +1,4 @@
+import {runtime} from './runtime-schema.mjs';
 import {tr} from './i18n.mjs';
 // Parse scalar fragment programs once. Only known operations, numeric literals and
 // internal register numbers may reach the GPU compiler or the CPU interpreter.
@@ -146,7 +147,7 @@ export function shaderPlan(projects) {
     });
     if(unique.size>8||length>12288) throw Error(tr('shader.limit'));
   }
-  if(programs.length>32) throw Error(tr('shader.batch'));
+  if(programs.length>runtime.ShaderSlots) throw Error(tr('shader.batch'));
   return {programs,slots,materials};
 }
 
