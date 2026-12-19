@@ -271,6 +271,16 @@ For a repeating motion, match the layer's cycles to the project duration and acc
 
 A project has 1–24 layers and a total particle budget of 8,192, including hidden layers. Keep the serialized project within 64 KiB. [The project schema](../web/project.mjs) defines limits for individual settings.
 
+### Edit a group of keys
+
+Select **Animation → Glow** and try the pulse preset. Shift-click two or more numbered keys or points. Drag the selection, or type a new value or time for the active point to offset all of them. The selection stops before neighboring keys. The first and last progress keys stay pinned. Pick a percent step or a project frame rate for snapping. Hold Alt while dragging to ignore it.
+
+**Copy keys** keeps a private copy in this editor tab. Seek, choose a destination curve and **Paste here**. The earliest copied key lands at the playhead, preserving relative positions in layer time. Occupied times, invalid levels and backward progress are refused. Ctrl/Cmd+C and Ctrl/Cmd+V work while a curve button has focus. The clipboard clears on reload.
+
+For fire or a quick impact, try **Ignite and decay** on Glow, then **Cool to embers** on Color. Pick a bright start and a darker end color for this layer. The curves use layer-relative time.
+
+For a segment, select its **starting** key and choose **Bézier**. Drag either handle in the square or enter the X/Y percentages. X controls time and Y controls the amount of change. Each handle stays within 0–100%. Dragging a handle edits the active segment. The two points can coincide, so the fields are also useful for separating them. AI revisions preserve channels with these controls.
+
 ### Connect layers in the Effect Graph
 
 [Open Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) or load the [project file](../examples/PulseRelay.tsubunova.json) and choose **Graph**. The blue Crown opens 75% of the way through Gather. Change **Position (%)** to 50. With a one-second Gather, Crown now starts at 0.500 s. The Arc starts 180 ms after Crown and moves with it. Wave still waits for Gather to finish. Play the effect with **SE** on to hear the timing change.
