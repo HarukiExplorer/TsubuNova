@@ -416,6 +416,8 @@ export default {
   "identity.duplicate": "이름으로 만든 ID가 중복됩니다. 고유한 게임 ID를 지정하고 전체를 새로 내보내세요.",
   "identity.missing": "지난 ID {id}이(가) 없습니다. 게임 ID를 복구하거나 새로 전체를 내보내세요.",
   "main.fileChanged": "파일을 여는 동안 프로젝트가 변경되어 편집 내용을 유지했습니다. 교체하려면 다시 열어 주세요.",
+  "fast.mode": "경량 재생",
+  "fast.hint": "재생 시 픽셀 수를 줄이고 연기를 32³ 격자로 계산합니다. 일시 정지하면 원래 품질로 돌아갑니다. 파일에는 영향을 주지 않습니다.",
   "main.restore": "마지막 프로젝트를 복원할 수 없습니다.",
   "main.autosave": "자동 저장에 실패했습니다. 저장을 눌러 프로젝트를 JSON으로 내려받으세요.",
   "main.count": "입자 {count}개",

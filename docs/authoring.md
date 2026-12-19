@@ -312,6 +312,12 @@ Add a volume and choose a source such as fire, smoke, jet or dust. **Follow path
 
 **Look** controls exposure, bloom, contrast, firelight, shadows and turbulence. WebGPU supports smoke grids of 32³, 64³ and 128³. The browser uses a 32³ fallback when WebGPU is unavailable. The game runtimes play cached light and density, using 32³ at low and medium quality or 64³ at high quality. A particle-only look skips this cache. The engine's camera, exposure and bloom also influence the result.
 
+### Reduce playback cost
+
+Toggle **Fast preview** beside the FPS counter. It uses at most one preview pixel per CSS pixel with a 1280 × 720 pixel budget and limits WebGPU smoke to 32³ during playback. Pausing, scrubbing and frame inspection restore your selected Look. The switch is remembered on this browser. Exported stills, movies, game files and the project are unchanged.
+
+For fast playback or close views at 1.5× zoom and above, the WebGL instancing path skips primitives entirely beyond the same edge of the image. This saves GPU uploads at the cost of extra visibility tests. Curves crossing the frame stay visible. The quality report still evaluates the complete effect.
+
 ### Particle and smoke quality
 
 - Open **Parts → New effect → Combinations**, search for `sleet-squall`, apply it and orbit the preview. On WebGL 2 the status shows **Instanced particles** when TsubuNova sends a compact set of sparks and trails to the GPU. The C++ simulation still determines each particle's position, width, light and timing.

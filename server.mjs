@@ -101,6 +101,7 @@ const assets=new Set([
   'portable-zip.mjs',
   'presets.mjs',
   'presets.png',
+  'preview-budget.mjs',
   'project-io.mjs',
   'project.mjs',
   'projects.mjs',
