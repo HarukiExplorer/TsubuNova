@@ -1,3 +1,4 @@
+import {localLimit,shelfLimit} from './part-reuse.mjs';
 import {variationTime} from './variations.mjs';
 import {partAtlas} from './parts.mjs';
 import {tr,language} from './i18n.mjs';
@@ -18,15 +19,36 @@ export function packActions() {
 async function drawCovers(dialog,list,items,thumbnail) {
   let draw;
   try {draw=await thumbnail();} catch {return;}
-  for(const [i,{project}] of items.entries()) {
-    await new Promise(resolve=>requestAnimationFrame(resolve));
-    if(!dialog.open||!list.isConnected) return;
-    const canvas=list.children[i].querySelector('canvas');
+  if(!dialog.open||!list.isConnected) return;
+  const rows=Array.from(list.children);
+  const queue=new Set();
+  let frame;
+  function next() {
+    frame=null;
+    if(!queue.size||!dialog.open||!list.isConnected) return;
+    const row=queue.values().next().value;
+    queue.delete(row);
+    const {project}=items[rows.indexOf(row)];
+    const canvas=row.querySelector('canvas');
     try {
       draw(project,variationTime(project),canvas);
       canvas.hidden=false;
     } catch {canvas.hidden=true;}
+    observer.unobserve(row);
+    if(queue.size) frame=requestAnimationFrame(next);
   }
+  const observer=new IntersectionObserver(changes=>{
+    for(const {target,isIntersecting} of changes) {
+      if(isIntersecting) queue.add(target);
+      else queue.delete(target);
+    }
+    if(queue.size&&!frame) frame=requestAnimationFrame(next);
+  },{root:list,rootMargin:'150px'});
+  for(const row of rows) observer.observe(row);
+  dialog.addEventListener('close',()=>{
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+  },{once:true});
 }
 
 // Keep the existing stack, orbit and playhead intact underneath this dialog.
@@ -104,9 +126,11 @@ export function bindPartPacks({root,active,entries,add,download,tell,el,pause,th
     function refresh() {
       const chosen=selection(),n=chosen.length,ids=packRecordings(chosen);
       const supplied=importing?originals(ids).length:ids.length;
-      all.checked=n===items.length;
+      const max=Math.min(items.length,shelfLimit);
+      for(const box of checks) box.disabled=n>=max&&!box.checked;
+      all.checked=n===max;
       all.indeterminate=n>0&&!all.checked;
-      $('pack-count').textContent=n+' / '+items.length;
+      $('pack-count').textContent=n+' / '+max;
       $('pack-notice').textContent=tr(importing?'pack.readHint':'pack.writeHint',{n:ids.length,count:supplied});
       $('pack-opt').hidden=!supplied;
       // Changing the selection invalidates consent for its original files.
@@ -114,7 +138,11 @@ export function bindPartPacks({root,active,entries,add,download,tell,el,pause,th
       status.textContent='';
       go.disabled=!n;
     }
-    all.onchange=()=>{for(const box of checks) box.checked=all.checked;refresh();};
+    if(items.length>shelfLimit) all.nextSibling.textContent=' '+tr('pack.first',{n:shelfLimit})+' ';
+    all.onchange=()=>{
+      for(const [i,box] of checks.entries()) box.checked=all.checked&&i<shelfLimit;
+      refresh();
+    };
     cancel.onclick=()=>dialog.close();
     go.onclick=async()=>{
       const chosen=selection();
@@ -126,10 +154,10 @@ export function bindPartPacks({root,active,entries,add,download,tell,el,pause,th
       try {
         if(importing) {
           const selected={entries:chosen,audio:originals(packRecordings(chosen))};
-          const result=await installPartPack(selected,entries(),{includeAudio,job:soundJob,
+          const result=await installPartPack(selected,entries(),{includeAudio,job:soundJob,capacity:localLimit,
             save:parts=>{
               if(!active()||!dialog.open) throw Error(tr('reuse.storage'));
-              add(parts);
+              return add(parts);
             }});
           tell(tr('pack.imported',result));
         } else {

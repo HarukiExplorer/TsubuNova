@@ -80,13 +80,13 @@ export async function readPartPack(bytes) {
 // The worker publishes its batch only after every recording decodes. A
 // different tab can still change the shelf while the worker is busy. Undo
 // newly added clips on a late storage error without removing prior links.
-export async function installPartPack(pack,existing,{includeAudio=false,job,save}) {
-  const selected=new Set(newProjects(pack.entries.map(e=>e.project),existing));
+export async function installPartPack(pack,existing,{includeAudio=false,job,save,capacity=shelfLimit}) {
+  const selected=new Set(newProjects(pack.entries.map(e=>e.project),existing,capacity));
   const entries=pack.entries.filter(e=>selected.has(e.project));
   const audio=includeAudio===true?pack.audio:[];
   const linked=audio.length?await job('import-clips',null,{audio,trackAdded:true}):[];
   try {
-    save(entries);
+    await save(entries);
   } catch(e) {
     await Promise.all(linked.filter(clip=>clip.added).map(({id})=>job('forget',null,{id})));
     throw e;
