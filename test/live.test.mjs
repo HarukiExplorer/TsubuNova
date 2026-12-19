@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {entries} from '../lib/export.mjs';
-import {liveBytes,liveFrame,liveKey,liveIdentity,liveName,keyString,liveStride} from '../web/live.mjs';
+import {liveBytes,liveFrame,liveKey,liveIdentity,liveName,keyString,liveStride,receiptName,receiptBytes,receiptIdentity,liveLimit,validLiveSize} from '../web/live.mjs';
 import {inspectLive} from '../web/live-session.mjs';
 import {forceFixture,spatialFixture} from './fixtures.mjs';
 
@@ -22,6 +22,7 @@ test('Export one inactive file per clip, with matching keys across all three tar
   for(const target of ['unity','godot','unreal']) {
     const one=entries([p],target);
     assert.deepEqual(one.get(liveName),Buffer.from(idle));
+    assert.deepEqual(one.get(receiptName),Buffer.from(receiptBytes(id)));
     const data=entries([p,q],target);
     assert.ok(!data.has(liveName));
     assert.deepEqual(data.get('Live/0/'+liveName),Buffer.from(idle));
@@ -75,6 +76,40 @@ async function fixture() {
     }};
   return {p,id,f};
 }
+
+test('Receipt tracking is opt-in and confirms only the latest accepted request',async()=>{
+  const {p,id,f}=await fixture(),session=await (await inspectLive(f,p))();
+  const ack={kind:'file',name:receiptName,data:receiptBytes(id),getFile(){return new Blob([this.data]);}};
+  assert.equal(receiptIdentity(ack.data),keyString(id));
+  assert.ok(validLiveSize(liveLimit));
+  await session.send(p,1);
+  assert.equal(receiptBytes(id,f.data),null);
+  assert.equal(await session.received(),false);
+  await assert.rejects(session.monitor(f),{code:'receipt'});
+  await assert.rejects(session.monitor({...ack,data:receiptBytes(await liveKey({...p,seed:p.seed+1}))}),{code:'receipt'});
+  await assert.rejects(session.monitor({...ack,getFile:()=>({size:37,arrayBuffer:assert.fail})}),{code:'receipt'});
+  await session.monitor(ack);
+  assert.equal(session.monitoring,true);
+  await session.send(p,1);
+  assert.equal(f.data.length,liveBytes(p.layers.length)+8);
+  assert.equal(await session.received(),false);
+  const first=receiptBytes(id,f.data);
+  ack.data=first.slice();
+  assert.equal(await session.received(),true);
+  await session.send(p,1);
+  assert.equal(await session.received(),false);
+  ack.data=receiptBytes(id,f.data);
+  assert.notDeepEqual(ack.data,first);
+  assert.equal(await session.received(),true);
+  ack.data[24]^=1;
+  await assert.rejects(session.received(),{code:'receipt'});
+  await session.stop();
+  assert.equal(f.data.length,liveBytes(p.layers.length));
+  assert.equal(armed(f.data),0);
+  assert.equal(await session.received(),false);
+  assert.equal(f.requests,1);
+  assert.throws(()=>liveFrame(p,id,{request:new Uint8Array(9)}));
+});
 
 test('Reject unknown targets before permission and bound reads before allocating a buffer',async()=>{
   const {p,f}=await fixture();

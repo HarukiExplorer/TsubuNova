@@ -1,5 +1,4 @@
-import {checksum} from './card.mjs';
-import {keyString,liveBytes,liveFrame,liveIdentity,liveKey,liveName} from './live.mjs';
+import {keyString,validLiveSize,inactiveFrame,liveFrame,liveIdentity,liveKey,liveName,receiptBytes,receiptIdentity,receiptName,receiptSize} from './live.mjs';
 
 const equal=(a,b)=>a.length===b.length&&a.every((value,i)=>value===b[i]);
 const fault=code=>Object.assign(Error('Live Link: '+code),{code});
@@ -7,17 +6,18 @@ const fault=code=>Object.assign(Error('Live Link: '+code),{code});
 async function read(handle) {
   if(handle?.kind!=='file'||handle.name!==liveName) throw fault('invalid');
   const file=await handle.getFile();
-  if(file.size<liveBytes(1)||file.size>liveBytes(24)) throw fault('invalid');
+  if(!validLiveSize(file.size)) throw fault('invalid');
   const bytes=new Uint8Array(await file.arrayBuffer());
   if(!liveIdentity(bytes)) throw fault('invalid');
   return bytes;
 }
 
-function inactive(previous) {
-  const bytes=previous.slice();
-  const view=new DataView(bytes.buffer);
-  view.setUint32(20,0,true);
-  view.setUint32(bytes.length-4,checksum(bytes,0,bytes.length-4),true);
+async function receipt(handle,key) {
+  if(handle?.kind!=='file'||handle.name!==receiptName) throw fault('receipt');
+  const f=await handle.getFile();
+  if(f.size!==receiptSize) throw fault('receipt');
+  const bytes=new Uint8Array(await f.arrayBuffer());
+  if(receiptIdentity(bytes)!==keyString(key)) throw fault('receipt');
   return bytes;
 }
 
@@ -32,7 +32,7 @@ export async function inspectLive(handle,project) {
     if(begun) throw fault('closed');
     begun=true;
     if(await handle.requestPermission({mode:'readwrite'})!=='granted') throw fault('denied');
-    let stopped=false,pending=Promise.resolve(),writes=0;
+    let stopped=false,pending=Promise.resolve(),writes=0,monitor,expected;
     async function commit(next) {
       if(!equal(await read(handle),previous)) throw fault('changed');
       if(equal(next,previous)) return;
@@ -56,20 +56,35 @@ export async function inspectLive(handle,project) {
     }
     return {
       get writes() {return writes;},
+      get monitoring() {return !!monitor;},
+      async monitor(handle) {
+        await receipt(handle,key);
+        if(stopped) throw fault('closed');
+        monitor=handle;expected=null;
+      },
+      async received() {
+        if(stopped||!monitor||!expected) return false;
+        const request=expected;
+        const bytes=await receipt(monitor,key);
+        return !stopped&&expected===request&&equal(bytes,request);
+      },
       send(project,time) {
         const snapshot=structuredClone(project);
         return enqueue(async()=>{
           if(stopped) return;
           const matches=equal(key,await liveKey(snapshot));
           if(stopped) return;
-          const bytes=matches?liveFrame(snapshot,key,{time}):inactive(previous);
+          const request=monitor&&matches?crypto.getRandomValues(new Uint8Array(8)):undefined;
+          const bytes=matches?liveFrame(snapshot,key,{time,request}):inactiveFrame(previous);
+          expected=null;
           await commit(bytes);
+          if(request) expected=receiptBytes(key,bytes);
           return matches?'sent':'different';
         });
       },
       stop() {
         if(!stopped) {
-          enqueue(()=>commit(inactive(previous)));
+          enqueue(()=>commit(inactiveFrame(previous)));
           stopped=true;
         }
         return pending;
