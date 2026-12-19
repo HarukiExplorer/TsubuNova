@@ -39,6 +39,15 @@ constexpr int SurfaceRings = 12;
 constexpr int TextureSteps = 64;
 constexpr int ShaderSlots = 32;
 constexpr int RockShaderBase = 128;
+constexpr int ProfileStride = 4;
+constexpr int MediumSectors = 72;
+constexpr int MediumRings = 12;
+constexpr int LowSectors = 64;
+constexpr int LowRings = 8;
+constexpr int GridMedium = 1;
+constexpr int GridLow = 2;
+constexpr int GridAuto = 3;
+constexpr int GridCompact = 4;
 // END GENERATED RUNTIME
 constexpr float Tau = 6.28318530718f;
 
@@ -213,6 +222,24 @@ struct Vertex {
     // is no camera input. Closing the seam at angle zero keeps the edges exact.
     constexpr int SurfaceQuads = 2*SurfaceSectors*SurfaceRings;
 
+    // The low two profile bits preserve the existing shape ID. A fixed
+    // grid uses fewer slots in exported clips. Auto morphs the intermediate
+    // vertices into their neighbours and keeps the clip's offsets stable.
+    inline int SectorsFor(int grid) {
+        return grid==GridCompact?SurfaceSectors/2:
+               grid==GridLow?LowSectors:
+               grid==GridMedium?MediumSectors:SurfaceSectors;
+    }
+    inline int RingsFor(int grid) {
+        return grid==GridCompact?SurfaceRings/2:
+               grid==GridLow?LowRings:
+               grid==GridMedium?MediumRings:SurfaceRings;
+    }
+    inline int QuadsForSurface(int profile) {
+        int grid=profile/ProfileStride;
+        return 2*SectorsFor(grid)*RingsFor(grid);
+    }
+
     // Vertex colours carry the premultiplied drawing so one small RGB grid
     // works in every player without extra samplers, file IO or image codecs.
     constexpr int TextureQuads = TextureSteps*TextureSteps;
@@ -255,9 +282,11 @@ struct Vertex {
 
     inline Vertex SurfacePoint(Vec center,Vec axisX,Vec axisY,Vec axisZ,Vec tint,
             float energy,float style,int profile,float depth,float phase,float spin,
-            float side,int sector,int ring,bool shader) {
-        float a=sector==SurfaceSectors?0.0f:Tau*sector/SurfaceSectors;
-        float f=(float)ring/SurfaceRings;
+            float side,int sector,int ring,bool shader,int sectors,int rings,float morph) {
+        float uGrid=sector-(sector%2)*morph;
+        float vGrid=ring-(ring%2)*morph;
+        float a=sector==sectors?0.0f:Tau*uGrid/sectors;
+        float f=vGrid/rings;
         float h,r,uv,angle=a+spin;
         if(profile==ProfileId::Petals) {
             float wave=Cos(3.0f*(a+0.50f*f)+phase+0.18f*Sin(6.0f*f+phase)+side*0.58f);
@@ -268,8 +297,8 @@ struct Vertex {
             angle+=side*(0.04f+0.22f*f);
         } else {
             float latitude=Tau*0.25f*f;
-            uv=r=ring==SurfaceRings?1.0f:Sin(latitude);
-            h=ring==SurfaceRings?0.0f:side*depth*Cos(latitude);
+            uv=r=ring==rings?1.0f:Sin(latitude);
+            h=ring==rings?0.0f:side*depth*Cos(latitude);
         }
         // A pressure wave rolls out in three dimensions. Displace both
         // halves together to keep a continuous equator at the shock front.
@@ -291,24 +320,34 @@ struct Vertex {
     }
 
     template<class Sink> inline void SurfaceMesh(Vec center,Vec axisX,Vec axisY,Vec axisZ,Vec tint,float energy,float style,
-            int profile,float depth,float phase,float spin,bool shader,Sink& Emit) {
+            int profile,float depth,float phase,float spin,bool shader,float lod,Sink& Emit) {
+        int grid=profile/ProfileStride;
+        int sectors=SectorsFor(grid),rings=RingsFor(grid);
+        int allocated=2*sectors*rings;
+        profile%=ProfileStride;
+        float morph=grid==GridAuto?Fade(lod):0.0f;
+        if(morph>=1.0f) {
+            sectors/=2;rings/=2;morph=0.0f;
+        }
         if(!shader&&style>=14.0f) {
             Vec originalX=axisX;
             axisX=originalX*0.946f+axisY*0.324f;
             axisY=(axisY*0.946f-originalX*0.324f)*0.73f;
         }
         for(int side=-1;side<=1;side+=2) {
-            for(int sector=0;sector<SurfaceSectors;sector++) {
-                Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader);
+            for(int sector=0;sector<sectors;sector++) {
+                Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader,sectors,rings,morph);
                 Vertex b=a;
-                for(int ring=1;ring<=SurfaceRings;ring++) {
-                    Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader);
-                    Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader);
+                for(int ring=1;ring<=rings;ring++) {
+                    Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader,sectors,rings,morph);
+                    Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader,sectors,rings,morph);
                     Emit(a,b,c,d);
                     a=d;b=c;
                 }
             }
         }
+        int padding=allocated-2*sectors*rings;
+        if(padding>0) {for(int i=0;i<padding;i++) Emit(Vertex{},Vertex{},Vertex{},Vertex{});}
     }
 
     // Four tapered faces and four cut tips use the same eight-quad
@@ -684,7 +723,7 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
     const bool Curved = (Custom || Wave) && L.Profile != ProfileId::Plane;
     const bool Crystal = L.Path==Motion::Ice && L.Sprite==Shape::Shard;
     const int Quads = L.Texture && L.Count>0 ? TextureQuads*(Curved?2:1) :
-                      Curved && L.Count>0 ? SurfaceQuads : L.Count*((Ribbon||Crystal)?TrailSteps:1);
+                      Curved && L.Count>0 ? QuadsForSurface(L.Profile) : L.Count*((Ribbon||Crystal)?TrailSteps:1);
     if (!Quads) return;
     const bool Ground=L.Path==Motion::Ground, Fire=L.Path==Motion::Fireball, Ice=L.Path==Motion::Ice;
     const bool Bolt=L.Path==Motion::Bolt, Flight=L.Path==Motion::Arc || L.Path==Motion::Surge;
@@ -719,7 +758,7 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
                 TextureMesh(C,X,Y,Z,Color,E,Style,L.Profile,L.Depth,Clock*Tau,Clock*Tau*L.Turns,L.Texture,Emit);
                 return;
             }
-            SurfaceMesh(C,X,Y,Z,Tint,E,Style,L.Profile,L.Depth,Clock*Tau,Clock*Tau*L.Turns,Custom,Emit);
+            SurfaceMesh(C,X,Y,Z,Tint,E,Style,L.Profile,L.Depth,Clock*Tau,Clock*Tau*L.Turns,Custom,Lod,Emit);
             return;
         }
         Emit(Vertex{C-X-Y,-1,-1,Tint,E,Style},Vertex{C+X-Y,1,-1,Tint,E,Style},

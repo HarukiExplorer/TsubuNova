@@ -24,9 +24,12 @@ export function buildSpatial() {
     const spike='V basePoint,V rise,V axis,float width,float phase,V tint,float energy,V right,V up,';
     let surface=readFileSync('core/surface.inc','utf8').replaceAll('\r','').trimEnd()
       .replaceAll('SURFACE_CONSTANT',cs?'internal const':'constexpr')
+      .replaceAll('SURFACE_HELPER',cs?'internal static':'inline')
+      .replaceAll('EMPTY_SURFACE',cs?'Array.Clear(vertices,n,padding*4);n+=padding*4;':
+        'for(int i=0;i<padding;i++) Emit(Vertex{},Vertex{},Vertex{},Vertex{});')
       .replace('SURFACE_SIGNATURE',cs?
-        'static void SurfaceMesh('+args+'Vertex[] vertices,ref int n)':
-        'template<class Sink> inline void SurfaceMesh('+args+'Sink& Emit)')
+        'static void SurfaceMesh('+args+'float lod,Vertex[] vertices,ref int n)':
+        'template<class Sink> inline void SurfaceMesh('+args+'float lod,Sink& Emit)')
       .replace('TEXTURE_SIGNATURE',cs?
         'static void TextureMesh('+pixels+'Vertex[] vertices,ref int n)':
         'template<class Sink> inline void TextureMesh('+pixels+'Sink& Emit)')

@@ -13,7 +13,9 @@ export const scalarFields=Object.freeze([
 export const runtime=Object.freeze({
   MaxLayers:24,MaxParticles:8192,MaxKeys:32,MaxSpatial:6,MaxTextures:3,
   MaxSpatialQuads:3072,RockQuads:1536,TrailSteps:8,SurfaceSectors:96,SurfaceRings:12,
-  TextureSteps:64,ShaderSlots:32,RockShaderBase:128
+  TextureSteps:64,ShaderSlots:32,RockShaderBase:128,
+  ProfileStride:4,MediumSectors:72,MediumRings:12,LowSectors:64,LowRings:8,
+  GridMedium:1,GridLow:2,GridAuto:3,GridCompact:4
 });
 export const defaultLook=Object.freeze({
   quality:'medium',exposure:0,bloom:.8,contrast:1.06,light:1,shadow:1,turbulence:1
