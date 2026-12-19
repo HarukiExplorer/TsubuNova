@@ -266,6 +266,12 @@ dialog .hint,.privacy{color:#a7abb6;line-height:1.75;font-size:12px}
 .privacy{border-top:1px solid #383942;padding-top:12px}
 #forget{color:#f7ab97}
 .targets{display:grid;gap:12px;margin:15px 0}
+.effect-key{display:flex;gap:12px;align-items:center;font-size:13px}
+.effect-key input{min-width:0;flex:1;font:13px var(--mono)}
+#export-update{font-size:12px;background:#22232a;border-radius:8px;border:1px solid #393c45;padding:11px;margin-bottom:12px}
+#export-update summary{cursor:pointer;color:#ffd1ae;overflow-wrap:anywhere}
+#export-update>div{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}
+#export-update input[type=file]{display:block;width:100%;margin-top:6px}
 dialog .target{width:100%;height:auto;white-space:normal;display:grid;grid-template-columns:48px 1fr 20px;gap:14px;text-align:left;border:1px solid #3c3e47;background:#25262e!important;padding:15px;border-radius:10px}
 .target strong{font-size:15px}
 .target small{display:block;color:#b1b6c2;font:12px/1.6 "Segoe UI","Yu Gothic UI",sans-serif;margin-top:4px}

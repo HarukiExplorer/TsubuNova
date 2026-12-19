@@ -3,6 +3,9 @@ using TsubuNova;
 
 class CompareTsubuNova {
     static void Main() {
+        if (Library.FindEffectIndex("chain_arc-01") != 1 || Library.FindEffectIndex("chain_arc-0") != -1
+            || Library.FindEffectIndex(null) != -1 || Library.FindEffectIndex("Chain_arc-01") != -1)
+            throw new System.InvalidOperationException("Unexpected effect lookup");
         using(var output=new BinaryWriter(File.Create(".build/managed.bin"))) {
             foreach(var clip in Library.Clips) {
                 var frame=new Vertex[clip.VertexCount];

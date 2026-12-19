@@ -5,6 +5,10 @@
 #include <initializer_list>
 
 int main() {
+    static_assert(TsubuNova::FindEffectIndex("chain_arc-01") == 1);
+    static_assert(TsubuNova::FindEffectIndex("chain_arc-0") == -1);
+    static_assert(TsubuNova::FindEffectIndex("chain_arc-012") == -1);
+    static_assert(TsubuNova::FindEffectIndex(nullptr) == -1);
     static_assert(sizeof(TsubuNova::Vertex) == 40);
 #if defined(_MSC_VER)
     std::FILE* Out = nullptr;

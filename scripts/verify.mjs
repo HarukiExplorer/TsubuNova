@@ -38,6 +38,7 @@ const solid=structuredClone(imported);
 delete solid.layers[1].shader;
 solid.look.rig=illuminated.look.rig;
 const projects=[textureFixture(),buildShot({element:'storm'}).project,textureFixture("plane"),textureFixture("petals"),imported,solid,ore,...presets,...examples,profiles,hidden,forceFixture(),colliderFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
+projects[1].effectId='chain_arc-01';
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});
 writeFileSync('.build/TsubuNovaLibrary.h',library(projects));

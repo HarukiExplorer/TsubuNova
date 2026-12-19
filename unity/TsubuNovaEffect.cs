@@ -61,6 +61,15 @@ namespace TsubuNova
         }
         public void ClearTargetLocation() { targeted = false; }
         public void ResetParameters() { controls.Reset(); ClearTargetLocation(); }
+        // Choose the same effect across exports, leaving the player untouched on failure.
+        public bool SelectEffect(string id)
+        {
+            int index = Library.FindEffectIndex(id);
+            if (index < 0) return false;
+            effectIndex = index;
+            Play();
+            return true;
+        }
         public void Play() { RestartEffect(); }
 
         private Placement PrepareFrame()

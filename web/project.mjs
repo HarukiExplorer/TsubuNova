@@ -1,3 +1,4 @@
+import {effectPattern} from './effect-id.mjs';
 import {minClip} from './clip.mjs';
 import {toneLimits} from './tone.mjs';
 import {gestures,styles,soundLimits} from './score.mjs';
@@ -71,6 +72,7 @@ export const generationSchema = object({look,version:{type:'integer',enum:[1]},n
 
 // Older projects omit the start time. Keep their serialized representation and IDs stable.
 export const schema=structuredClone(generationSchema);
+schema.properties.effectId={type:'string',pattern:effectPattern,description:'Stable game ID. Pin before renaming or updating an exported effect.'};
 Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
   travel:object(Object.fromEntries(travelKeys.map(k=>[k,{type:'number',minimum:-1000,maximum:1000}]))),
   texture:{type:'string',maxLength:textureLength,description:'Embedded emissive drawing on a shader layer.'},

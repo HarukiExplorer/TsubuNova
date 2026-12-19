@@ -23,6 +23,7 @@ demo/check-browser.mjs
 demo/check-live.mjs
 demo/check-quality.mjs
 demo/check-sound.mjs
+demo/check-update.mjs
 demo/demo.css
 demo/deploy.mjs
 demo/editor.mjs
@@ -68,6 +69,7 @@ lib/ai.mjs
 lib/bake.mjs
 lib/card.mjs
 lib/elevenlabs.mjs
+lib/export-manifest.mjs
 lib/export-worker.mjs
 lib/export.mjs
 lib/flipbook.mjs
@@ -134,6 +136,7 @@ test/godot.test.mjs
 test/graph.test.mjs
 test/history.test.mjs
 test/i18n.test.mjs
+test/identity.test.mjs
 test/instances.test.mjs
 test/lighting.test.mjs
 test/live.cpp
@@ -212,6 +215,7 @@ web/dialogs.mjs
 web/drafts.mjs
 web/editing.mjs
 web/effect-graph.mjs
+web/effect-id.mjs
 web/effect-panel.mjs
 web/foley.mjs
 web/foley.wav

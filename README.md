@@ -80,6 +80,8 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 
 **Change the lighting.** In **Ember Cascade**, press **Pin A** and choose **Look → Backlight → Compare**. Lights affect rocks, debris and volumetric gas. In **Export → Flipbook**, try **Edge smoothing** at 2×2 and **Motion blur** at 2×. This samples each pixel eight times and takes longer. Both are optional.
 
+**Keep the same effect in your game.** In Playback and camera, set the game effect ID to `ice_hit`. Export once, then call `SelectEffect` with that ID in Unreal, Unity or Godot. After editing, select the previous `TsubuNova.manifest.json` in Export to [download only changed files](docs/authoring.md#update-an-existing-game-export). Apply a patch to that exact export with the same engine and pipeline.
+
 **Bring the effect into Unity.** Choose **Export → Unity 6** and select the pipeline your project uses. Download the ZIP and copy `Assets/TsubuNova` into your project. Each ZIP targets one pipeline. For background refraction in URP or HDRP, follow the extra step in its `README.txt`.
 
 </details>

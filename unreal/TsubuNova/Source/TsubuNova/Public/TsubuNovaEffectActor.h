@@ -52,6 +52,10 @@ public:
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     void RestartEffect();
 
+    /** Play a stable effect ID. Unknown IDs leave the current effect untouched. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    bool SelectEffect(const FString& Id);
+
     /** Rewind using this instance's current overrides. */
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     void Play();

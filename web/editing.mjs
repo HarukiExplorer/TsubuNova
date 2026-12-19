@@ -124,6 +124,8 @@ export function mergeEdit(base,candidate,indices) {
   if(targets&&(candidate.layers.length!==base.layers.length||
     candidate.layers.some((l,i)=>l.name!==base.layers[i].name))) throw Error(tr('tracks.identity'));
   const next=structuredClone(targets?base:candidate);
+  if(base?.effectId) next.effectId=base.effectId;
+  else delete next.effectId;
   if(base?.audio) next.audio={...base.audio};
   if(base?.lod) next.lod={...base.lod};
   for(const i of targets??candidate.layers.keys()) {

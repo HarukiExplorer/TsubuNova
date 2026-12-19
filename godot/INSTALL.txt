@@ -73,3 +73,13 @@ If interrupted, turn off the player option to resume the original effect.
 Keep this file out of source control and game builds. Export again when
 changing assets, paths, the layer layout or particle counts, and to keep
 the finished effect in your game.
+
+Stable IDs and patches
+The table below lists each case-sensitive game ID. Call SelectEffect
+with that ID to select and restart an effect. An unknown ID returns false
+and leaves the current effect alone. Numeric indices still work.
+
+Keep the original ZIP and TsubuNova.manifest.json outside your game.
+Apply a patch only over its matching export. Check TsubuNova.changes.json
+for retired generated files before importing. Keep the updated manifest
+as the base for the next edit. Do a full export when switching targets.
