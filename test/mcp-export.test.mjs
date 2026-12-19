@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
+import {spatialFixture} from './fixtures.mjs';
 import {join} from 'node:path';
 import {inflateSync} from 'node:zlib';
 import {workspace} from '../lib/workspace.mjs';
@@ -196,4 +197,28 @@ test('Flipbook export preserves straight alpha, frame bounds and timing through 
   const r=await req(options);
   assert.equal(r.status,200);
   assert.deepEqual(Buffer.from(await r.arrayBuffer()),zip);
+});
+
+test('MCP can estimate a five-level export without writing files and clear only cached bytes',async t=>{
+  const dir=temp(),{call,raw}=await connect(t,dir);
+  const ids=['solar-vortex'];
+  const before=readdirSync(dir);
+  const plan=await call('plan_export',{ids,engine:'godot',allLevels:true});
+  assert.equal(plan.clips.length,5);
+  assert.equal(plan.clips[0].level,'cinematic');
+  assert.equal(plan.clips[4].level,'low');
+  assert.deepEqual(readdirSync(dir),before);
+  assert.ok((await raw('plan_export',{ids,engine:'godot',pipeline:'urp'})).isError);
+  assert.ok((await raw('plan_export',{ids,engine:'other'})).isError);
+  const source=spatialFixture();source.duration=.5;source.look.quality='low';
+  const rock=await call('create',source);
+  const args={ids:[rock.id],engine:'unity',pipeline:'urp'};
+  const file=await call('export_unity',{ids:args.ids,pipeline:'urp'});
+  const again=await call('plan_export',{...args,previousManifestId:file.manifestId,changesOnly:true});
+  assert.equal(again.clips[0].cachedMeshes,1);
+  assert.equal(again.clips[0].cachedVolume,true);
+  assert.ok((await call('clear_export_cache')).bytesFreed>0);
+  assert.equal((await call('plan_export',args)).clips[0].cachedMeshes,0);
+  assert.equal(readFileSync(file.path).length,file.bytes);
+  assert.equal((await call('get',{id:rock.id})).id,rock.id);
 });
