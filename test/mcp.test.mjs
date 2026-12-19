@@ -172,6 +172,14 @@ test('MCP creates, edits, previews and exports shader layers without a provider 
   const pinned=await call('analyze_quality',{id:flat.id,time:1.521});
   assert.ok(pinned.frames.slice(6).every(f=>f.time===1.521));
   assert.deepEqual(pinned.views.planes,[0]);
+  const sweep=await call('analyze_quality',{id:flat.id,detailed:true});
+  assert.equal(sweep.frames.length,36);
+  assert.ok(sweep.rows.some(r=>r.flags.some(f=>f.code==='flat')));
+  const directional=await call('analyze_quality',{id:flat.id,detailed:true,directional:true});
+  assert.equal(directional.warnings.some(w=>w.code==='flat'),false);
+  assert.deepEqual(directional.frames.map(f=>f.energy),sweep.frames.map(f=>f.energy));
+  assert.ok((await raw('analyze_quality',{id,time:0,detailed:true})).isError);
+  assert.ok((await raw('analyze_quality',{id,directional:true})).isError);
   assert.equal((await raw('analyze_quality',{id,time:7})).isError,true);
   const short=await call('edit',{id,changes:[{index:0,life:.2}]});
   const angles=await call('preview_multiview',{id:short.id,width:192});

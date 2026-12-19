@@ -12,7 +12,7 @@ import {materialNames,materialStudy,withMaterial} from '../web/materials.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {workspace,presetIds,summary} from '../lib/workspace.mjs';
 import {variations,dimensions} from '../web/variations.mjs';
-import {variationSheet,sheet,sequence,multiviewSheet,checkAngles,inspect,compare,tune} from '../lib/quality.mjs';
+import {variationSheet,sheet,sequence,multiviewSheet,checkAngles,inspect,inspectSweep,compare,tune} from '../lib/quality.mjs';
 import {preview} from './preview.mjs';
 import {layouts,styles} from '../web/score.mjs';
 
@@ -36,7 +36,7 @@ Use tsubunova_export_sound with one id for a separate 48 kHz WAV. Use settings.a
 For nine local alternatives call tsubunova_variations. Save one with tsubunova_apply_variation using the same options and its zero-based slot.
 Use tsubunova_get to inspect the effect graph and tsubunova_edit with link alone to change its edges. A fractional cue follows changes to the parent lifetime.
 Use tsubunova_create with custom layers or tsubunova_edit on any existing id. Both return an immutable local revision with a preliminary local viewCheck. Review warnings before export.
-Inspect new effects using tsubunova_analyze_quality. Its 3-column, 4-row image shows six times, then front, right, back, left, top and bottom at a detected problem time or the strongest sampled moment. The viewCheck.planes array lists active planar shader and wave indices at a warning. Unless flatness is intentional, try tsubunova_edit with surface shell or petals on those layers and compare at the same time. Keep the main form visible from every angle unless a flat asset is requested. For more context use tsubunova_preview_multiview or tsubunova_render_sequence. Evaluate silhouette, timing and depth yourself; warnings are heuristics. Improve via tsubunova_edit, compare with tsubunova_compare and keep the best revision. Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++, tsubunova_export_unity for Unity C# or tsubunova_export_godot for a Godot 4.8 .NET scene. For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.
+Inspect new effects using tsubunova_analyze_quality. Its 3-column, 4-row image shows six times, then front, right, back, left, top and bottom at a detected problem time or the strongest sampled moment. The viewCheck.planes array lists active planar shader and wave indices at a warning. Unless flatness is intentional, try tsubunova_edit with surface shell or petals on those layers and compare at the same time. Keep the main form visible from every angle unless a flat asset is requested. For six principal angles at each of six times, call tsubunova_analyze_quality with detailed true. Rows follow time, columns follow front, right, back, left, top and bottom. Directional true omits only angle warnings. For more context use tsubunova_preview_multiview or tsubunova_render_sequence. Evaluate silhouette, timing and depth yourself; warnings are heuristics. Improve via tsubunova_edit, compare with tsubunova_compare and keep the best revision. Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++, tsubunova_export_unity for Unity C# or tsubunova_export_godot for a Godot 4.8 .NET scene. For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.
 `+design;
 function complete(l,{duration=6,focus=75}) {
   if(l.motion==='shader') {
@@ -287,8 +287,12 @@ function buildServer() {
       const p=store.read(args.id);
       return multiviewSheet(p,args);
     });
-  tool('analyze_quality','Analyze quality','Analyze an effect locally. Returns 6 chronological + 6 principal views, visible area, angular retention (weakest/strongest contrast energy), near-white fraction, border coverage, cuts, jumps and loop seam estimate. performance includes a peak overlap map, per-layer quad and screen estimates, and raw gas cache bytes. Optionally pin the six angles at time in seconds. Treat flags as review suggestions.',
-    object({id,time},['id']),true,({id,time})=>inspect(store.read(id),{time}));
+  tool('analyze_quality','Analyze quality','Analyze an effect locally. Returns 6 chronological + 6 principal views, visible area, angular retention (weakest/strongest contrast energy), near-white fraction, border coverage, cuts, jumps and loop seam estimate. performance includes a peak overlap map, per-layer quad and screen estimates, and raw gas cache bytes. Optionally pin the six angles at time in seconds. Treat flags as review suggestions. With detailed true instead, get a 6 by 6 image, row-wise relative contrast, the lowest visible angle and per-frame flags. Omit time. Set directional true only for an intentionally flat or directional effect.',
+    object({id,time,detailed:{type:'boolean'},directional:{type:'boolean'}},['id']),true,({id,time,detailed,directional})=>{
+      if(detailed&&time!=null||directional&&!detailed) throw Error('Use directional with detailed, and time only with the quick check.');
+      const p=store.read(id);
+      return detailed?inspectSweep(p,{directional}):inspect(p,{time});
+    });
   tool('compare','Compare projects','Compare before (top row) and after (bottom). Times in seconds of before, matched at the same normalized times in after.',
     object({before:id,after:id,times:list(time,4),yaw,pitch,zoom,width},['before','after']),
     true,args=>compare(store.read(args.before),store.read(args.after),args));
