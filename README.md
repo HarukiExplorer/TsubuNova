@@ -12,31 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v4.5.0** · Preview a part on hover, star it or file it by folder and tag. In **Parts → My parts → Create pack**, select saved parts, enter credits and [share an editable ZIP](docs/authoring.md#share-a-part-pack). The shelf holds 24 parts. Original WAVs are opt-in on both export and import.
-
-<details>
-<summary>Upcoming changes · Try on main</summary>
-
-- Switch a layer from particles to ice or smoke in the inspector or through MCP. Both keep the same motion defaults and protect locked children. Update game exports with a compatible manifest and the same engine and pipeline, even across app releases.
-- Keep edits made while a file is opening. Drop a project, then edit or open another before the read finishes. The editor ignores the stale result. Playback, camera moves and rendering now have independent modules.
-- Reuse the same motion, shape, animation and surface settings in every player. Export an existing effect for Unreal Engine, Unity or Godot and compare the same frame. Shared runtime definitions keep identifiers and limits aligned without a project conversion.
-- Find short flashes in **Quality → 6 times × 6 views**. The six times now favor missed layers. Jump to remaining cues and choose which corrections to try, including an optional loop adjustment for independent emitters within 20%. The timing count describes sampled intervals. Inspect the images for occlusion.
-- Try **Surface detail** on an untextured wave or shader. Medium and Low simplify unlocked curves, starting with smaller patches on crowded effects. Choose **By LOD distance** with distance LOD enabled to merge patches smoothly. Auto keeps full buffer capacity. Cinematic, imported meshes and images keep their original detail.
-- Under **Look**, set **Soft particles** to 8 cm to soften contact with a rock. Try **Highlight color** on bright sparks in previews, images and movies. Both default to zero. Game contact fading needs opaque scene depth. Enable Sample Scene Depth in Unity and Depth Texture in URP. Reinstall the named material in Unreal.
-- Toggle **Fast preview** by the FPS counter to lower resolution and smoke cost during playback. Pause to restore full detail. Zoomed WebGL views also skip offscreen instances. The switch stays on this browser and leaves exports alone.
-- In **Timing & curves**, Shift-click several keys to move them together. Copy them to a free time on another curve, snap to frames or drag the two Bézier controls. Progress stays monotonic and the game runtimes play the same authored curves.
-- Open **Tracks** to zoom up to 8× and save up to 32 named markers. Set IN and OUT to audition a range of at least 50 ms. **Waveform** mixes stereo peaks locally on demand. The preview range and zoom are temporary.
-- Save up to 512 projects in **Parts → My parts**. Search across pages. The first open copies your old library into IndexedDB. JSON imports and shared packs still take up to 24 at a time. Keep copies before clearing browser data.
-- In **Parts → Folders & tags**, back up the whole library or restore a private JSON (up to 40 MiB). Credits, stars and usage travel with it. WAVs stay separate. Filter unused parts or sort **My parts** by most recent use.
-- Choose **Simple → Browse combinations** to start with a ready-made stack and adjust its colors and timing. **Full** restores the advanced editor. Only the workspace preference is saved in the browser.
-- Repeat a game export after a label or sound edit to reuse matching volume bakes, OBJ meshes and generated shader code. **Export → Update a game export → Clear cache** drops the editor’s in-memory copies. Each process keeps at most 64 MiB for five idle minutes.
-- Expand **Estimate game export work** in Export or call `tsubunova_plan_export` from MCP to check particle, geometry and raw volume budgets before writing. Only a finished bake reveals compressed size.
-- For game ZIPs, add `"gameAudio":{"mode":"spatial"}` to an MCP export for mono WAVs and Cast timing, or select `stereo`. Connect playback in the engine. MCP supports built-in sounds up to 64 MiB per library. In a checkout, try `node scripts/export.mjs --plan --game-audio stereo` before writing a ZIP.
-- In the downloaded editor, **Export → Game ZIP sound** adds mono or stereo WAVs. Sound starts off. For linked recordings, confirm distribution rights. Only the final mix goes to the local ZIP builder.
-- **Unreal Engine 5.8** fixes editor compilation and blue rectangles in smoke. Re-export, rebuild and run `TsubuNova.InstallMaterial`. The corrected material has a new name. Update any manual assignments. To check the result on Windows, set `UE_ROOT` and run `npm run verify:unreal -- --render` with D3D12. Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakura Drift and orbit the camera to check the edges.
-- In the Godot demo exported with sound, press **S** to listen. Zoom to hear mono attenuation. The preview starts muted and silences baked sound in Live Link. Connect playback separately in your own scene.
-<!-- next-release -->
-</details>
+**New in v4.6.0** · Start with **Simple → Browse combinations**. Switch to **Full** to shape several keys at once, line up flashes with sound and send a mix with your game export. [Try it with Moon Garden](#make-your-first-effect).
 
 **Time a chain reaction** · Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) and move the first trigger in **Graph**. Its flash and lightning follow the new timing. Use **Live Link** in the downloaded editor to preview color, motion and timing edits while a game scene plays.
 
@@ -85,10 +61,10 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 
 *Three parts become five editable layers. [Get the Moon Garden project](examples/MoonGarden.tsubunova.json).*
 
-1. Open **Parts** and choose **New effect**. Change **All** to **Combinations** and select **Moon Garden**.
+1. Choose **Simple → Browse combinations → Moon Garden**. In Full, use **Parts → New effect → Combinations** to reach the same card.
 2. Turn on **SE** and drag the preview to see the petals curl around the glowing center. For a quieter trail of sparks, choose **Stardust**, set **Start** to **0.8 s** and **Brightness** to **0.4×**.
-3. Select **Apply**. The three parts become five editable layers. Pick the petals and change their colors. Use **Timing & curves** to animate a value.
-4. Press Space to pause. Open **Check quality** to compare six moments and six angles. You can try a 3D surface if a flat pattern vanishes from the side.
+3. Select **Apply**. The three parts become five editable layers. Pick the petals and change their colors. Switch to **Full → Timing & curves** to animate a value.
+4. Press Space to pause. Drag to orbit and inspect the petals from the side or above. In the download, open **Check quality** to compare six moments from six angles.
 5. **Save** downloads an editable `.tsubunova.json` file. Save a copy before switching projects. **Open** also accepts older `.flux.json` files.
 
 <details>
@@ -119,6 +95,9 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Share a scene with its camera | **Export → Portable project** saves a .tsubunova file with the project, editable preview and optional camera marks. Open or drop the file to resume. To include linked WAVs, confirm that you can share the original files and their metadata. |
 | Share a project as a picture | Choose **Export → Editable PNG**, pick a frame and save it. Try **Open** with the original [Astral Bloom PNG](examples/AstralBloom.tsubunova.png). You can rotate the effect, replay it and change its colors. |
 | Chain a flash and a spark | Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) in **Graph**. Move Crown from 75% to 50% and watch Arc move too. Drag **＋** to connect layers. Each layer has at most one parent. [Graph guide](docs/authoring.md#connect-layers-in-the-effect-graph) |
+| Time the flash and impact | In **Full → Timing & curves**, Shift-click several keys to move or copy them. Shape the transition with [Bézier handles](docs/authoring.md#edit-a-group-of-keys). In **Tracks** zoom to 8×, show the waveform and set IN and OUT to replay a section. Up to 32 markers are saved with a project. |
+| Review fast motion | Turn on **Fast preview** while editing. Pause for full detail. In the download, open **Check quality → 6 times × 6 views** to [inspect short flashes](docs/authoring.md#review-six-views-over-time). Try **Soft particles** near a surface and **Surface detail** for curved waves and shaders without textures. |
+| Estimate a game export | In **Export → Estimate game export work** or `tsubunova_plan_export`, review peak particles, meshes and raw smoke data before writing. The compressed size can differ. Repeating an export can [reuse unchanged assets](docs/authoring.md#repeat-a-game-export) for five idle minutes (64 MiB per process). In a checkout, try `node scripts/export.mjs --plan --game-audio stereo` before writing a ZIP. |
 | Preview changes inside a game | In the downloaded editor, choose **Export → Live Link** and select `TsubuNova.tnlive` in the game project. Enable the player in Play Mode. Adjust a color or scrub to hold a frame. Desktop Chrome or Edge is required. [Setup and limits](docs/authoring.md#preview-changes-with-live-link) |
 | Thin out distant particles | In **Look → Enable distance fade**, try **Full detail** and **Far detail** on Solar Vortex. Game cameras drive the fade in meters. Fixed meshes, smoke and small accents keep their shape. PNG sheets and movies keep full density. |
 | Find expensive layers | In **Check quality → Performance**, inspect the overlap map. Choose **Mobile → Create lighter version** and compare the two sheets before applying. The 12 sampled views estimate draw work. Check frame times on your device. |
@@ -128,7 +107,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Make a lighter version | In **Variations → 5 quality levels**, choose Low and turn on **Original on the left**. Move the divider, orbit and scrub before applying. The downloaded editor can also measure screen overlap and changed pixels. Locks and fixed meshes can keep costs high. |
 | Ship multiple quality levels | In the download choose **Export → Include 5 quality levels in game exports**. Select a variant such as `ice_hit-low` by ID in Unreal, Unity or Godot. One project per library and a combined [192 MiB smoke limit](docs/authoring.md#compare-five-quality-levels). |
 | Compare alternatives | Open **Variations**, choose what to change and compare nine views at one time. **Vary this one** explores a favorite before you apply it. |
-| Find a part again | In **Parts**, hover or focus a card for a silent preview. Choose **Folders & tags** and the pencil to file it, or star it. In **My parts → Import JSON**, select several files at once. Labels stay in this browser. The shelf holds 512 projects of up to 64 KiB each. |
+| Find and back up parts | Hover or focus a card for a silent preview. In **Parts → Folders & tags**, star and label parts, sort by use, then choose **Back up library**. [Restore](docs/authoring.md#move-your-personal-library) up to 512 personal projects (64 KiB each) and their credits from a private JSON file up to 40 MiB. Keep the WAVs separately. |
 | Reuse a group | In **Parts**, save a selection to **My parts** (up to 512 per browser). Reopen **Parts** to adjust or replace a group. Download JSON to keep a copy. |
 | Share a collection with a team | In **My parts**, choose **Create pack** or open a `.tsubunova-pack.zip` to select parts. In [MCP](mcp/README.md), `tsubunova_export_pack` takes 1–24 project IDs, a pack name, creator and license. Use the editor to include any original WAVs. |
 | Give a hit more weight | In **Mix → EQ & dynamics**, choose **Impact** or adjust bass, treble, compression and room send. **Flat** resets these controls. **Match preview loudness** in Generate SFX affects listening only. |
@@ -141,7 +120,7 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Check the timing by ear | In **Parts**, enable **SE**, choose **Storm Engine** and adjust when the lightning strikes. Play it again to hear the change. |
 | Undo an edit | Change the style in **Mix**, then choose **Apply mix**. Undo and redo each save the project once. The last 70 steps stay available in this tab even if browser storage fills up. Save a file before closing it. |
 | Manage sounds | In **Mix**, link a WAV and expand **Recordings**. Check which takes are still in use, save originals and free space. Each tab holds up to 24 WAVs or 64 MiB in total. Reloading clears them. |
-| Save sound for a game | Open **Mix**, switch between **Natural**, **Cinematic** and **Game**, then choose **Save WAV**. Use **Solo** to export one layer. MCP also supports `tsubunova_export_sound`. Import the 48 kHz WAV separately. |
+| Save sound for a game | Choose **Mix → Save WAV** or use `tsubunova_export_sound` for a separate 48 kHz, 24-bit WAV. **Solo** isolates a layer. In the download, **Export → Game ZIP sound** adds 48 kHz, 16-bit mono or stereo WAVs and [timing data](docs/authoring.md#add-sound-to-a-game-library). Game playback needs a separate player. |
 | Ask AI for a variation | Describe the change in your own words. Use Codex or Claude via MCP to preview and compare versions, then finish the details yourself. |
 
 ![The same spark cascade from the front, above and behind](docs/media/ember-cascade.png)
@@ -162,6 +141,12 @@ Choose **Export**. For a moving game camera, use an engine package to keep the e
 | Unity 6 | C# component and shader for Built-in, URP or HDRP | [Unity guide](unity/INSTALL.txt) |
 | Godot 4.8 .NET | Reusable 3D scene, spatial shader and orbit preview (.NET 10 SDK) | [Godot guide](godot/INSTALL.txt) |
 | Flipbook | Fixed-view RGBA PNG atlas with JSON frame timing | [Authoring guide](docs/authoring.md) |
+
+**Add the mix to a ZIP.** Sound starts off. Choose **Mono · 3D source** or **Stereo · mixed** and keep the WAVs within 64 MiB. Linked recordings need your permission to distribute the mix. MCP accepts bundled sounds only. In the [Godot demo](docs/authoring.md#play-exported-sound-in-the-godot-demo) press **S** to listen. In a game, use the included `TsubuNova.audio.json` to sync playback. Include the same sound setting on updates to keep those files.
+
+**Updating an Unreal project?** Rebuild the exported plugin, run `TsubuNova.InstallMaterial` and replace any manually assigned material with the new one. This fixes a 5.8 build error and blue rectangles in smoke. Existing assets stay in place.
+
+Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakura Drift and orbit the camera to check the edges.
 
 ## Examples you can edit
 
