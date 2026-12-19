@@ -32,9 +32,10 @@ export function bindFiles({$,modal,dialog,current,download,replace,snapshot,open
       if(/\.zip$/i.test(file.name)) return await openParts(null,file);
       if(/\.tsubunova$/i.test(file.name)) {
         if(file.size>maxBundleBytes) throw Error(tr('bundle.invalid'));
-        const pack=readBundle(new Uint8Array(await file.arrayBuffer()));
-      if(stale()) return;
-      openBundlePanel(pack,{modal,prepare,apply:openAtView});
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        if(stale()) return;
+        const pack=readBundle(bytes);
+        openBundlePanel(pack,{modal,prepare,apply:openAtView});
         return;
       }
       if(/\.png$/i.test(file.name)||file.type==='image/png') {
