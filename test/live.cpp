@@ -55,5 +55,14 @@ int main() {
     assert(live.Active&&live.Time==1.125f&&live.Layers[0].Glow==5.5f);
     assert(live.Read(0,bytes,read("running.bin"))&&live.Active&&live.Time==-1.f);
     assert(live.Read(0,bytes,read("idle.bin"))&&!live.Active);
+    unsigned char receipt[36];
+    assert(read("TsubuNova.tnack")==36);
+    std::memcpy(receipt,bytes,36);
+    assert(!live.Acknowledge(receipt,36));
+    assert(live.Read(0,bytes,read("tracked.bin"))&&live.Active&&live.Tracked);
+    assert(!live.Acknowledge(receipt,35));
+    receipt[6]^=1;assert(!live.Acknowledge(receipt,36));receipt[6]^=1;
+    assert(live.Acknowledge(receipt,36)&&!live.Acknowledge(receipt,36));
+    assert(read("ack.bin")==36&&!std::memcmp(receipt,bytes,36));
     std::puts("Native Live Link updates and bounds verified");
 }

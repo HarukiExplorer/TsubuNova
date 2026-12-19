@@ -52,6 +52,23 @@ public partial class GodotProbe : Node3D
                     effect.UseVolumeCache = true;
                 }
             }
+            if (effect.SelectEffect("missing-id") || effect.Hit() || effect.ChargeComplete())
+                throw new Exception("Unexpected game cue on an ordinary clip.");
+            if (Library.Clips[effect.EffectCount - 2].Cast) {
+                var cast = Library.Clips[effect.EffectCount - 2];
+                if (!effect.SelectEffect("storm-bolt") || effect.EffectIndex != effect.EffectCount - 2 ||
+                    !effect.ChargeComplete() || !Mathf.IsEqualApprox(effect.Seconds, cast.Layers[2].Delay) ||
+                    !effect.Hit() || !Mathf.IsEqualApprox(effect.Seconds, cast.Layers[2].Delay + cast.Layers[2].Life))
+                    throw new Exception("Cast events did not select their authored times.");
+                effect.Cancel();
+                effect._Process(.2);
+                if (effect.Visible || effect.IsQueuedForDeletion()) throw new Exception("Cancel did not hold.");
+                effect.Play();
+                effect._Process(.125);
+                if (!effect.Visible || effect.Seconds != .125f) throw new Exception("Could not reuse cancelled Cast.");
+                effect.Paused = true;
+                GD.Print("Verified selection, launch, hit, cancellation and replay.");
+            }
             var peer = packed.Instantiate<TsubuNovaEffect>();
             peer.Paused = true;
             AddChild(peer);

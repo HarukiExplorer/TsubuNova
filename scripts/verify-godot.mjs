@@ -6,7 +6,7 @@ import {buildShot} from '../web/action.mjs';
 import {colliderFixture,modelFixtures,textureFixture} from '../test/fixtures.mjs';
 import {materialNames,materialStudy} from '../web/materials.mjs';
 import {entries} from '../lib/export.mjs';
-import {liveFrame,liveKey,liveName} from '../web/live.mjs';
+import {liveFrame,liveKey,liveName,receiptName,receiptBytes} from '../web/live.mjs';
 import {lookDefaults,parseProject} from '../web/project.mjs';
 import {makeLayer,presets} from '../web/presets.mjs';
 
@@ -21,7 +21,7 @@ const lens={...gas,name:'Glass',layers:[makeLayer('Lens','horizon','#ff9236','#7
 mkdirSync('.build',{recursive:true});
 const dir=mkdtempSync(resolve('.build/godot-test-'));
 console.log('Godot test directory',dir);
-const clips=[...examples,gas,lens,...presets,...modelFixtures(),textureFixture(),colliderFixture(),buildShot({element:'storm'}).project,{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
+const clips=[...examples,gas,lens,...presets,...modelFixtures(),textureFixture(),colliderFixture(),{...buildShot({element:'storm'}).project,effectId:'storm-bolt'},{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
 // The combined gallery can exceed the runtime limit of 32 shader slots.
 if(process.argv.includes('--materials')) {
   clips.length=0;
@@ -34,7 +34,10 @@ for(const [file,bytes] of entries(clips,'godot')) {
 }
 const moved=structuredClone(clips[0]);
 for(const layer of moved.layers) layer.offset+=25;
-writeFileSync(join(dir,liveName),liveFrame(moved,await liveKey(clips[0]),{time:.375}));
+const key=await liveKey(clips[0]);
+const packet=liveFrame(moved,key,{time:.375,request:Uint8Array.of(1,3,4,7,2,2,0,4)});
+writeFileSync(join(dir,liveName),packet);
+writeFileSync(join(dir,receiptName),receiptBytes(key));
 copyFileSync(new URL('./GodotProbe.cs',import.meta.url),join(dir,'GodotProbe.cs'));
 writeFileSync(join(dir,'Probe.tscn'),`[gd_scene load_steps=2 format=3]
 
@@ -61,4 +64,6 @@ run('dotnet',['build','--nologo','--verbosity','quiet']);
 const options=['--path',dir,'--audio-driver','Dummy','--log-file',join(dir,'runtime.log')];
 run(engine,[...options,'--headless','--quit-after','5']);
 const check=run(engine,[...options,...(render?[]:['--headless']),'--quit-after','500','res://Probe.tscn']);
+if(!readFileSync(join(dir,receiptName)).equals(Buffer.from(receiptBytes(key,packet))))
+  throw Error('The game did not acknowledge the current Live Link request.');
 if(!check.includes('TSUBUNOVA_VERIFIED '+clips.length+' clips')) throw Error('The scene did not finish verification');
