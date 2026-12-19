@@ -18,6 +18,7 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 <summary>Upcoming changes · Try on main</summary>
 
 - Switch a layer from particles to ice or smoke in the inspector or through MCP. Both keep the same motion defaults and protect locked children. Update game exports with a compatible manifest and the same engine and pipeline, even across app releases.
+- Keep edits made while a file is opening. Drop a project, then edit or open another before the read finishes. The editor ignores the stale result. Playback, camera moves and rendering now have independent modules.
 <!-- next-release -->
 </details>
 

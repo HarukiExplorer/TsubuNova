@@ -401,6 +401,7 @@ export default {
   "identity.conflict": "ID {id} が重複しています。異なるIDを指定してください。",
   "identity.duplicate": "名前から作ったIDが重複します。異なる固定IDを設定して全体を書き出し直してください。",
   "identity.missing": "前回のID {id} がありません。ゲーム用IDを戻すか、前回の一覧を使わずに全体を書き出してください。",
+  "main.fileChanged": "ファイルの読み込み中に編集がありました。編集内容を保持しました。置き換えるにはもう一度開いてください。",
   "main.restore": "前回の作品を復元できませんでした",
   "main.autosave": "自動保存ができません。保存ボタンで JSON を保存してください。",
   "main.count": "{count} 粒子",

@@ -29,7 +29,11 @@ export async function demoFiles(files) {
     .replace('<title ', '<meta name="description" content="Build 3D effects with particles, smoke and shaders. Save an editable PNG or project file in your browser.">\n<title ')
     .replace('src="/main.mjs"','src="/main.js"');
   outputs.set('index.html',Buffer.from(html));
-  outputs.set('studio.css',Buffer.concat([get('web/studio.css'),get('demo/demo.css')]));
+  // Keep the hosted demo to a single local stylesheet in desktop cascade order.
+  const styles=get('web/studio.css').toString().replace(/^@import "\.\/([\w-]+\.css)";$/gm,
+    (_,name)=>get('web/'+name).toString());
+  if(styles.includes('@import')) throw Error('Unsupported demo stylesheet');
+  outputs.set('studio.css',Buffer.concat([Buffer.from(styles),get('demo/demo.css')]));
   const result=await build({
     absWorkingDir:root,
     entryPoints:{main:'web/main.mjs',audio:'web/audio-worker.mjs',movie:'web/movie-worker.mjs',card:'demo/card-worker.mjs'},

@@ -134,6 +134,7 @@ test/detail.test.mjs
 test/distribute.test.mjs
 test/drafts.test.mjs
 test/editing.test.mjs
+test/editor-state.test.mjs
 test/effect-graph.test.mjs
 test/elevenlabs.test.mjs
 test/fixtures.mjs
@@ -214,6 +215,8 @@ web/audio-worker.mjs
 web/branch-panel.mjs
 web/bundle-panel.mjs
 web/bundle.mjs
+web/camera-controller.mjs
+web/capture.css
 web/card-frame.mjs
 web/card-panel.mjs
 web/card.mjs
@@ -223,12 +226,14 @@ web/collections.mjs
 web/collider-panel.mjs
 web/colliders.mjs
 web/curves.mjs
+web/design.css
 web/detail-panel.mjs
 web/detail.mjs
 web/dialogs.mjs
 web/drafts.mjs
 web/edit-commands.mjs
 web/editing.mjs
+web/editor-state.mjs
 web/effect-graph.mjs
 web/effect-id.mjs
 web/effect-panel.mjs
@@ -238,6 +243,7 @@ web/force-panel.mjs
 web/forces.mjs
 web/formats.mjs
 web/gas.wgsl
+web/generation.mjs
 web/geometry.mjs
 web/graph.mjs
 web/history.mjs
@@ -245,9 +251,11 @@ web/i18n.mjs
 web/icons.mjs
 web/image-import.mjs
 web/index.html
+web/inspector.css
 web/inspector.mjs
 web/instances.mjs
 web/library-panel.mjs
+web/light-filter.mjs
 web/lighting.mjs
 web/live-panel.mjs
 web/live-session.mjs
@@ -262,6 +270,7 @@ web/mark.svg
 web/material-panel.mjs
 web/materials.mjs
 web/materials.png
+web/mcp-panel.mjs
 web/mesh.mjs
 web/mix.mjs
 web/mixer-panel.mjs
@@ -279,12 +288,15 @@ web/part-pack.mjs
 web/part-reuse.mjs
 web/part-thumbnails.mjs
 web/parts-editor.mjs
+web/parts.css
 web/parts.mjs
 web/parts.png
 web/patterns.mjs
+web/playback.mjs
 web/portable-zip.mjs
 web/presets.mjs
 web/presets.png
+web/project-io.mjs
 web/project.mjs
 web/projects.mjs
 web/rays.wgsl
@@ -296,11 +308,14 @@ web/score.mjs
 web/sfx-panel.mjs
 web/shader-panel.mjs
 web/shader.mjs
+web/software-renderer.mjs
+web/sound.css
 web/sound.mjs
 web/studio.css
 web/sweep-panel.mjs
 web/takes.mjs
 web/texture.mjs
+web/timeline.css
 web/timing.mjs
 web/tone-panel.mjs
 web/tone.mjs
@@ -311,3 +326,5 @@ web/variant-panel.mjs
 web/variations.mjs
 web/views.mjs
 web/volume.mjs
+web/webgl-renderer.mjs
+web/workspace.css

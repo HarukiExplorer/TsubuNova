@@ -25,6 +25,10 @@ test('the demo bundles only published assets and excludes the local server and i
     'examples/MoonGarden.views.json',...['AstralBloom','AuroraWeave','EmberCascade','PulseRelay','MoonGarden','AzureHelix','Stone']
       .map(s=>'examples/'+s+'.tsubunova.json')
   ].sort());
+  const css=out.get('studio.css').toString();
+  assert.doesNotMatch(css,/@import/);
+  for(const [,name] of read('web/studio.css').matchAll(/@import "\.\/([\w-]+\.css)"/g))
+    assert.ok(css.includes(read('web/'+name).trim()),name);
   const html=out.get('index.html').toString();
   assert.match(html,/src="\/main\.js"/);
   assert.doesNotMatch(html,/<!--\/?local-->|id="(?:provider|quality|mcp|iterations|reference)"/);
