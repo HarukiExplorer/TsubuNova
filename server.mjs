@@ -1,7 +1,7 @@
 import {createSoundService} from './lib/sfx.mjs';
 import {version} from './lib/version.mjs';
 import {AsyncLocalStorage} from 'node:async_hooks';
-import {tr,catalogs,language,normalizeLanguage,useLanguageResolver} from './web/i18n.mjs';
+import {tr,catalogs,normalizeLanguage,useLanguageResolver} from './web/i18n.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 import {compareLevels} from './lib/detail-comparison.mjs';
 import { checkAngles,inspect,inspectSweep,tune } from './lib/quality.mjs';
 import { validate,serializeProject } from './web/project.mjs';
-import { Worker } from 'node:worker_threads';
+import {exportSession} from './lib/export-session.mjs';
+import {memoLimit} from './lib/export-memo.mjs';
 import { workspace } from './lib/workspace.mjs';
 import { createSettings,profileId } from './lib/settings.mjs';
 
@@ -144,32 +145,11 @@ const assets=new Set([
   'workspace.css'
 ]);
 const types={wav:'audio/wav',png:'image/png',svg:'image/svg+xml',wgsl:'text/plain; charset=utf-8',html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',wasm:'application/wasm'};
-function exportJob(input,signal) {
-  const {engine,project,options,update}=Object.hasOwn(input,'project')?input:{project:input};
-  return new Promise((resolve,reject)=>{
-    signal.throwIfAborted();
-    const worker=new Worker(new URL('./lib/export-worker.mjs',import.meta.url),{workerData:{project,engine,options,update,language:language()},execArgv:[]});
-    const abort=()=>{worker.terminate();reject(signal.reason);};
-    signal.addEventListener('abort',abort,{once:true});
-    // Node watch mode can forward dependency notifications on this port
-    // before the worker has finished rendering the export.
-    worker.on('message',result=>{
-      if(result?.type!=='tsubunova:export') return;
-      if(result.bytes instanceof Uint8Array)
-        resolve(Buffer.from(result.bytes.buffer,result.bytes.byteOffset,result.bytes.byteLength));
-      else reject(Error(result.error||tr('server.export')));
-    });
-    worker.once('error',reject);
-    worker.once('exit',()=>{
-      signal.removeEventListener('abort',abort);
-      reject(Error(tr('server.export')));
-    });
-  });
-}
 export function server(store=workspace(),ai=createSettings(),sounds=createSoundService()) {
   let exportsRunning=0;
+  const jobs=exportSession();
   return createServer((req,res)=>requestLanguage.run(
-    normalizeLanguage(req.headers['accept-language']),()=>handle(req,res)));
+    normalizeLanguage(req.headers['accept-language']),()=>handle(req,res))).on('close',jobs.close);
   async function handle(req,res) {
     function send(status,body,type='application/json; charset=utf-8') {
       res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
@@ -195,7 +175,7 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
         if(!assets.has(name)) return send(404,{error:'Not found'});
         return send(200,await readFile(new URL('./web/'+name,import.meta.url)),types[name.split('.').pop()]);
       }
-      if(req.method!=='POST' || !['/api/sfx/status','/api/sfx/settings','/api/sfx/clear','/api/sfx/check','/api/sfx/generate','/api/export','/api/update-export','/api/generate','/api/check-angles','/api/detail-levels','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
+      if(req.method!=='POST' || !['/api/sfx/status','/api/sfx/settings','/api/sfx/clear','/api/sfx/check','/api/sfx/generate','/api/export','/api/export-cache','/api/update-export','/api/generate','/api/check-angles','/api/detail-levels','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
       if(req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json')
         return send(403,{error:'JSON only'});
       const chunks=[];
@@ -225,12 +205,27 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
       if(req.url==='/api/detail-levels')
         return send(200,(await compareLevels(validate(input),{image:false,signal})).meta);
       if(req.url==='/api/check-angles') return send(200,await checkAngles(validate(input),{signal}));
+      if(req.url==='/api/export-cache') {
+        if(!['stats','clear'].includes(input.action)||Object.keys(input).length!==1)
+          return send(400,{error:tr('server.input')});
+        if(input.action==='clear') {
+          if(exportsRunning) return send(429,{error:tr('server.busy')});
+          jobs.clear();
+        }
+        const {bytes=0,entries=0}=jobs.stats()??{};
+        return send(200,{bytes,entries,limit:memoLimit});
+      }
       if(req.url==='/api/export'||update) {
         if(update&&(!['unity','unreal','godot'].includes(input.engine)||!input.update?.previous))
           return send(400,{error:tr('identity.invalid')});
         if(exportsRunning>=2) return send(429,{error:tr('server.busy')});
         exportsRunning++;
-        try {return send(200,await exportJob(input,signal),input.engine==='card'?'image/png':'application/zip');}
+        try {
+          const {body,reused}=await jobs.run(input,signal);
+          if(signal.aborted) return;
+          res.setHeader('X-TsubuNova-Reused',String(reused));
+          return send(200,body,input.engine==='card'?'image/png':'application/zip');
+        }
         finally {exportsRunning--;}
       }
       if(req.url==='/api/inspect'||req.url==='/api/refine') {
