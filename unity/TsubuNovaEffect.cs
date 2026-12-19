@@ -35,6 +35,8 @@ namespace TsubuNova
         private Material material;
         private Clip clip;
         private float elapsed;
+        private bool cancelled, pendingHit;
+        private int pendingIndex = -1;
         private Vertex[] frame;
         private Spatial[] states;
         private float[] depth;
@@ -71,6 +73,23 @@ namespace TsubuNova
             return true;
         }
         public void Play() { RestartEffect(); }
+        public void Cancel()
+        {
+            cancelled = true;
+            pendingIndex = -1;
+            if (display) display.enabled = false;
+        }
+        public bool ChargeComplete() { return PlayEvent(false); }
+        public bool Hit() { return PlayEvent(true); }
+        private bool PlayEvent(bool hit)
+        {
+            int index = Mathf.Clamp(effectIndex, 0, Library.Clips.Length - 1);
+            if (Library.Clips[index].EventTime(hit) < 0f) return false;
+            RestartEffect();
+            pendingIndex = index;
+            pendingHit = hit;
+            return true;
+        }
 
         private Placement PrepareFrame()
         {
@@ -105,6 +124,8 @@ namespace TsubuNova
         }
         public void RestartEffect()
         {
+            cancelled = false;
+            pendingIndex = -1;
             elapsed=0;
             if (display) display.enabled=false;
         }
@@ -146,6 +167,7 @@ namespace TsubuNova
         }
         private void LateUpdate()
         {
+            if (cancelled) return;
             int index=Mathf.Clamp(effectIndex,0,Library.Clips.Length-1);
             var next=Library.Clips[index];
             bool linked=false,continuing=false;
@@ -167,6 +189,8 @@ namespace TsubuNova
                 SelectClip(next);
                 if(continuing&&linked) elapsed=prior;
             }
+            if (pendingIndex == index) elapsed = Mathf.Max(0f, clip.EventTime(pendingHit));
+            pendingIndex = -1;
             if(held>=0f) elapsed=held;
             else if(elapsed>=clip.Duration) {
                 if(linked||clip.Loop) elapsed%=clip.Duration;

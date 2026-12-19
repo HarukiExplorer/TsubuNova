@@ -9,7 +9,8 @@ struct LiveFrame {
     Layer Layers[24]{};
     float Time=-1.f;
     unsigned Stamp=0;
-    bool Active=false;
+    bool Active=false, Tracked=false;
+    unsigned char Key[16]{}, Receipt[12]{};
 
     static unsigned Word(const unsigned char* p) {
         return unsigned(p[0])|(unsigned(p[1])<<8)|(unsigned(p[2])<<16)|(unsigned(p[3])<<24);
@@ -29,6 +30,16 @@ struct LiveFrame {
         }
         return ~sum;
     }
+    // Only update a matching 36-byte TNA1 template after accepting a frame.
+    bool Acknowledge(unsigned char* data,int size) const {
+        if(!Tracked||!Active||!data||size!=36||Word(data)!=0x31414e54u||
+           std::memcmp(data+4,Key,16)||Checksum(data,32)!=Word(data+32)||
+           !std::memcmp(data+20,Receipt,12)) return false;
+        std::memcpy(data+20,Receipt,12);
+        const unsigned crc=Checksum(data,32);
+        for(int i=0;i<4;i++) data[32+i]=static_cast<unsigned char>(crc>>(8*i));
+        return true;
+    }
     static bool Apply(Layer& l,const float* x) {
             /* RULES */
             return true;
@@ -37,15 +48,18 @@ struct LiveFrame {
         static constexpr unsigned char Keys[][16]={
             /* KEYS */
         };
-        if(!bytes||index<0||index>=ClipCount||size<36||size>Limit||Word(bytes)!=0x314c4e54u) return false;
+        if(!bytes||index<0||index>=ClipCount||size<36||size>Limit) return false;
+        const bool tracked=Word(bytes)==0x324c4e54u;
+        if(!tracked&&Word(bytes)!=0x314c4e54u) return false;
+        const int end=size-(tracked?12:4);
         const Clip& src=Library[index];
         if(src.LayerCount<1||src.LayerCount>24||Word(bytes+24)!=unsigned(src.LayerCount)||
-           size!=36+src.LayerCount*4*LIVE_STRIDE||Word(bytes+20)>1) return false;
+           end!=32+src.LayerCount*4*LIVE_STRIDE||Word(bytes+20)>1) return false;
         for(int i=0;i<16;i++) if(bytes[4+i]!=Keys[index][i]) return false;
         const unsigned sum=Word(bytes+size-4);
         if(Checksum(bytes,size-4)!=sum) return false;
         // Reject non-finite payloads even on targets using fast-math.
-        for(int i=28;i<size-4;i+=4) if((Word(bytes+i)&0x7f800000)==0x7f800000) return false;
+        for(int i=28;i<end;i+=4) if((Word(bytes+i)&0x7f800000)==0x7f800000) return false;
         const float time=Number(bytes+28);
         if(!(time==-1.f||(time>=0.f&&time<=src.Duration))) return false;
         Layer pending[24];
@@ -57,7 +71,11 @@ struct LiveFrame {
             if(!Apply(pending[i],values)) return false;
         }
         for(int i=0;i<src.LayerCount;i++) Layers[i]=pending[i];
-        Active=Word(bytes+20)==1;Time=time;Stamp=sum;
+        Active=Word(bytes+20)==1;Time=time;Stamp=sum;Tracked=tracked;
+        if(tracked) {
+            std::memcpy(Key,bytes+4,16);
+            std::memcpy(Receipt,bytes+end,12);
+        }
         return true;
     }
 };

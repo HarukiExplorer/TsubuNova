@@ -1,12 +1,12 @@
 // Cross-runtime check of the exact data players read from disk. The reader
 // must reject a damaged patch without changing the previous frame or library.
 import {strict as assert} from 'node:assert';
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {compile} from './build.mjs';
 import {entries} from '../lib/export.mjs';
-import {liveFrame,liveKey,liveName} from '../web/live.mjs';
+import {liveFrame,liveKey,liveName,receiptName,receiptBytes} from '../web/live.mjs';
 import {checksum} from '../web/card.mjs';
 import {colliderFixture} from '../test/fixtures.mjs';
 
@@ -32,6 +32,11 @@ write('idle.bin',ue.get(standby));
 const packet=liveFrame(q,id,{time:1.125});
 write(liveName,packet);
 write('running.bin',liveFrame(q,id));
+const request=Uint8Array.of(251,255,255,255,2,3,4,5);
+const tracked=liveFrame(q,id,{time:1.125,request});
+write('tracked.bin',tracked);
+write(receiptName,receiptBytes(id));
+write('ack.bin',receiptBytes(id,tracked));
 const broken=packet.slice();
 broken[20]^=1;write('crc.bin',broken);
 function invalid(name,field,value) {
@@ -58,4 +63,5 @@ if(process.platform==='win32') {
     resolve(dir,'TsubuNovaLive.cs'),resolve(dir,'TsubuNovaLibrary.cs')
   ],{stdio:'inherit'});
   run(managed);
+  assert.deepEqual(readFileSync(resolve(dir,receiptName)),Buffer.from(receiptBytes(id,tracked)));
 }

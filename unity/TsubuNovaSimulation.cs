@@ -154,14 +154,19 @@ namespace TsubuNova
         public readonly bool Baked;
         public readonly float Turbulence;
         public readonly float LodStart,LodEnd,Focus;
-        public readonly bool Cast;
+        public readonly bool Cast, Impact;
+        public float EventTime(bool hit) {
+            if(!Cast||Layers.Length<5||(hit&&!Impact)) return -1f;
+            float at=Layers[2].Delay+(hit?Layers[2].Life:0f);
+            return at>=0f&&at<Duration?at:-1f;
+        }
         public float DistanceLod(float meters) {
             return LodEnd>LodStart&&meters>LodStart?Math.Min(1f,(meters-LodStart)/(LodEnd-LodStart)):0f;
         }
         public readonly Spatial[] Fields;
-        public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f,float lodStart=0f,float lodEnd=0f,float focus=0f,bool cast=false)
+        public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f,float lodStart=0f,float lodEnd=0f,float focus=0f,bool cast=false,bool impact=false)
         {
-            Focus=focus;Cast=cast;
+            Focus=focus;Cast=cast;Impact=impact;
             Baked=baked;Turbulence=turbulence;LodStart=lodStart;LodEnd=lodEnd;
             Seed=seed; Duration=duration; Loop=loop; Layers=layers;
             Fields=new Spatial[layers.Length];

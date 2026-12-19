@@ -44,6 +44,14 @@ internal static class TestLive
         Check(live.Read(0,File.ReadAllBytes("running.bin"))&&live.Current!=null&&live.Time==-1f);
         Check(live.Read(0,File.ReadAllBytes("idle.bin"))&&live.Current==null);
         Check(live.Resolve(0,"missing",3)==Library.Clips[0]);
+        var idle=File.ReadAllBytes("TsubuNova.tnack");
+        var corrupt=(byte[])idle.Clone();corrupt[4]^=1;
+        File.WriteAllBytes("TsubuNova.tnack",corrupt);
+        File.WriteAllBytes("TsubuNova.tnlive",File.ReadAllBytes("tracked.bin"));
+        Check(live.Resolve(0,".",4)==live.Current);
+        Check(File.ReadAllBytes("TsubuNova.tnack")[4]==corrupt[4]);
+        File.WriteAllBytes("TsubuNova.tnack",idle);
+        Check(live.Resolve(0,".",5)==live.Current);
         Console.WriteLine("Managed Live Link updates and bounds verified");
     }
 }

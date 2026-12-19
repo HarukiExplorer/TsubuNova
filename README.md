@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v4.2.0** · In the downloaded editor open [Crystal Vein](http://127.0.0.1:4317/#stone) and choose **Check quality → 6 times × 6 views**. Select **Left** at 3.6 s to inspect the dimmer side. See near-white pixels, edge clipping and angle warnings across the effect. Results are sampled locally. MCP supports the same check.
+**New in v4.3.0** · Set a game effect ID, [export changed files](docs/authoring.md#update-an-existing-game-export) and play the same ID after a rename. Call `ChargeComplete()`, `Hit()` or `Cancel()` from your game. In the downloaded editor, open **Live Link → Select receipt file** during play to check whether the editor accepted the latest values. Receipts require a new export.
 
 **Time a chain reaction** · Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) and move the first trigger in **Graph**. Its flash and lightning follow the new timing. Use **Live Link** in the downloaded editor to preview color, motion and timing edits while a game scene plays.
 

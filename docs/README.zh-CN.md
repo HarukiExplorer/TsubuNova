@@ -12,7 +12,7 @@
 
 TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线使用，无需使用生成式 AI、编写代码、配置 API 密钥或安装游戏引擎和 Blender。也可以通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude。
 
-**v4.2.0 新功能** · 在下载版中打开 [Crystal Vein](http://127.0.0.1:4317/#stone)，选择**质量检查 → 6 个时刻 × 6 个方向**。点击 3.6 秒时的左侧视图，检查后期较暗的一面。本地采样可提示过曝、边缘裁切和角度问题。MCP 也支持同样的检查。
+**v4.3.0 新功能** · 固定游戏特效 ID 后，改名仍可用原 ID 播放，也可[仅导出改动](authoring.md#update-an-existing-game-export)。在游戏中调用 `ChargeComplete()`、`Hit()` 或 `Cancel()`。重新导出后，在下载版选择“Live Link → 选择回执文件”即可确认游戏编辑器是否收到最新数据。
 
 **连锁特效** · 在 [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) 的**图表**中调整第一个触发点，闪光和闪电的时机会一起改变。通过下载版的 **Live Link**，可在游戏运行时预览颜色、运动和时间变化。
 
