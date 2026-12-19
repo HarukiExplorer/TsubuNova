@@ -11,6 +11,7 @@
 #include "Materials/MaterialExpressionVertexColor.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
+#include "Materials/MaterialExpressionDepthFade.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialExpressionUtils.h"
 #include "Engine/Texture2D.h"
@@ -53,7 +54,15 @@ void InstallTsubuNovaMaterial()
     auto* Glow = CastChecked<UMaterialExpressionCustom>(Node(UMaterialExpressionCustom::StaticClass(), -450, 0));
     Glow->Description = TEXT("TsubuNova procedural light and coverage");
     Glow->OutputType = CMOT_Float4;
-    Glow->Inputs.SetNum(7);
+    Glow->Inputs.SetNum(9);
+    auto* Falloff=CastChecked<UMaterialExpressionScalarParameter>(
+        Node(UMaterialExpressionScalarParameter::StaticClass(),-1150,1610));
+    Falloff->ParameterName=TEXT("TsubuNovaContactCm");
+    Falloff->DefaultValue=0.f;
+    auto* DepthFade=CastChecked<UMaterialExpressionDepthFade>(
+        Node(UMaterialExpressionDepthFade::StaticClass(),-840,1610));
+    DepthFade->OpacityDefault=1.f;
+    DepthFade->FadeDistance.Connect(0,Falloff);
     auto* Color=CastChecked<UMaterialExpressionVectorParameter>(
         Node(UMaterialExpressionVectorParameter::StaticClass(),-840,1220));
     Color->ParameterName=TEXT("TsubuNovaColor");
@@ -78,6 +87,10 @@ void InstallTsubuNovaMaterial()
     Connect(4, TEXT("AtlasTex"), Atlas);
     Connect(5, TEXT("TsubuNovaColor"), Color);
     Connect(6, TEXT("TsubuNovaIntensity"), Intensity);
+    Connect(7, TEXT("TsubuNovaContactCm"), Falloff);
+    constexpr bool bContactDepth=false;
+    if(bContactDepth) Connect(8, TEXT("TsubuNovaVisibility"), DepthFade);
+    else Connect(8, TEXT("TsubuNovaVisibility"), Falloff);
     static const char* const Lines[] = {
 #include "TsubuNovaOptics.inl"
 #include "TsubuNovaSlice.inl"
@@ -87,6 +100,7 @@ void InstallTsubuNovaMaterial()
     Glow->Code = FString(TEXT("struct TsubuNovaSurfaceFunctions {\n")) + ShaderText + TEXT(
         "}; TsubuNovaSurfaceFunctions F;\n"
         "float4 response=float4(TsubuNovaColor.rgb*TsubuNovaIntensity,saturate(TsubuNovaIntensity));\n"
+        "if(TsubuNovaContactCm>0. && (TsubuNovaInfo.y<8. || TsubuNovaInfo.y>=61.)) response*=smoothstep(0.,1.,TsubuNovaVisibility);\n"
         "if(TsubuNovaInfo.y>=62.) return response*F.fxSlice(float3(TsubuNovaUV,TsubuNovaInfo.x),TsubuNovaTint.rgb,TsubuNovaPhase.x*(30./.875),AtlasTex,AtlasTexSampler);\n"
         "if(TsubuNovaInfo.y>=8.) return response*F.fxSurface(TsubuNovaUV.x,TsubuNovaUV.y,TsubuNovaInfo.y+TsubuNovaPhase.x,TsubuNovaInfo.x,TsubuNovaTint.r,TsubuNovaTint.g,TsubuNovaTint.b,TsubuNovaPhase.y);\n"
         "float2 q=abs(TsubuNovaUV); float style=fmod(TsubuNovaInfo.y,4.0); bool streak=TsubuNovaInfo.y>3.5;\n"

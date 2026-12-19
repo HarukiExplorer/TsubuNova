@@ -63,7 +63,7 @@ namespace TsubuNova
             }
             Current=BitConverter.ToUInt32(bytes,20)==0?null:
                 new Clip(src.Seed,src.Duration,src.Loop,layers,false,src.Turbulence,
-                    src.LodStart,src.LodEnd,src.Focus,src.Cast,src.Impact);
+                    src.LodStart,src.LodEnd,src.Focus,src.Cast,src.Impact,src.ContactFadeCm);
             Time=time;Stamp=sum;lastIndex=index;
             accepted=(byte[])bytes.Clone();
             awaiting=tracked&&Current!=null;

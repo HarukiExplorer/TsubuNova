@@ -288,6 +288,7 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
     if(bParametersDirty && InstanceMaterial) {
         InstanceMaterial->SetVectorParameterValue(TEXT("TsubuNovaColor"),RuntimeColor);
         InstanceMaterial->SetScalarParameterValue(TEXT("TsubuNovaIntensity"),RuntimeIntensity);
+        InstanceMaterial->SetScalarParameterValue(TEXT("TsubuNovaContactCm"),Effect.ContactFadeCm);
         bParametersDirty=false;
     }
     if (PendingIndex == Selected) Elapsed = FMath::Max(0.f, Effect.EventTime(bPendingHit));
