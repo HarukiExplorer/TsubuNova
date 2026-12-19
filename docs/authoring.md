@@ -590,6 +590,10 @@ The renderer protects existing videos unless you pass `--overwrite`. For volume 
 
 ### Add sound to a game library
 
+In the downloaded editor open **Export → Game ZIP sound**. Choose mono for a 3D source or stereo for the finished mix, then select your engine. Sound is off each time you open Export. If the previous manifest lists game audio, a warning explains how to retain it. A patch made with sound off lists those files for removal and never deletes files on disk. If any active cue uses your recording, relink its WAV in Mix first. Confirm that you may distribute the result. The browser sends the final mix to the local export service on this computer for packaging. The original recording stays in the browser. That job runs once without reusing the editor cache. Manage any extra licenses and credits for your own material.
+
+The sound setting affects only Unreal Engine, Unity and Godot ZIPs. It never changes your project, the separate WAV or the web demo.
+
 Call `tsubunova_plan_export` with `{"engine":"godot","ids":["solar-vortex"],"gameAudio":{"mode":"spatial","nearMeters":1,"farMeters":30}}`. The reported WAV size includes headers. Repeat `gameAudio` on the target export, including updates. Omitting it on a patch retires previously generated audio. MCP accepts only built-in sounds. Open the editor for linked recordings.
 
 - Choose `spatial` for a point source. Use full level through the near distance and linear attenuation to silence at the far distance in metres. Values must satisfy `0.1 ≤ near < far ≤ 1000`. Choose `stereo` without distances for the mixed left and right channels.

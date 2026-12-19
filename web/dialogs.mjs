@@ -1,3 +1,4 @@
+import {gameAudioForm,bindGameAudio} from './game-audio-panel.mjs';
 import {exportSummary} from './export-estimate.mjs';
 import {effectId,levelId} from './effect-id.mjs';
 import {moviePanel,movieButton} from './movie-panel.mjs';
@@ -180,6 +181,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     modal(tr('export.choose'),`
       <p id="export-name"></p>
       <label class="export-detail"><input type="checkbox" id="export-levels" aria-describedby="export-detail-note"> ${tr('detail.include')}</label>
+      ${gameAudioForm()}
       <details id="export-plan">
         <summary>${tr('plan.label')}</summary>
         <div id="plan-content" role="status"></div>
@@ -193,6 +195,8 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           <button id="export-reset" disabled>${tr('identity.clear')}</button></div>
         <div><span id="cache-state" role="status"></span><button id="cache-clear" disabled>${tr('export.clearMemo')}</button></div>
       </details>
+      <p id="game-retire" class="accent" role="status" hidden>${tr('gameAudio.retire')}</p>
+      <p id="export-issue" class="error" role="alert"></p>
       <div class="targets">
         <button class="target" value="unreal"><span class="engine-icon">C++</span>
           <span><strong>Unreal Engine 5.8</strong><small>${tr('export.unreal')}</small></span></button>
@@ -231,7 +235,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
         </div>
         <div class="buttons"><span class="hint" id="flip-info"></span><button class="primary" id="flip-download">${tr('export.save')}</button></div>
       </div>
-      <p class="hint" id="export-info"></p><p id="export-issue" class="error" role="alert"></p>
+      <p class="hint" id="export-info"></p>
       <div id="export-state" hidden><span id="export-progress" role="status"></span><button id="export-stop">${tr('export.stop')}</button></div>`);
     $('export-name').textContent=p.name+'  ·  '+tr('export.layers',{count:p.layers.filter(l=>l.enabled).length});
     const issue=$('export-issue'),buttons=[...dialog.querySelectorAll('.target')];
@@ -265,13 +269,28 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     const updatePanel=$('export-update');
     updatePanel.ontoggle=()=>{if(updatePanel.open) cache('stats');};
     wipe.onclick=()=>cache('clear');
-    const controls=[...buttons,wipe,save,saveUnity,pipeline,levels,base,reset,changes,...sheet.querySelectorAll('input,select')];
+    const sound=bindGameAudio(p);
+    $('game-sound').oninput=()=>{issue.textContent='';};
+    const controls=[...sound.controls,...buttons,wipe,save,saveUnity,pipeline,levels,base,reset,changes,...sheet.querySelectorAll('input,select')];
     function changeBase() {
       reset.disabled=changes.disabled=!base.files.length;
       if(changes.disabled) changes.checked=false;
     }
-    base.onchange=changeBase;
-    reset.onclick=()=>{base.value='';changeBase();issue.textContent='';};
+    let previous;
+    function readBase() {
+      changeBase();
+      const file=base.files[0];
+      sound.previous(false);
+      // Share one bounded read with the request. The server still validates
+      // the entire manifest before preparing a patch.
+      previous=file&&file.size<=128*1024?file.text().then(JSON.parse).catch(()=>null):null;
+      previous?.then(manifest=>{
+        if(base.files[0]===file&&base.isConnected)
+          sound.previous(Object.hasOwn(manifest?.files??{},'TsubuNova.audio.json'));
+      });
+    }
+    base.onchange=readBase;
+    reset.onclick=()=>{base.value='';readBase();issue.textContent='';};
     const handles=p.look&&p.look.quality!=='legacy'&&p.layers.some(l=>l.enabled&&l.motion==='volume');
     info.textContent=(handles?tr('export.bake',{size:p.look.quality==='high'?'64³':'32³'})+' ':'')+tr('export.contents');
     $('flip-end').value=p.duration;
@@ -315,17 +334,21 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       try {
         const file=engine!=='flipbook'&&base.files[0];
         if(file) {
-          if(file.size>128*1024) throw Error(tr('identity.invalid'));
-          let previous;
-          try {previous=JSON.parse(await file.text());} catch {throw Error(tr('identity.invalid'));}
-          data.update={previous,changesOnly:changes.checked};
+          const manifest=await previous;
+          if(!manifest) throw Error(tr('identity.invalid'));
+          data.update={previous:manifest,changesOnly:changes.checked};
         }
         if(levels.checked&&engine!=='flipbook') data.update={...data.update,allLevels:true};
         signal.throwIfAborted();
-        const res=await post(file?'update-export':'export',data,signal);
+        if(engine!=='flipbook') await sound.attach(data,signal);
+        signal.throwIfAborted();
+        const route=data.gameAudio?'export-with-audio':file?'update-export':'export';
+        const res=await post(route,data,signal);
         const blob=await res.blob();
         if(!signal.aborted&&dialog.open&&issue.isConnected) {
-          const label=(data.update?.allLevels?'-Levels':'')+(data.update?.changesOnly?'-Patch':'');
+          const mix=data.gameAudio?.mode;
+          const audio=mix==='spatial'?'-Spatial':mix==='stereo'?'-Stereo':'';
+          const label=(data.update?.allLevels?'-Levels':'')+audio+(data.update?.changesOnly?'-Patch':'');
           download(blob,suffix[engine].replace('.zip',label+'.zip'),p.name);
           dialog.close();
           const n=Number(res.headers.get('X-TsubuNova-Reused'));
@@ -339,6 +362,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           for(const item of controls) item.disabled=false;
           wipe.disabled=!stored||checking;
           changeBase();detail();
+          if(issue.textContent) issue.scrollIntoView({block:'nearest'});
           if(updatePanel.open) cache('stats');
         }
       }

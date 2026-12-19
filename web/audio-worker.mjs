@@ -1,3 +1,4 @@
+import {gamePcm} from './game-sound.mjs';
 import {clipOverview} from './clip.mjs';
 import {unpackBank} from './foley.mjs';
 import {mixSound,waveFile,auditionGains} from './mix.mjs';
@@ -45,6 +46,14 @@ self.onmessage=async({data:{key,type,project,options}})=>{
     const sources=await bank;
     if(type==='ready') return self.postMessage({key});
     const result=mixSound(validate(project),sources,{...options,samples:rack.samples});
+    if(!import.meta.webDemo&&type==='game-pcm') {
+      const bytes=gamePcm(result,options.count);
+      // Chunks must contain a multiple of 3 bytes except at the very end.
+      const chunks=[];
+      for(let i=0;i<bytes.length;i+=24576)
+        chunks.push(btoa(String.fromCharCode(...bytes.subarray(i,i+24576))));
+      return self.postMessage({key,data:chunks.join('')});
+    }
     if(type==='mix-peaks') {
       const data=clipOverview(result.channels,2400);
       return self.postMessage({key,data},[data.peaks.buffer]);

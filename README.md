@@ -32,6 +32,7 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 - Repeat a game export after a label or sound edit to reuse matching volume bakes, OBJ meshes and generated shader code. **Export → Update a game export → Clear cache** drops the editor’s in-memory copies. Each process keeps at most 64 MiB for five idle minutes.
 - Expand **Estimate game export work** in Export or call `tsubunova_plan_export` from MCP to check particle, geometry and raw volume budgets before writing. Only a finished bake reveals compressed size.
 - For game ZIPs, add `"gameAudio":{"mode":"spatial"}` to an MCP export for mono WAVs and Cast timing, or select `stereo`. Connect playback in the engine. MCP supports built-in sounds up to 64 MiB per library. In a checkout, try `node scripts/export.mjs --plan --game-audio stereo` before writing a ZIP.
+- In the downloaded editor, **Export → Game ZIP sound** adds mono or stereo WAVs. Sound starts off. For linked recordings, confirm distribution rights. Only the final mix goes to the local ZIP builder.
 <!-- next-release -->
 </details>
 

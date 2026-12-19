@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {entries} from '../lib/export.mjs';
+import {entries,exportPackage} from '../lib/export.mjs';
 import {manifestName} from '../lib/export-manifest.mjs';
 
 // Start with the project currently in the downloaded editor.
@@ -23,7 +23,7 @@ export async function checkUpdate(page,download) {
   await page.click('.target[value=unreal]');
   await page.waitForSelector('#export-issue:not(:empty)');
   await page.waitForSelector('.target[value=godot]:enabled');
-  const patch=await download('.target[value=godot]');
+  const patch=await download('.target[value=godot]','-Godot-Patch.zip');
   assert.ok(patch.includes('TsubuNova.changes.json'));
   assert.ok(patch.includes(buffer));
   assert.equal(patch.readUInt16LE(patch.length-12),2);
@@ -43,5 +43,92 @@ export async function checkUpdate(page,download) {
   await page.check('#export-changes');
   const again=await download('.target[value=godot]');
   assert.equal(again.readUInt16LE(again.length-12),2);
+  assert.ok(!patch.includes('TsubuNova.audio.json'));
+  await page.click('#export');
+  await page.click('#export-plan summary');
+  await page.waitForSelector('#plan-content>div');
+  assert.match(await page.textContent('#plan-content'),/Clips 1 .*OBJ files 1/);
+  await page.check('#export-levels');
+  assert.match(await page.textContent('#plan-content'),/Clips 5 .*OBJ files 5 .*Cinematic.*Low/);
+  await page.uncheck('#export-levels');
+  assert.doesNotMatch(await page.textContent('#plan-content'),/Cinematic/);
+  await page.click('#export-plan summary');
+  await page.click('#export-update summary');
+  await page.waitForSelector('#cache-clear:enabled');
+  await page.click('#cache-clear');
+  await page.waitForFunction(()=>document.querySelector('#cache-state').textContent.startsWith('0 '));
+  assert.ok(await page.isDisabled('#cache-clear'));
+  await page.click('#export-update summary');
+  await page.selectOption('#game-mix','stereo');
+  assert.ok(await page.isHidden('#game-consent'));
+  assert.ok(await page.isHidden('#game-distance'));
+  const zip=await download('.target[value=godot]','-Godot-Stereo.zip');
+  assert.ok(zip.includes('Audio/Clip0.wav'));
+  assert.ok(zip.includes('TsubuNova.audio.json'));
+  assert.ok(zip.includes('"channels": 2'));
+
+  const audioBase=exportPackage([project],'godot',undefined,undefined,{gameAudio:{mode:'stereo'}});
+  const withSound={name:manifestName,mimeType:'application/json',buffer:audioBase.files.get(manifestName)};
+  await page.click('#export');
+  await page.click('#export-update summary');
+  await page.setInputFiles('#export-base',withSound);
+  await page.waitForSelector('#game-retire:visible');
+  await page.click('#export-update summary');
+  assert.ok(await page.isVisible('#game-retire'));
+  await page.selectOption('#game-mix','stereo');
+  assert.ok(await page.isHidden('#game-retire'));
+  await page.selectOption('#game-mix','');
+  assert.ok(await page.isVisible('#game-retire'));
+  await page.click('#export-update summary');
+  await page.click('#export-reset');
+  assert.ok(await page.isHidden('#game-retire'));
+  await page.setInputFiles('#export-base',withSound);
+  await page.waitForSelector('#game-retire:visible');
+  await page.check('#export-changes');
+  const silent=await download('.target[value=godot]');
+  assert.ok(silent.includes('TsubuNova.changes.json'));
+  assert.ok(silent.includes('"Audio/Clip0.wav"'));
+  assert.ok(silent.includes('"retired"'));
   console.log('Chrome verified game IDs, cross-engine rejection, five quality levels and unchanged patches.');
+}
+
+export async function checkLinkedAudio(page,download,project) {
+  await page.click('#export');
+  assert.equal(await page.inputValue('#game-mix'),'');
+  assert.ok(await page.isHidden('#game-consent'));
+  await page.selectOption('#game-mix','spatial');
+  assert.ok(await page.isVisible('#game-distance'));
+  assert.ok(await page.isVisible('#game-consent'));
+  const attempts=[];
+  const observe=r=>{if(r.url().endsWith('/api/export-with-audio')) attempts.push(r);};
+  page.on('request',observe);
+  try {
+    await page.click('.target[value=godot]');
+    await page.waitForSelector('#export-issue:not(:empty)');
+    assert.equal(attempts.length,0);
+    await page.check('#game-rights');
+    await page.fill('#game-near','12');await page.fill('#game-far','2');
+    await page.click('.target[value=godot]');
+    await page.waitForSelector('#export-issue:not(:empty)');
+    assert.equal(attempts.length,0);
+    await page.fill('#game-far','36');
+    await page.check('#export-levels');
+    const audio=await download('.target[value=godot]','-Godot-Levels-Spatial.zip');
+    assert.equal(attempts.length,1);
+    const data=attempts[0].postDataJSON();
+    assert.deepEqual(data.gameAudio,{mode:'spatial',nearMeters:12,farMeters:36});
+    assert.equal(data.recordingMix.consent,true);
+    const pcm=Buffer.from(data.recordingMix.pcm,'base64');
+    assert.equal(pcm.length,Math.round(project.duration*48000)*2);
+    assert.ok(pcm.some(x=>x!==0));
+    assert.ok(audio.includes(pcm));
+    assert.ok(audio.includes('Audio/Clip0.wav')&&!audio.includes('Audio/Clip1.wav'));
+    assert.ok(audio.includes('TsubuNova.audio.json'));
+    await page.click('#export');
+    assert.equal(await page.inputValue('#game-mix'),'');
+    assert.ok(!await page.isChecked('#game-rights'));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[open]',{state:'hidden'});
+  } finally {page.off('request',observe);}
+  console.log('Chrome verified consent, distance bounds and one shared game mix for all levels.');
 }

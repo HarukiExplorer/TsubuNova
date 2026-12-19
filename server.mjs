@@ -55,6 +55,7 @@ const assets=new Set([
   'force-panel.mjs',
   'forces.mjs',
   'formats.mjs',
+  'game-audio-panel.mjs',
   'game-sound.mjs',
   'gas.wgsl',
   'generation.mjs',
@@ -178,12 +179,13 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
         if(!assets.has(name)) return send(404,{error:'Not found'});
         return send(200,await readFile(new URL('./web/'+name,import.meta.url)),types[name.split('.').pop()]);
       }
-      if(req.method!=='POST' || !['/api/sfx/status','/api/sfx/settings','/api/sfx/clear','/api/sfx/check','/api/sfx/generate','/api/export','/api/export-cache','/api/update-export','/api/generate','/api/check-angles','/api/detail-levels','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
+      if(req.method!=='POST' || !['/api/sfx/status','/api/sfx/settings','/api/sfx/clear','/api/sfx/check','/api/sfx/generate','/api/export','/api/export-with-audio','/api/export-cache','/api/update-export','/api/generate','/api/check-angles','/api/detail-levels','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
       if(req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json')
         return send(403,{error:'JSON only'});
       const chunks=[];
       const update=req.url==='/api/update-export';
-      const limit=['/api/refine','/api/generate'].includes(req.url)?1300000:update?208*1024:65536;
+      const audio=req.url==='/api/export-with-audio';
+      const limit=['/api/refine','/api/generate'].includes(req.url)?1300000:audio?8*1024*1024:update?208*1024:65536;
       let size=0;
       for await (const chunk of req) {
         size+=chunk.length;
@@ -218,7 +220,20 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
         const {bytes=0,entries=0}=jobs.stats()??{};
         return send(200,{bytes,entries,limit:memoLimit});
       }
-      if(req.url==='/api/export'||update) {
+      if(req.url==='/api/export'||update||audio) {
+        if(audio) {
+          // Leave the original project and patch limits intact. Only this
+          // loopback route accepts one base64 mix in addition to the metadata.
+          const {recordingMix,...metadata}=input;
+          if(!['unity','unreal','godot'].includes(input.engine)||!input.project||!input.gameAudio||
+             Object.keys(metadata).some(k=>!['engine','project','gameAudio','options','update'].includes(k))||
+             Buffer.byteLength(JSON.stringify(metadata))>208*1024||
+             recordingMix!==undefined&&(!recordingMix||recordingMix.consent!==true||
+               typeof recordingMix.pcm!=='string'||Object.keys(recordingMix).length!==2))
+            return send(400,{error:tr('gameAudio.invalidMix')});
+        } else if(Object.hasOwn(input,'gameAudio')||Object.hasOwn(input,'recordingMix')) {
+          return send(400,{error:tr('server.input')});
+        }
         if(update&&(!['unity','unreal','godot'].includes(input.engine)||!input.update?.previous))
           return send(400,{error:tr('identity.invalid')});
         if(exportsRunning>=2) return send(429,{error:tr('server.busy')});
