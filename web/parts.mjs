@@ -137,9 +137,17 @@ function searchText(p) {
   }
   return searchIndex.get(p.id);
 }
-export function matchingParts({group,query=''}={}) {
+export function partSearch(query) {
   const words=normalize(query).split(/\s+/).filter(Boolean);
-  return parts.filter(p=>(!group||group===p.group)&&words.every(word=>searchText(p).includes(word)));
+  return (item,extra='')=>{
+    if(!words.length) return true;
+    const text=(typeof item==='string'?normalize(item):searchText(item))+' '+normalize(extra);
+    return words.every(word=>text.includes(word));
+  };
+}
+export function matchingParts({group,query=''}={}) {
+  const match=partSearch(query);
+  return parts.filter(p=>(!group||group===p.group)&&match(p));
 }
 export const listParts=options=>matchingParts(options).map(({id,group,layers,particles,motions,duration,maxScale,recipe})=>
   ({id,name:tr('part.'+id),group,layers,particles,motions:[...motions],duration,maxScale,
