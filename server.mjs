@@ -48,6 +48,8 @@ const assets=new Set([
   'effect-graph.mjs',
   'effect-id.mjs',
   'effect-panel.mjs',
+  'export-cost.mjs',
+  'export-estimate.mjs',
   'foley.mjs',
   'foley.wav',
   'force-panel.mjs',
