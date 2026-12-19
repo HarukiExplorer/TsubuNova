@@ -148,6 +148,7 @@ test/history.test.mjs
 test/i18n.test.mjs
 test/identity.test.mjs
 test/instances.test.mjs
+test/key-tools.test.mjs
 test/lighting.test.mjs
 test/live.cpp
 test/live.cs
@@ -217,6 +218,7 @@ web/SOUND-CREDITS.md
 web/action-panel.mjs
 web/action.mjs
 web/audio-worker.mjs
+web/bezier-editor.mjs
 web/branch-panel.mjs
 web/bundle-panel.mjs
 web/bundle.mjs
@@ -259,6 +261,7 @@ web/index.html
 web/inspector.css
 web/inspector.mjs
 web/instances.mjs
+web/key-tools.mjs
 web/library-panel.mjs
 web/light-filter.mjs
 web/lighting.mjs
