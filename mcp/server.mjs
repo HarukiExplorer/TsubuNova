@@ -11,6 +11,8 @@ import {extractPart,branchIndices,extractSelection} from '../web/part-reuse.mjs'
 import {materialNames,materialStudy,withMaterial} from '../web/materials.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {workspace,presetIds,summary} from '../lib/workspace.mjs';
+import {detailLevels,levels} from '../web/detail.mjs';
+import {compareLevels} from '../lib/detail-comparison.mjs';
 import {variations,dimensions} from '../web/variations.mjs';
 import {variationSheet,sheet,sequence,multiviewSheet,checkAngles,inspect,inspectSweep,compare,tune} from '../lib/quality.mjs';
 import {preview} from './preview.mjs';
@@ -36,6 +38,7 @@ For local parts, browse tsubunova_list_parts and use tsubunova_compose with a li
 Use tsubunova_get to inspect layer indices.
 For linked charging, projectile flight and contact events call tsubunova_cast. Pass impactId to reuse an unlocked effect on a hit. Preview times are in seconds, distances in centimeters. The target is a preview guide only.
 Use tsubunova_export_sound with one id for a separate 48 kHz WAV. Use settings.audio and layer sfx in tsubunova_edit for a persistent mix. Never send audio files or local paths.
+Compare draw costs and visible changes with tsubunova_detail_levels and save one named level with tsubunova_apply_detail. High to Low reduces particle density. Cinematic preserves the authored effect.
 For nine local alternatives call tsubunova_variations. Save one with tsubunova_apply_variation using the same options and its zero-based slot.
 Use tsubunova_get to inspect the effect graph and tsubunova_edit with link alone to change its edges. A fractional cue follows changes to the parent lifetime.
 Use tsubunova_create with custom layers or tsubunova_edit on any existing id. Both return an immutable local revision with a preliminary local viewCheck. Review warnings before export.
@@ -267,6 +270,15 @@ function buildServer() {
   const variationOptions={id,seed:{type:'integer',minimum:0,maximum:999999,description:'Variation seed. Defaults to the project seed.'},
     amount:number(.05,1,'Strength. Default 0.85.'),indices:list(index),
     change:list({type:'string',enum:dimensions},dimensions.length)};
+  tool('detail_levels','Compare five quality levels',
+    'Render Cinematic (original), Ultra, High, Medium and Low from six matched angles. Rows correspond to tiers. The table includes visible particles, reserved quads, peak screen overlap, uncompressed volume cache bytes and fraction of visibly changed effect pixels across six moments and six views. Empty ratios can be null. No hardware frame rate is inferred. Optional time pins the six axes.',
+    object({id,time},['id']),true,({id,time})=>compareLevels(store.read(id),{time}));
+  tool('apply_detail','Save a quality level',
+    'Save an immutable local revision from tsubunova_detail_levels. Preserves timing, locked layers and sound. Identical results reuse the revision. Reports soft targets exceeded by fixed costs.',
+    object({id,level:{type:'string',enum:Object.keys(levels)}},['id','level']),false,async({id,level})=>{
+      const {project,changed,stats,over}=detailLevels(store.read(id)).find(row=>row.id===level);
+      return {...await saveWithCheck(store,project),baseId:id,level,changed,stats,over};
+    });
   tool('variations','Preview nine variations',
     'Render a read-only 3 by 3 PNG. Compare different colors, movement, glow and burst timing. By default all unlocked layers and all four options vary. Optionally supply zero-based indices and a change list. Keep the same options to save a slot via tsubunova_apply_variation.',
     object({...variationOptions,time,yaw,pitch,zoom},['id']),true,args=>{

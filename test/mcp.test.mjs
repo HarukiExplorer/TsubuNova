@@ -76,7 +76,7 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   const {rpc,call}=await connect(t,temp());
   assert.deepEqual(await rpc('ping'),{});
   const {tools}=await rpc('tools/list');
-  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_variation','tsubunova_cast','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_sound','tsubunova_export_ue','tsubunova_export_unity','tsubunova_extract_part','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_material','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_detail','tsubunova_apply_variation','tsubunova_cast','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_detail_levels','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_sound','tsubunova_export_ue','tsubunova_export_unity','tsubunova_extract_part','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_material','tsubunova_optimize','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
   const resources=await rpc('resources/list');
   assert.equal(resources.resources.length,2);
@@ -357,6 +357,26 @@ test('Cast returns editable timeline links and the contact event without mutatin
   assert.equal(missed.shot.hit,false);
   assert.ok((await raw('cast',{radius:0})).isError);
   assert.ok((await raw('cast',{impactId,lateral:80})).isError);
+});
+
+test('MCP compares all quality levels without writing, then saves a single named level',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const id='solar-vortex';
+  const review=await raw('detail_levels',{id,time:.4});
+  assert.ok(!review.isError);
+  const {rows,layout,time}=review.structuredContent;
+  assert.equal(rows.length,5);
+  assert.equal(layout.rows,5);assert.equal(layout.columns,6);
+  assert.equal(time,.4);
+  assert.equal(review.content[1].mimeType,'image/png');
+  assert.equal((await call('list')).totalSaved,0);
+  const result=await call('apply_detail',{id,level:'low'});
+  assert.equal(result.stats.particles,rows[4].particles);
+  assert.equal(result.stats.quads,rows[4].quads);
+  assert.ok(result.changed);
+  assert.equal((await call('list')).totalSaved,1);
+  assert.ok((await raw('apply_detail',{id,level:'max'})).isError);
+  assert.ok((await raw('detail_levels',{id,time:30})).isError);
 });
 
 test('MCP previews nine candidates without saving, then saves only the requested slot',async t=>{
