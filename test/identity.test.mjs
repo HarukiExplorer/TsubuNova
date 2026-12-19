@@ -1,11 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+import {workspace} from '../lib/workspace.mjs';
+import {detailLevels} from '../web/detail.mjs';
 import {once} from 'node:events';
 import {server} from '../server.mjs';
 import {presets} from '../web/presets.mjs';
 import {mergeEdit} from '../web/editing.mjs';
-import {effectId,validEffectId} from '../web/effect-id.mjs';
+import {effectId,levelId,validEffectId} from '../web/effect-id.mjs';
 import {parseProject,serializeProject,validate,generationSchema} from '../web/project.mjs';
 import {exportPackage,archive} from '../lib/export.mjs';
 import {manifestName,identities} from '../lib/export-manifest.mjs';
@@ -90,4 +96,62 @@ test('Editor updates are same-origin bounded ZIPs and can be applied repeatedly'
   const response=await request(update);
   assert.equal(response.status,200);
   assert.deepEqual(Buffer.from(await response.arrayBuffer()),archive([first],'godot',undefined,update));
+});
+
+const tiers=['cinematic','ultra','high','medium','low'];
+test('Each game target exports exactly the previewed levels with stable IDs and patch support',()=>{
+  const source=serializeProject(first);
+  const levels=detailLevels(first);
+  for(const [engine,pipeline] of [['unreal'],['unity','builtin'],['unity','urp'],['unity','hdrp'],['godot']]) {
+    const build=(p,previous)=>exportPackage([p],engine,pipeline?{pipeline}:undefined,{allLevels:true,previous,changesOnly:!!previous});
+    const {files,manifest}=build(first);
+    assert.deepEqual(manifest.effects.map(x=>x.effectId),tiers.map(t=>'cast_1-'+t));
+    for(const [i,{project,id}] of levels.entries()) {
+      const clip=parseProject(files.get('Projects/'+i+'.tsubunova.json').toString());
+      assert.deepEqual(clip,{...project,effectId:'cast_1-'+id});
+      assert.ok(files.has('Live/'+i+'/TsubuNova.tnack'));
+      assert.ok(files.has('Live/'+i+'/TsubuNova.tnlive'));
+    }
+    assert.equal(build(first,manifest).files.size,2);
+    const next={...first,seed:125,name:'Next'};
+    const patch=build(next,manifest);
+    const restored=new Map([...files,...patch.files]);
+    restored.delete('TsubuNova.changes.json');
+    assert.deepEqual(restored,build(next).files);
+    assert.throws(()=>build(second,manifest));
+  }
+  assert.equal(serializeProject(first),source);
+});
+
+test('Long keys remain bounded and five-level updates cannot replace an unrelated library',()=>{
+  const key='w'.repeat(47),a={...first,effectId:key+'0'},b={...first,effectId:key+'1'};
+  const ids=tiers.map(level=>levelId(a,level));
+  assert.ok(ids.every(validEffectId));
+  assert.notEqual(ids[0],levelId(b,'cinematic'));
+  assert.equal(ids[0].length,48);
+  const build=(projects,allLevels,previous)=>exportPackage(projects,'godot',undefined,{allLevels,previous});
+  assert.deepEqual(build([a],true).manifest.effects.map(x=>x.effectId),ids);
+  assert.equal(build([a],false).manifest.effects.length,1);
+  assert.throws(()=>build([first,second],true));
+  assert.throws(()=>build([a],true,build([{...a,effectId:ids[0]}],false).manifest));
+  for(const value of [null,0,'true',{},[]]) assert.throws(()=>build([a],value));
+});
+
+test('CLI and MCP share the game IDs and do not invent new workspace revisions',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'tsubunova-levels-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const store=workspace(dir),ids=['solar-vortex'];
+  const full=store.exportUnity(ids,'urp',{allLevels:true});
+  assert.deepEqual(full.effects.map(row=>row.level),tiers);
+  assert.ok(full.effects.every(row=>row.sourceId===ids[0]&&!Object.hasOwn(row,'id')));
+  const patch=store.exportUnity(ids,'urp',{allLevels:true,previousManifestId:full.manifestId,changesOnly:true});
+  assert.deepEqual(patch.changed,[]);
+  const run=(...args)=>execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/export.mjs',import.meta.url)),
+    '--engine','unity','--pipeline','urp','--levels',...args,'source.json'],{cwd:dir});
+  writeFileSync(join(dir,'source.json'),serializeProject(presets[0]));
+  run();
+  const zip=name=>readFileSync(join(dir,'output','TsubuNova-Unity-URP-Levels'+name+'.zip'));
+  assert.deepEqual(zip(''),readFileSync(full.path));
+  run('--previous',join('exports',full.manifestId+'.manifest.json'),'--changes-only');
+  assert.deepEqual(zip('-Patch'),readFileSync(patch.path));
 });
