@@ -9,6 +9,7 @@ export const formats=Object.freeze({
   parts:envelope('parts'),
   library:envelope('library'),
   game:'tsubunova.export/1',
+  gameSound:envelope('audio'),
   volume:'FLX2',
   live:0x314c4e54,tracked:0x324c4e54,receipt:0x31414e54 // TNL1, TNL2, TNA1
 });
