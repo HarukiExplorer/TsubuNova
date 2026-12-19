@@ -578,6 +578,8 @@ try {
   await checkPartPack(page,download);
   assert.deepEqual(issues,[]);
   await page.close();
+  const {checkTimeline}=await import('./check-timeline.mjs');
+  await checkTimeline(browser,origin);
   const {checkSound}=await import('./check-sound.mjs');
   await checkSound(browser);
   console.log('Chrome verified graph editing, collision surfaces, smoke lighting, samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links, sound export and vertical WebM playback, chat handoff, languages and editable files.');

@@ -148,6 +148,24 @@ test('Timeline schedules once and follows speed, pause, seek, edits, clock drift
   assert.ok(d.sources.at(-1).stopped<2.77);
 });
 
+test('Review playback stops at OUT, reacts to edits, wraps and returns to the full sound',async()=>{
+  const d=device(),a=createAudition(d);
+  const p=project(layer('rain',{delay:1}));
+  await a.toggle();
+  await a.sync(p,0,1,2,true,0,2);
+  assert.deepEqual(d.sources[0].started,[2,1]);
+  assert.equal(d.sources[0].stopped,2.5);
+  await a.sync(p,0,1,2,true,0,1.5);
+  assert.equal(d.sources[1].stopped,2.25);
+  d.ctx.currentTime=2.25;
+  await a.sync(p,0,1,2,true,0,1.5);
+  assert.equal(d.sources[2].stopped,2.5);
+  await a.sync(p,0,1,2,true);
+  assert.equal(d.sources[3].stopped,7.75);
+  await a.sync(p,0,1,2,true,0,1);
+  assert.equal(d.sources.length,4);
+});
+
 test('Local playback serves just the expected files and rejects invalid audio',async t=>{
   const app=server().listen(0,'127.0.0.1');
   await once(app,'listening');
