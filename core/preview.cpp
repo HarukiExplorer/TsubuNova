@@ -51,6 +51,28 @@ namespace {
     float ColliderPool[MaxColliderWords];
     int ColliderWords=0;
 }
+// Reject a primitive only when all four corners lie outside the same
+// homogeneous clip plane. The footprint filter can expand an endpoint by
+// up to sqrt(2)*1.6 world pixels. Keep extra room for round-off and widen
+// the horizontal guard by the aspect ratio for wide viewports.
+struct PreviewClip {
+    Vec right,up,eye;
+    float span,focus,perspective,aspect,pad;
+    int Outside(Vec p) const {
+        p.Z-=focus;
+        float depth=span-p.Dot(eye)*perspective;
+        if(depth<=0.f) return 0;
+        float x=p.Dot(right),y=p.Dot(up);
+        float halfWidth=depth*.5f*aspect+pad*(1.f+aspect);
+        float halfHeight=depth*.5f+pad*2.f;
+        return (x < -halfWidth ? 1:0)|(x > halfWidth ? 2:0)|
+            (y < -halfHeight ? 4:0)|(y > halfHeight ? 8:0);
+    }
+    bool Reject(Vec a,Vec b,Vec c,Vec d) const {
+        int mask=Outside(a);
+        return mask && (mask&=Outside(b)) && (mask&=Outside(c)) && (mask&Outside(d));
+    }
+};
 static_assert(sizeof(Vertex) == sizeof(float)*10, "Unexpected preview stride");
 extern "C" {
     const GasSample* gasBuffer() {return Gas;}
@@ -144,19 +166,24 @@ extern "C" {
         }
         return total;
     }
-    int frame(unsigned Seed, float Time, float RX, float RY, float RZ, float UX, float UY, float UZ, float Lod, int Compact) {
+    int frame(unsigned Seed, float Time, float RX, float RY, float RZ, float UX, float UY, float UZ, float Lod, int Compact,
+              float EX,float EY,float EZ,float Span,float Focus,float Perspective,float Aspect,float Pixel) {
         BatchCount=0;
         if(Compact&&!canInstance()) Compact=0;
         int N = 0, Total = 0, Index=0;
         GasCount=0;
         const View Camera{{RX,RY,RZ}, {UX,UY,UZ}};
         Slope=DiskSlope(Camera);
+        const bool cull=Compact && Span>0.f && Aspect>0.f && Pixel>0.f;
+        PreviewClip clip{Camera.Right,Camera.Up,{EX,EY,EZ},Span,Focus,Perspective,Aspect,3.f*Pixel+0.001f};
         for (int I=0; I<Slots; ++I) {
             Total += Layers[I].Count;
             if (Total > MaxParticles) return 0;
             const Layer& L=Layers[I];
             const int Mode=Compact?InstanceMode(L):0,Begin=N;
             auto emit=[&](Vertex A,Vertex B,Vertex C,Vertex D) {
+                if(cull && (!Mode || A.Energy>0.f) && clip.Reject(A.Position,B.Position,C.Position,D.Position))
+                    return;
                 if(!Mode) {
                     Output[N++]=A; Output[N++]=B; Output[N++]=C; Output[N++]=D;
                 } else if(A.Energy>0.f) {

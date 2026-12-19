@@ -103,12 +103,13 @@ export function createKernel(module) {
       }
       compact=!!core.canInstance?.();
     },
-    frame(seed,time,cam,instances) {
+    frame(seed,time,cam,instances,clip=false) {
       const {right,up}=cam;
       illuminate(cam,time);
       cam.programs=programs;cam.shaders=shaders;
       const packed=!!(compact&&!cam.draw&&instances?.());
-      const n = core.frame(seed,time,...right,...up,lodFraction(lod,cam.distance),packed?1:0);
+      const n = core.frame(seed,time,...right,...up,lodFraction(lod,cam.distance),packed?1:0,
+        ...(cam.eye??[0,0,0]),packed&&clip?cam.span:0,cam.focus,cam.perspective,cam.aspect,cam.span/cam.height);
       cam.batches=packed&&core.batchCount()?new Int32Array(core.memory.buffer,core.batches(),core.batchCount()*2):null;
       const out=data.subarray(0,n*10);
       cam.gas=new Float32Array(core.memory.buffer,core.gasBuffer(),core.gasCount()*12);
@@ -152,7 +153,7 @@ export function camera({yaw,pitch,zoom,ortho},p,w,h) {
   const c = Math.cos(yaw), s = Math.sin(yaw), a = Math.cos(pitch), b = Math.sin(pitch);
   const right=[c,s,0], up=[s*b,-c*b,a], eye=[-s*a,c*a,b];
   const span = p.span / zoom * Math.max(1,h/w*.93);
-  return {right,up,eye,span,focus:p.focus,perspective:ortho?0:.64/zoom,layers:timeline(p.layers),look:p.look,detailScale:p.layers.find(l=>l.enabled&&l.motion==='volume')?.size*.7,
+  return {right,up,eye,span,aspect:w/h,height:h,focus:p.focus,perspective:ortho?0:.64/zoom,layers:timeline(p.layers),look:p.look,detailScale:p.layers.find(l=>l.enabled&&l.motion==='volume')?.size*.7,
     cinematic:p.layers.some(l=>l.enabled&&['horizon','fireball','infall','ice','shader','rock','volume','debris'].includes(l.motion))};
 }
 
@@ -183,11 +184,11 @@ export function createRenderer(canvas,core,{full=false}={}) {
     ctx.putImageData(new ImageData(rgb,w,h),0,0);
   };
   const canInstance=()=>draw&&!gl.isContextLost()&&draw.instances();
-  render.sample=(seed,time,cam)=>core.frame(seed,time,cam,canInstance);
+  render.sample=(seed,time,cam)=>core.frame(seed,time,cam,canInstance,!!cam.clip);
   let compute,solver,cache;
   render.field=async(cam,revision)=>{
     if(!volumetric(cam)) return cam.batches?'WebGL 2 · '+tr('render.instances'):'';
-    if(cache?.revision===revision&&cache.time===cam.time) {
+    if(cache?.revision===revision&&cache.time===cam.time&&cache.quality===cam.look.quality) {
       cam.field=cache.field;
     } else {
       if(draw&&!gl.isContextLost()) {
@@ -201,7 +202,7 @@ export function createRenderer(canvas,core,{full=false}={}) {
         }
       }
       cam.field??=portableField(cam,core);
-      cache={revision,time:cam.time,field:cam.field};
+      cache={revision,time:cam.time,quality:cam.look.quality,field:cam.field};
     }
     return cam.field.backend+' · '+cam.field.n+'³';
   };
