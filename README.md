@@ -28,6 +28,7 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 - Open **Tracks** to zoom up to 8× and save up to 32 named markers. Set IN and OUT to audition a range of at least 50 ms. **Waveform** mixes stereo peaks locally on demand. The preview range and zoom are temporary.
 - Save up to 512 projects in **Parts → My parts**. Search across pages. The first open copies your old library into IndexedDB. JSON imports and shared packs still take up to 24 at a time. Keep copies before clearing browser data.
 - In **Parts → Folders & tags**, back up the whole library or restore a private JSON (up to 40 MiB). Credits, stars and usage travel with it. WAVs stay separate. Filter unused parts or sort **My parts** by most recent use.
+- Choose **Simple → Browse combinations** to start with a ready-made stack and adjust its colors and timing. **Full** restores the advanced editor. Only the workspace preference is saved in the browser.
 <!-- next-release -->
 </details>
 

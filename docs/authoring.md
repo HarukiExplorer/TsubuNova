@@ -135,6 +135,12 @@ Star any built-in or personal part. In **Folders & tags**, select the pencil on 
 
 The library contains 240 parts in 22 categories and 72 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
 
+### Start in Simple
+
+Select **Simple** above the presets. Use **Browse combinations** to open Parts with the Combinations filter and a new draft. Try **Moon Garden**, orbit in the draft, then apply it or cancel. You can also choose a preset, open a file or start from your own saved parts. Select a layer and change its colors, size, timing or brightness where available. The sound button starts muted. **Save** keeps the current project editable.
+
+Use **Full** or **Show all controls** to bring back AI, lighting, curves, physics and custom shaders. Selecting a curve key from Tracks opens Full. Both modes share the same project, selection, history and exports. The workspace preference is local to the browser. New installations open in Full.
+
 ### Save, adjust and replace parts
 
 1. Apply **Lantern Jelly**. Reopen **Parts**. The numbered selector shows the groups or individual layers in the current project. Choose **Silk Tentacles → Adjust**. Change **Hue** or **Speed** and choose **Replace**. Speed divides layer lifetimes, relative delays and linger. The Start control still adds seconds after retiming. A fixed-color custom shader may ignore the layer palette.
