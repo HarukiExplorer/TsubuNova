@@ -83,7 +83,7 @@ export const partControls={
   speed:{min:.5,max:2,step:.05,initial:1,unit:'×'}
 };
 function endTime(layers) {
-  return +Math.max(...timeline(layers).map(l=>(l.delay??0)+l.life+(l.linger??0))).toFixed(5);
+  return +Math.max(...timeline(layers).map(l=>(l.delay??0)+l.life+(l.linger??0)+Math.max(0,l.sfx?.delay??0))).toFixed(5);
 }
 // Some fountains already approach the maximum vertical travel. Limit the
 // whole part's scale before changing its trajectory or clipping the apex.

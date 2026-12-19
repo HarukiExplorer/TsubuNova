@@ -2,6 +2,14 @@
 
 [Start the editor](../README.md) · [MCP tools](../mcp/README.md) · [Development](../CONTRIBUTING.md)
 
+## Save a branch or selection
+
+1. Open Pulse Relay, choose **Graph**, select **Crown** and press **Save part**. Crown and its child Arc are selected. For a custom range, mark the layers in **Tracks** and choose **Save part** there.
+2. Rename the copy or adjust the checkboxes. Each row shows the new start in seconds and any selected parent. **Save & preview** adds a copy to **My parts** and stages it as a new effect. The source stays unchanged until you apply a composition. Try **SE**, rotate the preview, then cancel or choose **Append** to combine the part with the current effect.
+3. To use it in another project, open **Parts → My parts**, add the part and apply. In **Graph**, connect its independent starts to any new parent. A charge, flight and landing sequence can also use the entire extracted effect as its hit in **Cast**.
+
+Timing starts at the first selected visual or earlier assigned sound. Relative delays, internal cues, curves, layer sound settings and locks travel with the copy. A parent outside the selection is removed from the copy, preserving the child's current timing and inherited path. A follower cannot continue colliding with an omitted rock. Include the rock to retain that relationship. Recomposition uses the destination's seed, look and mix. Automatic sounds may change with surrounding layers. WAV references require the original recordings. The shelf accepts 24 parts per browser, each subject to the 64 KiB project limit and 30-second timeline.
+
 ## Recover a draft
 
 Select the save indicator beside **Projects**. **Saved locally** means the browser has accepted the latest edit on this origin. Expand **Recent edits** to restore or compare one of the last eight edits across projects when space permits. Saving a named snapshot keeps a separate copy outside this rotating history. Clearing site data removes both. Download a file before switching devices.
@@ -129,7 +137,7 @@ The library contains 240 parts in 22 categories and 72 combinations. Select **Co
 
 1. Apply **Lantern Jelly**. Reopen **Parts**. The numbered selector shows the groups or individual layers in the current project. Choose **Silk Tentacles → Adjust**. Change **Hue** or **Speed** and choose **Replace**. Speed divides layer lifetimes, relative delays and linger. The Start control still adds seconds after retiming. A fixed-color custom shader may ignore the layer palette.
 2. Choose **Save part** to keep a named copy of a group from the current project. **Save selection** combines the staged parts as a single reusable asset instead. These two actions save to the browser immediately, even if you cancel the draft. Open **My parts** to download a JSON file, import an existing project as one part, or delete a copy. Keep downloaded copies before clearing site data. Each browser origin holds up to 24 entries. The normal 64 KiB project limit applies to each file.
-3. Choose **Replace** and pick the target group. Click the new part, or drag it into the selection. Dropping onto a staged row replaces that draft row. **Replace** in the footer commits the whole change in one undo step. Locked targets and groups with timing links to other groups cannot be replaced. To save a child, include its timing parents in the group. A replacement starts where the first selected layer was. Unchanged layers keep their settings and mutual timing links. A change in layer order can change particle placement.
+3. Choose **Replace** and pick the target group. Click the new part, or drag it into the selection. Dropping onto a staged row replaces that draft row. **Replace** in the footer commits the whole change in one undo step. Locked targets and groups with timing links to other groups cannot be replaced. For selections spanning groups, use [Save a branch or selection](#save-a-branch-or-selection). A replacement starts where the first selected layer was. Unchanged layers keep their settings and mutual timing links. A change in layer order can change particle placement.
 
 Saved parts use the destination project's seed, focus, view size and look when added. They keep their own relative heights and timing. Keep a copy of the original project for exact playback. [MCP can reuse a group in a shared revision](../mcp/README.md#reuse-an-edited-layer-group).
 

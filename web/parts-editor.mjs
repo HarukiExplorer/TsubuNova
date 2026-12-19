@@ -13,7 +13,9 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
   // One lazily allocated renderer shared between openings. The draft never
   // writes to the editor, undo history or MCP workspace before Apply.
   let canvas,simulation,render;
-  $('parts').onclick=async()=>{
+  $('parts').onclick=()=>open();
+  return open;
+  async function open(savedId) {
     const dialog=$('dialog');
     const base=current();
     const stack=[],custom=new Map(),thumbnails=[];
@@ -461,6 +463,10 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
       root.remove();
     },{once:true});
     showSelection();update();
+    if(savedId&&custom.has(savedId)) {
+      openShelf();setMode('new');addPart(savedId);
+      tell(tr('reuse.saved',{name:label(savedId)}));
+    }
     handle=requestAnimationFrame(paint);
-  };
+  }
 }

@@ -16,7 +16,7 @@ function wire(svg,[x,y],[u,v],color) {
   return path;
 }
 
-export function bindEffectGraph({current,selected,select,button,el,commit,seek,notice}) {
+export function bindEffectGraph({current,selected,select,button,el,commit,seek,notice,savePart}) {
   const toggle=$('effect-graph'),panel=$('flow-panel'),stage=$('flow-stage'),view=$('flow-view');
   const controls=$('flow-controls'),status=$('flow-hint');
   let pending,drag,model,nodes=[],previous,clock=0;
@@ -155,6 +155,9 @@ export function bindEffectGraph({current,selected,select,button,el,commit,seek,n
       const clear=button(tr('flow.detach'),()=>change(i,{parent:-1},box.id));
       clear.disabled=!!layer.locked;controls.append(clear);
     }
+    const save=button(tr('reuse.save'),()=>savePart(i),'','save');
+    save.id='flow-save';save.title=tr('branch.title');
+    controls.append(save);
     const actions=el('div','flow-history');
     for(const key of ['undo','redo']) {
       const item=button('',()=>$(key).click(),'',key);

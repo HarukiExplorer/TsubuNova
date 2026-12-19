@@ -663,6 +663,17 @@ dialog:has(#parts-editor)>.heading{margin:0;padding:0 20px 0 23px;height:51px;bo
 .draft-conflict{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:12px;background:#36291f;color:#ffcb9c;border-radius:8px;font-size:13px}
 .draft-conflict span{flex:1 1 230px}
 .draft-conflict button{font-size:12px;background:#503624;padding-inline:10px}
+.branch-save>input{background:#101116;border:1px solid #393b45;border-radius:7px;font-size:14px;padding:10px 12px;width:100%}
+.branch-list{max-height:42dvh;overflow:auto}
+.branch-list label,.branch-summary{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;font-size:13px}
+.branch-list label{cursor:pointer}
+.branch-list label:hover{background:#272a31}
+.branch-list label.included{background:#302820}
+.branch-list span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.branch-list small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30%;color:#b7bdcb}
+.branch-list time{font:12px var(--mono);color:#a8adbc}
+.branch-list .included time,.branch-summary{color:#ffb379}
+#flow-save{gap:5px;color:#f7ba8b}
 .recent-drafts{margin-bottom:10px}
 .recent-drafts summary{cursor:pointer;color:#b9becd;font-size:13px;padding:10px 0}
 .snapshot-form input{height:35px;font-size:13px}

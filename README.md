@@ -12,7 +12,7 @@
 
 TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
-**New in v4.0.1** · Lock **Arc** in **Tracks** and try moving **Crown** in Pulse Relay. The lightning and its sound stay in place. Select the save indicator beside **Projects** to recover up to eight recent edits or save a named copy when tabs conflict. Browser history keeps WAV references only.
+**New in v4.1.0** · Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay), select **Crown** in **Graph** and choose **Save part → Save & preview**. The flash and lightning play 0.18 s apart with their sounds. Pick individual layers in **Tracks** or reuse the branch through MCP. **My parts** holds 24 items per browser. WAV links need the original files.
 
 **Time a chain reaction** · Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) and move the first trigger in **Graph**. Its flash and lightning follow the new timing. Use **Live Link** in the downloaded editor to preview color, motion and timing edits while a game scene plays.
 

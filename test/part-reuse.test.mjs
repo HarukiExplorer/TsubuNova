@@ -1,12 +1,83 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {composeParts,localPart} from '../web/parts.mjs';
-import {extractPart,importPart,readParts,rotateHue,shelfKey,writeParts} from '../web/part-reuse.mjs';
+import {composeParts,listParts,localPart} from '../web/parts.mjs';
+import {readFileSync,readdirSync} from 'node:fs';
+import {cueSheet} from '../web/score.mjs';
+import {branchIndices,extractSelection,extractPart,importPart,readParts,rotateHue,shelfKey,writeParts} from '../web/part-reuse.mjs';
 import {parseProject,serializeProject,validate} from '../web/project.mjs';
 import {timeline} from '../web/timing.mjs';
 
 const compose=(...ids)=>composeParts(ids.map(id=>({id})),{grouped:true});
 const change=(base,replaceIndex,id)=>composeParts([{id}],{base,replaceIndex,grouped:true});
+
+const relay=()=>parseProject(readFileSync(new URL('../examples/PulseRelay.tsubunova.json',import.meta.url),'utf8'));
+test('Graph extraction keeps relative lightning and sound timing without touching the original',()=>{
+  const p=relay(),before=serializeProject(p);
+  assert.deepEqual(branchIndices(p,1),[1,4]);
+  assert.deepEqual(branchIndices(p,4),[4]);
+  const {project:q,indices,start}=extractSelection(p,[4,1],'Storm');
+  assert.deepEqual(indices,[1,4]);
+  assert.equal(start,.75);
+  assert.deepEqual(timeline(q.layers).map(l=>l.delay),[0,.18]);
+  assert.deepEqual(cueSheet(q).map(c=>[c.kind,c.start]),[['glass',0],['electric',.18]]);
+  assert.equal(q.layers[1].trigger,0);
+  assert.equal(q.layers[0].trigger,undefined);
+  assert.equal(q.layers[0].cueAt,undefined);
+  const custom=new Map([['storm',localPart('storm',q)]]);
+  const applied=composeParts([{id:'storm',start:.5}],{custom,base:compose('stardust')});
+  assert.deepEqual(timeline(applied.layers).slice(-2).map(l=>l.delay),[.5,.68]);
+  assert.equal(applied.layers.at(-1).trigger,1);
+  assert.equal(serializeProject(p),before);
+  assert.deepEqual(parseProject(serializeProject(q)),q);
+});
+test('Multiple roots, leading audio, cue links, hidden layers and forward references survive extraction',()=>{
+  const p=relay();
+  p.layers[4].locked=true;
+  p.layers[1].sfx.delay=-.15;
+  const {project:q}=extractSelection(p,[4,2,1]);
+  assert.deepEqual(timeline(q.layers).map(l=>l.delay),[.15,.4,.33]);
+  assert.equal(cueSheet(q)[0].start,0);
+  assert.equal(q.layers[2].locked,true);
+  p.layers[6].enabled=false;
+  const tail=extractSelection(p,[3,6]).project;
+  assert.equal(tail.layers[1].enabled,false);
+  assert.equal(tail.layers[1].cueAt,p.layers[6].cueAt);
+  const forward=compose('stardust','stardust','stardust');
+  Object.assign(forward.layers[0],{trigger:2,event:'end'});
+  assert.deepEqual(branchIndices(forward,2),[0,2]);
+  assert.equal(extractSelection(forward,[0,2]).project.layers[0].trigger,1);
+  for(const a of [[1,1],[99],[-1],['1'],[]]) assert.throws(()=>extractSelection(p,a));
+  assert.throws(()=>branchIndices(p,9));
+});
+test('A follower can leave its parent with inherited movement baked into editable fields',()=>{
+  const p=compose('mist-trail');
+  p.layers[0].keys=[0,1].map(at=>({at,value:at,channel:'progress',ease:'smooth'}));
+  const layer=extractSelection(p,[1]).project.layers[0];
+  assert.equal(layer.trigger,undefined);
+  assert.deepEqual(layer.keys,p.layers[0].keys);
+  assert.equal(layer.radius,p.layers[0].radius);
+  assert.equal(layer.life,p.layers[0].life);
+  assert.equal(layer.obstacle,undefined);
+});
+
+test('Every shipped branch can be saved and recomposed without shifting its internal timeline',()=>{
+  const folder=new URL('../examples/',import.meta.url);
+  const examples=readdirSync(folder).filter(f=>f.endsWith('.tsubunova.json'))
+    .map(f=>parseProject(readFileSync(new URL(f,folder),'utf8')));
+  const library=listParts().map(part=>composeParts([{id:part.id}],{name:part.name}));
+  for(const p of [...examples,...library]) {
+    const timing=timeline(p.layers);
+    for(const i of p.layers.keys()) {
+      const {project,indices,start}=extractSelection(p,branchIndices(p,i));
+      const custom=new Map([['copy',localPart('copy',project)]]);
+      const result=composeParts([{id:'copy'}],{custom,grouped:true});
+      timeline(result.layers).forEach((l,j)=>{
+        assert.ok(Math.abs((timing[indices[j]].delay??0)-(l.delay??0)-start)<1e-6,p.name);
+        assert.deepEqual(l.sfx,p.layers[indices[j]].sfx);
+      });
+    }
+  }
+});
 
 test('Replace uses the complete named group, preserving links on both sides and the original',()=>{
   const p=compose('jelly-bell','mist-trail','arc-pulse');

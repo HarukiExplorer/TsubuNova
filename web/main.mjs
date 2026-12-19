@@ -19,6 +19,7 @@ import {bindCast} from './action-panel.mjs';
 import {bindAssets} from './model-panel.mjs';
 import {bindVariations} from './variant-panel.mjs';
 import {bindParts} from './parts-editor.mjs';
+import {saveSelection} from './branch-panel.mjs';
 import {bindShaderEditor} from './shader-panel.mjs';
 import {bindLive} from './live-panel.mjs';
 import {bindDialogs} from './dialogs.mjs';
@@ -270,7 +271,8 @@ function seek(t) {
   cancelMove();time=Math.min(project.duration,Math.max(0,t));playing=false;updatePlay();dirty=true;
 }
 const tracks=bindTracks({current:()=>project,selected:()=>selected,button,el,notice,
-  select:choose,commit,preview,seek});
+  select:choose,commit,preview,seek,savePart:(index,indices)=>
+    saveSelection(project,index,indices,{el,button,modal,openParts})});
 let referenceA,pair,comparing=false,comparisonId=0;
 function labels() {
   $('label-a').textContent='A · '+(referenceA?.name??'');
@@ -683,7 +685,7 @@ bindVariations({bytes,modal,button,el,notice,current:()=>({project,view,time}),a
   acceptEdit(p,base);
   orbitMode(false);time=stamp;setView(cam);playing=false;updatePlay();tickTime();
 }});
-bindParts({bytes,audition,bindSound,modal,button,el,download,current:()=>project,selection:()=>selected,notice,apply(p,index,fresh) {
+const openParts=bindParts({bytes,audition,bindSound,modal,button,el,download,current:()=>project,selection:()=>selected,notice,apply(p,index,fresh) {
   const next=validatedSnapshot(p);draw.prepare(p);
   if(fresh) resetCamera();
   const start=timeline(p.layers)[index].delay??0;

@@ -102,6 +102,12 @@ Choose a slot from 0 (upper left) to 8 (lower right). Send the same project ID a
 
 Omit `indices` for all unlocked layers. Defaults use the project seed, strength 0.85 (range 0.05 to 1) and all of `palette`, `motion`, `light` and `timing`. Locked indices are rejected. Timing keeps continuous loop periods. If `changed` is false, use another slot or change the options. A successful application returns a local revision and angle check. Use that revision as the next starting point to explore further.
 
+## Extract a branch or selection
+
+Use `tsubunova_get` to see the graph, then call `tsubunova_extract_part` with a project `id` and exactly one of `root` (a layer and all its descendants) or `indices` (any unique set of layers). In Pulse Relay, `{"id":"…","root":1,"name":"Storm"}` returns the same project as `{"id":"…","indices":[1,4],"name":"Storm"}`. The returned `start` is 0.75 seconds on the original timeline, and Arc starts 0.18 seconds into the new project.
+
+Use the new revision ID in `tsubunova_compose` as a `sourceId` or, for an unlocked copy, in `tsubunova_cast` as an `impactId`. The starting point includes leading sound cues. Internal links are remapped in source order. Omitted parents leave resolved timing and movement, without a live obstacle. External audio is referenced by ID only. The tool writes to the local MCP workspace, independently of the browser shelf.
+
 ## Reuse an edited layer group
 
 Give each new part a group name by passing `"grouped":true` to `tsubunova_compose`. Use `tsubunova_get` to find a member's zero-based layer index. To replace a group, pass that index as `replaceIndex` alongside `baseId`. The following call replaces the group containing layer 2 with the group containing layer 0 of a different revision. Substitute IDs from your own workspace.
@@ -166,6 +172,7 @@ To check another instant, call `tsubunova_preview_multiview` with the returned `
 | Tool | Inputs and result |
 | --- | --- |
 | `tsubunova_list_parts` | Lists 240 offline parts and 72 combinations. Filter by `group`, `query` or both. |
+| `tsubunova_extract_part` | [Copies a graph branch or layer selection](#extract-a-branch-or-selection) as a reusable revision. |
 | `tsubunova_compose` | Combines `parts` with optional `name` and `baseId`. Each item takes `id` and optional `start` in seconds, `lift` in cm, `scale`, `intensity`, `hue` (−180° to 180°) and `speed` (0.5× to 2×). Can also [reuse a group](#reuse-an-edited-layer-group) with `sourceId` or `replaceIndex`. |
 | `tsubunova_list` | Lists presets and shared revisions. Use `offset` and `limit` to page. |
 | `tsubunova_get` | Returns the full project and layer order for an `id`. |
