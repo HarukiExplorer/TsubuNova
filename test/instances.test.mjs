@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {previewCamera,previewSize,bindPreviewBudget} from '../web/preview-budget.mjs';
 import {volumetric} from '../web/volume.mjs';
 import {camera,kernel} from '../web/renderer.mjs';
 import {makeLayer,presets} from '../web/presets.mjs';
@@ -128,4 +129,45 @@ test('reused buffers keep opaque geometry, smoke and translucent runs in order',
       assert.ok(twin.length===again.length&&twin.every((x,i)=>x===again[i]));
     }
   }
+});
+
+test('Interactive clipping drops only offscreen submissions and leaves diagnostics and a visible trail intact',()=>{
+  const mk=(x,count,trail)=>makeLayer('Dust','drift','#ff8032','#ccddff',{
+    count,life:3,trail,radius:5,height:2,offset:0,spread:0,size:2,gravity:0,
+    travel:{x,y:0,z:0,toX:x,toY:0,toZ:0,lift:0}
+  });
+  const p={...presets[0],span:220,focus:0,layers:[mk(0,160,.2),mk(950,3000,0),mk(-900,4000,.2)]};
+  for(const ortho of [false,true]) {
+    core.set(p);
+    const cam=camera({yaw:0,pitch:0,zoom:1,ortho},p,800,450);
+    const all=core.frame(p.seed,.75,cam,enabled).slice();
+    const cropped=core.frame(p.seed,.75,cam,enabled,true).slice();
+    assert.ok(cropped.length>0&&cropped.length<all.length/10);
+    assert.equal(cam.batches.length,2);
+    assert.equal(cam.batches[0],2);
+    core.set({...p,layers:p.layers.slice(0,1)});
+    assert.deepEqual(cropped,core.frame(p.seed,.75,cam,enabled).slice());
+    core.set(p);
+    cam.draw={};
+    assert.equal(core.frame(p.seed,.75,cam,enabled,true).length,(160*8+3000+4000*8)*40);
+    assert.equal(cam.batches,null);
+  }
+});
+
+test('Fast preview restores full quality on pause without changing authored settings',()=>{
+  const look=Object.freeze({quality:'high',turbulence:1.3});
+  const toggle={setAttribute(k,v) {this[k]=v;}};
+  let invalidated=0;
+  const fast=bindPreviewBudget(toggle,()=>invalidated++);
+  assert.equal(fast(true),false);
+  toggle.onclick();assert.equal(invalidated,1);
+  assert.equal(fast(false),false);assert.equal(fast(true),true);
+  assert.equal(previewCamera({look},1,true).look.quality,'low');
+  assert.equal(previewCamera({look},1,false).look,look);
+  assert.equal(previewCamera({look},2,false).clip,true);
+  assert.equal(previewCamera({look:{quality:'legacy'}},1,true).look.quality,'legacy');
+  assert.deepEqual(previewSize(3840,2160,2,false,true),{w:1280,h:720});
+  assert.deepEqual(previewSize(3840,2160,2,false,false),{w:1920,h:1080});
+  assert.ok(previewSize(3840,2160,2,true,true).w<1000);
+  assert.deepEqual(previewSize(0,0,2,true,true),{w:1,h:1});
 });

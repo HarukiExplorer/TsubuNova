@@ -301,6 +301,7 @@ web/playback.mjs
 web/portable-zip.mjs
 web/presets.mjs
 web/presets.png
+web/preview-budget.mjs
 web/project-io.mjs
 web/project.mjs
 web/projects.mjs
