@@ -588,6 +588,12 @@ node scripts/render.mjs examples/AstralBloom.tsubunova.json output/Bloom.mp4 --h
 
 The renderer protects existing videos unless you pass `--overwrite`. For volume rendering on supported hardware, see the [optional GPU setup](../CONTRIBUTING.md) and use `--gpu --quality high`.
 
+### Play exported sound in the Godot demo
+
+In **Export → Game ZIP sound**, choose **Mono · 3D source** and set the distance where sound fades to silence. Export for Godot, extract the whole ZIP and run the preview. Press **S** to listen. Zoom the camera with the wheel, pause with Space, restart with R and switch clips with the arrow keys. Press S again to mute. Stereo uses the mixed left and right channels, independent of camera distance.
+
+Audio is off on startup. Live Link silences baked WAV playback because edits can change timing. The controls belong to the preview scene. Your own game scene chooses when to start the WAV. Keep the JSON event sheet and credits with the source assets.
+
 ### Add sound to a game library
 
 In the downloaded editor open **Export → Game ZIP sound**. Choose mono for a 3D source or stereo for the finished mix, then select your engine. Sound is off each time you open Export. If the previous manifest lists game audio, a warning explains how to retain it. A patch made with sound off lists those files for removal and never deletes files on disk. If any active cue uses your recording, relink its WAV in Mix first. Confirm that you may distribute the result. The browser sends the final mix to the local export service on this computer for packaging. The original recording stays in the browser. That job runs once without reusing the editor cache. Manage any extra licenses and credits for your own material.
