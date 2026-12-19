@@ -26,6 +26,7 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 - Toggle **Fast preview** by the FPS counter to lower resolution and smoke cost during playback. Pause to restore full detail. Zoomed WebGL views also skip offscreen instances. The switch stays on this browser and leaves exports alone.
 - In **Timing & curves**, Shift-click several keys to move them together. Copy them to a free time on another curve, snap to frames or drag the two Bézier controls. Progress stays monotonic and the game runtimes play the same authored curves.
 - Open **Tracks** to zoom up to 8× and save up to 32 named markers. Set IN and OUT to audition a range of at least 50 ms. **Waveform** mixes stereo peaks locally on demand. The preview range and zoom are temporary.
+- Save up to 512 projects in **Parts → My parts**. Search across pages. The first open copies your old library into IndexedDB. JSON imports and shared packs still take up to 24 at a time. Keep copies before clearing browser data.
 <!-- next-release -->
 </details>
 
@@ -119,8 +120,8 @@ Set **AI edit** to a layer or group. The full project is sent for context. Parti
 | Make a lighter version | In **Variations → 5 quality levels**, choose Low and turn on **Original on the left**. Move the divider, orbit and scrub before applying. The downloaded editor can also measure screen overlap and changed pixels. Locks and fixed meshes can keep costs high. |
 | Ship multiple quality levels | In the download choose **Export → Include 5 quality levels in game exports**. Select a variant such as `ice_hit-low` by ID in Unreal, Unity or Godot. One project per library and a combined [192 MiB smoke limit](docs/authoring.md#compare-five-quality-levels). |
 | Compare alternatives | Open **Variations**, choose what to change and compare nine views at one time. **Vary this one** explores a favorite before you apply it. |
-| Find a part again | In **Parts**, hover or focus a card for a silent preview. Choose **Folders & tags** and the pencil to file it, or star it. In **My parts → Import JSON**, select several files at once. Labels stay in this browser. The shelf holds 24 projects of up to 64 KiB each. |
-| Reuse a group | In **Parts**, save a selection to **My parts** (up to 24 per browser). Reopen **Parts** to adjust or replace a group. Download JSON to keep a copy. |
+| Find a part again | In **Parts**, hover or focus a card for a silent preview. Choose **Folders & tags** and the pencil to file it, or star it. In **My parts → Import JSON**, select several files at once. Labels stay in this browser. The shelf holds 512 projects of up to 64 KiB each. |
+| Reuse a group | In **Parts**, save a selection to **My parts** (up to 512 per browser). Reopen **Parts** to adjust or replace a group. Download JSON to keep a copy. |
 | Share a collection with a team | In **My parts**, choose **Create pack** or open a `.tsubunova-pack.zip` to select parts. In [MCP](mcp/README.md), `tsubunova_export_pack` takes 1–24 project IDs, a pack name, creator and license. Use the editor to include any original WAVs. |
 | Give a hit more weight | In **Mix → EQ & dynamics**, choose **Impact** or adjust bass, treble, compression and room send. **Flat** resets these controls. **Match preview loudness** in Generate SFX affects listening only. |
 | Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |
