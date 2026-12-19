@@ -60,6 +60,18 @@ public:
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     void Play();
 
+    /** Skip the charge and play the launch phase of a Cast. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    bool ChargeComplete();
+
+    /** Play the linked impact of a Cast. Returns false on a miss. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    bool Hit();
+
+    /** Hide without destroying this actor. Play can reuse it. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    void Cancel();
+
     /** Linear RGB multipliers from 0 to 4. Alpha is ignored. */
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     void SetColor(FLinearColor Color);
@@ -99,6 +111,9 @@ private:
     FVector WorldTarget = FVector::ZeroVector;
     float Elapsed = 0.f;
     int32 ActiveIndex = INDEX_NONE;
+    int32 PendingIndex = INDEX_NONE;
+    bool bPendingHit = false;
+    bool PlayEvent(bool bHit);
     int32 VertexCount = 0;
     TSharedPtr<FTsubuNovaSpatialState> SpatialState;
 #if WITH_EDITOR

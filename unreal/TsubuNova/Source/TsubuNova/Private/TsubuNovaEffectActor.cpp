@@ -14,6 +14,9 @@
 #if WITH_EDITOR
 #include "TsubuNovaLive.h"
 #include "HAL/PlatformFileManager.h"
+#include "HAL/FileManager.h"
+#include "Misc/Guid.h"
+#include "Serialization/Archive.h"
 #include "GenericPlatform/GenericPlatformFile.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/Paths.h"
@@ -27,6 +30,30 @@ struct FTsubuNovaLiveState
     TsubuNova::LiveFrame Frame;
     int32 Index = INDEX_NONE;
     double NextPoll = 0;
+
+    void Confirm(IPlatformFile& Files)
+    {
+        const FString Path = FPaths::ProjectDir() / TEXT("TsubuNova.tnack");
+        uint8 Bytes[36], Original[36];
+        auto ReadReceipt = [&Files, &Path](uint8* Out) {
+            TUniquePtr<IFileHandle> Input(Files.OpenRead(*Path, true));
+            return Input && Input->Size() == 36 && Input->Read(Out, 36);
+        };
+        if (!ReadReceipt(Original)) return;
+        FMemory::Memcpy(Bytes, Original, sizeof(Bytes));
+        if (!Frame.Acknowledge(Bytes, sizeof(Bytes))) return;
+        const FString Temp = Path + TEXT(".") + FGuid::NewGuid().ToString() + TEXT(".tmp");
+        IFileManager& Manager = IFileManager::Get();
+        TUniquePtr<FArchive> Out(Manager.CreateFileWriter(*Temp, FILEWRITE_NoReplaceExisting));
+        if (!Out) return;
+        Out->Serialize(Bytes, sizeof(Bytes));
+        const bool bReady = Out->Close() && !Out->IsError();
+        Out.Reset();
+        uint8 Check[36];
+        if (bReady && ReadReceipt(Check) && !FMemory::Memcmp(Check, Original, sizeof(Check)) &&
+            Manager.Move(*Path, *Temp, true, false, false, true)) return;
+        Manager.Delete(*Temp);
+    }
 
     void Poll(int32 Selected)
     {
@@ -42,8 +69,8 @@ struct FTsubuNovaLiveState
         if (!File) return;
         const int64 Size = File->Size();
         uint8 Data[TsubuNova::LiveFrame::Limit];
-        if (Size >= 36 && Size <= TsubuNova::LiveFrame::Limit && File->Read(Data, Size))
-            Frame.Read(Selected, Data, int(Size));
+        if (Size >= 36 && Size <= TsubuNova::LiveFrame::Limit && File->Read(Data, Size) &&
+            Frame.Read(Selected, Data, int(Size)) && Frame.Active && Frame.Tracked) Confirm(Files);
     }
 };
 #endif
@@ -98,6 +125,7 @@ void ATsubuNovaEffectActor::BeginPlay()
 
 void ATsubuNovaEffectActor::RestartEffect()
 {
+    PendingIndex = INDEX_NONE;
     Elapsed = 0.f;
     Surface->SetVisibility(true);
     SetActorTickEnabled(EffectMaterial != nullptr);
@@ -121,6 +149,26 @@ bool ATsubuNovaEffectActor::SelectEffect(const FString& Id)
 void ATsubuNovaEffectActor::Play()
 {
     RestartEffect();
+}
+
+bool ATsubuNovaEffectActor::PlayEvent(bool bHit)
+{
+    const int32 Selected = FMath::Clamp(EffectIndex, 0, TsubuNova::ClipCount - 1);
+    if (TsubuNova::Library[Selected].EventTime(bHit) < 0.f) return false;
+    RestartEffect();
+    PendingIndex = Selected;
+    bPendingHit = bHit;
+    return true;
+}
+
+bool ATsubuNovaEffectActor::Hit() { return PlayEvent(true); }
+bool ATsubuNovaEffectActor::ChargeComplete() { return PlayEvent(false); }
+
+void ATsubuNovaEffectActor::Cancel()
+{
+    PendingIndex = INDEX_NONE;
+    Surface->SetVisibility(false);
+    SetActorTickEnabled(false);
 }
 
 void ATsubuNovaEffectActor::SetColor(FLinearColor Color)
@@ -242,6 +290,8 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
         InstanceMaterial->SetScalarParameterValue(TEXT("TsubuNovaIntensity"),RuntimeIntensity);
         bParametersDirty=false;
     }
+    if (PendingIndex == Selected) Elapsed = FMath::Max(0.f, Effect.EventTime(bPendingHit));
+    PendingIndex = INDEX_NONE;
     if (Held >= 0.f) Elapsed = Held;
     else if (Elapsed >= Effect.Duration)
     {

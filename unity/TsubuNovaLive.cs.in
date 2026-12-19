@@ -12,6 +12,8 @@ namespace TsubuNova
             /* KEYS */
         };
         private int lastIndex=-1;
+        private byte[] accepted;
+        private bool awaiting;
         private double next;
         public Clip Current {get;private set;}
         public float Time {get;private set;}
@@ -36,19 +38,23 @@ namespace TsubuNova
         internal bool Read(int index,byte[] bytes)
         {
             if(bytes==null||!BitConverter.IsLittleEndian||index<0||index>=Library.Clips.Length||
-                bytes.Length<36||bytes.Length>Limit||BitConverter.ToUInt32(bytes,0)!=0x314c4e54u) return false;
+                bytes.Length<36||bytes.Length>Limit) return false;
+            bool tracked=BitConverter.ToUInt32(bytes,0)==0x324c4e54u;
+            if(!tracked&&BitConverter.ToUInt32(bytes,0)!=0x314c4e54u) return false;
+            int end=bytes.Length-(tracked?12:4);
             var src=Library.Clips[index];
             int count=src.Layers.Length;
             if(count<1||count>24||BitConverter.ToInt32(bytes,24)!=count||
-                bytes.Length!=36+count*4*LIVE_STRIDE||BitConverter.ToUInt32(bytes,20)>1) return false;
+                end!=32+count*4*LIVE_STRIDE||BitConverter.ToUInt32(bytes,20)>1) return false;
             for(int i=0;i<16;i++) if(bytes[4+i]!=Keys[index][i]) return false;
             uint sum=BitConverter.ToUInt32(bytes,bytes.Length-4);
             if(Checksum(bytes,bytes.Length-4)!=sum) return false;
-            for(int i=28;i<bytes.Length-4;i+=4)
+            for(int i=28;i<end;i+=4)
                 if((BitConverter.ToUInt32(bytes,i)&0x7f800000u)==0x7f800000u) return false;
             float time=BitConverter.ToSingle(bytes,28);
             if(!(time==-1f||(time>=0f&&time<=src.Duration))) return false;
-            if(lastIndex==index&&Current!=null&&Stamp==sum) return true;
+            if(lastIndex==index&&accepted!=null&&accepted.Length==bytes.Length&&Stamp==sum&&
+                Same(bytes,0,accepted,0,bytes.Length)) return true;
             var layers=(Layer[])src.Layers.Clone();
             var values=new float[LIVE_STRIDE];
             for(int i=0;i<count;i++) {
@@ -57,11 +63,50 @@ namespace TsubuNova
             }
             Current=BitConverter.ToUInt32(bytes,20)==0?null:
                 new Clip(src.Seed,src.Duration,src.Loop,layers,false,src.Turbulence,
-                    src.LodStart,src.LodEnd,src.Focus,src.Cast);
+                    src.LodStart,src.LodEnd,src.Focus,src.Cast,src.Impact);
             Time=time;Stamp=sum;lastIndex=index;
+            accepted=(byte[])bytes.Clone();
+            awaiting=tracked&&Current!=null;
             return true;
         }
 
+        private static bool Same(byte[] a,int offset,byte[] b,int start,int count)
+        {
+            for(int i=0;i<count;i++) if(a[offset+i]!=b[start+i]) return false;
+            return true;
+        }
+
+        // No new destination, no game data paths in the packet. Replace only
+        // an existing TNA1 template matching this export, in the editor.
+        private bool Acknowledge(string root)
+        {
+            string file=Path.Combine(root,"TsubuNova.tnack");
+            var data=Load(file);
+            if(data==null||data.Length!=36||BitConverter.ToUInt32(data,0)!=0x31414e54u||
+                !Same(data,4,accepted,4,16)||Checksum(data,32)!=BitConverter.ToUInt32(data,32)) return false;
+            if(Same(data,20,accepted,accepted.Length-12,12)) return true;
+            string temp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
+            bool owned=false;
+            try {
+                if((File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0) return false;
+                var next=(byte[])data.Clone();
+                Buffer.BlockCopy(accepted,accepted.Length-12,next,20,12);
+                Buffer.BlockCopy(BitConverter.GetBytes(Checksum(next,32)),0,next,32,4);
+                using(var output=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
+                    owned=true;output.Write(next,0,next.Length);
+                }
+                var check=Load(file);
+                if(check==null||check.Length!=36||!Same(data,0,check,0,36)) return false;
+                File.Replace(temp,file,null);
+                owned=false;
+                return true;
+            } catch(IOException) {return false;}
+              catch(UnauthorizedAccessException) {return false;}
+              catch(NotSupportedException) {return false;}
+              finally {
+                if(owned) try {File.Delete(temp);} catch(IOException) {} catch(UnauthorizedAccessException) {}
+              }
+        }
         private static byte[] Load(string file)
         {
             try {
@@ -88,7 +133,8 @@ namespace TsubuNova
                 next=now+.125;
                 if(!Read(index,Load(Path.Combine(root,"TsubuNova.tnlive")))) {
                     Current=null;Time=-1f;Stamp=0;lastIndex=index;
-                }
+                    accepted=null;awaiting=false;
+                } else if(awaiting&&Acknowledge(root)) awaiting=false;
             }
             return Current??Library.Clips[index];
         }

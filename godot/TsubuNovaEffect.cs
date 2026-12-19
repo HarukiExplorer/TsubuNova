@@ -30,7 +30,7 @@ namespace TsubuNova
 
         private Clip clip;
         private Bake cache;
-        private bool wantedCache, finished;
+        private bool wantedCache, finished, cancelled;
         private Image atlas;
         private ImageTexture volume;
         private ArrayMesh mesh;
@@ -72,6 +72,19 @@ namespace TsubuNova
             return true;
         }
         public void Play() { Paused = false; Restart(); }
+        public void Cancel() { cancelled = true; Visible = false; }
+        public bool ChargeComplete() => PlayEvent(false);
+        public bool Hit() => PlayEvent(true);
+        private bool PlayEvent(bool hit)
+        {
+            if (mesh == null || Library.Clips[Index].EventTime(hit) < 0f) return false;
+            ResolveClip(out float held);
+            float at = clip.EventTime(hit);
+            if (at < 0f) return false;
+            Paused = false;
+            Seek(held >= 0f ? held : at);
+            return true;
+        }
 
         private Placement PrepareFrame()
         {
@@ -103,6 +116,7 @@ namespace TsubuNova
         public void Seek(float time)
         {
             if (mesh == null) return;
+            cancelled = false;
             ResolveClip(out float held);
             finished = false;
             Seconds = held >= 0f ? held : Mathf.Clamp(time, 0f, clip.Duration);
@@ -244,6 +258,7 @@ namespace TsubuNova
 
         public override void _Process(double delta)
         {
+            if (cancelled) return;
             var previous = clip;
             bool cacheChanged = wantedCache != UseVolumeCache;
             bool linked = ResolveClip(out float held);

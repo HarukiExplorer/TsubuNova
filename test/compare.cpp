@@ -9,6 +9,12 @@ int main() {
     static_assert(TsubuNova::FindEffectIndex("chain_arc-0") == -1);
     static_assert(TsubuNova::FindEffectIndex("chain_arc-012") == -1);
     static_assert(TsubuNova::FindEffectIndex(nullptr) == -1);
+    const auto& cast=TsubuNova::Library[1];
+    assert(cast.EventTime(false)==cast.Layers[2].Delay);
+    assert(cast.EventTime(true)==cast.EventTime(false)+cast.Layers[2].Life);
+    auto miss=cast;miss.Impact=false;
+    assert(miss.EventTime(true)<0.f&&miss.EventTime(false)>0.f);
+    assert(TsubuNova::Library[0].EventTime(false)<0.f);
     static_assert(sizeof(TsubuNova::Vertex) == 40);
 #if defined(_MSC_VER)
     std::FILE* Out = nullptr;

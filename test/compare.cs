@@ -6,6 +6,9 @@ class CompareTsubuNova {
         if (Library.FindEffectIndex("chain_arc-01") != 1 || Library.FindEffectIndex("chain_arc-0") != -1
             || Library.FindEffectIndex(null) != -1 || Library.FindEffectIndex("Chain_arc-01") != -1)
             throw new System.InvalidOperationException("Unexpected effect lookup");
+        var cast=Library.Clips[1];
+        if(cast.EventTime(false)!=cast.Layers[2].Delay||cast.EventTime(true)!=cast.EventTime(false)+cast.Layers[2].Life||
+            Library.Clips[0].EventTime(false)>=0f) throw new System.InvalidOperationException("Invalid Cast event");
         using(var output=new BinaryWriter(File.Create(".build/managed.bin"))) {
             foreach(var clip in Library.Clips) {
                 var frame=new Vertex[clip.VertexCount];

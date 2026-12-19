@@ -7,7 +7,7 @@ import {validate,serializeProject,parseProject} from '../web/project.mjs';
 import {camera,kernel} from '../web/renderer.mjs';
 import {textureFixture,spatialFixture} from './fixtures.mjs';
 import {mergeEdit} from '../web/editing.mjs';
-import {entries,castRig,library,unityLibrary} from '../lib/export.mjs';
+import {entries,castRig,castImpact,library,unityLibrary} from '../lib/export.mjs';
 const near=(a,b,e=.00001)=>assert.ok(Math.abs(a-b)<e,a+' != '+b);
 const wasm=readFileSync(new URL('../web/tsubunova.wasm',import.meta.url));
 
@@ -20,6 +20,7 @@ test('Solve the first sphere contact analytically along a path independently of 
       const gap=t=>Math.hypot(...positionAt(projectile,t).map((x,i)=>x-shot.target[i]))-radius;
       assert.ok(gap(shot.launch)>.1);
       assert.equal(shot.hit,Math.abs(lateral)<=radius);
+      assert.equal(castImpact(project),shot.hit);
       if(shot.hit) {
         near(gap(shot.end),0);
         assert.ok(gap(shot.end-shot.flight*.01)>0);
@@ -102,8 +103,12 @@ test('An exported Cast binds the five launch layers without depending on transla
     const p=buildShot({element}).project;
     for(const l of p.layers) {l.name='雪';l.group='Mixed';}
     assert.ok(castRig(p));
-    assert.match(library([p]),/84\.0f, true\}/);
-    assert.match(unityLibrary([p]),/84\.0f, true\)/);
+    assert.ok(castImpact(p));
+    const isolated=structuredClone(p);
+    for(const layer of isolated.layers.slice(5)) delete layer.trigger;
+    assert.ok(!castImpact(isolated));
+    assert.match(library([p]),/84\.0f, true, true\}/);
+    assert.match(unityLibrary([p]),/84\.0f, true, true\)/);
     const edited=structuredClone(p);
     edited.layers[4].travel.toZ=1;
     assert.equal(castRig(edited),false);
@@ -123,8 +128,9 @@ test('Every engine exposes per-instance controls and shades final color without 
     const read=suffix=>[...files].find(([name])=>name.endsWith('/'+suffix))[1].toString();
     const ue=engine==='unreal';
     const player=read(ue?'TsubuNovaEffectActor.h':'TsubuNovaEffect.cs');
-    for(const fn of ['SetColor','SetIntensity','SetRadius','SetTargetLocation','ClearTargetLocation','ResetParameters','Play'])
+    for(const fn of ['SetColor','SetIntensity','SetRadius','SetTargetLocation','ClearTargetLocation','ResetParameters','Play','Cancel'])
       assert.ok(player.includes('void '+fn+'('),fn);
+    for(const event of ['Hit','ChargeComplete']) assert.ok(player.includes('bool '+event+'('));
     if(ue) {
       assert.match(read('TsubuNovaEditor.cpp'),/response\*F\.fxSlice/);
       assert.match(read('TsubuNovaEffectActor.cpp'),/SetVectorParameterValue/);
