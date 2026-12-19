@@ -45,6 +45,10 @@ self.onmessage=async({data:{key,type,project,options}})=>{
     const sources=await bank;
     if(type==='ready') return self.postMessage({key});
     const result=mixSound(validate(project),sources,{...options,samples:rack.samples});
+    if(type==='mix-peaks') {
+      const data=clipOverview(result.channels,2400);
+      return self.postMessage({key,data},[data.peaks.buffer]);
+    }
     if(type==='wav') {
       const bytes=waveFile(result);
       self.postMessage({key,data:{bytes,level:result.level}},[bytes.buffer]);
