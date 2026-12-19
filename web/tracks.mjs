@@ -1,12 +1,14 @@
+import {bindTimeStrip} from './time-strip.mjs';
 import {bindEffectGraph} from './effect-panel.mjs';
 import {tr} from './i18n.mjs';
 import {timeline,follows,continuous,channels} from './timing.mjs';
 import {setGroup,members,lockLayers,moveKeys,resizeLayer,shiftLayers,soloPreview} from './editing.mjs';
 
-export function bindTracks({current,selected,select,el,button,notice,commit,preview,seek,savePart}) {
+export function bindTracks({clock,source,current,selected,select,el,button,notice,commit,preview,seek,savePart}) {
   const $=id=>document.getElementById(id);
   const panel=$('tracks-panel'),root=$('track-rows'),name=$('group-name'),toggle=$('tracks');
   const graph=bindEffectGraph({current,selected,select,el,button,notice,commit,seek,savePart});
+  const strip=bindTimeStrip({$,panel,clock,current,el,source,seek,commit,notice});
   const marked=new Set();
   let solo=[],drag;
   const chosen=()=>marked.size?[...marked]:[selected()];
@@ -18,7 +20,7 @@ export function bindTracks({current,selected,select,el,button,notice,commit,prev
     catch(e) {notice(e.message);}
   }
   function reset() {
-    graph.reset();
+    graph.reset();strip.reset();
     marked.clear();solo=[];name.value='';drag=null;
   }
   function focus(i,kind) {
@@ -141,9 +143,9 @@ export function bindTracks({current,selected,select,el,button,notice,commit,prev
     $('scope-group').disabled=!layer.group;
     $('scope-group').textContent=tr('tracks.group')+(layer.group?' · '+layer.group:'');
     if(!layer.group&&$('scope').value==='group') $('scope').value='layer';
-    controls();graph.render();
+    controls();graph.render();strip.render();
     if(panel.hidden) return;
-    const pos=root.scrollTop;
+    const pos=root.parentNode.scrollTop;
     root.replaceChildren();
     const effective=timeline(p.layers);
     p.layers.forEach((l,i)=>{
@@ -194,11 +196,11 @@ export function bindTracks({current,selected,select,el,button,notice,commit,prev
       };
       row.append(head,lane);root.append(row);
     });
-    place(p);root.scrollTop=pos;
+    place(p);root.parentNode.scrollTop=pos;
   }
   $('edit').addEventListener('change',render);
   return {render,reset,shown,cancel,tick(t) {
     graph.tick(t);
-    if(!panel.hidden) root.style.setProperty('--time',t/current().duration*100+'%');
+    if(!panel.hidden) strip.tick(t);
   }};
 }

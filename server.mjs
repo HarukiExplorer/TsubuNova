@@ -123,6 +123,8 @@ const assets=new Set([
   'sweep-panel.mjs',
   'takes.mjs',
   'texture.mjs',
+  'time-strip.mjs',
+  'timeline-range.mjs',
   'timeline.css',
   'timing.mjs',
   'tone-panel.mjs',
@@ -134,6 +136,7 @@ const assets=new Set([
   'variations.mjs',
   'views.mjs',
   'volume.mjs',
+  'waveform.mjs',
   'webgl-renderer.mjs',
   'workspace.css'
 ]);
