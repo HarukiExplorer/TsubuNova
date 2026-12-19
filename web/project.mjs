@@ -68,6 +68,11 @@ export const lookLimits={
   exposure:['param.exposure',-3,3,.05,'EV'],bloom:['param.bloom',0,2,.01,''],contrast:['param.contrast',.6,1.6,.01,''],
   light:['param.light',0,3,.01,''],shadow:['param.shadow',0,2,.01,''],turbulence:['param.turbulence',0,2,.01,'']
 };
+// Local controls can be added without expanding provider-required schemas.
+export const finishLimits={
+  contactFade:['finish.fade',0,100,.5,'cm'],
+  highlightColor:['finish.hue',0,1,.01,'']
+};
 const number = ([,minimum,maximum,step]) => ({type:step===1?'integer':'number',minimum,maximum});
 const numbers = fields => Object.fromEntries(Object.entries(fields).map(([k,v])=>[k, number(v)]));
 const object = properties => ({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
@@ -116,6 +121,7 @@ localForces.properties.collider={...object({kind:{type:'string',enum:['wall','me
 schema.required=schema.required.filter(k=>k!=='look');
 schema.properties.look.required=schema.properties.look.required.filter(k=>k!=='rig');
 schema.properties.look.properties.rig.anyOf[0].required=[];
+Object.assign(schema.properties.look.properties,numbers(finishLimits));
 schema.properties.layers.items.required=schema.properties.layers.items.required.filter(k=>!['delay','shader','trigger','event','cueAt','keys','linger','surface','depth','physics'].includes(k));
 
 function check(v,s,k) {
@@ -232,6 +238,10 @@ export function requestText(prompt,base,custom=false,targets) {
   if(base?.audio||base?.layers.some(l=>l.sfx)) {
     const {audio,...visual}=base;
     base={...visual,layers:base.layers.map(({sfx,...l})=>l)};
+  }
+  if(base?.look) {
+    const {contactFade,highlightColor,...look}=base.look;
+    base={...base,look};
   }
   // Local artwork is retained by mergeEdit. Keep mesh and image bytes out of prompts.
   if(base?.layers.some(l=>l.mesh||l.texture||l.tessellation||l.physics?.collider))

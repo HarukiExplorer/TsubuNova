@@ -2,6 +2,10 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_premul_alpha, fog_disabled;
 
 uniform float disk_slope;
+uniform float contact_distance;
+#ifdef TSUBUNOVA_DEPTH
+uniform sampler2D opaque_depth : hint_depth_texture, filter_nearest, repeat_disable;
+#endif
 uniform vec4 runtime_response = vec4(1.0);
 uniform sampler2D volume_map : filter_linear, repeat_disable;
 #ifdef TSUBUNOVA_REFRACTION
@@ -66,6 +70,19 @@ void fragment() {
         pixel = vec4(tsubu_tint * fxParticle(UV, UV2.y) * UV2.x, 0.0);
     }
     pixel *= runtime_response;
+#ifdef TSUBUNOVA_DEPTH
+    if (contact_distance > 0.0 && (UV2.y < 8.0 || UV2.y >= 61.0)) {
+        float raw = textureLod(opaque_depth, SCREEN_UV, 0.0).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+        vec3 ndc = vec3(SCREEN_UV, raw)*2.0-1.0;
+#else
+        vec3 ndc = vec3(SCREEN_UV*2.0-1.0, raw);
+#endif
+        vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
+        if (abs(scene.w) > 0.0000001)
+            pixel *= smoothstep(0.0, contact_distance, VERTEX.z - scene.z/scene.w);
+    }
+#endif
 #ifdef TSUBUNOVA_REFRACTION
     if (UV2.y >= 8.0 && UV2.y < 9.0) {
         float d = length(UV);

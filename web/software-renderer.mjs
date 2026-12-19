@@ -23,6 +23,7 @@ function light(u,v,kind) {
 function* raster(data,cam,n,width,core) {
   const draw=cam.draw;
   const peak=cam.cinematic?6:1;
+  const fade=cam.look?.contactFade??0;
   const pixels=new Float32Array(width*n*3);
   const mask=new Float32Array(width*n);
   const depth=cam.rockQuads?new Float32Array(width*n).fill(-Infinity):null;
@@ -61,10 +62,12 @@ function* raster(data,cam,n,width,core) {
 
       const j=(y*width+x)*3;
       if(draw) {draw.counts[draw.indices[i/40]]++;draw.pixels[j/3]++;}
+      let visibility=1;
       if(depth) {
         const z=k*(a.z*wa+b.z*wb+c.z*wc);
         if(z<=depth[j/3]) continue;
         if((kind>=60&&kind<61)||rock) depth[j/3]=z;
+        else if(kind<8&&fade>0) visibility=smooth(0,fade,z-depth[j/3]);
       }
       if(kind>=8) {
         if((shaderBudget-=cost)<0) throw Error(tr('render.shaderBudget'));
@@ -77,7 +80,7 @@ function* raster(data,cam,n,width,core) {
         mask[j/3]=1-pass*(1-mask[j/3]);
         for(let c=0;c<3;c++) pixels[j+c]=Math.min(peak,pass*pixels[j+c]+pixels4[off+c]);
       } else {
-        const e=data[i+8]*light(u,v,kind);
+        const e=data[i+8]*light(u,v,kind)*visibility;
         for(let c=0;c<3;c++) pixels[j+c]=Math.min(peak,pixels[j+c]+e*data[i+5+c]);
       }
     }
@@ -106,9 +109,10 @@ function* raster(data,cam,n,width,core) {
           if(draw) {draw.counts[draw.indices[i/40]]++;draw.pixels[j/3]++;}
           if(depth&&a.z/a.k<=depth[j/3]) continue;
           const off=core.shade(u,v,data[i+9],data[i+8],data[i+5],data[i+6],data[i+7])>>>2;
-          const pass=1-core.memory[off+3];
+          const visibility=fade>0&&depth?smooth(0,fade,a.z/a.k-depth[j/3]):1;
+          const pass=1-core.memory[off+3]*visibility;
           mask[j/3]=1-pass*(1-mask[j/3]);
-          for(let k=0;k<3;k++) pixels[j+k]=Math.min(peak,pass*pixels[j+k]+core.memory[off+k]);
+          for(let k=0;k<3;k++) pixels[j+k]=Math.min(peak,pass*pixels[j+k]+core.memory[off+k]*visibility);
         }
       }
     } else {
@@ -155,16 +159,22 @@ function composite({pixels:base,mask},n,width,cam,core,rgba) {
     prior=small;pw=w;ph=h;
   }
   const gain=2**(cam.look?.exposure??0),contrast=cam.look?.contrast??1;
+  const preserve=cam.look?.highlightColor??0;
   const bytes=rgba?new Uint8ClampedArray(n*width*4):new Uint8Array(n*(width*3+1));
   for(let y=0;y<n;y++) for(let x=0;x<width;x++) {
     const p=y*width+x,j=p*3;
     if(rgba) bytes[p*4+3]=255;
     const dx=(x-width/2)/n,dy=y/n-.5;
     const bg=cutout?0:1-.65*smooth(0,.82,Math.sqrt(dx*dx+dy*dy));
+    // Apply the shoulder to the maximum channel so bright effects can keep
+    // their hue. Zero preserves the original independent channel curve.
+    const top=preserve?gain*Math.max(lit[j],lit[j+1],lit[j+2]):0;
+    const scale=top>.36?(.36+.64*(top-.36)/(top+.28))/top:1;
     for(let c=0;c<3;c++){
       const back=[17,19,23][c]*bg/255;
       const x=lit[j+c]*gain;
       let v=(cam.cinematic||cam.look)&&x>.36?.36+.64*(x-.36)/(x+.28):x;
+      if(preserve) v+=(x*scale-v)*preserve;
       if(contrast!==1) v+=2.3*(contrast-1)*v*(1-v)*(v-.38);
       bytes[rgba?p*4+c:j+y+c+1]=Math.min(255,Math.round(255*(back*(1-mask[p])+v)));
     }

@@ -107,8 +107,8 @@ test('An exported Cast binds the five launch layers without depending on transla
     const isolated=structuredClone(p);
     for(const layer of isolated.layers.slice(5)) delete layer.trigger;
     assert.ok(!castImpact(isolated));
-    assert.match(library([p]),/84\.0f, true, true\}/);
-    assert.match(unityLibrary([p]),/84\.0f, true, true\)/);
+    assert.match(library([p]),/84\.0f, true, true, 0\.0f\}/);
+    assert.match(unityLibrary([p]),/84\.0f, true, true, 0\.0f\)/);
     const edited=structuredClone(p);
     edited.layers[4].travel.toZ=1;
     assert.equal(castRig(edited),false);

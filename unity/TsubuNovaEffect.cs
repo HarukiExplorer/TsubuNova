@@ -11,6 +11,9 @@ namespace TsubuNova
         public Camera targetCamera;
         public bool destroyWhenFinished;
         public Shader shaderOverride;
+        [Tooltip("Requires opaque camera depth. Enable Depth Texture for URP.")]
+        public bool sampleSceneDepth;
+        private static readonly int Contact = Shader.PropertyToID("_TsubuNovaContact");
 #if TSUBUNOVA_SRP
         [Tooltip("Lens distortion needs the pipeline's opaque color texture or color pyramid.")]
         public bool sampleSceneColor;
@@ -203,6 +206,13 @@ namespace TsubuNova
             var cam=targetCamera ? targetCamera : Camera.main;
             if(!cam) {display.enabled=false;return;}
             V right=Axis(cam.transform.right),up=Axis(cam.transform.up);
+            if(material.HasProperty(Contact)) {
+                float fade=sampleSceneDepth?clip.ContactFadeCm*.01f:0f;
+#if !TSUBUNOVA_SRP
+                if(fade>0f) cam.depthTextureMode |= DepthTextureMode.Depth;
+#endif
+                material.SetFloat(Contact,fade);
+            }
             material.SetFloat("_TsubuNovaSlope",Simulation.DiskSlope(right,up));
 #if TSUBUNOVA_SRP
             if(material.HasProperty(SceneColor)) material.SetFloat(SceneColor,sampleSceneColor?1f:0f);

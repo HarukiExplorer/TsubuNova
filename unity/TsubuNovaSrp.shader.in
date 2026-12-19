@@ -3,6 +3,7 @@ Shader "TsubuNova/Particle"
     Properties
     {
         [NoScaleOffset] _TsubuNovaVolume ("Volume atlas", 2D) = "white" {}
+        [HideInInspector] _TsubuNovaContact ("Contact distance (m)", Float) = 0
         [HideInInspector] _TsubuNovaResponse ("RGB gain and coverage", Vector) = (1,1,1,1)
         [Toggle] _TsubuNovaSceneColor ("Sample scene color", Float) = 0
     }
@@ -30,6 +31,7 @@ Shader "TsubuNova/Particle"
             SAMPLER(sampler_TsubuNovaVolume);
             CBUFFER_START(UnityPerMaterial)
                 float4 _TsubuNovaResponse;
+                float _TsubuNovaContact;
                 float _TsubuNovaSlope;
                 float _TsubuNovaSceneColor;
             CBUFFER_END
@@ -48,6 +50,7 @@ Shader "TsubuNova/Particle"
                 float2 uv : TEXCOORD0;
                 float2 info : TEXCOORD1;
                 float4 tint : COLOR;
+                float viewZ : TEXCOORD2;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -57,6 +60,7 @@ Shader "TsubuNova/Particle"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 output.positionCS = TransformObjectToHClip(input.positionOS);
+                output.viewZ = -TransformWorldToView(TransformObjectToWorld(input.positionOS)).z;
                 output.uv = input.uv;
                 output.info = input.info;
                 output.tint = input.tint;
@@ -76,6 +80,15 @@ Shader "TsubuNova/Particle"
                     f=fxSprite(i.uv,i.info,i.tint.rgb);
 
                 f*=_TsubuNovaResponse;
+                if(_TsubuNovaContact>0. && (i.info.y<8. || i.info.y>=61.)) {
+                    float raw={{depth}};
+                    float z=LinearEyeDepth(raw,_ZBufferParams);
+                    #if defined(UNITY_REVERSED_Z)
+                    raw=1.-raw;
+                    #endif
+                    if(unity_OrthoParams.w>.5) z=lerp(_ProjectionParams.y,_ProjectionParams.z,raw);
+                    f*=smoothstep(0.,_TsubuNovaContact,z-i.viewZ);
+                }
                 {{exposure}}
                 // Scene textures are supplied by the active pipeline and are
                 // optional. Preserve the procedural lens with sampling off.

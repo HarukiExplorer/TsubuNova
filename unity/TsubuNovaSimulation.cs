@@ -223,7 +223,7 @@ internal static class RuntimeLimits {
         public readonly int VertexCount;
         public readonly bool Baked;
         public readonly float Turbulence;
-        public readonly float LodStart,LodEnd,Focus;
+        public readonly float LodStart,LodEnd,Focus,ContactFadeCm;
         public readonly bool Cast, Impact;
         public float EventTime(bool hit) {
             if(!Cast||Layers.Length<5||(hit&&!Impact)) return -1f;
@@ -234,9 +234,9 @@ internal static class RuntimeLimits {
             return LodEnd>LodStart&&meters>LodStart?Math.Min(1f,(meters-LodStart)/(LodEnd-LodStart)):0f;
         }
         public readonly Spatial[] Fields;
-        public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f,float lodStart=0f,float lodEnd=0f,float focus=0f,bool cast=false,bool impact=false)
+        public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f,float lodStart=0f,float lodEnd=0f,float focus=0f,bool cast=false,bool impact=false,float contactFadeCm=0f)
         {
-            Focus=focus;Cast=cast;Impact=impact;
+            Focus=focus;Cast=cast;Impact=impact;ContactFadeCm=contactFadeCm;
             Baked=baked;Turbulence=turbulence;LodStart=lodStart;LodEnd=lodEnd;
             Seed=seed; Duration=duration; Loop=loop; Layers=layers;
             Fields=new Spatial[layers.Length];
