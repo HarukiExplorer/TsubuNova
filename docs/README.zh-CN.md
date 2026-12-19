@@ -33,6 +33,7 @@ TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线�
 - 展开**导出 → 估算游戏导出工作量**或使用 MCP 的 `tsubunova_plan_export`，提前检查粒子、几何体和未压缩体积数据。压缩后的大小在烘焙完成后确定。
 - 在 MCP 游戏导出中添加 `"gameAudio":{"mode":"spatial"}`，可附带单声道 WAV 和发射、命中时间。也可选择 `stereo`。请在引擎中连接播放。MCP 仅支持内置声音，合计不超过 64 MiB。 在源码目录中运行 `node scripts/export.mjs --plan --game-audio stereo`，可先估算而不写入 ZIP。
 - 下载版的**导出 → 游戏 ZIP 音效**可选择单声道或立体声，默认关闭。使用关联录音时，请确认分发权限。只有最终混音会发送到本机打包程序。
+- 修复 **Unreal Engine 5.8** 编辑器编译失败和烟雾显示蓝色方块的问题。重新导出、构建并运行 `TsubuNova.InstallMaterial`。新材质使用新名称，请更新手动指定的材质。Windows 下设置 `UE_ROOT` 后，运行 `npm run verify:unreal -- --render` 验证 D3D12 渲染。 重新导出 Unity 或 Godot 资源后，花瓣和光迹会更平滑。在 Godot 中打开 Sakura Drift 并旋转相机，查看花瓣边缘。
 <!-- next-release -->
 </details>
 
