@@ -6,6 +6,7 @@ import {previewStep} from './timing.mjs';
 import {members} from './editing.mjs';
 import {targetName,extractPart,readParts,writeParts,shelfKey,shelfLimit} from './part-reuse.mjs';
 import {readPartFiles,newProjects} from './part-library.mjs';
+import {bindPartPacks,packActions} from './part-pack-panel.mjs';
 import {libraryFields,libraryPanel} from './library-panel.mjs';
 import {thumbnailRenderer,partThumbnails} from './part-thumbnails.mjs';
 import {serializeProject} from './project.mjs';
@@ -19,7 +20,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
   const thumbnail=thumbnailRenderer(bytes);
   $('parts').onclick=()=>open();
   return open;
-  async function open(savedId) {
+  async function open(savedId,packFile) {
     const dialog=$('dialog');
     const base=current();
     const stack=[],custom=new Map();
@@ -59,6 +60,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
             <span>${tr('reuse.hint')}</span>
             <button id="reuse-import" class="plain">${icon('open',15)}${tr('reuse.import')}</button>
             <input type="file" accept=".json,application/json" id="reuse-file" multiple hidden>
+            ${packActions()}
           </div>
           <div id="reuse-status" role="status" hidden></div>
           <div id="parts-tiles"></div>
@@ -232,6 +234,8 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     tabs(modeBar,mode);
     const thumbnails=partThumbnails({gallery,renderer:thumbnail,metadata,label,button,tell,active});
     const library=libraryPanel({storage,metadata,label,button,tell,filter,stop:thumbnails.stop});
+    const packs=bindPartPacks({root,active,entries:()=>entries,add:addEntries,download,tell,el,thumbnail,
+      pause(){thumbnails.stop();audition.stop();}});
     function filter() {
       thumbnails.stop();
       const mine=group==='mine',matches=library.matcher(group,search.value);
@@ -305,9 +309,9 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
       snapshot=writeParts(storage,snapshot,next);
       entries=next;redrawShelf();openShelf();showSelection();
     }
-    function addProjects(projects) {
-      if(!projects.length) return;
-      const added=projects.map(project=>({id:'mine-'+crypto.randomUUID(),project}));
+    function addEntries(items) {
+      if(!items.length) return;
+      const added=items.map(({project,credit})=>({id:'mine-'+crypto.randomUUID(),project,...(credit?{credit}:{})}));
       const sources=added.map(({id,project})=>localPart(id,project));
       for(const source of sources) custom.set(source.id,source);
       try {persist([...added,...entries]);}
@@ -315,12 +319,12 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
       form.hidden=true;
     }
     function addLocal(project) {
-      addProjects([project]);
+      addEntries([{project}]);
       tell(tr('reuse.saved',{name:project.name}));
     }
     function redrawShelf() {
       gallery.querySelectorAll('.my-part').forEach(node=>node.remove());
-      thumbnails.reset();library.refresh();
+      thumbnails.reset();library.refresh();packs.refresh();
       const title=tr('reuse.mine')+' ('+entries.length+')';
       $('reuse-mine').textContent=mineOption.textContent=title;
       for(const {id,project} of entries) {
@@ -374,7 +378,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
         const projects=await readPartFiles(files);
         if(!active()) return;
         const added=newProjects(projects,entries);
-        addProjects(added);
+        addEntries(added.map(project=>({project})));
         tell(tr('library.imported',{n:added.length,skipped:files.length-added.length}));
       } catch(e) {if(active()) tell(e.message,true);}
       finally {open.disabled=false;}
@@ -421,6 +425,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     let last=performance.now(),handle;
     function paint(now) {
       if(!active()) return;
+      if(packs.open) {last=now;handle=requestAnimationFrame(paint);return;}
       thumbnails.paint(now);
       if(candidate&&(dirty||playing&&now-last>=1000/30)) {
         if(playing&&!dirty) at=(at+previewStep(now,last))%candidate.duration;
@@ -447,5 +452,6 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
       tell(tr('reuse.saved',{name:label(savedId)}));
     }
     handle=requestAnimationFrame(paint);
+    if(packFile) {openShelf();await packs.load(packFile);}
   }
 }

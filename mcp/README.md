@@ -177,6 +177,14 @@ To check another instant, call `tsubunova_preview_multiview` with the returned `
 
 ## Update a game library
 
+For an editable collection, call `tsubunova_export_pack` with the creator's actual terms. For example, a creator sharing a private review build might use the following arguments.
+
+```json
+{"ids":["solar-vortex","spirit-bloom"],"title":"Review set","author":"Example Studio","license":"For internal review only","credits":"Example Studio FX team"}
+```
+
+Use the returned path to open **Parts → My parts → Import pack**. Names and credits are stored as plain text in the ZIP. The server never reads sound files from paths. If `unlinkedRecordings` is greater than zero, link the original WAVs in the editor. Use the editor's **Create pack** to include those originals with permission. See [Share a part pack](../docs/authoring.md#share-a-part-pack).
+
 To export the five quality levels of one project in a single game library, pass `allLevels: true` to `tsubunova_export_ue`, `tsubunova_export_unity` or `tsubunova_export_godot`.
 
 ```json
@@ -220,6 +228,7 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 | `tsubunova_apply_detail` | Save a level by name and return its immutable ID and estimated costs. |
 | `tsubunova_optimize` | Tunes framing, brightness and timing. For a lighter variation without timing or framing edits, set `profile` to `mobile`, `balanced` or `desktop`. Optional `maxParticles` sets a hard budget including disabled layers. Profiles keep locked and hidden layers. Compare the result with the original. |
 | `tsubunova_export_sound` | Saves one 48 kHz, 24-bit PCM WAV. Pass an `id`, optional `style` (`natural`, `cinematic`, `game`), `take` (0–7), `yaw` in degrees and `layout` (`stereo`, `5.1`, `7.1.4`). These overrides do not change the project. Uses the bundled recordings only. For a linked WAV, open the project in the editor, link the same file to the layer and save the mix there. The MCP server never tries to open a recording on disk. |
+| `tsubunova_export_pack` | Creates an editable part pack from 1–24 distinct preset or revision IDs and explicit credits. No original WAVs or browser labels. |
 | `tsubunova_export_card` | Saves one editable 1280 × 720 PNG for `id`. Set `time` in seconds, `yaw` and `pitch` in degrees, `zoom` and `ortho`. The file includes hidden layers and shader source. Send the original file for editing, or use `tsubunova_preview` for an image without the project. |
 | `tsubunova_export_flipbook` | Bakes one `id` to a transparent PNG atlas. Set `frames` to 16, 36 or 64 and `tile` to 128, 256 or 512. Optional `start` and `end` select a range. Set `scale: 2` for 2×2 antialiasing, `samples: 2` or `4` for motion blur. `shutter` is a fraction of a frame (0–1, default 0.5). Up to 16 samples per pixel. |
 | `tsubunova_export_ue` | Packs 1–64 unique `ids` into one Unreal Engine C++ plugin ZIP, in Effect Index order. |

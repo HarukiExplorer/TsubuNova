@@ -574,6 +574,8 @@ try {
   await page.setViewportSize({width:1320,height:805});
   const {checkLibrary}=await import('./check-library.mjs');
   await checkLibrary(page);
+  const {checkPartPack}=await import('./check-pack.mjs');
+  await checkPartPack(page,download);
   assert.deepEqual(issues,[]);
   await page.close();
   const {checkSound}=await import('./check-sound.mjs');
