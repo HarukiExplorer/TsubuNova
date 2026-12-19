@@ -93,6 +93,7 @@ const assets=new Set([
   'part-pack-panel.mjs',
   'part-pack.mjs',
   'part-reuse.mjs',
+  'part-store.mjs',
   'part-thumbnails.mjs',
   'parts-editor.mjs',
   'parts.css',
