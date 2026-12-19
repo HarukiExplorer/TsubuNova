@@ -353,3 +353,23 @@ dialog #source:focus{border-color:#bb754c}
   #shader-image{max-height:220px}
 }
 @media(max-width:465px){dialog{padding:16px}.ai-tabs button{font-size:10px}.key-row button{font-size:11px;padding:0 6px}#api-content .buttons{gap:6px}#api-content .buttons button{font-size:11px;padding-inline:7px}}
+
+/* The two views share the same inspector, playback controls and project. */
+.workspace-mode{display:grid;grid-template-columns:1fr 1fr;flex:none;gap:3px;padding:3px;border:1px solid var(--border);border-radius:9px;background:#111217;margin:12px 16px 1px}
+.workspace-mode button{font-size:12px;height:27px;min-width:0;color:#bec0ca}
+.workspace-mode button[aria-pressed=true]{color:#ffae71;background:#392b23}
+#quick-guide,.simple-view :is(section.ai,#add-rock,#add-volume,#add-shader,#cast,#variations,#mcp){display:none}
+.simple-view #quick-guide{display:block;flex:none;padding:18px;border-bottom:1px solid var(--border);font-size:12px;line-height:1.55;color:#bfc1cf}
+#quick-guide h2{color:#f6f5fb;gap:8px}
+#quick-guide svg{color:#ffac72}
+#quick-guide p{margin:10px 0}
+#quick-guide ol{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;counter-reset:step}
+#quick-guide li{display:flex;align-items:flex-start;gap:9px}
+#quick-guide li::before{counter-increment:step;content:counter(step);font:600 11px/18px var(--mono);width:18px;border-radius:50%;flex:none;text-align:center;background:#382b25;color:#ffb176}
+#start-combination{width:100%;border:1px solid #624333;color:#ffaf76;background:#30261f;padding:6px;height:auto;min-height:34px;font-size:12px;white-space:normal}
+#start-combination span{display:inline}
+#start-combination:hover{background:#463226}
+#more-controls{margin-top:12px;width:100%;font-size:12px}
+.simple-view #inspector .color-row{margin-top:4px}
+@media(max-width:1100px){.workspace-mode{margin-inline:12px}.simple-view #quick-guide{padding:14px}}
+@media(min-width:881px){.workspace-mode{position:sticky;top:0;z-index:2}}
