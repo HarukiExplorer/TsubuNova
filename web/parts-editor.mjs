@@ -4,7 +4,8 @@ import {camera,kernel,createRenderer} from './renderer.mjs';
 import {icon} from './icons.mjs';
 import {previewStep} from './timing.mjs';
 import {members} from './editing.mjs';
-import {targetName,extractPart,readParts,writeParts,shelfKey,shelfLimit} from './part-reuse.mjs';
+import {targetName,extractPart,localLimit} from './part-reuse.mjs';
+import {openLibrary} from './part-store.mjs';
 import {readPartFiles,newProjects} from './part-library.mjs';
 import {bindPartPacks,packActions} from './part-pack-panel.mjs';
 import {libraryFields,libraryPanel} from './library-panel.mjs';
@@ -26,17 +27,12 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     const stack=[],custom=new Map();
     const label=id=>custom.get(id)?.name??tr('part.'+id);
     const metadata=id=>custom.get(id)??partById(id);
-    let entries=[],snapshot,storage,storageError=false,dragged,bundle=false;
-    try {
-      storage=localStorage;
-      snapshot=storage.getItem(shelfKey);
-      entries=readParts(snapshot);
-      for(const entry of entries) custom.set(entry.id,localPart(entry.id,entry.project));
-    } catch {storageError=true;}
+    let dragged,bundle=false,page=0;
+    const loading=openLibrary();
     let selected=-1,mode='append',group='all',candidate;
     let at=.64,playing=true,yaw=.48,pitch=.3,anchor,dirty=true;
     modal(tr('parts.title'),`
-      <div id="parts-editor">
+      <div id="parts-editor" inert aria-busy="true">
         <div class="parts-gallery">
           <div class="parts-tools">
             <label class="select parts-category"><select id="parts-filters" aria-label="${tr('parts.category')}"></select></label>
@@ -61,6 +57,11 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
             <button id="reuse-import" class="plain">${icon('open',15)}${tr('reuse.import')}</button>
             <input type="file" accept=".json,application/json" id="reuse-file" multiple hidden>
             ${packActions()}
+          </div>
+          <div id="mine-pages" hidden>
+            <button id="mine-back" class="plain" aria-label="${tr('reuse.prev')}">‹</button>
+            <output id="mine-position"></output>
+            <button id="mine-next" class="plain" aria-label="${tr('reuse.next')}">›</button>
           </div>
           <div id="reuse-status" role="status" hidden></div>
           <div id="parts-tiles"></div>
@@ -104,7 +105,14 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     const tell=(text='',error=false)=>{
       message.hidden=!text;message.textContent=text;message.className=error?'error':'';
     };
-    if(storageError) tell(tr('reuse.storage'),true);
+    const storage=await loading;
+    if(!active()) return;
+    let entries=storage.entries;
+    for(const entry of entries) custom.set(entry.id,localPart(entry.id,entry.project));
+    if(storage.readOnly) {
+      tell(tr('reuse.unavailable'),true);
+      for(const id of ['reuse-save','reuse-stack','reuse-import']) $(id).disabled=true;
+    }
     target.onchange=()=>{form.hidden=true;update();};
     $('parts-cancel').onclick=()=>dialog.close();
     function fail(e) {
@@ -125,6 +133,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     canvas.setAttribute('aria-label',tr('parts.preview'));
     canvas.title=tr('parts.preview');
     $('parts-preview').prepend(canvas);
+    root.inert=false;root.removeAttribute('aria-busy');
     function showPlayer() {
       $('parts-placeholder').hidden=!!candidate;
       seek.parentNode.hidden=canvas.hidden=!candidate;
@@ -159,17 +168,18 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
         showPlayer();
       } catch(e) {fail(e);}
     }
+    function markStack(tile) {
+      const n=stack.filter(s=>s.id===tile.dataset.part).length;
+      const add=tile.firstChild;
+      add.classList.toggle('in-stack',n>0);
+      add.lastChild.textContent=n||'+';
+    }
     function showSelection() {
       list.replaceChildren();
       $('parts-number').textContent=stack.length;
       $('reuse-stack').hidden=!stack.length;
       if(bundle&&!stack.length) form.hidden=true;
-      for(const tile of gallery.children) {
-        const n=stack.filter(s=>s.id===tile.dataset.part).length;
-        const add=tile.firstChild;
-        add.classList.toggle('in-stack',n>0);
-        add.lastChild.textContent=n||'+';
-      }
+      for(const tile of gallery.children) markStack(tile);
       if(!stack.length) list.append(el('div','parts-invite',tr('parts.choose')));
       for(const [i,item] of stack.entries()) {
         const row=el('div','part-row');
@@ -236,8 +246,13 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     const library=libraryPanel({storage,metadata,label,button,tell,filter,stop:thumbnails.stop});
     const packs=bindPartPacks({root,active,entries:()=>entries,add:addEntries,download,tell,el,thumbnail,
       pause(){thumbnails.stop();audition.stop();}});
-    function filter() {
-      thumbnails.stop();
+    const pageSize=24;
+    $('mine-back').onclick=()=>{page--;filter(false);};
+    $('mine-next').onclick=()=>{page++;filter(false);};
+    function filter(reset=true) {
+      if(!active()) return;
+      thumbnails.reset();
+      gallery.querySelectorAll('.my-part').forEach(node=>node.remove());
       const mine=group==='mine',matches=library.matcher(group,search.value);
       $('reuse-mine').setAttribute('aria-pressed',mine);
       $('reuse-info').hidden=!mine;
@@ -246,6 +261,15 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
         tile.hidden=!matches(tile.dataset.part);
         if(!tile.hidden) count++;
       }
+      const visible=entries.filter(({id})=>matches(id));
+      const pages=Math.ceil(visible.length/pageSize);
+      page=reset===false?Math.max(0,Math.min(page,pages-1)):0;
+      $('mine-pages').hidden=pages<=1;
+      $('mine-back').disabled=!page;
+      $('mine-next').disabled=page+1>=pages;
+      $('mine-position').textContent=tr('reuse.mine')+' · '+(page+1)+' / '+pages;
+      drawMine(visible.slice(page*pageSize,(page+1)*pageSize));
+      count+=visible.length;
       gallery.scrollTop=0;
       $('parts-no-match').hidden=count>0;
       $('parts-no-match').textContent=tr(mine&&!entries.length?'reuse.empty':library.starredOnly?'parts.noneSaved':'parts.empty');
@@ -303,31 +327,32 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     function openShelf(on=true) {
       library.reset();search.value='';filters.value=on?'mine':'all';filters.onchange();
     }
-    function persist(next) {
-      if(storageError) throw Error(tr('reuse.storage'));
-      if(next.length>shelfLimit) throw Error(tr('reuse.full'));
-      snapshot=writeParts(storage,snapshot,next);
-      entries=next;redrawShelf();openShelf();showSelection();
+    async function persist(next) {
+      if(next.length>localLimit) throw Error(tr('reuse.full'));
+      await storage.save(next);
+      if(!active()) return;
+      entries=storage.entries;redrawShelf();openShelf();showSelection();
     }
-    function addEntries(items) {
+    async function addEntries(items) {
       if(!items.length) return;
       const added=items.map(({project,credit})=>({id:'mine-'+crypto.randomUUID(),project,...(credit?{credit}:{})}));
       const sources=added.map(({id,project})=>localPart(id,project));
       for(const source of sources) custom.set(source.id,source);
-      try {persist([...added,...entries]);}
+      try {await persist([...added,...entries]);}
       catch(e) {for(const source of sources) custom.delete(source.id);throw e;}
       form.hidden=true;
     }
-    function addLocal(project) {
-      addEntries([{project}]);
+    async function addLocal(project) {
+      await addEntries([{project}]);
       tell(tr('reuse.saved',{name:project.name}));
     }
     function redrawShelf() {
-      gallery.querySelectorAll('.my-part').forEach(node=>node.remove());
-      thumbnails.reset();library.refresh();packs.refresh();
+      library.refresh();packs.refresh();
       const title=tr('reuse.mine')+' ('+entries.length+')';
       $('reuse-mine').textContent=mineOption.textContent=title;
-      for(const {id,project} of entries) {
+    }
+    function drawMine(visible) {
+      for(const {id,project} of visible) {
         const {tile,add}=tileFor(id),name=project.name;
         tile.classList.add('my-part');
         add.setAttribute('aria-label',tr('parts.add',{part:name}));
@@ -337,18 +362,20 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
         library.attach(tile,id);
         thumbnails.attach(tile,add,id,project,cover);
         const save=button('',()=>download(new Blob([serializeProject(project)],{type:'application/json'}),'.part.tsubunova.json',name),'plain part-star save-part','export');
-        const remove=button('',()=>{
+        const remove=button('',async()=>{
           if(stack.some(item=>item.id===id)) {tell(tr('reuse.used'),true);return;}
           if(!confirm(tr('reuse.remove',{name}))) return;
           try {
-            persist(entries.filter(item=>item.id!==id));
+            await persist(entries.filter(item=>item.id!==id));
+            if(!active()) return;
             custom.delete(id);library.refresh();tell();
           } catch(e) {tell(e.message,true);}
         },'plain part-star remove-part','trash');
         for(const [b,key] of [[save,'reuse.download'],[remove,'reuse.remove']]) {
           b.title=tr(key,{name});b.setAttribute('aria-label',b.title);
         }
-        tile.append(save,remove);gallery.append(tile);
+        remove.disabled=storage.readOnly;
+        tile.append(save,remove);markStack(tile);gallery.append(tile);
       }
     }
     $('reuse-mine').onclick=()=>openShelf(group!=='mine');
@@ -360,10 +387,10 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     $('reuse-save').onclick=()=>startSave(false);
     $('reuse-stack').onclick=()=>startSave(true);
     $('reuse-back').onclick=()=>{form.hidden=true;tell();};
-    $('reuse-confirm').onclick=()=>{
+    $('reuse-confirm').onclick=async()=>{
       try {
         const name=inputName.value.trim();
-        addLocal(bundle?composeParts(stack,{custom,name,grouped:true}):extractPart(base,+target.value,name));
+        await addLocal(bundle?composeParts(stack,{custom,name,grouped:true}):extractPart(base,+target.value,name));
       }
       catch(e) {tell(e.message,true);}
     };
@@ -377,8 +404,8 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
       try {
         const projects=await readPartFiles(files);
         if(!active()) return;
-        const added=newProjects(projects,entries);
-        addEntries(added.map(project=>({project})));
+        const added=newProjects(projects,entries,localLimit);
+        await addEntries(added.map(project=>({project})));
         tell(tr('library.imported',{n:added.length,skipped:files.length-added.length}));
       } catch(e) {if(active()) tell(e.message,true);}
       finally {open.disabled=false;}

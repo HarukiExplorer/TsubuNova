@@ -1,6 +1,7 @@
 import {tr} from './i18n.mjs';
 import {timeline} from './timing.mjs';
-import {branchIndices,selectionStart,extractSelection,readParts,shelfKey,shelfLimit,writeParts} from './part-reuse.mjs';
+import {branchIndices,selectionStart,extractSelection,localLimit} from './part-reuse.mjs';
+import {openLibrary} from './part-store.mjs';
 
 // Editing this form never rewires the source. It only creates a shelf entry.
 // The existing Parts renderer previews it before the artist can apply it.
@@ -16,9 +17,12 @@ export function saveSelection(p,root,indices,{el,button,modal,openParts}) {
   const submit=button(tr('branch.save'),null,'primary','save');
   submit.id='branch-save';error.setAttribute('role','alert');
   summary.setAttribute('role','status');
-  let snapshot;
-  try {snapshot=localStorage.getItem(shelfKey);}
-  catch {error.textContent=tr('reuse.storage');}
+  let shelf,saving=false;
+  openLibrary().then(result=>{
+    shelf=result;
+    if(result.readOnly) error.textContent=tr('reuse.unavailable');
+    refresh();
+  });
   const rows=p.layers.map((layer,i)=>{
     const row=el('label'),box=el('input'),stamp=el('time');
     box.type='checkbox';box.checked=chosen.has(i);
@@ -43,19 +47,20 @@ export function saveSelection(p,root,indices,{el,button,modal,openParts}) {
     }
     const roots=[...chosen].filter(i=>!chosen.has(p.layers[i].trigger)).length;
     summary.textContent=tr('branch.timing',{count:chosen.size,roots});
-    submit.disabled=!chosen.size||snapshot===undefined;
+    submit.disabled=!chosen.size||!shelf||shelf.readOnly||saving;
   }
-  form.onsubmit=e=>{
+  form.onsubmit=async e=>{
     e.preventDefault();
+    if(submit.disabled) return;
+    saving=true;refresh();
     try {
-      const entries=readParts(snapshot);
-      if(entries.length>=shelfLimit) throw Error(tr('reuse.full'));
+      const entries=shelf.entries;
+      if(entries.length>=localLimit) throw Error(tr('reuse.full'));
       const {project}=extractSelection(p,[...chosen],name.value.trim());
       const id='mine-'+crypto.randomUUID();
-      writeParts(localStorage,snapshot,[{id,project},...entries]);
-      submit.disabled=true;
-      openParts(id);
-    } catch(e) {error.textContent=e instanceof DOMException?tr('reuse.storage'):e.message;}
+      await shelf.save([{id,project},...entries]);
+      if(form.isConnected) openParts(id);
+    } catch(e) {error.textContent=e instanceof DOMException?tr('reuse.storage'):e.message;saving=false;refresh();}
   };
   footer.append(submit);
   form.append(name,el('p','',tr('branch.hint')),list,summary,error,footer);
