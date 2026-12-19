@@ -195,6 +195,7 @@ web/SOUND-CREDITS.md
 web/action-panel.mjs
 web/action.mjs
 web/audio-worker.mjs
+web/branch-panel.mjs
 web/bundle-panel.mjs
 web/bundle.mjs
 web/card-frame.mjs

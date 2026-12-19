@@ -3,10 +3,10 @@ import {tr} from './i18n.mjs';
 import {timeline,follows,continuous,channels} from './timing.mjs';
 import {setGroup,members,lockLayers,moveKeys,resizeLayer,shiftLayers,soloPreview} from './editing.mjs';
 
-export function bindTracks({current,selected,select,el,button,notice,commit,preview,seek}) {
+export function bindTracks({current,selected,select,el,button,notice,commit,preview,seek,savePart}) {
   const $=id=>document.getElementById(id);
   const panel=$('tracks-panel'),root=$('track-rows'),name=$('group-name'),toggle=$('tracks');
-  const graph=bindEffectGraph({current,selected,select,el,button,notice,commit,seek});
+  const graph=bindEffectGraph({current,selected,select,el,button,notice,commit,seek,savePart});
   const marked=new Set();
   let solo=[],drag;
   const chosen=()=>marked.size?[...marked]:[selected()];
@@ -54,6 +54,7 @@ export function bindTracks({current,selected,select,el,button,notice,commit,prev
     const indices=chosen();
     commit(lockLayers(current(),indices,!indices.some(i=>current().layers[i].locked)));
   });
+  $('track-save').onclick=()=>savePart(chosen()[0],chosen());
   $('pick-none').onclick=()=>{marked.clear();render();};
   $('solo').onclick=()=>{
     solo=solo.length?[]:chosen();preview(current());render();
