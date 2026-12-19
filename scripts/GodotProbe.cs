@@ -52,6 +52,8 @@ public partial class GodotProbe : Node3D
                     effect.UseVolumeCache = true;
                 }
             }
+            if (capture && effect.SelectEffect("depth-test"))
+                await CheckDepth(camera, effect);
             if (effect.EffectCount == 5) {
                 string[] levels = { "cinematic", "ultra", "high", "medium", "low" };
                 for (int i = 0; i < levels.Length; i++) {
@@ -167,6 +169,47 @@ public partial class GodotProbe : Node3D
             GD.PrintErr(e);
             GetTree().Quit(1);
         }
+    }
+
+    private async Task CheckDepth(Camera3D camera, TsubuNovaEffect effect)
+    {
+        var wall = new MeshInstance3D {
+            Mesh = new BoxMesh { Size = new Vector3(10f, 10f, .01f) },
+            MaterialOverride = new StandardMaterial3D {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = Colors.Black
+            }
+        };
+        AddChild(wall);
+        camera.LookAtFromPosition(new Vector3(0f, 0f, 2f), Vector3.Zero);
+        effect.Paused = true;
+        effect.SetProcess(false);
+        var material = (ShaderMaterial)effect.MaterialOverride;
+        async Task<double> Energy(float separation, float fade)
+        {
+            wall.Position = new Vector3(0f, 0f, -separation - .005f);
+            material.SetShaderParameter("contact_distance", fade);
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            using var image = GetViewport().GetTexture().GetImage();
+            double sum = 0;
+            for (int y = 0; y < image.GetHeight(); y += 3)
+                for (int x = 0; x < image.GetWidth(); x += 3) sum += image.GetPixel(x, y).R;
+            return sum;
+        }
+        camera.Size = 1.3f;
+        foreach (var projection in new[] { Camera3D.ProjectionType.Perspective, Camera3D.ProjectionType.Orthogonal }) {
+            camera.Projection = projection;
+            effect.Seek(.48f);
+            float fade = material.GetShaderParameter("contact_distance").AsSingle();
+            if (!Mathf.IsEqualApprox(fade, .12f)) throw new Exception("Contact units changed.");
+            double hard = await Energy(.03f, 0f), soft = await Energy(.03f, fade), away = await Energy(.4f, fade);
+            GD.Print($"Contact {projection}  hard {hard:F2}  soft {soft:F2}  distant {away:F2}");
+            if (hard < 5 || soft < 1 || soft >= hard * .8 || Math.Abs(away - hard) > hard * .03)
+                throw new Exception("Contact fade did not follow the opaque wall.");
+        }
+        wall.QueueFree();
+        camera.Projection = Camera3D.ProjectionType.Perspective;
+        effect.SetProcess(true);
+        GD.Print("Verified opaque contact in perspective and orthographic views.");
     }
 
     private async Task Capture(string name)

@@ -14,6 +14,9 @@ const engine=process.env.GODOT_DOTNET||'godot';
 const render=process.argv.includes('--render');
 const examples=['AstralBloom','Stone','AzureHelix','MoonGarden','AuroraWeave'].map(name=>
   parseProject(readFileSync(new URL('../examples/'+name+'.tsubunova.json',import.meta.url),'utf8')));
+// Exercise scene-depth reads on the exported shader, with no change to
+// default projects or materials that were authored without contact fading.
+examples[1].look={...lookDefaults,...examples[1].look,contactFade:8};
 const gas={...examples[2],name:'Gas',duration:1,focus:15,span:145,look:lookDefaults,
   layers:[makeLayer('Cloud','volume','#ffef9b','#d54b18',{count:600,life:1,shape:'spark',radius:0,height:20,size:26})]};
 const lens={...gas,name:'Glass',layers:[makeLayer('Lens','horizon','#ff9236','#7a48ef',
@@ -21,7 +24,10 @@ const lens={...gas,name:'Glass',layers:[makeLayer('Lens','horizon','#ff9236','#7
 mkdirSync('.build',{recursive:true});
 const dir=mkdtempSync(resolve('.build/godot-test-'));
 console.log('Godot test directory',dir);
-const clips=[...examples,gas,lens,...presets,...modelFixtures(),textureFixture(),colliderFixture(),{...buildShot({element:'storm'}).project,effectId:'storm-bolt'},{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
+const depthTest={...gas,name:'Depth fade',effectId:'depth-test',focus:0,look:{...lookDefaults,contactFade:12},
+  layers:[makeLayer('Flash','burst','#ffcc88','#ff9955',{count:6,life:1,shape:'spark',size:16,glow:.45,
+    trail:0,radius:0,height:0,spread:0,turns:0,gravity:0,offset:0})]};
+const clips=[...examples,gas,lens,depthTest,...presets,...modelFixtures(),textureFixture(),colliderFixture(),{...buildShot({element:'storm'}).project,effectId:'storm-bolt'},{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
 // The combined gallery can exceed the runtime limit of 32 shader slots.
 if(process.argv.includes('--materials')) {
   clips.length=0;
@@ -71,4 +77,6 @@ run(engine,[...options,'--headless','--quit-after','5']);
 const check=run(engine,[...options,...(render?[]:['--headless']),'--quit-after','500','res://Probe.tscn']);
 if(!readFileSync(join(dir,receiptName)).equals(Buffer.from(receiptBytes(key,packet))))
   throw Error('The game did not acknowledge the current Live Link request.');
+if(render&&!allLevels&&!process.argv.includes('--materials')&&!check.includes('Verified opaque contact'))
+  throw Error('The contact probe did not run.');
 if(!check.includes('TSUBUNOVA_VERIFIED '+count+' clips')) throw Error('The scene did not finish verification');

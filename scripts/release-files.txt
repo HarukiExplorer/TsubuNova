@@ -131,6 +131,7 @@ test/clip.test.mjs
 test/colliders.test.mjs
 test/compare.cpp
 test/compare.cs
+test/contact.test.mjs
 test/demo.test.mjs
 test/detail.test.mjs
 test/distribute.test.mjs

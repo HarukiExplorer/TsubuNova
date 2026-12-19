@@ -28,10 +28,16 @@ const code=body.trim().split('\n').map(line=>JSON.parse(line.trim())).join('');
 const include=name=>read(ue,name).trim().split('\n').filter(l=>!l.startsWith('//')).map(l=>JSON.parse(l.slice(0,-1))).join('');
 const inc=include('TsubuNovaOptics.inl');
 if(inc.trim()!==read(unity,'TsubuNovaOptics.cginc').trim()) throw Error('Shader mismatch');
-const ueSource='Texture2D AtlasTex;SamplerState AtlasTexSampler;float3 TsubuNovaColor;float TsubuNovaIntensity;\n'+
+const ueSource='Texture2D AtlasTex;SamplerState AtlasTexSampler;float3 TsubuNovaColor;float TsubuNovaIntensity,TsubuNovaContactCm,TsubuNovaVisibility;\n'+
  'float4 main(float2 TsubuNovaUV:TEXCOORD0,float2 TsubuNovaInfo:TEXCOORD1,float2 TsubuNovaPhase:TEXCOORD2,float4 TsubuNovaTint:COLOR):SV_Target {\nstruct TsubuNovaSurfaceFunctions {\n'+inc+'\n'+include('TsubuNovaSlice.inl')+'\n'+code+'\n}\n';
 const shader=read(unity,'TsubuNovaParticle.shader');
-const src='float _TsubuNovaSlope;float4 _TsubuNovaResponse;\n'+shader.slice(shader.indexOf('struct Output'),shader.indexOf('Output vert'))+shader.slice(shader.indexOf('float4 frag'),shader.indexOf('ENDCG'));
+const src=`float _TsubuNovaSlope,_TsubuNovaContact;
+float4 _TsubuNovaResponse,_ProjectionParams,unity_OrthoParams,_ZBufferParams;
+Texture2D _CameraDepthTexture;
+#define UNITY_PROJ_COORD(x) (x)
+#define SAMPLE_DEPTH_TEXTURE_PROJ(t,p) t.Sample(s,(p).xy/(p).w).r
+float LinearEyeDepth(float d){return 1./(_ZBufferParams.z*d+_ZBufferParams.w);}
+`+shader.slice(shader.indexOf('struct Output'),shader.indexOf('Output vert'))+shader.slice(shader.indexOf('float4 frag'),shader.indexOf('ENDCG'));
 const unitySource=inc+'\n'+read(unity,'TsubuNovaSprite.cginc')+'\nTexture2D grabScene,_TsubuNovaVolume; SamplerState s;\n'+read(unity,'TsubuNovaSlice.cginc')
   .replace('sampler2D tex','Texture2D tex').replace(/tex2Dlod\(tex,float4\(([ad]),0\.,0\.\)\)/g,'tex.SampleLevel(s,$1,0.)')+
   src.replace('tex2D(_TsubuNovaScene,','grabScene.Sample(s,');
