@@ -1,3 +1,4 @@
+import {exportSummary} from './export-estimate.mjs';
 import {effectId,levelId} from './effect-id.mjs';
 import {moviePanel,movieButton} from './movie-panel.mjs';
 import {bundleButton,bundlePanel} from './bundle-panel.mjs';
@@ -179,6 +180,10 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     modal(tr('export.choose'),`
       <p id="export-name"></p>
       <label class="export-detail"><input type="checkbox" id="export-levels" aria-describedby="export-detail-note"> ${tr('detail.include')}</label>
+      <details id="export-plan">
+        <summary>${tr('plan.label')}</summary>
+        <div id="plan-content" role="status"></div>
+      </details>
       <p class="hint" id="export-detail-note" hidden></p>
       <details id="export-update">
         <summary>${tr('identity.update')} <code id="export-key"></code></summary>
@@ -234,7 +239,11 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     const unity=$('unity-options'),pipeline=$('unity-pipeline'),saveUnity=$('unity-download');
     const levels=$('export-levels'),levelNote=$('export-detail-note');
     levelNote.textContent=tr('detail.install',{id:levelId(p,'low')});
+    const estimate=$('export-plan'),plan=$('plan-content');
+    function measure() {if(estimate.open) exportSummary(plan,p,levels.checked);}
+    estimate.ontoggle=measure;
     function showLevels() {
+      measure();
       levelNote.hidden=!levels.checked;
       $('export-key').textContent=levels.checked?levelId(p,'cinematic')+' … '+levelId(p,'low'):effectId(p);
     }

@@ -579,6 +579,10 @@ node scripts/render.mjs examples/AstralBloom.tsubunova.json output/Bloom.mp4 --h
 
 The renderer protects existing videos unless you pass `--overwrite`. For volume rendering on supported hardware, see the [optional GPU setup](../CONTRIBUTING.md) and use `--gpu --quality high`.
 
+### Check the cost before writing
+
+Open **Export → Estimate game export work**. Enable the five quality levels to see the individual budgets. The maximum particle and quad counts describe the heaviest single clip in each category. OBJ files and volume frames are counted across the entire batch. Shared surface shaders count once. A raw volume estimate can exceed 192 MiB and still fit after compression. These figures do not predict frame rate, elapsed time or final ZIP size.
+
 ### Repeat a game export
 
 Export the same effect after changing a name, marker or sound. The editor can reuse matching compressed volumes, rock OBJ files and generated shader code. The success message counts reused assets. Changes to a simulation input such as seed or timing trigger fresh work. The original 192 MiB compressed bake limit applies even on a cache hit. ZIPs, project JSON and manifests are rebuilt on every request.

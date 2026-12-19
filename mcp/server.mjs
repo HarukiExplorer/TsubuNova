@@ -291,6 +291,14 @@ function buildServer() {
       const b=await inspect(candidate,{time:profile?a.meta.views.time:undefined});
       return {...store.save(candidate),baseId:id,before:a.meta.summary,after:b.meta.summary,warnings:b.meta.warnings};
     });
+  tool('plan_export','Estimate game export work',
+    'Read-only. Check target, IDs and optional previous manifest before exporting. Reports clip order, largest per-clip particle and quad budgets, shader slots, OBJ files, cached meshes and smoke bakes, and raw voxel bytes before compression. Compressed size remains unknown. Writes no files.',
+    object({...exportInput,engine:{type:'string',enum:['unreal','unity','godot']},
+      pipeline:{type:'string',enum:['builtin','urp','hdrp']}},['ids','engine']),
+    true,({ids,engine,...options})=>store.inspectExport(ids,engine,options));
+  tool('clear_export_cache','Clear reusable export data',
+    'Discard only the derived fields, OBJ and shader buffers in this MCP process. All projects, manifests and published files remain intact.',
+    object({}),false,()=>store.clearExportCache());
   tool('export_sound','Export a synchronized sound effect',
     'Mix the local sound bank to a separate 24-bit WAV in the workspace. Stereo by default. Optional overrides do not edit the project. Surround is channel-based PCM. No file inputs, audio uploads or remote calls.',
     object({id,layout:{type:'string',enum:layouts},style:{type:'string',enum:styles},
