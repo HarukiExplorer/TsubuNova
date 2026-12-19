@@ -19,6 +19,7 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 
 - Switch a layer from particles to ice or smoke in the inspector or through MCP. Both keep the same motion defaults and protect locked children. Update game exports with a compatible manifest and the same engine and pipeline, even across app releases.
 - Keep edits made while a file is opening. Drop a project, then edit or open another before the read finishes. The editor ignores the stale result. Playback, camera moves and rendering now have independent modules.
+- Reuse the same motion, shape, animation and surface settings in every player. Export an existing effect for Unreal Engine, Unity or Godot and compare the same frame. Shared runtime definitions keep identifiers and limits aligned without a project conversion.
 <!-- next-release -->
 </details>
 
