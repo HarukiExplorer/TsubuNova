@@ -14,6 +14,13 @@ TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线�
 
 **v4.5.0 新功能** · 悬停预览部件，使用收藏、文件夹和标签分类。在**部件 → 我的部件 → 创建素材包**中选择已保存的部件，填写作者和使用条款，即可[分享可编辑的 ZIP](authoring.md#share-a-part-pack)。最多保存 24 个部件。原始 WAV 的导出和导入均需主动勾选。
 
+<details>
+<summary>下次发布的改进 · 在 main 分支试用</summary>
+
+- 在检查器或 MCP 中将粒子改成冰或烟雾，使用一致的默认值，并保护锁定的子图层。跨版本更新时，使用格式、引擎和渲染管线相符的清单。
+<!-- next-release -->
+</details>
+
 **连锁特效** · 在 [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) 的**图表**中调整第一个触发点，闪光和闪电的时机会一起改变。通过下载版的 **Live Link**，可在游戏运行时预览颜色、运动和时间变化。
 
 **选择生成方式** [Stable Audio 3 Small SFX](authoring.md#generate-a-sound) 需要单独设置，完成后可离线运行。使用 [ElevenLabs SFX v3](authoring.md#use-elevenlabs-sfx-v3) 时，请在**管理密钥**中设置密钥。生成时会向 ElevenLabs 发送描述和音效参数并消耗额度。每段时长 0.5–30 秒。使用内置音效混音无需配置任何服务。

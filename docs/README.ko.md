@@ -14,6 +14,13 @@ TsubuNova는 내 컴퓨터에서 실행됩니다. 생성형 AI, 코딩, API 키,
 
 **v4.5.0 새 기능** · 파츠에 마우스를 올려 동작을 보고 즐겨찾기, 폴더, 태그로 정리하세요. **파츠 → 내 파츠 → 팩 만들기**에서 저장한 파츠를 선택하고 제작자와 사용 조건을 입력하면 [편집 가능한 ZIP](authoring.md#share-a-part-pack)을 공유할 수 있습니다. 최대 24개까지 저장하며, 원본 WAV는 내보낼 때와 불러올 때 따로 선택합니다.
 
+<details>
+<summary>다음 릴리스 변경 사항 · main 브랜치에서 사용해 보기</summary>
+
+- 인스펙터나 MCP에서 입자를 얼음이나 연기로 바꾸면 같은 기본값이 적용되고 잠긴 자식 레이어가 보호됩니다. 버전이 바뀌어도 형식과 엔진, 렌더 파이프라인이 맞는 매니페스트로 게임용 파일을 갱신할 수 있습니다.
+<!-- next-release -->
+</details>
+
 **연쇄 효과** · [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay)의 **그래프**에서 첫 트리거 위치를 바꾸면 섬광과 번개 시점이 함께 바뀝니다. 다운로드판의 **Live Link**로 게임이 실행되는 동안 색상과 움직임, 타이밍을 확인하세요.
 
 **생성 방법 선택** [Stable Audio 3 Small SFX](authoring.md#generate-a-sound)는 별도 설정 후 오프라인에서 실행됩니다. [ElevenLabs SFX v3](authoring.md#use-elevenlabs-sfx-v3)는 **키 관리**에서 설정하세요. 생성 시 설명과 효과음 설정을 ElevenLabs에 보내고 크레딧을 사용합니다. 길이는 0.5~30초입니다. 기본 음원은 별도 설정 없이 믹스할 수 있습니다.

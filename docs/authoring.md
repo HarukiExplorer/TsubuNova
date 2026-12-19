@@ -539,6 +539,8 @@ node scripts/export.mjs --engine unity --pipeline urp examples/Stone.tsubunova.j
 node scripts/export.mjs --engine unity --pipeline urp --previous output/base/TsubuNova.manifest.json --changes-only examples/AzureHelix.tsubunova.json examples/Stone.tsubunova.json
 ```
 
+The game manifest identifies its layout with `tsubunova.export/1`. The producer version records which application wrote the files. Starting with 4.x, a new producer major alone does not invalidate this layout. TsubuNova checks the layout, engine, pipeline, IDs and file list before any update. Keep using the original manifest. If its layout becomes unsupported, export a fresh library.
+
 ### Control an effect in a game
 
 Export a fresh ZIP and follow its `README.txt` to install the player and matching shader. Try **Cast → Storm bolt** in the downloaded editor. Place the exported player at the caster's hand and call these methods on that instance. For a second player, try a different color and size. Each keeps its own settings.

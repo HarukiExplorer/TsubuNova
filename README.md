@@ -14,6 +14,13 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 
 **New in v4.5.0** · Preview a part on hover, star it or file it by folder and tag. In **Parts → My parts → Create pack**, select saved parts, enter credits and [share an editable ZIP](docs/authoring.md#share-a-part-pack). The shelf holds 24 parts. Original WAVs are opt-in on both export and import.
 
+<details>
+<summary>Upcoming changes · Try on main</summary>
+
+- Switch a layer from particles to ice or smoke in the inspector or through MCP. Both keep the same motion defaults and protect locked children. Update game exports with a compatible manifest and the same engine and pipeline, even across app releases.
+<!-- next-release -->
+</details>
+
 **Time a chain reaction** · Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) and move the first trigger in **Graph**. Its flash and lightning follow the new timing. Use **Live Link** in the downloaded editor to preview color, motion and timing edits while a game scene plays.
 
 **Choose how to generate.** [Stable Audio 3 Small SFX](docs/authoring.md#generate-a-sound) runs offline after separate setup. For [ElevenLabs SFX v3](docs/authoring.md#use-elevenlabs-sfx-v3), open **Manage key**. Generation sends your description and sound controls to ElevenLabs and uses credits. Each take lasts 0.5–30 seconds. The built-in mixer still works without either service.
