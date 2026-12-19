@@ -1,3 +1,4 @@
+import {recoveries,recoveryLimit} from './drafts.mjs';
 import {tr,language} from './i18n.mjs';
 import {validate,serializeProject} from './project.mjs';
 
@@ -34,7 +35,7 @@ export function snapshots(storage) {
     }
   };
 }
-export function bindProjects({modal,button,el,download,current,open,pin,notice}) {
+export function bindProjects({modal,button,el,download,current,open,pin,notice,conflict,resume}) {
   const $=id=>document.getElementById(id);
   $('projects').onclick=()=>{
     modal(tr('snap.title'));
@@ -43,6 +44,13 @@ export function bindProjects({modal,button,el,download,current,open,pin,notice})
     name.value=current().name;name.maxLength=48;name.setAttribute('aria-label',tr('snap.label'));
     header.append(name,button(tr('snap.save'),null,'primary','bookmark'));
     error.setAttribute('role','alert');
+    if(conflict()) {
+      const warning=el('div','draft-conflict');
+      const latest=button(tr('draft.resume'),()=>run(()=>{resume();$('dialog').close();}));
+      latest.id='draft-resume';
+      warning.append(el('span','',tr('draft.explain')),latest);
+      body.append(warning);
+    }
     body.append(header,el('p','',tr('snap.hint')),error,list);
     function run(action) {
       error.textContent='';
@@ -51,9 +59,13 @@ export function bindProjects({modal,button,el,download,current,open,pin,notice})
     }
     function render(store) {
       list.replaceChildren();
+      const recent=el('details','recent-drafts');
+      recent.append(el('summary','',tr('draft.history',{count:recoveryLimit})));
+      const history=recoveries(localStorage);
+      if(history.length) list.append(recent);
       const entries=store.list();
       if(!entries.length) list.append(el('p','',tr('snap.empty')));
-      for(const {key,title,at,project:p} of entries) {
+      for(const {key,title,at,project:p} of [...history,...entries]) {
         const row=el('div','snapshot-row'),info=el('div'),actions=el('div');
         info.append(el('strong','',title??tr('snap.invalid')));
         if(p) {
@@ -63,6 +75,9 @@ export function bindProjects({modal,button,el,download,current,open,pin,notice})
             button(tr('tracks.compare'),()=>{pin(p,true);$('dialog').close();}),
             button('',()=>download(new Blob([serializeProject(p)],{type:'application/json'}),'.tsubunova.json',title),'plain','save'));
           actions.lastChild.title=tr('ui.save');
+        }
+        if(history.some(item=>item.key===key)) {
+          row.append(info,actions);recent.append(row);continue;
         }
         const del=button('',()=>run(s=>{
           if(confirm(tr('snap.confirm',{name:title??tr('snap.invalid')}))) {

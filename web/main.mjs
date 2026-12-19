@@ -2,15 +2,16 @@ import {language,languageKey,setLanguage,tr,translatePage} from './i18n.mjs';
 import {review,referenceSheet} from './review.mjs';
 import {bindInspector,cleanName} from './inspector.mjs';
 import {timeline,removeLayers,previewStep} from './timing.mjs';
-import {createAudition} from './sound.mjs';
+import {createAudition,recordingChanges,recordingStatus} from './sound.mjs';
 import {drawGuides} from './force-panel.mjs';
 import {createHistory} from './history.mjs';
+import {createDrafts} from './drafts.mjs';
 import {bindTracks} from './tracks.mjs';
 import {maxBundleBytes,readBundle} from './bundle.mjs';
 import {openBundlePanel} from './bundle-panel.mjs';
 import {maxCardBytes,parseCard} from './card.mjs';
 import {bindProjects} from './projects.mjs';
-import {editTargets,mergeEdit} from './editing.mjs';
+import {editTargets,mergeEdit,protectLocked} from './editing.mjs';
 import {bindViews,captureView,viewAt} from './views.mjs';
 import {imageHeader} from './image-import.mjs';
 import {bindMixer} from './mixer-panel.mjs';
@@ -123,9 +124,11 @@ const cards=presets;
 let project=structuredClone(example||presets[0]),selected=0;
 const storage='tsubunova.studio.1'+(example?'.'+demo:'');
 let repeatPreview=!!example;
+const drafts=createDrafts(storage);
 try {
-  const last=localStorage.getItem(storage)??localStorage.getItem(storage.replace('tsubunova.','flux.'));
-  if(last) project=parseProject(last);
+  // If navigation timing is unavailable, favor the recoverable tab copy.
+  const navigation=performance.getEntriesByType?.('navigation')?.[0];
+  project=drafts.load(!navigation||navigation.type==='reload'||navigation.type==='back_forward')??project;
   selected=Math.min(selected,project.layers.length-1);
 } catch { notice(tr('main.restore')); }
 
@@ -148,7 +151,21 @@ thumbnails();
 
 const snapshot=()=>serializeProject(project);
 const cardSnapshots=cards.map(serializeProject);
-const revisions=createHistory(snapshot(),text=>localStorage.setItem(storage,text),()=>notice(tr('main.autosave')));
+const revisions=createHistory(snapshot(),drafts.save,()=>notice(tr('main.autosave')));
+function draftStatus() {
+  const badge=$('draft-status'),wav=recordingStatus(project);
+  badge.dataset.state=drafts.status;
+  badge.toggleAttribute('data-missing',wav==='missing');
+  badge.textContent=tr('draft.'+drafts.status)+(wav?' · '+tr('draft.'+wav):'');
+  badge.title=wav==='missing'?tr('sound.missing'):wav?tr('draft.audio'):tr('draft.hint');
+}
+$('draft-status').onclick=()=>$('projects').click();
+document.addEventListener('tsubunova:language',draftStatus);
+recordingChanges.addEventListener('change',draftStatus);
+window.addEventListener('storage',e=>{
+  if(e.key!==storage&&e.key!==null) return;
+  drafts.check();draftStatus();
+});
 historyControls();
 let angleTimer,angleRequest;
 const scheduleAngleCheck=import.meta.webDemo?()=>{}:checkAngles;
@@ -180,13 +197,23 @@ function checkAngles() {
   },650);
 }
 function historyControls() {
+  draftStatus();
   $('undo').disabled=!revisions.canUndo;
   $('redo').disabled=!revisions.canRedo;
   for(const [i,card] of [...$('cards').children].entries())
     card.classList.toggle('active',cardSnapshots[i]===revisions.current);
 }
 function record() {
-  publish(validatedSnapshot(project));
+  // Inspector controls preview in place. Restore the last committed snapshot
+  // if releasing a slider would alter a locked descendant or exceed a limit.
+  try {
+    const text=validatedSnapshot(project);
+    if(project.layers.some(l=>l.locked)) protectLocked(JSON.parse(revisions.current),project);
+    publish(text);
+  } catch(e) {
+    restore(JSON.parse(revisions.current));
+    notice(e.message);
+  }
 }
 function publish(next) {
   if(!revisions.push(next)) return;
@@ -235,6 +262,7 @@ function choose(i,cue) {
 }
 function commit(p,i=selected) {
   const next=validatedSnapshot(p);
+  protectLocked(project,p);
   selected=i;project=p;
   publish(next);update();
 }
@@ -360,10 +388,13 @@ $('add').onclick=()=>addLayer(false);
 $('duplicate').onclick=()=>addLayer(true);
 $('remove').onclick=()=>{
   if(project.layers[selected].locked) return;
-  tracks.reset();
-  project.layers=removeLayers(project.layers,[selected]);
-  selected=Math.min(selected, project.layers.length-1);
-  record();update();
+  const removed=[selected],next={...project,layers:removeLayers(project.layers,removed)};
+  try {
+    protectLocked(project,validate(next),removed);
+    tracks.reset();project=next;
+    selected=Math.min(selected,project.layers.length-1);
+    publish(snapshot());update();
+  } catch(e) {notice(e.message);}
 };
 function slider(obj,key,[label,min,max,step,unit,barMax=max],onInput,onEnd,fallback=0) {
   const row=el('div','params'), bar=el('input'), number=el('input');
@@ -629,7 +660,13 @@ function modal(title,markup='') {
   body.innerHTML=markup;
   if(!dialog.open) dialog.showModal();
 }
-bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin});
+bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,pin,
+  conflict:()=>drafts.conflict,resume() {
+    const latest=drafts.latest();
+    if(latest) replace(latest);
+    else drafts.save(revisions.current);
+    draftStatus();
+  }});
 bindMixer({bytes,modal,button,el,slider,download,post:import.meta.webDemo?null:post,current:()=>project,selection:()=>selected,
   cameraView:()=>({...view}),apply:p=>commit(p),
   retained:id=>revisions.referencesSample(id)||referenceA?.layers.some(l=>l.sfx?.sample===id)});

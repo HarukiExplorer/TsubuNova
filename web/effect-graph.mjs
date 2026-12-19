@@ -1,7 +1,7 @@
 import {tr} from './i18n.mjs';
 import {detach,events,spatial,timeline} from './timing.mjs';
-import {selection} from './editing.mjs';
-import {validate,serializeProject} from './project.mjs';
+import {selection,protectLocked} from './editing.mjs';
+import {validate} from './project.mjs';
 
 export const canFollow=(p,child,parent)=>spatial(p.layers[child])&&!!p.layers[parent]&&spatial(p.layers[parent]);
 
@@ -33,13 +33,7 @@ export function editLink(p,child,{parent,event,delay,cueAt}={}) {
   }
   if(delay!==undefined) layer.delay=delay;
   next.layers[child]=layer;
-  validate(next);
-  const after=timeline(next.layers);
-  for(let i=0;i<before.length;i++) {
-    if(p.layers[i].locked&&serializeProject(after[i])!==serializeProject(before[i]))
-      throw Error(tr('tracks.dependent'));
-  }
-  return next;
+  return protectLocked(p,validate(next));
 }
 
 // Give every subtree its own rows, even for forward references or muted

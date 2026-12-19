@@ -7,7 +7,7 @@ import {validate,serializeProject,parseProject} from '../web/project.mjs';
 import {snapshots} from '../web/projects.mjs';
 import {timeline} from '../web/timing.mjs';
 import {listParts,composeParts} from '../web/parts.mjs';
-import {groupParts,lockLayers,moveKeys,shiftLayers,setGroup,resizeLayer,soloPreview,editTargets,mergeEdit} from '../web/editing.mjs';
+import {protectLocked,groupParts,lockLayers,moveKeys,shiftLayers,setGroup,resizeLayer,soloPreview,editTargets,mergeEdit} from '../web/editing.mjs';
 
 const base=()=>validate({version:1,name:'Edit',seed:42,span:200,focus:55,duration:6,loop:false,
   layers:[{delay:.2},{delay:.4,trigger:0,event:'end'},{delay:0,trigger:1,event:'start'},{delay:1}].map((fields,i)=>
@@ -23,6 +23,21 @@ test('Moving roots once preserves nested timing, spacing and group bounds',()=>{
   for(const ids of [[],[1,1],[99],[-1],['0']]) assert.throws(()=>shiftLayers(p,ids,1));
   assert.throws(()=>shiftLayers(p,[0],NaN));
 });
+test('A locked descendant blocks indirect moves but permits unrelated changes and unlocks',()=>{
+  const p=lockLayers(base(),[2],true);
+  assert.throws(()=>shiftLayers(p,[0],.1),/L2/);
+  assert.throws(()=>resizeLayer(p,0,.5),/L2/);
+  assert.equal(resizeLayer(p,1,.5).layers[1].life,.5);
+  assert.ok(shiftLayers(p,[3],1));
+  assert.ok(protectLocked(p,lockLayers(p,[2],false)));
+  const q=structuredClone(p);
+  q.layers[2].event='cue';q.layers[2].cueAt=.25;
+  assert.throws(()=>resizeLayer(q,1,1.1),/L2/);
+  const earlier=lockLayers(base(),[3],true);
+  assert.ok(protectLocked(earlier,{...earlier,layers:earlier.layers.slice(2)},[0,1]));
+  assert.deepEqual(timeline(p.layers).map(l=>l.delay),[.2,1.6,1.6,1]);
+});
+
 test('A track diamond moves coincident keys and stops short of the next key',()=>{
   const p=base();
   p.layers[0].keys=['scale','glow'].flatMap(channel=>[.2,.8].map(at=>({channel,at,value:1,ease:'smooth'})));

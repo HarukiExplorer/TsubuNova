@@ -12,7 +12,9 @@
 
 TsubuNova は自分のPCで動きます。240種類のパーツと72種類の組み合わせ作例をオフラインで使えます。生成AI、コードの記述、API キー、ゲームエンジン、Blender は不要です。[MCP](../mcp/README.md) で Codex や Claude からも操作できます。
 
-**v4.0.0 の新機能** · [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) の **グラフ** で最初の発火位置を変えると、光と稲妻のタイミングが連動します。ダウンロード版の **Live Link** では、色・動き・タイミングの変更をゲームの再生中に確認できます。
+**v4.0.1 の新機能** · Pulse Relay の**トラック**で Arc をロックすると、親の Crown を動かしても稲妻と効果音のタイミングを守れます。**プロジェクト**横の保存表示から直近8件の編集を復元したり、別タブと競合した版を別名保存したりできます。ブラウザの履歴には WAV の参照のみを保存します。
+
+**エフェクトを連動させる** · [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) の **グラフ** で最初の発火位置を変えると、光と稲妻のタイミングが連動します。ダウンロード版の **Live Link** では、色・動き・タイミングの変更をゲームの再生中に確認できます。
 
 **生成方法を選ぶ** [Stable Audio 3 Small SFX](authoring.md#generate-a-sound) は別途準備すればオフラインで動作します。[ElevenLabs SFX v3](authoring.md#use-elevenlabs-sfx-v3) は **キーを管理** から設定できます。生成時は説明と音の設定をElevenLabsに送り、クレジットを消費します。1回0.5〜30秒です。同梱音のミックスにはどちらの設定も不要です。
 

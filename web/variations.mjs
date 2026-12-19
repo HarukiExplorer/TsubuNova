@@ -1,4 +1,5 @@
 import {tr} from './i18n.mjs';
+import {protectLocked} from './editing.mjs';
 import {limits,validate,serializeProject} from './project.mjs';
 import {selection} from './editing.mjs';
 import {follows,timeline,continuous} from './timing.mjs';
@@ -108,7 +109,7 @@ export function variations(project,{indices,seed=project.seed,amount=.85,change=
       if(cropped) for(const i of chosen) next.layers[i].life=project.layers[i].life;
     }
     try {
-      validate(next);
+      protectLocked(project,validate(next));
       return {id,slot,project:next,changed:original!==serializeProject(next)};
     } catch(error) {
       return {id,slot,error:error.message};

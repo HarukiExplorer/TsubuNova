@@ -350,6 +350,7 @@ try {
   await page.check('#mix-loop');
   await page.waitForSelector('#mix-save:enabled');
   await page.click('#mix-apply');
+  assert.match(await page.textContent('#draft-status'),/WAV linked/);
   const rawSound=(await download('#save')).toString();
   assert.doesNotMatch(rawSound,/private-session-file|audio\/wav/);
   const linked=parseProject(rawSound).layers.find(l=>l.sfx?.voice==='sample').sfx;
@@ -367,7 +368,8 @@ try {
   const portable=await download('#bundle-go');
   assert.ok(portable.includes('preview.png')&&portable.includes('audio/'+linked.sample+'.wav'));
   assert.ok(!portable.includes('private-session-file'));
-  const fresh=await browser.newPage({viewport:{width:1024,height:768}});
+  const transferContext=await browser.newContext({viewport:{width:1024,height:768}});
+  const fresh=await transferContext.newPage();
   try {
     fresh.on('pageerror',e=>issues.push(e.message));
     await fresh.context().route('**/*',route=>{
@@ -394,6 +396,22 @@ try {
     await fresh.click('#mix-rack summary');
     const [source]=await Promise.all([fresh.waitForEvent('download'),fresh.click('#mix-rack-list button:first-of-type')]);
     assert.ok(readFileSync(await source.path()).equals(file.buffer));
+    await fresh.reload();
+    await fresh.waitForSelector('#draft-status[data-missing]');
+    const other=await fresh.context().newPage();
+    other.on('pageerror',e=>issues.push(e.message));
+    await other.goto(origin+'/');
+    await other.waitForSelector('#cards .card');
+    await fresh.fill('#name','First edit');await fresh.press('#name','Enter');
+    await other.waitForSelector('#draft-status[data-state=conflict]');
+    await other.fill('#name','Separate copy');await other.press('#name','Enter');
+    await other.reload();await other.waitForSelector('#draft-status[data-state=conflict]');
+    assert.equal(await other.inputValue('#name'),'Separate copy');
+    await other.click('#draft-status');
+    await other.click('.recent-drafts summary');
+    assert.ok((await other.locator('.recent-drafts strong').allTextContents()).includes('Separate copy'));
+    await other.click('#draft-resume');
+    assert.equal(await other.inputValue('#name'),'First edit');
   } finally {await fresh.context().close();}
   await page.click('#undo');
   assert.deepEqual(parseProject((await download('#save')).toString()),cast);
@@ -463,7 +481,17 @@ try {
   assert.equal(await page.inputValue('#name'),'Pulse Relay');
   assert.equal(await page.inputValue('#flow-at'),'75');
   assert.equal(await page.locator('#flow-stage svg path').count(),6);
-  await page.click('#effect-graph');
+  await page.click('#tracks');
+  const relayClip=i=>page.locator('#track-rows .clip').nth(i);
+  await page.locator('#track-rows .track-name').nth(4).click();
+  await page.click('#lock');
+  assert.ok(await relayClip(4).isDisabled());
+  await relayClip(1).press('ArrowRight');
+  assert.match(await page.textContent('#status'),/Arc/);
+  assert.match(await relayClip(4).getAttribute('title'),/0\.930/);
+  await page.click('#undo');
+  assert.ok(await relayClip(4).isEnabled());
+  await page.click('#tracks');
 
   // The same layer graph controls sound and exported timing. Drag, tap and
   // keyboard editing must each create exactly one undoable operation.

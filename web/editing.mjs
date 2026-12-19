@@ -48,6 +48,24 @@ export function soloPreview(p,indices) {
   const chosen=selection(p,indices,{allowLocked:true});
   return {...p,layers:p.layers.map((l,i)=>({...l,enabled:chosen.has(i)}))};
 }
+// Compare resolved motion as well as authored fields. A changed ancestor
+// can move a locked cue without writing anything to the child itself.
+// Call after validation. Explicit unlocks and index renumbering are safe.
+export function protectLocked(base,next,removed=[]) {
+  if(!base.layers.some(l=>l.locked)) return next;
+  const before=timeline(base.layers),after=timeline(next.layers);
+  const index=i=>i-removed.filter(n=>n<i).length;
+  for(const [i,l] of before.entries()) {
+    if(!l.locked) continue;
+    const actual=after[index(i)],expected={...l};
+    if(l.trigger>=0) expected.trigger=index(l.trigger);
+    if(removed.includes(i)||!actual||removed.includes(l.trigger)||
+      serializeProject({...actual,locked:true})!==serializeProject(expected))
+      throw Error(tr('tracks.lockedChild',{name:l.name}));
+  }
+  return next;
+}
+
 export function shiftLayers(p,indices,seconds) {
   const chosen=selection(p,indices);
   if(!Number.isFinite(seconds)) throw Error(tr('tracks.selection'));
@@ -60,14 +78,14 @@ export function shiftLayers(p,indices,seconds) {
   const delta=Math.max(-Math.min(...delays),Math.min(seconds,limits.delay[2]-Math.max(...delays)));
   const next=structuredClone(p);
   if(delta) for(const i of roots) next.layers[i].delay=bounded((p.layers[i].delay??0)+delta,limits.delay);
-  return validate(next);
+  return protectLocked(p,validate(next));
 }
 export function resizeLayer(p,i,seconds) {
   selection(p,[i]);
   if(follows(p.layers[i])||!Number.isFinite(seconds)) throw Error(tr('tracks.inherited'));
   const next=structuredClone(p);
   next.layers[i].life=bounded(seconds,limits.life);
-  return validate(next);
+  return protectLocked(p,validate(next));
 }
 
 // A diamond moves the authored keys at that instant together. Keep progress
@@ -84,7 +102,7 @@ export function moveKeys(p,i,at,seconds) {
   const next=structuredClone(p);
   const value=seconds&&min<=max?Math.min(max,Math.max(min,round(target))):at;
   for(const k of next.layers[i].keys) if(k.at===at) k.at=value;
-  return validate(next);
+  return protectLocked(p,validate(next));
 }
 
 export function editTargets(p,scope='all',index=0) {
