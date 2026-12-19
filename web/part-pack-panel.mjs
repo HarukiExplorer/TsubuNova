@@ -16,16 +16,16 @@ export function packActions() {
 
 // Use the gallery's renderer. One still at a time, without seeking a draft
 // or starting sound. The text and checkboxes work even without a renderer.
-async function drawCovers(dialog,list,items,thumbnail) {
+async function drawCovers(dialog,list,items,thumbnail,signal) {
   let draw;
   try {draw=await thumbnail();} catch {return;}
-  if(!dialog.open||!list.isConnected) return;
+  if(signal.aborted||!dialog.open||!list.isConnected) return;
   const rows=Array.from(list.children);
   const queue=new Set();
   let frame;
   function next() {
     frame=null;
-    if(!queue.size||!dialog.open||!list.isConnected) return;
+    if(signal.aborted||!queue.size||!dialog.open||!list.isConnected) return;
     const row=queue.values().next().value;
     queue.delete(row);
     const {project}=items[rows.indexOf(row)];
@@ -38,6 +38,7 @@ async function drawCovers(dialog,list,items,thumbnail) {
     if(queue.size) frame=requestAnimationFrame(next);
   }
   const observer=new IntersectionObserver(changes=>{
+    if(signal.aborted) return;
     for(const {target,isIntersecting} of changes) {
       if(isIntersecting) queue.add(target);
       else queue.delete(target);
@@ -45,7 +46,7 @@ async function drawCovers(dialog,list,items,thumbnail) {
     if(queue.size&&!frame) frame=requestAnimationFrame(next);
   },{root:list,rootMargin:'150px'});
   for(const row of rows) observer.observe(row);
-  dialog.addEventListener('close',()=>{
+  signal.addEventListener('abort',()=>{
     observer.disconnect();
     cancelAnimationFrame(frame);
   },{once:true});
@@ -57,14 +58,22 @@ export function bindPartPacks({root,active,entries,add,download,tell,el,pause,th
   const dialog=el('dialog');dialog.id='part-pack';
   dialog.setAttribute('aria-labelledby','pack-heading');
   root.append(dialog);
-  let busy=false;
+  let busy=false,covers;
   dialog.oncancel=e=>{if(busy) e.preventDefault();};
-  dialog.onclose=()=>{if(!dialog.open) dialog.replaceChildren();};
+  // The native close event is queued. It can arrive after the same dialog
+  // has opened again, when a new set of covers is already waiting to draw.
+  dialog.onclose=()=>{
+    if(dialog.open) return;
+    covers?.abort();
+    dialog.replaceChildren();
+  };
 
   function show(pack) {
     const importing=!!pack;
     const items=importing?pack.entries:entries();
     if(!items.length) return;
+    covers?.abort();
+    covers=new AbortController();
     pause();
     dialog.innerHTML=`<h2 id="pack-heading">${tr(importing?'pack.open':'pack.create')}</h2>
       <fieldset>
@@ -175,7 +184,7 @@ export function bindPartPacks({root,active,entries,add,download,tell,el,pause,th
       }
     };
     refresh();
-    dialog.showModal();drawCovers(dialog,list,items,thumbnail);
+    dialog.showModal();drawCovers(dialog,list,items,thumbnail,covers.signal);
   }
   create.onclick=()=>show();
   open.onclick=()=>input.click();
