@@ -48,7 +48,9 @@ Shader "TsubuNova/Particle"
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
-                float2 info : TEXCOORD1;
+                float energy : TEXCOORD1;
+                // Keep the packed type and phase constant across the primitive.
+                nointerpolation float style : TEXCOORD4;
                 float4 tint : COLOR;
                 float viewZ : TEXCOORD2;
                 UNITY_VERTEX_OUTPUT_STEREO
@@ -62,7 +64,8 @@ Shader "TsubuNova/Particle"
                 output.positionCS = TransformObjectToHClip(input.positionOS);
                 output.viewZ = -TransformWorldToView(TransformObjectToWorld(input.positionOS)).z;
                 output.uv = input.uv;
-                output.info = input.info;
+                output.energy = input.info.x;
+                output.style = input.info.y;
                 output.tint = input.tint;
                 return output;
             }
@@ -71,16 +74,16 @@ Shader "TsubuNova/Particle"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float4 f;
-                if (i.info.y>=62.)
-                    f=fxSlice(float3(i.uv,i.info.x),i.tint.rgb,(i.info.y-62.)*(30./.875),
+                if (i.style>=62.)
+                    f=fxSlice(float3(i.uv,i.energy),i.tint.rgb,(i.style-62.)*(30./.875),
                         TEXTURE2D_ARGS(_TsubuNovaVolume,sampler_TsubuNovaVolume));
-                else if (i.info.y>=8.)
-                    f=fxSurface(i.uv.x,i.uv.y,i.info.y,i.info.x,i.tint.r,i.tint.g,i.tint.b,_TsubuNovaSlope);
+                else if (i.style>=8.)
+                    f=fxSurface(i.uv.x,i.uv.y,i.style,i.energy,i.tint.r,i.tint.g,i.tint.b,_TsubuNovaSlope);
                 else
-                    f=fxSprite(i.uv,i.info,i.tint.rgb);
+                    f=fxSprite(i.uv,float2(i.energy,i.style),i.tint.rgb);
 
                 f*=_TsubuNovaResponse;
-                if(_TsubuNovaContact>0. && (i.info.y<8. || i.info.y>=61.)) {
+                if(_TsubuNovaContact>0. && (i.style<8. || i.style>=61.)) {
                     float raw={{depth}};
                     float z=LinearEyeDepth(raw,_ZBufferParams);
                     #if defined(UNITY_REVERSED_Z)
@@ -92,7 +95,7 @@ Shader "TsubuNova/Particle"
                 {{exposure}}
                 // Scene textures are supplied by the active pipeline and are
                 // optional. Preserve the procedural lens with sampling off.
-                if (_TsubuNovaSceneColor>.5 && i.info.y>=8. && i.info.y<9.)
+                if (_TsubuNovaSceneColor>.5 && i.style>=8. && i.style<9.)
                 {
                     float d=length(i.uv);
                     float k=_TsubuNovaResponse.a*(1.-smoothstep(.33,1.,d))*smoothstep(.20,.26,d);

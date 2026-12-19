@@ -74,7 +74,21 @@ The Linux Node 22 and Windows Node 24 jobs run `npm run verify` on every pull re
 
 To also compile both stages of the exported URP and HDRP shaders, set `TSUBUNOVA_SRP_ROOT` to a local Unity 6 Graphics source checkout with the Core, Universal and High Definition package folders inside `Packages/`, then run `npm run verify:shaders`. This uses DXC with the D3D11 headers. Check ShaderLab import, the active pipeline and refraction with a scene in Unity separately.
 
-For a Godot smoke test, set `GODOT_DOTNET` to a Godot 4.8 .NET executable and install the .NET 10 SDK. Run `npm run verify:godot` to build a temporary project, boot its preview and check the mesh and baked volume data from three directions. Add `-- --render` on a machine with a display to save and check rendered frames in the printed directory.
+For a Unity 6 scene check, use an empty project for each pipeline. From the repository root run the following with `builtin`, `urp` or `hdrp` to match that project.
+
+```sh
+node scripts/export.mjs --engine unity --pipeline urp --game-audio spatial examples/AstralBloom.tsubunova.json examples/Stone.tsubunova.json
+```
+
+1. Extract the ZIP printed by the command. Follow its README to copy `Assets/TsubuNova`, add the effect at the origin and aim the camera from (0, 1, -4). Check the console for C# or shader import errors.
+2. Play index 0, orbit the petals from the side and above, then play index 1 and check the facets on Crystal Vein. Run each pipeline with matching camera and exposure settings. Compare against the same JSON files in TsubuNova.
+3. Import `Audio/Clip0.wav` separately. [Connect the sound](docs/authoring.md#add-sound-to-a-game-library), restart it with index 0 and check the level at the near and far distances. Report the pipeline and Unity version when submitting results.
+
+On Windows with Unreal Engine 5.8 and its C++ toolchain installed, set `UE_ROOT` to the absolute installation folder containing `Engine`, then run `npm run verify:unreal`. It creates a temporary project in `.build` with Astral Bloom, a rock and smoke test and a lightning Cast. UnrealBuildTool builds both modules for Development Editor. Two unattended editor launches check that `TsubuNova.InstallMaterial` saves the expected asset and preserves its exact bytes on reload. This default test uses NullRHI.
+
+With D3D12 available, run `npm run verify:unreal -- --render`. This adds a test-only capture component to the temporary project, compiles shaders, renders three PNGs without a visible window, checks the warm rock and smoke for cyan slice artifacts and exercises the Cast controls. The first run can take several minutes. Inspect `Clip0.png` through `Clip2.png` under the printed folder. Add `--cook` to include `/Game/TsubuNova` in the Windows cook and verify the material file and its entry in the runtime asset registry. This optional step uses the local shader cache and can take several minutes. Add `--shipping` to compile a separate minimal Win64 Shipping game without the editor and check its build receipt for the smoke volume. These checks do not package or launch the Shipping game. Verify Live Link and packaging in your game. Neither the engine nor its output is distributed.
+
+For a Godot smoke test, set `GODOT_DOTNET` to a Godot 4.8 .NET executable and install the .NET 10 SDK. Run `npm run verify:godot` to build a temporary project, boot its preview and check the mesh and baked volume data from three directions. Add `-- --render` on a machine with a display to save and check rendered frames in the printed directory. For Sakura Drift, the check counts isolated dark pixels surrounded by bright petals from three directions. Inspect the PNGs if more than 3% of interior samples are dark.
 
 For an optional WebGPU comparison, install the test backend locally and run the hardware check.
 

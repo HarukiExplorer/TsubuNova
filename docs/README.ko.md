@@ -33,6 +33,7 @@ TsubuNova는 내 컴퓨터에서 실행됩니다. 생성형 AI, 코딩, API 키,
 - **내보내기 → 게임 내보내기 작업량 예상** 또는 MCP의 `tsubunova_plan_export`로 입자, 지오메트리, 압축 전 볼륨을 미리 확인하세요. 압축 크기는 베이크 후 결정됩니다.
 - MCP 게임 내보내기에 `"gameAudio":{"mode":"spatial"}`을 추가하면 모노 WAV와 발사·명중 시점이 포함됩니다. `stereo`도 선택할 수 있습니다. 엔진에서 재생을 연결하세요. MCP는 내장 효과음만 합계 64 MiB까지 지원합니다. 소스 폴더에서 `node scripts/export.mjs --plan --game-audio stereo`를 실행하면 ZIP을 만들기 전에 예상치를 확인할 수 있습니다.
 - 다운로드판 **내보내기 → 게임 ZIP 효과음**에서 모노나 스테레오를 선택하세요. 기본은 꺼짐입니다. 연결된 녹음은 배포 권한을 확인한 후 최종 믹스만 이 기기에서 ZIP에 추가합니다.
+- **Unreal Engine 5.8**에서 편집기 빌드 오류와 연기가 파란 사각형으로 보이는 문제를 수정했습니다. 다시 내보내고 빌드한 뒤 `TsubuNova.InstallMaterial`을 실행하세요. 이름이 바뀌므로 수동 할당한 머티리얼은 교체하세요. Windows에서 `UE_ROOT`를 설정하고 `npm run verify:unreal -- --render`로 D3D12 렌더링을 확인할 수 있습니다. Unity와 Godot용으로 다시 내보내면 꽃잎과 빛의 궤적이 더 매끄러워집니다. Godot에서 Sakura Drift를 열고 카메라를 회전하여 윤곽을 확인하세요.
 <!-- next-release -->
 </details>
 

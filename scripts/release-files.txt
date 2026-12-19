@@ -100,6 +100,7 @@ mcp/server.mjs
 package-lock.json
 package.json
 scripts/GodotProbe.cs
+scripts/UnrealProbe.cpp
 scripts/benchmark.mjs
 scripts/build-demo.mjs
 scripts/build-mcp.mjs
@@ -124,6 +125,7 @@ scripts/verify-gpu.mjs
 scripts/verify-live.mjs
 scripts/verify-parts.mjs
 scripts/verify-shaders.mjs
+scripts/verify-unreal.mjs
 scripts/verify.mjs
 server.mjs
 test/action.test.mjs

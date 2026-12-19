@@ -97,13 +97,16 @@ void InstallTsubuNovaMaterial()
     };
     FString ShaderText;
     for(const char* Line : Lines) ShaderText += UTF8_TO_TCHAR(Line);
+    // Restore the integer tag after perspective interpolation. A baked slice
+    // at 61.999996 must not be evaluated as a live gas particle.
     Glow->Code = FString(TEXT("struct TsubuNovaSurfaceFunctions {\n")) + ShaderText + TEXT(
         "}; TsubuNovaSurfaceFunctions F;\n"
         "float4 response=float4(TsubuNovaColor.rgb*TsubuNovaIntensity,saturate(TsubuNovaIntensity));\n"
-        "if(TsubuNovaContactCm>0. && (TsubuNovaInfo.y<8. || TsubuNovaInfo.y>=61.)) response*=smoothstep(0.,1.,TsubuNovaVisibility);\n"
-        "if(TsubuNovaInfo.y>=62.) return response*F.fxSlice(float3(TsubuNovaUV,TsubuNovaInfo.x),TsubuNovaTint.rgb,TsubuNovaPhase.x*(30./.875),AtlasTex,AtlasTexSampler);\n"
-        "if(TsubuNovaInfo.y>=8.) return response*F.fxSurface(TsubuNovaUV.x,TsubuNovaUV.y,TsubuNovaInfo.y+TsubuNovaPhase.x,TsubuNovaInfo.x,TsubuNovaTint.r,TsubuNovaTint.g,TsubuNovaTint.b,TsubuNovaPhase.y);\n"
-        "float2 q=abs(TsubuNovaUV); float style=fmod(TsubuNovaInfo.y,4.0); bool streak=TsubuNovaInfo.y>3.5;\n"
+        "float tnKind=floor(TsubuNovaInfo.y+.5);\n"
+        "if(TsubuNovaContactCm>0. && (tnKind<8. || tnKind>=61.)) response*=smoothstep(0.,1.,TsubuNovaVisibility);\n"
+        "if(tnKind>=62.) return response*F.fxSlice(float3(TsubuNovaUV,TsubuNovaInfo.x),TsubuNovaTint.rgb,TsubuNovaPhase.x*(30./.875),AtlasTex,AtlasTexSampler);\n"
+        "if(tnKind>=8.) return response*F.fxSurface(TsubuNovaUV.x,TsubuNovaUV.y,tnKind+TsubuNovaPhase.x,TsubuNovaInfo.x,TsubuNovaTint.r,TsubuNovaTint.g,TsubuNovaTint.b,TsubuNovaPhase.y);\n"
+        "float2 q=abs(TsubuNovaUV); float style=fmod(tnKind,4.0); bool streak=tnKind>3.5;\n"
         "float r=streak?q.x:length(q); float e=exp2(-9.*r*r);\n"
         "if(style>2.5) e=1.-smoothstep(.55,.95,1.6*q.x+q.y);\n"
         "else if(style>1.5) e=exp2(-5.*r*r)*(1.-smoothstep(.65,1.,r));\n"
@@ -135,7 +138,7 @@ void InstallTsubuNovaMaterial()
     Lens->Inputs[1].Input.Connect(0,Info);
     Lens->Inputs[2].InputName=TEXT("TsubuNovaIntensity");
     Lens->Inputs[2].Input.Connect(0,Intensity);
-    Lens->Code=TEXT("if(Params0.y<8.||Params0.y>=9.) return float2(0.,0.);"
+    Lens->Code=TEXT("if(floor(Params0.y+.5)!=8.) return float2(0.,0.);"
         "float d=length(UV0); float weight=(1.-smoothstep(.33,1.,d))*smoothstep(.20,.26,d);"
         "return float2(-UV0.x,UV0.y)*.056*weight*saturate(TsubuNovaIntensity)/max(.25,d);");
     if (!UMaterialEditingLibrary::ConnectMaterialProperty(Mask(false,0), TEXT(""), MP_EmissiveColor)
@@ -152,9 +155,13 @@ void InstallTsubuNovaMaterial()
     Args.TopLevelFlags = RF_Public | RF_Standalone;
     const FString Filename = FPackageName::LongPackageNameToFilename(Path, FPackageName::GetAssetPackageExtension());
     if (UPackage::SavePackage(Package, Mat, *Filename, Args))
+    {
         UE_LOG(LogTemp, Display, TEXT("TsubuNova: saved %s"), *Filename);
+    }
     else
+    {
         UE_LOG(LogTemp, Error, TEXT("TsubuNova: please save %s manually."), *Path);
+    }
 }
 }
 

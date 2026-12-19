@@ -12,6 +12,8 @@ uniform sampler2D volume_map : filter_linear, repeat_disable;
 uniform sampler2D scene_map : hint_screen_texture, filter_linear, repeat_disable;
 #endif
 varying vec3 tsubu_tint;
+// Keep the type and phase flat. UV2.x still interpolates through each slice.
+varying flat float tsubu_style;
 
 // GENERATED SURFACES
 
@@ -58,20 +60,21 @@ float fxParticle(vec2 coord, float shape) {
 
 void vertex() {
     tsubu_tint = CUSTOM0.rgb;
+    tsubu_style = UV2.y;
 }
 
 void fragment() {
     vec4 pixel;
-    if (UV2.y >= 62.0) {
-        pixel = fxSlice(vec3(UV, UV2.x), tsubu_tint, (UV2.y-62.0)*(30.0/0.875));
-    } else if (UV2.y >= 8.0) {
-        pixel = fxSurface(UV.x, UV.y, UV2.y, UV2.x, tsubu_tint.r, tsubu_tint.g, tsubu_tint.b, disk_slope);
+    if (tsubu_style >= 62.0) {
+        pixel = fxSlice(vec3(UV, UV2.x), tsubu_tint, (tsubu_style-62.0)*(30.0/0.875));
+    } else if (tsubu_style >= 8.0) {
+        pixel = fxSurface(UV.x, UV.y, tsubu_style, UV2.x, tsubu_tint.r, tsubu_tint.g, tsubu_tint.b, disk_slope);
     } else {
-        pixel = vec4(tsubu_tint * fxParticle(UV, UV2.y) * UV2.x, 0.0);
+        pixel = vec4(tsubu_tint * fxParticle(UV, tsubu_style) * UV2.x, 0.0);
     }
     pixel *= runtime_response;
 #ifdef TSUBUNOVA_DEPTH
-    if (contact_distance > 0.0 && (UV2.y < 8.0 || UV2.y >= 61.0)) {
+    if (contact_distance > 0.0 && (tsubu_style < 8.0 || tsubu_style >= 61.0)) {
         float raw = textureLod(opaque_depth, SCREEN_UV, 0.0).r;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
         vec3 ndc = vec3(SCREEN_UV, raw)*2.0-1.0;
@@ -84,7 +87,7 @@ void fragment() {
     }
 #endif
 #ifdef TSUBUNOVA_REFRACTION
-    if (UV2.y >= 8.0 && UV2.y < 9.0) {
+    if (tsubu_style >= 8.0 && tsubu_style < 9.0) {
         float d = length(UV);
         float k = runtime_response.a*(1.0-smoothstep(0.33,1.0,d))*smoothstep(0.20,0.26,d);
         vec2 offset = vec2(-UV.x, UV.y)*0.056*k/max(0.25,d);

@@ -48,7 +48,12 @@ test('local highlight and intersection settings survive an edit and are bounded'
 test('the engine bundles propagate the correct contact distance to each shader',()=>{
   const read=(map,name)=>[...map].find(([key])=>key.endsWith('/'+name))[1].toString();
   const godot=entries([scene(12)],'godot'),ue=entries([scene(12)],'unreal');
-  assert.match(read(godot,'TsubuNova.gdshader'),/^#define TSUBUNOVA_DEPTH/m);
+  const spatial=read(godot,'TsubuNova.gdshader');
+  assert.match(spatial,/^#define TSUBUNOVA_DEPTH/m);
+  assert.match(spatial,/varying flat float tsubu_style;/);
+  assert.match(spatial,/tsubu_style = UV2\.y;/);
+  assert.match(spatial,/tsubu_style >= 62\.0/);
+  assert.doesNotMatch(spatial.split('void fragment()')[1],/UV2\.y/);
   assert.doesNotMatch(read(entries([scene()],'godot'),'TsubuNova.gdshader'),/^#define TSUBUNOVA_DEPTH/m);
   assert.match(read(ue,'TsubuNovaEditor.cpp'),/UMaterialExpressionDepthFade/);
   assert.match(read(ue,'TsubuNovaEffectActor.cpp'),/Effect\.ContactFadeCm/);
@@ -56,6 +61,10 @@ test('the engine bundles propagate the correct contact distance to each shader',
     const data=entries([scene(12)],'unity',{pipeline});
     const shader=read(data,'TsubuNovaParticle.shader');
     assert.match(shader,/_TsubuNovaContact/);
+    assert.match(shader,/nointerpolation float style : TEXCOORD4;/);
+    assert.match(shader,/\.style\s*=\s*\w+\.info\.y;/);
+    assert.match(shader,/i\.style>=62\./);
+    assert.doesNotMatch(shader,/i\.info\.y/);
     assert.match(shader,/SAMPLE_DEPTH_TEXTURE_PROJ|SampleSceneDepth|LoadCameraDepth/);
     assert.match(read(data,'TsubuNovaEffect.cs'),/clip\.ContactFadeCm\*\.01f/);
     assert.match(read(data,'TsubuNovaLibrary.cs'),/12(?:\.0*)?f\)/);

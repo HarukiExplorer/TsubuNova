@@ -77,6 +77,8 @@ run(engine,[...options,'--headless','--quit-after','5']);
 const check=run(engine,[...options,...(render?[]:['--headless']),'--quit-after','500','res://Probe.tscn']);
 if(!readFileSync(join(dir,receiptName)).equals(Buffer.from(receiptBytes(key,packet))))
   throw Error('The game did not acknowledge the current Live Link request.');
+if(render&&!allLevels&&!process.argv.includes('--materials')&&(check.match(/Petal coverage /g)??[]).length!==3)
+  throw Error('Missing a Sakura Drift coverage check.');
 if(render&&!allLevels&&!process.argv.includes('--materials')&&!check.includes('Verified opaque contact'))
   throw Error('The contact probe did not run.');
 if(!check.includes('TSUBUNOVA_VERIFIED '+count+' clips')) throw Error('The scene did not finish verification');

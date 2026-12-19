@@ -33,6 +33,7 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 - Expand **Estimate game export work** in Export or call `tsubunova_plan_export` from MCP to check particle, geometry and raw volume budgets before writing. Only a finished bake reveals compressed size.
 - For game ZIPs, add `"gameAudio":{"mode":"spatial"}` to an MCP export for mono WAVs and Cast timing, or select `stereo`. Connect playback in the engine. MCP supports built-in sounds up to 64 MiB per library. In a checkout, try `node scripts/export.mjs --plan --game-audio stereo` before writing a ZIP.
 - In the downloaded editor, **Export → Game ZIP sound** adds mono or stereo WAVs. Sound starts off. For linked recordings, confirm distribution rights. Only the final mix goes to the local ZIP builder.
+- **Unreal Engine 5.8** fixes editor compilation and blue rectangles in smoke. Re-export, rebuild and run `TsubuNova.InstallMaterial`. The corrected material has a new name. Update any manual assignments. To check the result on Windows, set `UE_ROOT` and run `npm run verify:unreal -- --render` with D3D12. Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakura Drift and orbit the camera to check the edges.
 <!-- next-release -->
 </details>
 

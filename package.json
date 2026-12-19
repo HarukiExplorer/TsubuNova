@@ -17,6 +17,7 @@
     "benchmark": "node scripts/benchmark.mjs",
     "verify": "node scripts/verify.mjs",
     "verify:shaders": "node scripts/verify-shaders.mjs",
+    "verify:unreal": "node scripts/verify-unreal.mjs",
     "verify:godot": "node scripts/verify-godot.mjs",
     "verify:gpu": "node scripts/verify-gpu.mjs",
     "render": "node scripts/render.mjs",
