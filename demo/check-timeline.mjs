@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 
 export async function checkTimeline(browser,origin) {
   const page=await browser.newPage({viewport:{width:1366,height:768}});
@@ -15,6 +16,7 @@ export async function checkTimeline(browser,origin) {
     await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
     await page.goto(origin+'/#shader');
     await page.waitForSelector('#cards .card');
+    await checkMode(page);
     await checkKeys(page);
     await checkTracks(page);
     assert.deepEqual(issues,[]);
@@ -81,4 +83,43 @@ async function checkTracks(page) {
   assert.ok(soundRequests.length>=1);assert.equal(await page.locator('#strip-wave').evaluate(c=>c.width),2400);
   await page.click('#marker-drop');assert.equal(await page.locator('.strip-mark').count(),0);
   await page.keyboard.press('Control+z');assert.equal(await page.locator('.strip-mark').count(),1);
+}
+
+async function checkMode(page) {
+  const exportProject=async()=>{
+    const [download]=await Promise.all([page.waitForEvent('download'),page.click('#save')]);
+    return readFileSync(await download.path()).toString();
+  };
+  const before=await exportProject();
+  assert.equal(await page.getAttribute('#mode-full','aria-pressed'),'true');
+  await page.click('#mode-simple');
+  assert.ok(await page.isHidden('.ai'));
+  assert.equal(await page.locator('.param-tabs').count(),0);
+  assert.equal(await page.locator('#inspector input[type=color]').count(),2);
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.isVisible('#start-combination span'));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=390));
+  await page.setViewportSize({width:1366,height:768});
+  await page.click('#start-combination');
+  await page.waitForSelector('#parts-mode [value="new"][aria-pressed=true]');
+  assert.equal(await page.inputValue('#parts-filters'),'recipes');
+  assert.equal(await page.locator('.part-card:visible').count(),72);
+  await page.click('[data-part="moon-garden"] .part-tile');
+  assert.equal(await page.locator('.part-row').count(),3);
+  await page.click('#parts-cancel');
+  assert.equal(await exportProject(),before);
+  await page.click('#more-controls');
+  assert.equal(await page.locator('.param-tabs').count(),1);
+  assert.equal(await exportProject(),before);
+  await page.click('#mode-simple');await page.reload();await page.waitForSelector('#cards .card');
+  assert.equal(await page.getAttribute('#mode-simple','aria-pressed'),'true');
+  await page.click('#mode-full');await page.waitForSelector('.param-tabs');
+  await page.click('#add-volume');
+  const gas=page.getByRole('slider',{name:'Gas particles slider'});
+  assert.equal(await gas.getAttribute('max'),'2048');
+  await page.click('#mode-simple');
+  assert.equal(await gas.getAttribute('max'),'2048');
+  await page.click('#mode-full');
+  await page.reload();await page.waitForSelector('#cards .card');
+  console.log('Chrome verified Simple, the combination shortcut, cancellation and a lossless return to Full.');
 }

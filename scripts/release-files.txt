@@ -193,6 +193,7 @@ test/views.test.mjs
 test/volume.cpp
 test/volume.cs
 test/volume.test.mjs
+test/workspace-mode.test.mjs
 unity/INSTALL.txt
 unity/TsubuNovaBake.cs
 unity/TsubuNovaEffect.cs
@@ -345,4 +346,5 @@ web/views.mjs
 web/volume.mjs
 web/waveform.mjs
 web/webgl-renderer.mjs
+web/workspace-mode.mjs
 web/workspace.css
