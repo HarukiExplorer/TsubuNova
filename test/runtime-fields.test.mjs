@@ -1,3 +1,5 @@
+import {channelId,motionId,shapeId,profileId,runtime} from '../web/runtime-schema.mjs';
+import {runtimeSource,bridgeSource,resolveNames} from '../scripts/runtime.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -37,4 +39,24 @@ test('scalar fields match the WASM bridge, independent of slider ordering',()=>{
   assert.equal(result.length,args.length);
   assert.deepEqual(result.slice(9,-5),Object.values(values));
   assert.deepEqual(result.slice(-5),[.25,1,.5,0,0]);
+});
+
+test('C++ and C# runtime tables and the Wasm bridge are current with the editor',()=>{
+  const managed=readFileSync(new URL('../unity/TsubuNovaSimulation.cs',import.meta.url),'utf8');
+  const clean=s=>s.replaceAll('\r','');
+  assert.equal(clean(runtimeSource(header,false)),clean(header));
+  assert.equal(clean(runtimeSource(managed,true)),clean(managed));
+  assert.equal(clean(bridgeSource(bridge)),clean(bridge));
+  for(const [type,table] of Object.entries({MotionId:motionId,ShapeId:shapeId,ProfileId:profileId,ChannelId:channelId,
+                                           RuntimeLimits:runtime})) {
+    const block=managed.split('class '+type+' {')[1].split('}')[0];
+    for(const [name,id] of Object.entries(table)) {
+      const word=name[0].toUpperCase()+name.slice(1);
+      assert.ok(block.includes('int '+word+' = '+id+';'),type+'.'+name);
+      assert.ok(resolveNames(type+'.'+word,false));
+    }
+  }
+  assert.throws(()=>resolveNames('MotionId.Missing',false));
+  assert.throws(()=>bridgeSource('no marker'));
+  assert.throws(()=>runtimeSource(header+header,false));
 });
