@@ -54,6 +54,12 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
           </div>
           <div id="reuse-info" hidden>
             <span>${tr('reuse.hint')}</span>
+            <select id="mine-sort" aria-label="${tr('library.sort')}">
+              <option value="">${tr('library.added')}</option>
+              <option value="last">${tr('library.recent')}</option>
+              <option value="count">${tr('library.often')}</option>
+              <option value="name">${tr('library.alpha')}</option>
+            </select>
             <button id="reuse-import" class="plain">${icon('open',15)}${tr('reuse.import')}</button>
             <input type="file" accept=".json,application/json" id="reuse-file" multiple hidden>
             ${packActions()}
@@ -243,7 +249,12 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     }
     tabs(modeBar,mode);
     const thumbnails=partThumbnails({gallery,renderer:thumbnail,metadata,label,button,tell,active});
-    const library=libraryPanel({storage,metadata,label,button,tell,filter,stop:thumbnails.stop});
+    const library=libraryPanel({storage,metadata,label,button,tell,filter,stop:thumbnails.stop,download,
+      restored(reload) {
+        entries=storage.entries;
+        for(const {id,project} of entries) if(!custom.has(id)) custom.set(id,localPart(id,project));
+        reload();redrawShelf();openShelf();showSelection();
+      }});
     const packs=bindPartPacks({root,active,entries:()=>entries,add:addEntries,download,tell,el,thumbnail,
       pause(){thumbnails.stop();audition.stop();}});
     const pageSize=24;
@@ -262,6 +273,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
         if(!tile.hidden) count++;
       }
       const visible=entries.filter(({id})=>matches(id));
+      if(mine) visible.sort(library.order);
       const pages=Math.ceil(visible.length/pageSize);
       page=reset===false?Math.max(0,Math.min(page,pages-1)):0;
       $('mine-pages').hidden=pages<=1;
@@ -446,6 +458,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
       try {
         const first=mode==='append'?base.layers.length:mode==='replace'?+target.value:0;
         apply(candidate,first,mode==='new');
+        library.applied(stack.map(item=>item.id)).catch(()=>notice(tr('library.usageFailed')));
         dialog.close();
       } catch(e) {fail(e);}
     };
