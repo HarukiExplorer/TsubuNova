@@ -88,6 +88,10 @@ export async function review({project,target,targets,reference,goal=tr('review.g
       <div class="review-controls">
         <div><b>${tr('review.local')}</b>
           <p class="hint">${tr('review.localHint')}</p>
+          <div class="corrections" role="group" aria-label="${tr('review.local')}">
+            ${['frame','highlights','tail','loop'].map(key=>
+              '<label><input type="checkbox" value="'+key+'" '+(key==='loop'?'':'checked')+'>'+tr('review.fix.'+key)+'</label>').join('')}
+          </div>
           <label class="budget">${tr('review.budget')}<input id="budget" type="number" min="1" max="8192"></label>
           <button id="tune">${tr('review.tune')}</button>
         </div>
@@ -117,6 +121,7 @@ export async function review({project,target,targets,reference,goal=tr('review.g
   function buttons() {
     $('perf-profile').disabled=$('perf-optimize').disabled=running||!history.length;
     $('tune').disabled=running||!history.length;
+    for(const input of root.querySelectorAll('.corrections input')) input.disabled=running;
     $('try-shell').disabled=running||!history.length;
     $('refine').disabled=running||!target||!history.length;
     $('review-save').disabled=running||!selected;
@@ -261,7 +266,8 @@ export async function review({project,target,targets,reference,goal=tr('review.g
   });
   $('tune').onclick=()=>run(async()=>{
     status.textContent=tr('review.busy');
-    const data=await call('inspect',{project:history[selected].project,tune:true,maxParticles:+$('budget').value});
+    const corrections=Array.from(root.querySelectorAll('.corrections input:checked'),input=>input.value);
+    const data=await call('inspect',{project:history[selected].project,tune:true,maxParticles:+$('budget').value,corrections});
     if(insert(data,tr('review.version',{n:++pass}))) status.textContent=tr('review.kept');
   });
   $('refine').onclick=()=>run(()=>improve(+$('rounds').value));

@@ -67,6 +67,17 @@ export function showSweep(root,{report,image},jump,original) {
   directional.onchange=render;
   const hint=el('p',tr('sweep.hint')+' '+tr(original?'review.jump':'review.choose'));
   hint.className='hint';
-  root.replaceChildren(controls,times,grid,results,hint);
+  const reach=el('div');
+  reach.className='sweep-reach';
+  const {sampled,eligible,missed}=report.coverage;
+  reach.append(el('span',tr('sweep.reach',{sampled,eligible})));
+  if(missed.length) reach.append(el('span',tr('sweep.missing')));
+  for(const {name,time} of missed) {
+    const item=el('button',name+' · '+seconds(time));
+    item.type='button';
+    item.onclick=()=>jump({yaw:26,pitch:15,zoom:1,time});
+    reach.append(item);
+  }
+  root.replaceChildren(controls,times,grid,results,reach,hint);
   render();
 }
