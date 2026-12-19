@@ -10,7 +10,7 @@ const bounds={
   vortex:     [650, 6000,1.45,.69,.62,0],
   storm:      [135,10000, .40,.56,.80,0],
   smoke:      [180,  320, .60,.73,.76,5*1024*1024],
-  bloom:      [290,10000,1.85,.11,.82,0]
+  bloom:      [290, 5200,1.85,.11,.82,0]
 };
 for(const [name,project] of Object.entries(fixtures())) {
   test('Five-level visual and draw budgets for '+name,async()=>{
