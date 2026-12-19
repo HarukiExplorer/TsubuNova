@@ -233,6 +233,25 @@ test('Two separate clients share immutable revisions and preserve original layer
   assert.ok((await b.raw('export_unity',{ids:[x.id],pipeline:'other'})).isError);
   assert.deepEqual(zip.effects.map(e=>e.name),['Emerald',azure.name,'Solar Vortex']);
 });
+test('MCP updates use immutable local manifests and stable game IDs across clients',async t=>{
+  const dir=temp(),a=await connect(t,dir),b=await connect(t,dir);
+  const original=await a.call('create',{...azure,effectId:'glacier'});
+  const edit=await b.call('edit',{id:original.id,settings:{name:'Glacier III',seed:23}});
+  for(const method of ['export_ue','export_unity','export_godot']) {
+    const first=await a.call(method,{ids:[original.id,'solar-vortex']});
+    assert.match(first.manifestId,/^export-[0-9a-f]{20}$/);
+    const args={ids:['solar-vortex',edit.id],previousManifestId:first.manifestId,changesOnly:true};
+    const next=await b.call(method,args);
+    assert.equal(next.effects[0].id,edit.id);
+    assert.equal(next.effects[0].effectId,'glacier');
+    assert.ok(next.changed.includes('Projects/0.tsubunova.json'));
+    assert.ok(!next.changed.includes('Projects/1.tsubunova.json'));
+    const same=await a.call(method,{...args,previousManifestId:next.manifestId});
+    assert.deepEqual(same.changed,[]);
+    for(const previousManifestId of ['../file',original.id,'export-'+'0'.repeat(20)])
+      assert.ok((await b.raw(method,{...args,previousManifestId})).isError);
+  }
+});
 test('MCP exports deterministic WAV mixes from trusted ids with no path inputs',async t=>{
   const {call,raw}=await connect(t,temp());
   const args={id:'solar-vortex',layout:'5.1',style:'game',take:7,yaw:45};

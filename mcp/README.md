@@ -169,6 +169,18 @@ Use `surface: "shell"` (default) or `surface: "petals"` on a shader or shockwave
 
 To check another instant, call `tsubunova_preview_multiview` with the returned `id` and `time` in seconds. Omitting `angles` yields front, right, back, left, top and bottom. Omitting `time` chooses the strongest sampled moment. To see a detected problem, supply `viewCheck.time`. For oblique views supply, for example, `"angles": [{"yaw": 45, "pitch": 30}, {"yaw": -135, "pitch": -30}]`.
 
+## Update a game library
+
+Set `settings.effectId` in `tsubunova_edit` to pin a game key such as `ice_hit`. This ID stays constant across revisions. The immutable project ID changes after edits. The three engine export tools return `effects` with both IDs and each game index, a local `manifestId`, and lists of changed and retired files.
+
+Use the following arguments with the same export tool after making an edit. Substitute IDs from your previous response and the new revisions.
+
+```json
+{"ids":["fx-00000000000000000000","solar-vortex"],"previousManifestId":"export-00000000000000000000","changesOnly":true}
+```
+
+Pass all original game IDs once, in any order, and use the same engine and pipeline. New effects go at the end. Omit `changesOnly` to keep the old indices in a complete ZIP. Patches apply only to the matching export. Inspect the retired list before removing unused generated files. Keep the latest manifest ID for the next update. A token resolves only in the same MCP workspace.
+
 ## Tool reference
 
 | Tool | Inputs and result |

@@ -21,6 +21,9 @@ const list=(items,maxItems=24)=>({type:'array',items,minItems:1,maxItems});
 const number=(minimum,maximum,description)=>({type:'number',minimum,maximum,description});
 const id={type:'string',description:'Preset id or immutable fx-… revision from tsubunova_list. Never a path.',
   pattern:'^(?:fx-[0-9a-f]{20}|'+presetIds.join('|')+')$'};
+const exportInput={ids:{...list(id,64),uniqueItems:true},
+  previousManifestId:{type:'string',pattern:'^export-[0-9a-f]{20}$',description:'Previous local manifestId. Preserve indices, require all previous effect IDs and append new effects.'},
+  changesOnly:{type:'boolean',description:'Output a patch ZIP for that previous manifest only. Merge into the matching export, then inspect retired files.'}};
 const index={type:'integer',minimum:0,maximum:23,description:'Zero-based layer index in the original project.'};
 const {version,layers,...globals}=schema.properties;
 const layerFields=layers.items.properties;
@@ -318,15 +321,15 @@ function buildServer() {
       scale:{type:'integer',enum:[1,2]},samples:{type:'integer',enum:[1,2,4]},shutter:number(0,1,'Fraction of a frame, default 0.5.'),
       start:time,end:time,yaw,pitch,zoom,ortho:{type:'boolean'}},['id']),false,({id,...options})=>store.exportFlipbook(id,options));
   tool('export_ue','Export Unreal Engine plugin',
-    'Export one or more effects as one local Unreal Engine 5.8 C++ plugin ZIP, including editable JSON and installation notes. ids order sets EffectIndex. Returns path and SHA-256. Does not launch Unreal.',
-    object({ids:{...list(id,64),uniqueItems:true}},['ids']),false,({ids})=>store.exportUE(ids));
+    'Export one or more effects as one local Unreal Engine 5.8 C++ plugin ZIP, including editable JSON and installation notes. Set effectId to pin each game key. First export uses ids order. Returns path, SHA-256, manifestId, effect mapping and changed and retired files. Does not launch Unreal.',
+    object(exportInput,['ids']),false,({ids,...update})=>store.exportUE(ids,update));
   tool('export_godot','Export Godot 3D scene',
-    'Write a local Godot 4.8 .NET project ZIP with a playable orbit preview, reusable C# MeshInstance3D, spatial shader, editable JSON and setup guide. ids order sets EffectIndex. Returns path and SHA-256.',
-    object({ids:{...list(id,64),uniqueItems:true}},['ids']),false,({ids})=>store.exportGodot(ids));
+    'Write a local Godot 4.8 .NET project ZIP with a playable orbit preview, reusable C# MeshInstance3D, spatial shader, editable JSON and setup guide. Set effectId to pin each game key. First export uses ids order. Returns path, SHA-256, manifestId, effect mapping and changed and retired files.',
+    object(exportInput,['ids']),false,({ids,...update})=>store.exportGodot(ids,update));
   tool('export_unity','Export Unity assets',
-    'Write a local Unity 6 ZIP for the selected pipeline (builtin by default, urp or hdrp) with C# runtime, additive shader, editable JSON and instructions. ids order sets effectIndex. Returns path and SHA-256.',
-    object({ids:{...list(id,64),uniqueItems:true},pipeline:{type:'string',enum:['builtin','urp','hdrp']}},['ids']),
-    false,({ids,pipeline})=>store.exportUnity(ids,pipeline));
+    'Write a local Unity 6 ZIP for the selected pipeline (builtin by default, urp or hdrp) with C# runtime, additive shader, editable JSON and instructions. Set effectId to pin each game key. First export uses ids order. Returns path, SHA-256, manifestId, effect mapping and changed and retired files.',
+    object({...exportInput,pipeline:{type:'string',enum:['builtin','urp','hdrp']}},['ids']),
+    false,({ids,pipeline,...update})=>store.exportUnity(ids,pipeline,update));
   for(const [key,mimeType,text] of [['guide','text/plain',guide],['schema','application/json',JSON.stringify(schema,null,2)]]) {
     server.registerResource('tsubunova-'+key,'tsubunova://studio/'+key,{mimeType},uri=>({contents:[{uri:uri.href,mimeType,text}]}));
   }
