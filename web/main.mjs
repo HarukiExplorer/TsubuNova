@@ -22,6 +22,7 @@ import {bindParts} from './parts-editor.mjs';
 import {saveSelection} from './branch-panel.mjs';
 import {bindShaderEditor} from './shader-panel.mjs';
 import {bindLive} from './live-panel.mjs';
+import {effectId,validEffectId} from './effect-id.mjs';
 import {bindDialogs} from './dialogs.mjs';
 import {icon,decorate} from './icons.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
@@ -714,9 +715,22 @@ dialog.onclick=e=>{
 $('settings').onclick=()=>{
   modal(tr('main.settings'));
   const temp={...project};
+  const key=el('input'),label=el('label','effect-key',tr('identity.label'));
+  key.id='effect-id';key.maxLength=48;key.value=project.effectId??'';
+  key.placeholder=effectId({name:project.name});
+  key.autocomplete='off';key.spellcheck=false;
+  key.oninput=()=>key.setCustomValidity('');
+  label.append(key);
+  body.append(label,el('p','hint',tr('identity.hint')));
   for(const [k,v] of Object.entries(globalLimits)) body.append(slider(temp,k,[tr(v[0]),...v.slice(1)]));
   const buttons=el('div','buttons');
   buttons.append(button(tr('main.apply'),()=>{
+    if(key.value&&!validEffectId(key.value)) {
+      key.setCustomValidity(tr('identity.syntax'));key.reportValidity();return;
+    }
+    if(key.value) temp.effectId=key.value;
+    else delete temp.effectId;
+    try {validate(temp);} catch(error) {key.setCustomValidity(error.message);key.reportValidity();return;}
     project=temp;
     time=Math.min(time,project.duration);
     record();update();dialog.close();
