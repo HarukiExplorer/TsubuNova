@@ -9,21 +9,35 @@ public partial class Preview : Node3D
     private Label help;
     private float yaw, pitch = .19f, zoom = 1;
     private bool spinning = true;
+    private readonly PreviewMix sound = new PreviewMix();
 
     public override void _Ready()
     {
         effect = GetNode<TsubuNovaEffect>("Effect");
         camera = GetNode<Camera3D>("Camera3D");
         help = GetNode<Label>("Controls");
-        effect.Finished += effect.Restart;
+        effect.Finished += Restart;
         Select(0);
+    }
+
+    private void Restart()
+    {
+        sound.Stop();
+        effect.Restart();
     }
 
     private void Select(int step)
     {
         int n = Library.Clips.Length;
         effect.EffectIndex = (effect.EffectIndex + step + n) % n;
-        effect.Restart();
+        Restart();
+        Instructions();
+        PositionCamera();
+    }
+
+    private void Instructions()
+    {
+        int n = Library.Clips.Length;
         int index = effect.EffectIndex;
         help.Text = $"TsubuNova    {index + 1}/{n}    " +
             (n > 1 ? "Left / Right   Switch     " : "") +
@@ -31,7 +45,14 @@ public partial class Preview : Node3D
 #if TOOLS
         help.Text += "     L   Live Link " + (effect.LiveLinkEnabled ? "ON" : "OFF");
 #endif
-        PositionCamera();
+        if (!PreviewMix.Available) return;
+#if TOOLS
+        if (effect.LiveLinkEnabled) {
+            help.Text += "\nSound muted during Live Link";
+            return;
+        }
+#endif
+        help.Text += "\nS   Sound " + (sound.Enabled ? "ON" : "OFF");
     }
 
     private void PositionCamera()
@@ -48,6 +69,9 @@ public partial class Preview : Node3D
     {
         if (spinning) yaw += (float)delta * .32f;
         PositionCamera();
+        bool wasEnabled = sound.Enabled;
+        sound.Sync(effect, camera);
+        if (wasEnabled != sound.Enabled) Instructions();
     }
 
     public override void _UnhandledInput(InputEvent input)
@@ -67,7 +91,14 @@ public partial class Preview : Node3D
                 case Godot.Key.Left: Select(-1); break;
                 case Godot.Key.Space: effect.Paused = !effect.Paused; break;
                 case Godot.Key.A: spinning = !spinning; break;
-                case Godot.Key.R: effect.Restart(); break;
+                case Godot.Key.R: Restart(); break;
+                case Godot.Key.S:
+#if TOOLS
+                    if (effect.LiveLinkEnabled) break;
+#endif
+                    sound.Toggle();
+                    Instructions();
+                    break;
 #if TOOLS
                 case Godot.Key.L: effect.LiveLinkEnabled = !effect.LiveLinkEnabled; Select(0); break;
 #endif
