@@ -12,7 +12,9 @@
 
 TsubuNova는 내 컴퓨터에서 실행됩니다. 생성형 AI, 코딩, API 키, 게임 엔진, Blender 없이 파츠 240개와 조합 예제 72개를 모두 오프라인으로 사용할 수 있습니다. [MCP](../mcp/README.md)로 Codex나 Claude에서 작업할 수도 있습니다.
 
-**v4.0.0 새 기능** · [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay)의 **그래프**에서 첫 트리거 위치를 바꾸면 섬광과 번개 시점이 함께 바뀝니다. 다운로드판의 **Live Link**로 게임이 실행되는 동안 색상과 움직임, 타이밍을 확인하세요.
+**v4.0.1 새 기능** · Pulse Relay의 **트랙**에서 Arc를 잠그면 상위 레이어 Crown을 움직여도 번개와 효과음 시점이 유지됩니다. **프로젝트** 옆 저장 상태를 눌러 최근 편집 8개를 복원하거나 탭이 충돌하면 다른 이름으로 저장하세요. 브라우저 기록에는 WAV 참조만 남습니다.
+
+**연쇄 효과** · [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay)의 **그래프**에서 첫 트리거 위치를 바꾸면 섬광과 번개 시점이 함께 바뀝니다. 다운로드판의 **Live Link**로 게임이 실행되는 동안 색상과 움직임, 타이밍을 확인하세요.
 
 **생성 방법 선택** [Stable Audio 3 Small SFX](authoring.md#generate-a-sound)는 별도 설정 후 오프라인에서 실행됩니다. [ElevenLabs SFX v3](authoring.md#use-elevenlabs-sfx-v3)는 **키 관리**에서 설정하세요. 생성 시 설명과 효과음 설정을 ElevenLabs에 보내고 크레딧을 사용합니다. 길이는 0.5~30초입니다. 기본 음원은 별도 설정 없이 믹스할 수 있습니다.
 

@@ -2,6 +2,14 @@
 
 [Start the editor](../README.md) · [MCP tools](../mcp/README.md) · [Development](../CONTRIBUTING.md)
 
+## Recover a draft
+
+Select the save indicator beside **Projects**. **Saved locally** means the browser has accepted the latest edit on this origin. Expand **Recent edits** to restore or compare one of the last eight edits across projects when space permits. Saving a named snapshot keeps a separate copy outside this rotating history. Clearing site data removes both. Download a file before switching devices.
+
+If you see **Tab conflict**, autosave has stopped updating the shared project. Save a named copy, then choose **Load latest & resume** to take the other tab's version. If the shared copy was deleted, this starts autosaving your current version. A tab can recover its own edits on reload while session storage is available. If storage is full or disabled, use **Save** to download JSON. Local drafts, snapshots and JSON keep only the WAV references. For original recordings use **Export → Portable project** and opt in to include audio.
+
+In **Tracks**, lock Arc in Pulse Relay, then move its parent Crown. Edits that would move locked descendants, including inherited motion and sound timing, are rejected in Tracks, Graph, the inspector and MCP. Unlock the affected layer to continue.
+
 ## Listen while editing
 
 Start a preview and select **SE** beside the playback controls. In **Frost Nova**, press Home to replay the crack as the ice appears. In **Parts**, try **Storm Engine**. Change the lightning start time and replay the combination to hear the difference.

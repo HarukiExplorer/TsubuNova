@@ -12,7 +12,9 @@
 
 TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线使用，无需使用生成式 AI、编写代码、配置 API 密钥或安装游戏引擎和 Blender。也可以通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude。
 
-**v4.0.0 新功能** · 在 [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) 的**图表**中调整第一个触发点，闪光和闪电的时机会一起改变。通过下载版的 **Live Link**，可在游戏运行时预览颜色、运动和时间变化。
+**v4.0.1 新功能** · 在 Pulse Relay 的**轨道**中锁定 Arc，移动父层 Crown 时，闪电和音效的时间将受到保护。点击**项目**旁的保存状态，可恢复最近 8 次编辑或在标签页冲突时另存副本。浏览器历史只保留 WAV 引用。
+
+**连锁特效** · 在 [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) 的**图表**中调整第一个触发点，闪光和闪电的时机会一起改变。通过下载版的 **Live Link**，可在游戏运行时预览颜色、运动和时间变化。
 
 **选择生成方式** [Stable Audio 3 Small SFX](authoring.md#generate-a-sound) 需要单独设置，完成后可离线运行。使用 [ElevenLabs SFX v3](authoring.md#use-elevenlabs-sfx-v3) 时，请在**管理密钥**中设置密钥。生成时会向 ElevenLabs 发送描述和音效参数并消耗额度。每段时长 0.5–30 秒。使用内置音效混音无需配置任何服务。
 
