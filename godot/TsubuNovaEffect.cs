@@ -47,6 +47,7 @@ namespace TsubuNova
         private readonly Controls controls = new Controls();
         private bool targeted;
         private Vector3 target;
+        private static readonly StringName ContactDistance = "contact_distance";
         private static readonly StringName Response = "runtime_response";
 
         /// <summary>Linear RGB multipliers, 0–4. Alpha is ignored.</summary>
@@ -219,6 +220,7 @@ namespace TsubuNova
             Basis local = GlobalTransform.Basis.Orthonormalized().Inverse() *
                           camera.GlobalTransform.Basis.Orthonormalized();
             V right = Axis(local.X), up = Axis(local.Y);
+            material.SetShaderParameter(ContactDistance, clip.ContactFadeCm * .01f);
             material.SetShaderParameter(Slope, Simulation.DiskSlope(right, up));
             bool baked = cache != null && cache.Sample(Seconds);
             float distance = GlobalPosition.DistanceTo(camera.GlobalPosition);
