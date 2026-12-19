@@ -1,9 +1,9 @@
 import {tr} from './i18n.mjs';
 import {shelfKey,readParts,checkParts,localLimit} from './part-reuse.mjs';
-import {favoriteKey,labelKey} from './part-library.mjs';
+import {favoriteKey,labelKey,usageKey,noteLimit} from './part-library.mjs';
 
 export const shelfDatabase='tsubunova.library';
-const keys=[favoriteKey,labelKey];
+const keys=[favoriteKey,labelKey,usageKey];
 const issue=()=>Error(tr('reuse.storage'));
 
 // Read the previous shelf once. Leave it untouched for older installations.
@@ -55,7 +55,7 @@ async function transaction(action) {
 function order(info,records) {
   const byId=new Map(records.map(e=>[e.id,e]));
   if(!Number.isSafeInteger(info.revision)||info.revision<0||!Array.isArray(info.ids)||
-     info.ids.length!==records.length||!info.notes||keys.some(k=>info.notes[k]!==null&&typeof info.notes[k]!=='string'))
+     info.ids.length!==records.length||!info.notes||keys.some(k=>info.notes[k]!=null&&typeof info.notes[k]!=='string'))
     throw issue();
   return checkParts(info.ids.map(id=>byId.get(id)),localLimit);
 }
@@ -106,8 +106,12 @@ export async function openLibrary() {
     readOnly,
     getItem:key=>keys.includes(key)?info.notes[key]??null:null,
     setItem(key,value) {
-      if(!keys.includes(key)||typeof value!=='string'||value.length>256*1024) throw issue();
+      if(!keys.includes(key)||typeof value!=='string'||value.length>noteLimit) throw issue();
       return commit(items,{...info.notes,[key]:value});
+    },
+    restore(next,notes) {
+      if(keys.some(k=>typeof notes[k]!=='string'||notes[k].length>noteLimit)) throw issue();
+      return commit(checkParts(next,localLimit),Object.fromEntries(keys.map(k=>[k,notes[k]])));
     },
     save(next) {
       const checked=checkParts(next,localLimit);
