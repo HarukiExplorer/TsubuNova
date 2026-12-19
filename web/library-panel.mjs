@@ -62,8 +62,8 @@ export function libraryPanel({storage,label,metadata,button,tell,filter,stop}) {
     organize.classList.toggle('has-labels',!!hint);
   }
   function attach(tile,id) {
-    const star=button('',()=>{
-      try {library.toggle(id);markStar();if(onlySaved) filter();}
+    const star=button('',async()=>{
+      try {await library.toggle(id);markStar();if(onlySaved) filter();}
       catch(e) {tell(e.message,true);}
     },'plain part-star part-favorite','favorite');
     function markStar() {
@@ -72,7 +72,7 @@ export function libraryPanel({storage,label,metadata,button,tell,filter,stop}) {
       star.title=tr(on?'parts.unfavorite':'parts.favorite',{part:label(id)});
       star.setAttribute('aria-label',star.title);
     }
-    markStar();
+    markStar();star.disabled=!!storage.readOnly;
     const organize=button('',()=>{
       stop();tell();
       editing={id,organize};
@@ -82,14 +82,15 @@ export function libraryPanel({storage,label,metadata,button,tell,filter,stop}) {
       edit.hidden=false;$('library-tip').hidden=true;
       folderName.focus();folderName.select();
     },'plain part-star part-organize','edit');
-    mark(organize,id);
+    mark(organize,id);organize.disabled=!!storage.readOnly;
     tile.append(star,organize);
   }
-  $('library-save').onclick=()=>{
+  $('library-save').onclick=async()=>{
     if(!editing) return;
     const {id,organize}=editing;
     try {
-      library.organize(id,folderName.value,tags.value.split(/[,，、]/));
+      await library.organize(id,folderName.value,tags.value.split(/[,，、]/));
+      if(!tools.isConnected) return;
       mark(organize,id);refresh();filter();
       tell(tr('library.saved',{part:label(id)}));
       if(organize.offsetWidth) organize.focus();

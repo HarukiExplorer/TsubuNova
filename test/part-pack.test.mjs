@@ -79,7 +79,7 @@ test('A late save error removes only new audio and a full shelf does not touch t
   const pack=await readPartPack(await bytes(await makePartPack(entries,info,{includeAudio:true,getOriginal:k=>rack.original(k)})));
   const live=clipRack();
   await live.link(rack.original(other));
-  await assert.rejects(installPartPack(pack,[],{includeAudio:true,job:useRack(live),save:()=>{throw Error('stale');}}),/stale/);
+  await assert.rejects(installPartPack(pack,[],{includeAudio:true,job:useRack(live),save:async()=>{throw Error('stale');}}),/stale/);
   assert.ok(live.samples.has(other)&&!live.samples.has(id));
   let touched=false;
   await assert.rejects(installPartPack(pack,Array(24).fill(simple[0]),{includeAudio:true,

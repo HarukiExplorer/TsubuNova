@@ -46,8 +46,10 @@ export function partLibrary(storage,known) {
           const rows=[...next].filter(item=>known(typeof item==='string'?item:item[0]));
           const validated=parse(rows),text=JSON.stringify(rows);
           if(text.length>256*1024) throw Error();
-          storage.setItem(key,text);
-          previous=text;value=validated;
+          const result=storage.setItem(key,text);
+          const done=()=>{previous=text;value=validated;};
+          if(result?.then) return result.then(done,()=>{throw Error(tr('library.storage'));});
+          done();
         } catch {throw Error(tr('library.storage'));}
       }
     };
@@ -72,7 +74,7 @@ export function partLibrary(storage,known) {
       const next=new Set(stars.value);
       if(next.has(id)) next.delete(id);
       else next.add(id);
-      stars.save(next);
+      return stars.save(next);
     },
     organize(id,folder,tags) {
       if(!known(id)) bad();
@@ -80,14 +82,14 @@ export function partLibrary(storage,known) {
       const next=new Map(labels.value);
       if(!info.folder&&!info.tags.length) next.delete(id);
       else next.set(id,info);
-      labels.save(next);
+      return labels.save(next);
     }
   };
 }
 
 // Parse the whole batch before changing the shelf. Two different projects
 // may have the same name. Only exact canonical duplicates can be skipped.
-export function newProjects(projects,entries) {
+export function newProjects(projects,entries,capacity=shelfLimit) {
   if(!projects.length||projects.length>shelfLimit) throw Error(tr('library.limit'));
   const seen=new Set(entries.map(({project})=>serializeProject(project)));
   const added=projects.filter(project=>{
@@ -95,7 +97,7 @@ export function newProjects(projects,entries) {
     if(seen.has(text)) return false;
     seen.add(text);return true;
   });
-  if(entries.length+added.length>shelfLimit) throw Error(tr('library.space',{n:shelfLimit-entries.length}));
+  if(entries.length+added.length>capacity) throw Error(tr('library.space',{n:capacity-entries.length}));
   return added;
 }
 export async function readPartFiles(files) {

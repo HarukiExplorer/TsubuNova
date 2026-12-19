@@ -70,6 +70,11 @@ dialog:has(#parts-editor)>.heading{margin:0;padding:0 20px 0 23px;height:51px;bo
 #reuse-status,#reuse-info{font-size:12px;overflow-wrap:anywhere}
 #reuse-status:not(.error){color:#82dfc2}
 #reuse-info{color:#bbbfcf}
+#mine-pages{display:flex;align-items:center;justify-content:center;gap:10px;font-size:12px;color:#c6c9d4}
+#mine-pages button{height:26px;min-width:36px;font-size:20px}
+.parts-gallery:has(#mine-pages:not([hidden])){gap:9px;overflow-y:auto}
+.parts-gallery:has(#mine-pages:not([hidden]))>*{flex-shrink:0}
+.parts-gallery:has(#mine-pages:not([hidden])) #parts-tiles{min-height:120px;flex-shrink:1}
 #reuse-info span{flex:1;min-width:125px}
 .reuse-tools button,#reuse-form button,#reuse-import{font-size:12px;height:30px;padding:0 8px}
 #reuse-mine,#reuse-import{background:#30313b;border:1px solid #3c3e49}

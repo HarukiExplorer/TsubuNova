@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {storedEntries} from './check-library.mjs';
 import {presets} from '../web/presets.mjs';
 import {waveFile} from '../web/mix.mjs';
 import {clipRack} from '../web/recording.mjs';
@@ -42,7 +43,7 @@ export async function checkPartPack(page,download) {
     await page.fill('#pack-license','See credits');
     assert.ok(!await page.isChecked('#pack-audio'));
   };
-  const shelf=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('tsubunova.myParts.v1'))??[]);
+  const shelf=()=>storedEntries(page);
   const previous=await shelf(),before=await download('#save');
   await page.setInputFiles('#file',file);
   await page.waitForSelector('#pack-items label');
@@ -58,6 +59,15 @@ export async function checkPartPack(page,download) {
   assert.equal(added.length,previous.length+1);
   assert.deepEqual(added[0].credit,info);
   assert.deepEqual(added[0].project,project);
+  await page.click('#pack-create');
+  await page.waitForSelector('#pack-items label:first-child canvas:visible');
+  // Reopen in the same turn, before the previous close event is delivered.
+  await page.evaluate(()=>{
+    document.getElementById('pack-close').click();
+    document.getElementById('pack-create').click();
+  });
+  await page.waitForSelector('#pack-items label:first-child canvas:visible');
+  await page.click('#pack-close');
   await prepare();
   const noAudio=await readPartPack(await download('#pack-go'));
   assert.equal(noAudio.entries.length,1);assert.equal(noAudio.audio.length,0);

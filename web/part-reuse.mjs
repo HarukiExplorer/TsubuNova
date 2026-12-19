@@ -4,7 +4,9 @@ import {members,selection} from './editing.mjs';
 import {parseProject,validate} from './project.mjs';
 
 export const shelfKey='tsubunova.myParts.v1';
+// Limit for the original localStorage format, multi-file imports and public packs.
 export const shelfLimit=24;
+export const localLimit=512;
 export const targetName=(p,i)=>p.layers[i].group??p.layers[i].name;
 
 // Only self-contained selections are portable. Keep links as local indices,
@@ -101,8 +103,11 @@ export function partCredit(raw) {
 export function readParts(text) {
   if(text==null) return [];
   if(text.length>2*1024*1024) throw Error(tr('reuse.storage'));
-  const entries=JSON.parse(text);
-  if(!Array.isArray(entries)||entries.length>shelfLimit) throw Error(tr('reuse.storage'));
+  return checkParts(JSON.parse(text),shelfLimit);
+}
+
+export function checkParts(entries,limit=localLimit) {
+  if(!Array.isArray(entries)||entries.length>limit) throw Error(tr('reuse.storage'));
   const ids=new Set();
   return entries.map(item=>{
     if(!item||typeof item.id!=='string'||!/^mine-[a-f0-9-]{36}$/.test(item.id)||ids.has(item.id))
