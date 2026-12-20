@@ -116,6 +116,16 @@ float4 fxBeam(float u,float v,float kind,float energy,float red,float green,floa
         float echo=1.0f/(1.0f+fxSq(47.0f*(r-.88f)));
         float orbit=u*cos(tau*3.0f*t)+v*sin(tau*3.0f*t);
         glow=(edge*(.28f+1.21f*fxSq(orbit))+.33f*echo)*(1.0f-fxS(.93f,1.0f,r));
+    } else if(kind>=59.0f) {
+        // u crosses the blade, v measures the age of the afterimage.
+        float edge=fxS(.0f,.18f,u)*(1.0f-fxS(.94f,1.0f,u));
+        float glint=1.0f/(1.0f+fxSq(65.0f*(u-.966f)));
+        float filament=sin(tau*(6.0f*u+.11f*sin(11.0f*v+tau*t)-v));
+        float grain=fxSq(fxSq(.5f+.5f*filament));
+        float cut=1.0f/(1.0f+fxSq(56.0f*v));
+        float tail=fxSq(1.0f-v);
+        glow=((.17f+.38f*grain+.78f*cut)*u*edge+1.07f*glint)*tail;
+        hot=.49f*cut*edge+.25f*glint*tail;
     } else {
         glow=fxSq(1.0f-v)/(1.0f+fxSq(3.4f*u));
         hot=.37f*fxSq(glow);

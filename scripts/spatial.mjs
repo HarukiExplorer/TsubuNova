@@ -23,8 +23,14 @@ export function buildSpatial() {
     const pixels=args.replace('bool shader','PIXEL_BUFFER pixels');
     const spike='V basePoint,V rise,V axis,float width,float phase,V tint,float energy,V right,V up,';
     const beam='Layer l,int mode,float clock,float seed,V right,V up,';
-    let surface=['surface','beam'].map(name=>readFileSync('core/'+name+'.inc','utf8')
+    const blade='Layer l,int mode,float clock,V right,V up,';
+    let surface=['surface','beam','blade'].map(name=>readFileSync('core/'+name+'.inc','utf8')
       .replaceAll('\r','').trimEnd()).join('\n\n')
+      .replace('BLADE_LAYER',cs?'ref Layer l':'const Layer& l')
+      .replaceAll('BladePoint(l,',cs?'BladePoint(ref l,':'BladePoint(l,')
+      .replace('BLADE_SIGNATURE',cs?
+        'static void BladeMesh('+blade+'Vertex[] vertices,ref int n)':
+        'template<class Sink> inline void BladeMesh(const '+blade.replace('Layer l','Layer& l')+'Sink& Emit)')
       .replace('BEAM_SIGNATURE',cs?
         'static void BeamMesh('+beam+'Vertex[] vertices,ref int n)':
         'template<class Sink> inline void BeamMesh(const '+beam.replace('Layer l','Layer& l')+'Sink& Emit)')
