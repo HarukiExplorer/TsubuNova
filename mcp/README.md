@@ -84,6 +84,16 @@ A direct `tsubunova_edit` request for the variation can use the following argume
 
 Layer indices are zero-based and refer to the source revision. Use the returned ID for follow-up calls. Times are seconds, distances are centimeters, angles are degrees, and Z is up. The two MCP resources are `tsubunova://studio/guide` and `tsubunova://studio/schema`.
 
+## Animate an imported image
+
+On a shader layer with a drawing, send `tsubunova_edit` the saved project ID and a change like this one. Use the layer's zero-based index. The new revision reuses the same pixel grid.
+
+```json
+{"id":"my-rune","changes":[{"index":0,"flow":{"tiles":2,"u":1,"v":-2,"ripple":0.25,"mirror":true}}]}
+```
+
+Use 1–4 repeats, −4 to 4 whole cycles per lifetime on each axis, ripple from 0 to 1 and a Boolean mirror flag. A mirrored cycle is a round trip. The editor's **Stop texture flow** removes the movement.
+
 ## Build a projectile and attach an impact
 
 Call `tsubunova_cast` with `{"element":"frost","impactId":"frost-nova","charge":0.5,"distance":300,"speed":400,"radius":40,"arc":0}`. The new id contains a five-layer cast and a copy of the source impact. Preview it at `shot.launch` and just after `shot.end` (1.15 s in this example). The source stays unchanged.
