@@ -185,7 +185,12 @@ test('Flipbook export preserves straight alpha, frame bounds and timing through 
     assert.equal(cell.x,128*(i%4)+2);assert.equal(cell.y,128*Math.floor(i/4)+2);
     assert.equal(cell.time,options.start+(i+.5)*manifest.secondsPerFrame);
   }
-  for(const invalid of [{frames:512},{tile:12},{start:2,end:1},{samples:9},{scale:0},{shutter:2},{id:'../../evil'}])
+  const clip=await call('export_flipbook',{id,trim:true,frames:16,tile:128,zoom:.25});
+  assert.equal(clip.atlas.trim.originalTile,128);
+  assert.ok(clip.atlas.trim.inset>0);
+  assert.equal(clip.atlas.tile+clip.atlas.trim.inset*2,128);
+  assert.equal(clip.atlas.width,4*clip.atlas.tile);
+  for(const invalid of [{trim:2},{frames:512},{tile:12},{start:2,end:1},{samples:9},{scale:0},{shutter:2},{id:'../../evil'}])
     assert.ok((await raw('export_flipbook',{id,...invalid})).isError);
   const app=server(workspace(dir),{}).listen(0,'127.0.0.1');
   await once(app,'listening');t.after(()=>app.close());

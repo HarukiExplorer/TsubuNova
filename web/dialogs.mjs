@@ -235,6 +235,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           <label>${tr('rig.spatial')}<select id="flip-scale"><option value="1">1×</option><option value="2">2×2</option></select></label>
           <label>${tr('rig.temporal')}<select id="flip-samples"><option value="1">${tr('rig.off')}</option><option value="2">2×</option><option value="4">4×</option></select></label>
         </div>
+        <label class="export-detail"><input type="checkbox" id="flip-trim"> ${tr('trim.enable')}</label>
         <div class="buttons"><span class="hint" id="flip-info"></span><button class="primary" id="flip-download">${tr('export.save')}</button></div>
       </div>
       <p class="hint" id="export-info"></p>
@@ -303,14 +304,14 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     $('flip-end').value=p.duration;
     $('flip-end').max=$('flip-start').max=p.duration;
     function options() {
-      return {...view,frames:+$('flip-frames').value,tile:+$('flip-tile').value,
+      return {...view,frames:+$('flip-frames').value,tile:+$('flip-tile').value,trim:$('flip-trim').checked,
         scale:+$('flip-scale').value,samples:+$('flip-samples').value,
         start:$('flip-start').valueAsNumber,end:$('flip-end').valueAsNumber};
     }
     function detail() {
       const {frames,tile,start,end,scale,samples}=options(),n=tile*Math.sqrt(frames);
       save.disabled=!(start>=0&&end<=p.duration&&start<end);
-      $('flip-info').textContent=save.disabled?tr('export.range'):n+' × '+n+' px · '+(frames/(end-start)).toFixed(1)+' fps'+
+      $('flip-info').textContent=save.disabled?tr('export.range'):($('flip-trim').checked?'≤ ':'')+n+' × '+n+' px · '+(frames/(end-start)).toFixed(1)+' fps'+
         (scale*samples>1?' · '+tr('rig.cost',{n:scale*scale*samples}):'');
     }
     sheet.oninput=detail;

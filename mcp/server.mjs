@@ -433,9 +433,10 @@ function buildServer() {
   tool('export_flipbook','Export a PNG flipbook',
     'Bake one camera angle into a local ZIP of a transparent PNG spritesheet, timing and UV metadata, and '+
     'project JSON. Default 36 frames of 256 pixels, full clip. Use start and end to isolate a shorter '+
-    'interval. scale 2 averages four spatial samples. samples 2 or 4 enables shutter blur. '+
+    'interval. Set trim to remove the same transparent border from every tile. '+
+    'scale 2 averages four spatial samples. samples 2 or 4 enables shutter blur. '+
     'Higher settings take longer.',
-    object({id,frames:{type:'integer',enum:[16,36,64]},tile:{type:'integer',enum:[128,256,512]},
+    object({id,trim:{type:'boolean'},frames:{type:'integer',enum:[16,36,64]},tile:{type:'integer',enum:[128,256,512]},
       scale:{type:'integer',enum:[1,2]},samples:{type:'integer',enum:[1,2,4]},shutter:number(0,1,'Fraction of a frame, default 0.5.'),
       start:time,end:time,yaw,pitch,zoom,ortho:{type:'boolean'}},['id']),false,({id,...options})=>store.exportFlipbook(id,options));
   tool('export_ue','Export Unreal Engine plugin',

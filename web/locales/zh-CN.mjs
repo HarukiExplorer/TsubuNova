@@ -1,4 +1,5 @@
 export default {
+  "trim.enable": "统一裁剪所有帧的透明边距",
   "study.open": "提取照片或视频中的光线",
   "study.size": "请选择不超过 128 MiB、每帧不超过 4000 万像素的素材。",
   "study.privacy": "仅将所选设置应用到当前图层。素材在本机处理，不会附加到 AI 请求。",
