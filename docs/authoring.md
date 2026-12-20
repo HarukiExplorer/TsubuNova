@@ -657,6 +657,8 @@ For **Godot**, extract the ZIP, build it with the .NET 10 SDK and open `project.
 
 For a **Flipbook**, select an interval, 16, 36 or 64 frames, and a tile width of 128, 256 or 512 pixels. Use `Atlas.png` with straight alpha. `Atlas.json` lists frame times and UV rectangles in row-major order from the top left. Its rectangles exclude the two-pixel gutter. Disable mipmaps if neighboring cells bleed. Reopen `Project.tsubunova.json` to render a different angle.
 
+**Trim transparent borders** reduces the texture dimensions when all frames have unused space around the center. The exporter measures the nearest nonzero alpha in any frame and removes the same even number of pixels from each edge. It preserves the pivot, all visible pixels and two pixels of gutter. An empty or edge-filling sequence keeps its original dimensions. The frame count and timing stay fixed. Read the final tile width from `Atlas.json` and the original tile width and removed pixels per edge from `trim.originalTile` and `trim.inset`. Leave trimming off for a fixed tile size.
+
 For an MP4, install FFmpeg with libx264 support or set `FFMPEG_PATH` to the executable. Specify height as a multiple of 18 for a 16:9 frame. The last two commands freeze the effect and orbit the camera. The flower example passes through both side views at zero elevation.
 
 ```sh

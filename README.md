@@ -33,7 +33,7 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Try in the demo** · [Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam) · [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**In development** · In a layer’s color controls, choose **Sample light from a photo or video** to pick a palette. A video can also drive a glow curve and a rough X/Z path. The media stays on this device.
+**In development** · In the downloaded editor, try **Export → Flipbook → Trim transparent borders**. The optional crop keeps the same center in every frame. Check the final tile width in `Atlas.json`.
 
 [Build from parts](docs/guide.md#parts) · [Aim a laser or beam](docs/guide.md#beams) · [Animate layers and the camera](docs/guide.md#motion) · [Use images, meshes and shaders](docs/guide.md#art)<br>
 [Mix sound and share video](docs/guide.md#audio) · [Check quality and performance](docs/guide.md#quality) · [Export to a game](docs/guide.md#export) · [Save, share and use AI](docs/guide.md#share)

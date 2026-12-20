@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Optionally crop transparent flipbook borders in the editor or MCP with a stable pivot and the same crop on every frame.
+
 - Sample a color pair from a photo or video in the browser. Preview nine brightness samples and an optional X/Z motion estimate, then apply only the controls you choose. The source stays on your device.
 
 - Compare saved MCP projects in two synchronized views, inspect changed layers and settings, and apply a revision with one undo. Optional first-page refresh stops when you leave the list.

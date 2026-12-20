@@ -33,7 +33,7 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 
 **웹에서 체험하기** · [이온 게이트](https://tsubunova-demo.h72067341.workers.dev/#beam) · [월광참](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**개발 버전** · 레이어 색상 아래의 **사진이나 영상에서 빛 추출**을 선택해 색상을 골라 보세요. 영상에서는 발광 곡선과 대략적인 X/Z 경로도 추출할 수 있습니다. 미디어는 기기에서 처리합니다.
+**개발 버전** · 다운로드 버전의 **내보내기 → 플립북**에서 모든 프레임의 공통 투명 여백을 자르세요. 중심은 그대로이며 최종 크기는 `Atlas.json`에서 확인할 수 있습니다.
 
 [파츠로 효과 만들기](guide.ko.md#parts) · [레이저와 빔 조준하기](guide.ko.md#beams) · [레이어와 카메라 움직이기](guide.ko.md#motion) · [이미지, 모델과 셰이더 사용하기](guide.ko.md#art)<br>
 [효과음 믹싱과 동영상 만들기](guide.ko.md#audio) · [품질과 렌더링 성능 확인하기](guide.ko.md#quality) · [게임으로 내보내기](guide.ko.md#export) · [저장, 공유 및 AI 활용하기](guide.ko.md#share)
