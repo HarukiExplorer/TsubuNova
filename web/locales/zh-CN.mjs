@@ -1,4 +1,12 @@
 export default {
+  "pose.title": "3D 变换",
+  "pose.move": "移动",
+  "pose.rotate": "旋转",
+  "pose.scale": "缩放",
+  "pose.reset": "重置变换",
+  "pose.lens": "镜头遮罩以相机为基准，无法变换。",
+  "pose.about": "以图层的初始高度为中心。旋转和缩放也会影响路径和局部力场。",
+  "pose.follows": "此发射器跟随父图层，请变换父图层。",
   "path.cubic": "三次贝塞尔路径",
   "path.offsets": "以弧线为基准，按厘米移动两个控制点。将起点侧 Y 设为 60、终点侧 Y 设为 −60 可获得 S 形。",
   "path.start": "起点侧",

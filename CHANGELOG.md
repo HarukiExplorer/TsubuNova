@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Place layers in local 3D space. Paths, fields, spatial sound and baked smoke follow position, rotation and uniform scale in the editor and game exports.
+
 - Shape emitter paths and beam tubes with two independent XYZ Bézier handles. The editor, spatial audio and all three game exports use the same curve.
 
 - Preserve Cast targeting, launch and hit times after trail edits, reordering or removing a secondary layer. Inspect the bindings before exporting to all three engines.

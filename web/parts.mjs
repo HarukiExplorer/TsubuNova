@@ -90,6 +90,7 @@ function endTime(layers) {
 function maxScale(layers) {
   let max=partControls.scale.max;
   for(const layer of layers) {
+    for(const key of ['x','y','z']) if(layer.pose?.[key]) max=Math.min(max,2000/Math.abs(layer.pose[key]));
     for(const value of Object.values(layer.travel??{})) if(value) max=Math.min(max,1000/Math.abs(value));
     for(const key of ['size','height','radius','gravity']) {
       const value=layer[key];
@@ -213,6 +214,7 @@ export function composeParts(items,{base,name,replaceIndex,custom,grouped=false}
       if(l.trigger>=0) l.trigger+=first;
       else if(!saved||start) l.delay=+((l.delay??0)+start).toFixed(5);
       for(const key of ['radius','height','gravity']) l[key]=Math.round(l[key]*scale);
+      if(l.pose&&scale!==1) for(const k of ['x','y','z']) l.pose[k]=+(l.pose[k]*scale).toFixed(6);
       if(l.travel&&scale!==1) {
         for(const key of Object.keys(l.travel)) l.travel[key]=+(l.travel[key]*scale).toFixed(6);
       }

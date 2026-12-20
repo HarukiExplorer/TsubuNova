@@ -78,6 +78,8 @@ Use **Cast**, edit a trail, then check **Export** for `ChargeComplete()` and `Hi
 
 Bend a beam in **Cubic Bézier path**. Set Start Y to 60 and End Y to −60, then orbit the view. Game targeting overrides a standalone beam with a straight line.
 
+In **3D transform**, move or tilt a layer and scale its entire path. Linked gas follows its parent. Camera lens masks use the original view controls.
+
 ## Examples you can edit
 
 ![Cyan and gold ribbons wrap a violet star in Aurora Weave](examples/AuroraWeave.tsubunova.png)

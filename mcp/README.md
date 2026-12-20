@@ -149,6 +149,8 @@ Use `spark` for a laser, `star` for a helix, `mist` for plasma or `shard` for pu
 
 In `travel`, add the optional numbers `outX`, `outY`, `outZ`, `inX`, `inY` and `inZ` in centimetres (−1000 to 1000). These are offsets of the two cubic Bézier control points from the default arc. Try `"outY":60,"inY":-60` on a horizontal beam. Omitted values are zero. The same controls work on emitter paths.
 
+Use `pose` on a layer for a local 3D transform. For example, `{"x":40,"y":0,"z":12,"rx":0,"ry":15,"rz":45,"scale":1.25}` moves the result in centimetres, rotates it in degrees and scales around the layer base. Supply all seven numbers. Omit the object for identity. A follower inherits the parent pose. Lens masks cannot use a pose.
+
 ## Combine local parts
 
 Call `tsubunova_list_parts` with `{}` or a category such as `{"group":"magic"}`. Each row gives the stable part ID, maximum scale, layer count and particle cost. Pass an ordered list to `tsubunova_compose`.

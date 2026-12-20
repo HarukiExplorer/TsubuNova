@@ -16,6 +16,7 @@ function changeLayer(project,layer,patch) {
     else replacement.shape='spark';
   }
   if(motion&&motion!==layer.motion) {
+    if(replacement.motion==='horizon') delete replacement.pose;
     if(replacement.motion!=='rock') delete replacement.mesh;
     if(replacement.motion!=='shader') delete replacement.texture;
     if(!carriesTravel(replacement)) delete replacement.travel;

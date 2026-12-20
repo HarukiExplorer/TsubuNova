@@ -4,6 +4,18 @@ import {finishes} from '../web/model-panel.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {lookDefaults,validate} from '../web/project.mjs';
 
+import {composeParts} from '../web/parts.mjs';
+import {beamRoute} from '../web/timing.mjs';
+
+// Use one nontrivial authored transform in the real engine probes.
+export function placedBeamFixture() {
+  const p=composeParts([{id:'helix-beam'}],{name:'Helix Beam'});
+  const l=p.layers[0];
+  l.pose={x:8,y:-2,z:7,rx:18,ry:-6,rz:20,scale:.92};
+  l.travel={...beamRoute(l),outY:60,inY:-60};
+  return validate(p);
+}
+
 // Include both ends of a beam, a curved route and a hidden layer when
 // comparing native C++, WebAssembly and the managed engine players.
 export function beamFixture() {

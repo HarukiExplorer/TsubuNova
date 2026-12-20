@@ -57,7 +57,13 @@ Object.assign(curved.layers[2].travel,{outY:65,inX:8,inY:-42,inZ:22});
 const tube=beamFixture();
 tube.name='Cubic beam';
 tube.layers[0].travel={x:-100,y:0,z:10,toX:95,toY:6,toZ:15,lift:13,outY:90,inY:-80,inZ:34};
-projects.push(curved,tube);
+const placed=spatialFixture(),posedArt=textureFixture(),posedMesh=structuredClone(imported);
+const pose={x:52,y:-8,z:24,rx:20,ry:-7,rz:43,scale:1.1};
+for(const p of [placed,posedArt,posedMesh]) {
+  for(const l of p.layers) if(l.event!=='follow') l.pose=pose;
+}
+tube.layers[0].pose=pose;
+projects.push(curved,tube,placed,posedArt,posedMesh);
 const shifted=editProject(projects[1],{remove:[1]});
 shifted.layers[3].travel.toZ+=1;
 projects.push(shifted);

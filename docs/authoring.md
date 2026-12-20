@@ -226,6 +226,10 @@ The **Emitter path** section in the inspector moves a layer from its start to it
 
 Open **Cubic Bézier path** to offset the outgoing and incoming control points independently. For an S-shaped beam along X, set Start Y to 60 cm and End Y to −60 cm. Inspect from above and from the side. **Reset control points** keeps both endpoints and the original arc. Each handle component is limited to ±1,000 cm. The existing arc adds its lift at the midpoint. With handles at zero, older files play as before. Beam retargeting in a game replaces the authored curve with a straight segment until the target is cleared.
 
+### Transform a layer in three dimensions
+
+Use **3D transform** in the Full inspector. The pivot is the layer’s base height. A point is scaled around that pivot, rotated around X, Y and Z in order, and moved along world axes. Positions are in cm (±2,000), rotations in degrees (±180), and scale ranges from 0.05 to 10. **Reset transform** restores the original shape and path. A layer on Follow inherits its parent’s transform. Edit the parent to move them together. Local forces, collision geometry and the sound position travel with the layer. Camera lens masks have no 3D transform. Targeting a beam or a Cast in the player owns its launch and path until the target is cleared. Re-export after changing a transform before using Live Link.
+
 ## Make a loop
 
 Start with **Solar Vortex** or drop [Azure Helix](../examples/AzureHelix.tsubunova.json) into the viewport. Pause the preview, select the first layer and adjust the start and end colors. Increase **Trail** a little to turn points into ribbons. If the center turns white, reduce **Glow** before adding particles.

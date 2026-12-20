@@ -97,6 +97,10 @@ extern "C" {
                    float ax,float ay,float az,float bx,float by,float bz) {
         if(Slots>0) Layers[Slots-1].Route={true,{x,y,z},{tx,ty,tz},lift,false,{ax,ay,az},{bx,by,bz}};
     }
+    void setPose(float x,float y,float z,float scale,float ax,float ay,float az,
+                 float bx,float by,float bz,float cx,float cy,float cz) {
+        if(Slots>0) Layers[Slots-1].Pose={true,{x,y,z},scale,{ax,ay,az},{bx,by,bz},{cx,cy,cz}};
+    }
     unsigned char* setTexture() {
         if(Slots<1||Textures>=MaxTextures) return nullptr;
         Layer& L=Layers[Slots-1];
@@ -212,8 +216,12 @@ extern "C" {
                         const Vec delta=Output[q+1].Position-A.Position;
                         float radius=.5f*Root(delta.Dot(delta));
                         if(radius<.01f) continue;
-                        Gas[GasCount++]={S.world[m],radius,A.Color,A.Energy,
-                            S.velocity[m]*(L.Size/L.Life),Clamp01((A.Style-61.f)/.875f)};
+                        Vec center=S.world[m],velocity=S.velocity[m]*(L.Size/L.Life);
+                        if(L.Pose.Active) {
+                            center=L.Pose.World(center,L.Offset);
+                            velocity=L.Pose.Vector(velocity);
+                        }
+                        Gas[GasCount++]={center,radius,A.Color,A.Energy,velocity,Clamp01((A.Style-61.f)/.875f)};
                     }
                 }
             } else Sample(L,id,Time,Camera,emit,Lod);

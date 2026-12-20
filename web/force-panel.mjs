@@ -1,3 +1,4 @@
+import {layerSpace} from './pose.mjs';
 import {colliderPanel,drawCollider} from './collider-panel.mjs';
 import {tr} from './i18n.mjs';
 import {forceLimits,forceDefaults,forceProfile,forceProfiles} from './forces.mjs';
@@ -57,7 +58,7 @@ export function forcePanel(root,p,i,{el,button,slider,sync,record,refresh,notice
   }
 }
 
-export function drawGuides(canvas,physics,cam,w,h) {
+export function drawGuides(canvas,physics,cam,w,h,layer) {
   canvas.hidden=!physics||!guides;
   if(canvas.hidden) return;
   if(canvas.width!==w||canvas.height!==h) {canvas.width=w;canvas.height=h;}
@@ -65,7 +66,9 @@ export function drawGuides(canvas,physics,cam,w,h) {
   ctx.clearRect(0,0,w,h);
   const f={...forceDefaults,...physics},scale=w/Math.max(1,canvas.clientWidth);
   ctx.lineWidth=scale;
+  const space=layer?.pose?layerSpace(layer):null;
   function project([x,y,z]) {
+    if(space) [x,y,z]=space.world([x,y,z-layer.offset]);
     const dot=axis=>x*axis[0]+y*axis[1]+(z-cam.focus)*axis[2];
     const den=cam.span-dot(cam.eye)*cam.perspective;
     return den<cam.span*.065?null:[w*.5+h*dot(cam.right)/den,h*.5-h*dot(cam.up)/den];

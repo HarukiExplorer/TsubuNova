@@ -1,4 +1,12 @@
 export default {
+  "pose.title": "3D 변환",
+  "pose.move": "이동",
+  "pose.rotate": "회전",
+  "pose.scale": "크기",
+  "pose.reset": "변환 초기화",
+  "pose.lens": "렌즈 마스크는 카메라를 기준으로 하므로 변환할 수 없습니다.",
+  "pose.about": "회전 중심은 레이어의 시작 높이에 있습니다. 회전과 크기는 경로와 로컬 힘에도 적용됩니다.",
+  "pose.follows": "상위 레이어를 변환하면 연결된 방출기가 함께 움직입니다.",
   "path.cubic": "3차 베지어 경로",
   "path.offsets": "기존 곡선을 기준으로 두 제어점을 cm 단위로 옮깁니다. 시작 Y를 60, 끝 Y를 −60으로 설정하면 S자 곡선이 됩니다.",
   "path.start": "시작",

@@ -460,7 +460,7 @@ async function animate(now) {
         if(a) pair.draw(before,a,w,h,grid);
         draw(vertices,cam,w,h,grid);
         const active=displayed.layers[selected];
-        drawGuides($('force-guide'),details.showForces&&!active.locked&&active.physics,cam,w,h);
+        drawGuides($('force-guide'),details.showForces&&!active.locked&&active.physics,cam,w,h,active);
         $('backend').textContent=backend;
         if(redrawAxes) axes(cam);
         tickTime();frames++;

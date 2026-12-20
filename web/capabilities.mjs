@@ -8,7 +8,8 @@ import {tr} from './i18n.mjs';
 const requirements=[
   ['beam','motion.beam','4.7.0',layer=>layer.motion==='beam'],
   ['cast','cast.binding','4.7.0',layer=>!!layer.castRole],
-  ['path','path.cubic','4.7.0',layer=>hasHandles(layer.travel)]
+  ['path','path.cubic','4.7.0',layer=>hasHandles(layer.travel)],
+  ['pose','pose.title','4.7.0',layer=>!!layer.pose]
 ];
 const combinations=parts.filter(p=>p.group==='recipes').length;
 const features=requirements.map(([key])=>key);

@@ -1,4 +1,12 @@
 export default {
+  "pose.title": "3D 変形",
+  "pose.move": "移動",
+  "pose.rotate": "回転",
+  "pose.scale": "拡大率",
+  "pose.reset": "変形をリセット",
+  "pose.lens": "レンズマスクはカメラ基準のため変形できません。",
+  "pose.about": "基準点はレイヤーの開始高度です。回転と拡大率は軌道や力場にも反映されます。",
+  "pose.follows": "追従中のため、親レイヤーを変形して動かしてください。",
   "path.cubic": "3次ベジェ軌道",
   "path.offsets": "弧を基準に2つの制御点を cm で動かします。始点側 Y を 60、終点側 Y を −60 にすると S 字になります。",
   "path.start": "始点側",
