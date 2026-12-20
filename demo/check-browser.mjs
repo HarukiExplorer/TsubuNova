@@ -526,7 +526,7 @@ try {
   const warmth=inspector.getByRole('spinbutton',{name:'Smoke warmth',exact:true});
   await warmth.fill('-0.38');await warmth.press('Enter');
   assert.deepEqual(parseProject((await download('#save')).toString()).look.rig,{...rigs.amber,warmth:-.38});
-  await inspector.locator('select').selectOption('legacy');
+  await inspector.locator('select:has(option[value=legacy])').selectOption('legacy');
   assert.equal(await warmth.count(),0);
   assert.equal(await inspector.getByRole('button',{name:'Moonlit smoke'}).count(),0);
   // Add a double-sided ramp, edit its angle and replace it with a local mesh.
