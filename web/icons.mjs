@@ -1,4 +1,11 @@
 const paths = {
+  move:'M3 12h18M12 3v18M9 6l3-3 3 3M6 9l-3 3 3 3m3 3 3 3 3-3m3-9 3 3-3 3',
+  rotate:'M4 10a8 8 0 1 1 1 6M4 4v6h6M10 12h4m-2-2v4',
+  scale:'M4 12v8h8v-8H4zm9-1 7-7m-6 0h6v6',
+  curve3d:'M3 17h4v4H3zM17 3h4v4h-4zM5 17C6 5 18 19 19 7M4 5h4m-2-2v4m10 12h4m-2-2v4',
+  floor:'M3 20h18M12 3v13m-5-5 5 5 5-5',
+  magnet:'M5 4v10a7 7 0 0 0 14 0V4h-4v10a3 3 0 0 1-6 0V4zM5 9h4m6 0h4',
+  snap:'M4 4h16v16H4zM4 12h16M12 4v16M10 10h4v4h-4z',
   mix:'M2 9v6M6 5v14M10 2v20M14 7v10M18 4v16M22 9v6',
   flow:'M2 9h7v6H2zM15 3h7v6h-7zM15 15h7v6h-7zM9 12h3V6h3M12 12v6h3',
   tracks:'M3 5h10v4H3zM8 12h13v4H8zM3 19h8M17 3v18',

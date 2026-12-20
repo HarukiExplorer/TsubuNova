@@ -15,6 +15,7 @@ import {handoffHint} from './capabilities.mjs';
 import {saveFile,bindFiles} from './project-io.mjs';
 import {createAngleCheck,bindGeneration} from './generation.mjs';
 import {bindMcp} from './mcp-panel.mjs';
+import {bindGizmo} from './gizmo.mjs';
 import {bindTracks} from './tracks.mjs';
 import {bindProjects} from './projects.mjs';
 import {checkEdit} from './editing.mjs';
@@ -193,7 +194,7 @@ function sync() {
   preview(project);
 }
 function choose(i,cue) {
-  selected=i;
+  selected=i;invalidate();
   if(cue) {workspace.expand();details.select('animation');}
   renderLayers();inspector(cue);
   $('layers').children[i]?.scrollIntoView({block:'nearest'});
@@ -428,6 +429,8 @@ $('fullscreen').onclick=()=>{
   dirty=true;
 };
 new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
+const gizmo=bindGizmo({$,el,button,current,selected:()=>selected,marked:tracks.marked,preview,commit,invalidate,
+  clock,orbitMode,updatePlay,notice});
 const fastPreview=bindPreviewBudget($('fast-preview'),invalidate);
 let last,fpsStart,frames=0,previousFast=false;
 async function animate(now) {
@@ -463,6 +466,7 @@ async function animate(now) {
         drawGuides($('force-guide'),details.showForces&&!active.locked&&active.physics,cam,w,h,active);
         $('backend').textContent=backend;
         if(redrawAxes) axes(cam);
+        gizmo.draw(cam);
         tickTime();frames++;
       } else dirty=true;
     } catch(e) {clock.playing=false;updatePlay();notice(tr('main.renderFailed',{error:e.message}));}
@@ -625,7 +629,7 @@ document.addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&key==='s') {e.preventDefault();document.activeElement.blur();$('save').click();return;}
   if(e.target.matches('input:not([type=range]),select,textarea,[contenteditable]')) return;
-  if(views.keydown(e)||views.open) return;
+  if(views.keydown(e)||views.open||gizmo.keydown(e)) return;
   let action;
   if(e.ctrlKey||e.metaKey) action=key==='z'?(e.shiftKey?'redo':'undo'):key==='y'?'redo':null;
   else action=({' ':'play',home:'restart',f:'reset',g:'grid',t:'tracks',j:'projects',tab:'fullscreen',escape:document.body.classList.contains('wide')?'fullscreen':null})[key];

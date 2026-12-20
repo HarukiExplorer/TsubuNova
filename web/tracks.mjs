@@ -199,7 +199,7 @@ export function bindTracks({clock,source,current,selected,select,el,button,notic
     place(p);root.parentNode.scrollTop=pos;
   }
   $('edit').addEventListener('change',render);
-  return {render,reset,shown,cancel,tick(t) {
+  return {render,reset,shown,cancel,marked:()=>[...marked],tick(t) {
     graph.tick(t);
     if(!panel.hidden) strip.tick(t);
   }};

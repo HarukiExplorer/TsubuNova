@@ -1,0 +1,42 @@
+/* Geometry guides are siblings of the preview, never part of its pixels. */
+.simple-view #gizmo,.comparing #gizmo,.simple-view #gizmo-overlay,.simple-view #gizmo-tools,
+.comparing #gizmo-overlay,.comparing #gizmo-tools{display:none}
+#gizmo-overlay,#gizmo-guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gizmo-overlay.dragging{pointer-events:auto;touch-action:none}
+#gizmo-overlay .gizmo-knob{position:absolute;transform:translate(-50%,-50%);padding:0;width:22px;height:22px;
+  font:600 11px var(--mono);background:#131822eb;color:var(--knob);border:1.5px solid var(--knob);
+  box-shadow:0 1px 5px #04050a94;touch-action:none;pointer-events:auto;cursor:grab;border-radius:50%}
+#gizmo-overlay .gizmo-knob:empty{width:15px;height:15px;border-radius:4px;background:#fff5d2}
+#gizmo-overlay .gizmo-knob::before{content:"";position:absolute;inset:-4px;border-radius:50%}
+#gizmo-overlay .gizmo-knob:is(:hover,:focus-visible,.picked){background:var(--knob);color:#131822;z-index:1}
+#gizmo-overlay .gizmo-knob:active{cursor:grabbing}
+#gizmo-tools{position:absolute;bottom:58px;left:50%;transform:translateX(-50%);display:flex;align-items:center;
+  padding:4px;height:auto;max-width:calc(100% - 16px);background:#151820ed;border:1px solid #59617673;
+  box-shadow:0 5px 16px #05070969;border-radius:9px;gap:2px;white-space:nowrap;z-index:2}
+#gizmo-tools .gizmo-tool{width:30px;height:28px;flex-shrink:1;border-radius:5px}
+#gizmo-tools .gizmo-tool[aria-pressed=true],#gizmo[aria-pressed=true]{background:#ff985225;color:#ffb47d}
+.gizmo-caption{font-size:11px;font-weight:600;color:#f4c19c;padding:0 7px}
+.gizmo-divider{width:1px;height:18px;background:#ffffff24;margin:0 2px}
+.gizmo-points{font-size:11px;color:#d5dae8;padding:0 3px;max-width:88px;height:26px;appearance:auto}
+.gizmo-readout{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 6px);font:11px var(--mono);
+  border-radius:5px;background:#10121bdd;color:#dce3ef;padding:4px 8px;text-align:center;max-width:100%;white-space:normal;pointer-events:none}
+.gizmo-readout.issue{color:#ffab86}
+#gizmo-tools[hidden],#gizmo-overlay[hidden],#gizmo-tools [hidden],#gizmo-overlay [hidden]{display:none}
+/* Transient notices must not block the controls, even while paused. */
+#stage:has(#gizmo-tools:not([hidden])) #status{bottom:auto;top:60px;pointer-events:none}
+#stage{container-name:scene;container-type:inline-size}
+#stage .hud.top-left{max-width:calc(100% - 217px)}
+@container scene (max-width:560px) {
+  #gizmo-tools .gizmo-caption{display:none}
+  #gizmo-tools .gizmo-tool{width:26px}
+  #gizmo-tools{bottom:68px}
+  #gizmo-tools .gizmo-points{max-width:63px}
+}
+@container scene (max-width:470px) {
+  #stage:has(#gizmo-tools:not([hidden])) #status{top:96px}
+}
+@container scene (max-width:390px) {
+  #gizmo-tools{flex-wrap:wrap;width:max-content;justify-content:center}
+  #gizmo-tools .gizmo-tool{width:24px}
+  #gizmo-tools .gizmo-divider{display:none}
+}
