@@ -4,11 +4,11 @@ import {tr} from './i18n.mjs';
 import {timeline,follows,continuous,channels} from './timing.mjs';
 import {setGroup,members,lockLayers,moveKeys,resizeLayer,shiftLayers,soloPreview} from './editing.mjs';
 
-export function bindTracks({clock,source,current,selected,select,el,button,notice,commit,preview,seek,savePart}) {
+export function bindTracks({modal,updatePlay,clock,source,current,selected,select,el,button,notice,commit,preview,seek,savePart}) {
   const $=id=>document.getElementById(id);
   const panel=$('tracks-panel'),root=$('track-rows'),name=$('group-name'),toggle=$('tracks');
   const graph=bindEffectGraph({current,selected,select,el,button,notice,commit,seek,savePart});
-  const strip=bindTimeStrip({$,panel,clock,current,el,source,seek,commit,notice});
+  const strip=bindTimeStrip({modal,button,updatePlay,$,panel,clock,current,el,source,seek,commit,notice});
   const marked=new Set();
   let solo=[],drag;
   const chosen=()=>marked.size?[...marked]:[selected()];

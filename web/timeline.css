@@ -140,3 +140,22 @@
 #track-selection,.looping #time-strip:before{content:'';position:absolute;inset:1px var(--out) 0 var(--in);border-inline:1px solid #77d4da;background:#56c2c423;pointer-events:none}
 #tracks.has-range{box-shadow:inset 0 -2px #74c7cc}
 @media(max-width:800px){#marker-pick{max-width:106px}}
+
+.event-editor{display:grid;gap:10px;max-width:460px}
+.event-editor .cue-row{display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,1.65fr);gap:12px;align-items:center}
+.event-editor input:not([type=checkbox]),.event-editor select{box-sizing:border-box;width:100%;min-width:0;height:33px;padding:5px 9px;border:1px solid #414551;border-radius:5px;background:#111318;color:#f2f4f8;font:inherit;font-variant-numeric:tabular-nums}
+.event-editor select{appearance:auto;cursor:pointer}
+.event-editor input:focus-visible,.event-editor select:focus-visible{outline:2px solid #ff9c5b;outline-offset:1px}
+.event-editor .cue-row{color:#c6c9d2}
+.event-editor input[type=checkbox]{justify-self:start;width:16px;height:16px;margin:4px 0;accent-color:#ff9752}
+.event-editor code{padding:12px;border-radius:6px;background:#101115;color:#84e4cf;overflow-wrap:anywhere;user-select:all}
+.event-editor .hint{margin:0}
+.event-editor .hint[role=status]{color:#ffac80}
+.event-editor .buttons{flex-wrap:wrap;gap:7px;align-items:center}
+.event-editor #cue-clear{margin-right:auto}
+.strip-mark.game-cue:before{background:#6cdcc8}
+#marker-events{color:#8fe5d0}
+@media(max-width:520px){
+  .event-editor .cue-row{grid-template-columns:minmax(80px,1fr) minmax(0,1.25fr);gap:6px}
+  .event-editor .buttons{justify-content:flex-end}
+}
