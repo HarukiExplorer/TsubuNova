@@ -10,7 +10,7 @@
 
 *这五个特效使用 TsubuNova 的着色器和粒子制作。想动手试试？请下载[可以直接编辑的示例](#可以直接编辑的示例)。*
 
-TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需使用生成式 AI、编写代码、配置 API 密钥或安装游戏引擎和 Blender。也可以通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude。
+离线组合 256 个部件，或从 88 个组合示例开始。无需 API 密钥、Blender 或游戏引擎。
 
 ## 开始使用
 
@@ -19,53 +19,28 @@ TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需�
 - **Windows x64** — 完整解压 ZIP，双击 `TsubuNova.cmd`，浏览器会自动打开。
 - **macOS、Linux 或源码** — 使用 Node.js 22.15 或更高版本，在解压目录中运行 `node server.mjs`，然后[打开本地编辑器](http://127.0.0.1:4317/)。
 
-请使用支持 WebGL 2 的浏览器。默认界面为英文。点击顶部的 **English** 可切换到简体中文、日本語或 한국어。编辑时保持终端开启，按 Ctrl+C 停止服务。
-
-**v4.7.0 新功能** · 在[离子门](https://tsubunova-demo.h72067341.workers.dev/#beam)中弯曲光束，在[月光斩](https://tsubunova-demo.h72067341.workers.dev/#blade)中反转挥刀方向，或在**发射**中瞄准移动目标。切换到完整模式，试试[拖动 3D 手柄](guide.zh-CN.md#beams)。
-
-打开 PNG、WebP 或简单 SVG 并应用，选择**添加纹理动画**。把平铺次数调到 2，试试少量波纹。此功能仅限图片图层，编辑器和游戏共用 65 × 65 网格。
-
-选择**添加着色器 → 光冕**，旋转视角观察高光如何沿轮廓移动。同一面板还有**溶解、水流、光栅、星云**。在不透明网格上，这些材质会改变表面颜色与光照。
-
-**已启动编辑器？** 在本机打开示例，拖动画面旋转视角。
-
-[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam) · [Moon Cut](http://127.0.0.1:4317/#blade)
+请使用支持 WebGL 2 的浏览器。编辑时保持终端开启，按 Ctrl+C 退出。
 
 **只需要素材？** [预览全部 88 个组合示例](media/combinations.png)。v4.7.0 提供 [344 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [88 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
 
-使用 [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt) [校验下载文件](../CONTRIBUTING.md#verify-a-download)。从 v4.6.1 开始，还可验证每个文件的构建来源，包括 GitHub Actions 工作流和源代码提交。
-
-**[使用指南](guide.zh-CN.md)** · [更新日志](../CHANGELOG.md)
-
-## 制作第一个特效
-
-![在浏览器中用三个部件制作月之庭，回放保存的镜头运动并选择导出格式](media/studio.gif)
-
-三个部件会展开为五个可单独编辑的图层。[获取“月之庭”项目](../examples/MoonGarden.tsubunova.json)
-
-1. 选择**简洁 → 浏览组合 → 月之庭**。在完整模式下，也可从**部件 → 新建特效 → 组合示例**找到这张卡片。
-2. 开启 **SE**，拖动预览画面，观察花瓣如何围绕发光的花心弯曲。想让光点更柔和，可将“星尘”的 **开始时间** 设为 **0.8 秒**，把 **亮度** 调到 **0.4 倍**。
-3. 点击**应用**，三个部件会展开成五个可单独编辑的图层。试着改变花瓣的颜色，再切换到**完整 → 联动与曲线**，让参数随时间变化。
-4. 按空格键暂停，拖动视角，从侧面和上方观察花瓣。在下载版中，可用**质量检查**比较六个时刻、六个方向的效果。
-5. 点击 **保存** 下载可编辑的 `.tsubunova.json` 文件。切换作品前请先保存。**打开** 也支持旧版 `.flux.json` 文件。
-
-[更多操作示例](guide.zh-CN.md#motion)
+[验证下载文件](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
 ## 可以做什么？
 
-| 想实现的效果 | 可以这样做 |
-| --- | --- |
-| [用部件搭建特效](guide.zh-CN.md#parts) | 重新组合 **雷暴核心** 的部件并调整法术颜色。 |
-| [为图层和相机设置动画](guide.zh-CN.md#motion) | 在 **Pulse Relay** 的节点图中让火花跟随闪光触发。 |
-| [使用图像、模型和着色器](guide.zh-CN.md#art) | 导入 PNG、SVG、OBJ 或 GLB 并试用不同材质。 |
-| [混合音效并制作视频](guide.zh-CN.md#audio) | 试听冲击声、裁剪 WAV，保存带环绕镜头的视频。 |
-| [检查画质与性能](guide.zh-CN.md#quality) | 从六个角度观察轮廓并对比轻量版。 |
-| [导出到游戏](guide.zh-CN.md#export) | 保留效果 ID，更新游戏里的特效。 |
-| [保存、分享和使用 AI](guide.zh-CN.md#share) | 分享可编辑 PNG 或可复用的部件包。 |
+选择**简洁 → 浏览组合 → 月之庭**，改变花瓣的颜色、打开音效并旋转视角。
+
+![在浏览器中用三个部件制作月之庭，回放保存的镜头运动并选择导出格式](media/studio.gif)
+
+**在线试用** · [离子门](https://tsubunova-demo.h72067341.workers.dev/#beam) · [月光斩](https://tsubunova-demo.h72067341.workers.dev/#blade)
+
+**开发版** · 导入图片后选择**添加纹理动画**，或旋转观察**光冕**着色器的边缘高光。
+
+[用部件搭建特效](guide.zh-CN.md#parts) · [调整激光或光束的方向](guide.zh-CN.md#beams) · [为图层和相机设置动画](guide.zh-CN.md#motion) · [使用图像、模型和着色器](guide.zh-CN.md#art)<br>
+[混合音效并制作视频](guide.zh-CN.md#audio) · [检查画质与性能](guide.zh-CN.md#quality) · [导出到游戏](guide.zh-CN.md#export) · [保存、分享和使用 AI](guide.zh-CN.md#share)
+
+通过 [MCP](../mcp/README.md)，Codex 或 Claude 可使用客户端模型在本地制作、预览并导出。直连 OpenAI、Claude 或 Gemini 时，会将所选数据发送给服务商，可能产生费用。
 
 ## 把作品用到游戏里
-
-点击 **导出** 选择目标。如果游戏镜头会围绕特效移动，选择对应引擎的 3D 包。制作 2D 游戏或界面动画时，可以选择序列图集，把固定视角下的各帧排在一张透明 PNG 中。每个 ZIP 都包含项目文件，方便日后修改并导出其他格式。
 
 | 目标 | 导出内容 | 使用说明 |
 | --- | --- | --- |
@@ -74,15 +49,14 @@ TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需�
 | Godot 4.8 .NET | 可复用的 3D 场景、空间着色器和环绕预览（.NET 10 SDK） | [Godot 指南](../godot/INSTALL.txt) |
 | 序列图集 | 固定视角的透明 PNG 图集和 JSON 帧时间信息 | [制作指南](guide.zh-CN.md#export) |
 
-用 `SetTargetLocation` 瞄准光束，或每帧调用 `SetWeaponEndpoints(grip, tip)` 跟随刀刃。在**轨道 → 游戏事件**中将一段时间命名为 `release`，然后用 `TriggerEvent("release")` 播放。每个实例保留一组武器轨迹，命中位置由游戏提供。
-
 ## 可以直接编辑的示例
 
-![青色与金色的光带环绕紫色星光，构成 Aurora Weave](../examples/AuroraWeave.tsubunova.png)
+**Aurora Weave** · [可编辑 PNG](../examples/AuroraWeave.tsubunova.png) · [项目 JSON](../examples/AuroraWeave.tsubunova.json) · [Azure Helix 示例](../examples/AzureHelix.tsubunova.json)
 
-**Aurora Weave** · [可编辑 PNG](../examples/AuroraWeave.tsubunova.png) · [项目 JSON](../examples/AuroraWeave.tsubunova.json)
+在 TsubuNova 中打开原始 JSON 或可编辑 PNG。可编辑 PNG 包含所有图层，包括隐藏的图层。
 
-选择**帮助与快捷键 → 打开 Aurora Weave**，播放 8 秒循环。选择 **Silk → 编辑着色器 → 节点**，在下方菜单中选择 `wave`。将第一个输入值从 `0.49` 改为 `0.22`，光带的起伏会变得平缓。
+<details>
+<summary>可编辑项目与 GIF</summary>
 
 | **[Astral Bloom](../examples/AstralBloom.tsubunova.json)** | **[Solar Vortex](media/solar-vortex.tsubunova.json)** |
 | :---: | :---: |
@@ -90,58 +64,12 @@ TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需�
 | **[Crystal Vein](../examples/Stone.tsubunova.json)** | **[Spirit Bloom](media/spirit-bloom.tsubunova.json)** |
 | ![相机环绕带有蓝色晶脉的玄武岩](media/crystal-vein.gif) | ![青绿色粒子如喷泉般划出弧线](media/spirit-bloom.gif) |
 
-点击表格中的标题，下载原始 JSON 文件并拖入编辑器。转动视角，观察 Astral Bloom 的花瓣如何绽放。在 Crystal Vein 中，岩石静止不动，表面的亮光却会随角度变化。
-
-[Azure Helix 示例](../examples/AzureHelix.tsubunova.json)
-
-<details>
-<summary>从六个方向查看 Astral Bloom 的同一瞬间</summary>
-
-画面定格在 1.2 秒。上排为正面、右侧、背面，下排为左侧、俯视、仰视。
-
 ![从六个视角查看同一时刻的 Astral Bloom](media/astral-views.png)
 
-[相机检查](guide.zh-CN.md#quality)
-
 </details>
-
-## 用 AI 辅助创作（可选）
-
-> 让一颗蓝色水晶出现，半秒后在它周围放出紫色闪电。保持水晶清晰可见，别让火花挡住它。给我看正面和俯视效果。
-
-在连接了 MCP 的客户端里试试这段描述。也可以用编辑器的 AI 面板生成特效。勾选 **生成自定义着色器**，让 AI 设计新的动态表面图案。
-
-- **通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude** — 客户端中的模型可直接调用本地工具创建、预览、对比和导出项目。TsubuNova 无需额外的 API 密钥。使用编辑器顶部的 **MCP** 与同一台电脑上的客户端共享项目版本。
-- **外部聊天** — 复制生成的指令到聊天工具，再将返回的 JSON 粘贴到 TsubuNova 中。
-- **直接调用 API** — 在 **API 设置** 中选择 OpenAI、Claude 或 Gemini，设置模型并输入密钥。可以仅在服务器运行期间使用，也可以按 Windows 用户加密保存。还可参考[环境变量示例](../.env.example)。
-
-直接生成会将提示词和选定的输入发送给服务商。AI 优化还会发送预览帧，可能产生额外费用。编辑、本地检查和导出均可离线使用，无需密钥。
-
-在 Windows 上照常保存修订版本或导出 ZIP 即可。如果无法创建硬链接，程序会尝试通过 Windows PowerShell 在同一目录内移动文件。若两种方式都被阻止，保存会失败且不会覆盖已有文件。 在此期间，MCP 仍可处理其他请求。每个文件的移动最多等待 10 秒，游戏 ZIP 和清单分别保存。
-
-## 分享你的作品
-
-**请以文件形式发送原始 PNG。** 图片包含整个项目、隐藏图层、名称、着色器代码和封面视角。缩放或转发可能使项目数据丢失。API 设置、参考素材和本地历史不会随图片共享。
-
-做出了魔法、天气或其他有趣的特效？欢迎带上 **#TsubuNova** 分享一段短视频。如果希望把作品作为可复用的示例贡献给项目，请在[拉取请求](../CONTRIBUTING.md)中附上可编辑的 JSON、预览图和相机角度。
-
-提交部件后，在拉取请求中查看 **Checks → Review instructions**。合并前需要仓库所有者批准最新提交。
 
 ## 相关资料
 
 - [使用指南](guide.zh-CN.md) · [创作参考手册（英文）](authoring.md) · [更新日志](../CHANGELOG.md)
 - [MCP 设置和工具列表](../mcp/README.md) · [开发与测试](../CONTRIBUTING.md)
 - [MIT 许可证](../LICENSE) · [第三方依赖许可声明](../mcp/THIRD-PARTY.txt) · [预览音效来源](../web/SOUND-CREDITS.md)
-
-<details>
-<summary>从源码开发</summary>
-
-安装开发依赖后可运行 `npm run lint`、`npm run typecheck` 和 `npm run test:coverage`。浏览器与 C# 检查另需 Chrome 和 .NET。
-
-完成[浏览器测试准备](../CONTRIBUTING.md#check-the-local-editor)后，运行 `node demo/check-editor.mjs` 查看各面板的测试结果。Chrome 使用临时配置和合成音频。
-
-使用 Node 24 和[指定版本的 Wrangler](../demo/package.json) [在本地预览网页版](../CONTRIBUTING.md#check-the-web-demo)。打开本地服务器上的 `/#beam` 即可试用离子门，无需 Cloudflare 账号，也无需部署。
-
-[JavaScript 检查](../CONTRIBUTING.md#check-javascript) · [C# 构建](../CONTRIBUTING.md#check-the-managed-export)
-
-</details>
