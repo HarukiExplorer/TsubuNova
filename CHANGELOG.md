@@ -6,7 +6,10 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+## [v4.6.1](https://github.com/HarukiExplorer/tsubunova/releases/tag/v4.6.1) · 2026-12-20
+
 - A trimmed flipbook now sets `loop: false` in `Atlas.json`. A full-length export follows the original loop setting. The embedded project stays editable with its original settings. Thanks to [@javadavado-svg](https://github.com/HarukiExplorer/tsubunova/pull/81).
+- Find startup steps and task guides in [English](docs/guide.md), [日本語](docs/guide.ja.md), [简体中文](docs/guide.zh-CN.md) and [한국어](docs/guide.ko.md).
 - The release workflow builds and tests all four ZIPs. New version tags from the owner produce a draft with verified build provenance for each ZIP and the checksum file. [Verify a download](CONTRIBUTING.md#verify-a-download).
 - The local editor and ZIP builder share one browser file list. The test suite checks imports, worker files, styles and HTTP responses before shipping.
 - The desktop Chrome checks now exercise every panel across two isolated sessions and report function counts for each session.

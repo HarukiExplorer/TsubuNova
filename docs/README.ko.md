@@ -27,9 +27,9 @@ WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어
 
 **소재만 필요하신가요?** 두 버전 모두 모든 파츠와 조합 예제를 포함합니다. [예제 72개를 한눈에 보거나](media/combinations.png) [편집 가능한 작품 312개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)를 내려받아 `index.ko.html`에서 골라 보세요. 이미지가 필요하면 각각 64프레임으로 구성된 [투명 PNG 시트 72개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 바로 쓸 수 있습니다.
 
-[SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)로 [다운로드한 파일을 확인](../CONTRIBUTING.md#verify-a-download)하세요. v4.6.0 이후 GitHub Actions로 만든 배포 파일은 빌드 출처도 검증할 수 있습니다.
+[SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)로 [다운로드한 파일을 확인](../CONTRIBUTING.md#verify-a-download)하세요. v4.6.1부터는 각 파일을 만든 GitHub Actions 워크플로와 소스 커밋도 확인할 수 있습니다.
 
-**v4.6.0 새 기능** · **간편 → 조합 둘러보기**로 시작하세요. **전체**에서 여러 키를 함께 옮겨 빛과 소리의 타이밍을 맞추고 게임용 파일에 믹스를 담을 수 있습니다. [달의 정원으로 시작하기](#첫-효과-만들기).
+**v4.6.1 수정 사항** · 다운로드 버전의 [내보내기 → 플립북](guide.ko.md#export)에서 구간을 줄여 내보내면 `Atlas.json`에 `loop: false`가 기록됩니다. 전체 구간을 내보내면 프로젝트의 반복 설정이 유지됩니다.
 
 **[사용 가이드](guide.ko.md)** · [변경 기록](../CHANGELOG.md)
 
