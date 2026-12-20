@@ -200,5 +200,6 @@ API による生成では、指示と選択した入力をサービスに送信�
 - [制作・シェーダー・動画出力](authoring.md) · [Azure Helix の作例](../examples/AzureHelix.tsubunova.json)
 - ソースから試す場合は、開発環境を準備して `npm run test:coverage` を実行すると、Node のテストで未計測のモジュールを確認できます。ローカル版の画面は別途 [Chrome で確認](../CONTRIBUTING.md#check-the-local-editor)できます。
 - ソースから共通の C# シミュレーションと Godot スクリプトを確認するには、.NET 10 で[検証用プロジェクトをビルド](../CONTRIBUTING.md#check-the-managed-export)します。エンジンは起動しません。
+- ソースを変更したら、開発環境で `npm run lint` と `npm run typecheck` を実行します。型検査は[対象モジュール](../CONTRIBUTING.md#check-javascript)から段階的に進めています。
 - [MCP の設定とツール一覧](../mcp/README.md) · [開発とテスト](../CONTRIBUTING.md)
 - [MIT ライセンス](../LICENSE) · [同梱ライブラリのライセンス](../mcp/THIRD-PARTY.txt) · [試聴用効果音のクレジット](../web/SOUND-CREDITS.md)
