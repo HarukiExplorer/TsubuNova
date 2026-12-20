@@ -70,6 +70,7 @@ godot/TsubuNovaEffect.cs
 godot/TsubuNovaEffect.tscn
 godot/TsubuNovaPreview.csproj.in
 godot/project.godot.in
+jsconfig.json
 lib/ai.mjs
 lib/bake.mjs
 lib/card.mjs
