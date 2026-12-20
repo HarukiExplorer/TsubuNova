@@ -121,6 +121,8 @@ TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需�
 
 做出了魔法、天气或其他有趣的特效？欢迎带上 **#TsubuNova** 分享一段短视频。如果希望把作品作为可复用的示例贡献给项目，请在[拉取请求](../CONTRIBUTING.md)中附上可编辑的 JSON、预览图和相机角度。
 
+提交部件后，在拉取请求中查看 **Checks → Review instructions**。合并前需要仓库所有者批准最新提交。
+
 ## 相关资料
 
 - [使用指南](guide.zh-CN.md) · [创作参考手册（英文）](authoring.md) · [更新日志](../CHANGELOG.md)

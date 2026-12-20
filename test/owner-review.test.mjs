@@ -1,11 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {ownerApproved} from '../scripts/check-owner-review.mjs';
 
 const owner={id:51,type:'User'},other={id:99,type:'User'};
 const head='a'.repeat(40),old='b'.repeat(40);
 const event=(user=other)=>({repository:{owner},pull_request:{number:3,user,head:{sha:head}}});
 const review=(user=owner,state='APPROVED',commit_id=head)=>({user,state,commit_id});
+
+test('External PR opens cannot report a skipped or failed required review check',()=>{
+  const yaml=readFileSync(new URL('../.github/workflows/owner-review.yml',import.meta.url),'utf8');
+  const gate="(github.event_name == 'pull_request_review' || github.event.pull_request.user.id == github.event.repository.owner.id)";
+  assert.ok(yaml.includes("name: ${{ "+gate+" && 'Owner approval' || 'Review instructions' }}"));
+  assert.equal(yaml.split("if: env.OWNER_PR != 'true' && "+gate).length,3);
+  assert.match(yaml,/types: \[submitted, dismissed, edited\]/);
+  assert.match(yaml,/group: owner-review-.*github.event_name.*github.event.pull_request.head.sha/);
+  assert.match(yaml,/ref: \$\{\{ github.event.pull_request.base.sha \}\}/);
+  assert.doesNotMatch(yaml,/pull_request_target|: write|github.actor/);
+});
 
 test('Only owner-authored PRs qualify without reviews, independent of the run initiator',async()=>{
   assert.ok(await ownerApproved(event(owner),()=>assert.fail()));

@@ -121,6 +121,8 @@ On Windows, save a revision or export a ZIP as usual. If hard links are unavaila
 
 Made a spell, a weather effect or something unexpected? Share a short clip with **#TsubuNova**. To contribute a reusable effect, include the editable JSON, a preview and the camera angle in your [pull request](CONTRIBUTING.md).
 
+When contributing a part, open **Checks → Review instructions** on your pull request. The owner must approve the latest commit before merging.
+
 ## Project resources
 
 - [Browse the guide](docs/guide.md) · [Technical reference](docs/authoring.md) · [All changes](CHANGELOG.md)
