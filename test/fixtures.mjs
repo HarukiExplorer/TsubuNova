@@ -4,6 +4,11 @@ import {finishes} from '../web/model-panel.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {lookDefaults,validate} from '../web/project.mjs';
 
+export function meshFixture() {
+  return {name:'example.obj',mimeType:'text/plain',
+    buffer:Buffer.from('v 0 0 1\nv 0 -1 0\nv 1 0 0\nv -1 1 0\nf 1 2 3\nf 1 3 4\nf 1 4 2\nf 2 4 3')};
+}
+
 // Independent of the editor's catalog. A stationary mesh tests the gas obstacle,
 // a marker tests linked start times, and a separate pulse tests the field cache.
 export function spatialFixture() {
