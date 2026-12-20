@@ -46,10 +46,13 @@ int main() {
     using namespace TsubuNova;
     bool testedBeam=false;
     for(const auto& Clip:Library) if(Clip.Layers[0].Path==Motion::Beam) {
+        const Travel Original=Clip.Layers[0].Route;
         testedBeam=true;
         for(Vec Target:{Vec{40,315,143},Vec{0,0,-245},Vec{}}) {
             const Placement P(1.5f,Clip.Focus,false,true,Target);
             const auto Beam=P.Bind(Clip.Layers[0],Clip.Binding(0));
+            assert(Beam.Route.Active && Beam.Route.Outgoing.Dot(Beam.Route.Outgoing)==0.f);
+            assert(Beam.Route.Lift==0.f && Beam.Route.Incoming.Dot(Beam.Route.Incoming)==0.f);
             int Q=0;
             Sample(Beam,Clip.Seed,.75f,Camera,[&](Vertex A,Vertex B,Vertex C,Vertex D) {
                 if(Target.Dot(Target)==0.f) assert(A.Energy==0.f);
@@ -59,7 +62,8 @@ int main() {
                 }
                 ++Q;
             });
-            assert(Q==BeamQuads && !Clip.Layers[0].Route.Active);
+            assert(Q==BeamQuads && Clip.Layers[0].Route.Active==Original.Active);
+            assert(Clip.Layers[0].Route.Outgoing.Y==Original.Outgoing.Y);
         }
     }
     assert(testedBeam);

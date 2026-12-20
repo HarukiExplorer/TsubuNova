@@ -1,4 +1,9 @@
 export default {
+  "path.cubic": "3次ベジェ軌道",
+  "path.offsets": "弧を基準に2つの制御点を cm で動かします。始点側 Y を 60、終点側 Y を −60 にすると S 字になります。",
+  "path.start": "始点側",
+  "path.end": "終点側",
+  "path.clear": "制御点をリセット",
   "cast.binding": "発射と着弾の連動",
   "cast.hit": "発射と着弾が連動しています。ChargeComplete() で発射し、Hit() で着弾します。",
   "cast.launch": "発射のみ有効です。Hit() を使うには、有効な着弾レイヤーを発射体の終了に接続してください。",

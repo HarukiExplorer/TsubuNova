@@ -24,6 +24,7 @@ class CompareTsubuNova {
             }
             bool testedBeam=false;
             foreach(var clip in Library.Clips) if(clip.Layers[0].Path==MotionId.Beam) {
+                var original=clip.Layers[0].Route;
                 testedBeam=true;
                 var frame=new Vertex[clip.VertexCount];
                 foreach(var target in new[]{new V(40,315,143),new V(0,0,-245),new V()}) {
@@ -32,7 +33,10 @@ class CompareTsubuNova {
                     int k=(RuntimeLimits.BeamSections-1)*(RuntimeLimits.BeamSides+1)*4;
                     var a=place.Point((frame[0].Position+frame[1].Position)*.5f);
                     var b=place.Point((frame[k+2].Position+frame[k+3].Position)*.5f)-target;
-                    if(clip.Layers[0].Route.Active || (target.Dot(target)==0f ? frame[0].Energy!=0f :
+                    var route=place.Bind(clip.Layers[0],clip.Binding(0)).Route;
+                    if(!route.Active||route.Lift!=0f||route.Outgoing.Dot(route.Outgoing)!=0f||route.Incoming.Dot(route.Incoming)!=0f||
+                       clip.Layers[0].Route.Active!=original.Active||clip.Layers[0].Route.Outgoing.Y!=original.Outgoing.Y||
+                       (target.Dot(target)==0f ? frame[0].Energy!=0f :
                        frame[0].Energy<=0f || a.Dot(a)>.00001f || b.Dot(b)>.00001f))
                         throw new System.Exception("Incorrect beam target");
                 }

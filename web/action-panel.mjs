@@ -1,7 +1,7 @@
 import {tr} from './i18n.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {shotLimits,shotDefaults,buildShot,elements} from './action.mjs';
-import {positionAt,previewStep,travelKeys,beamRoute} from './timing.mjs';
+import {positionAt,previewStep,travelKeys,handleKeys,beamRoute} from './timing.mjs';
 import {validate} from './project.mjs';
 
 const $=id=>document.getElementById(id);
@@ -65,6 +65,21 @@ export function editTravel(root,layer,p,{button,slider,el,sync,record,refresh,no
     const label=key==='lift'?tr('action.arc'):tr(key.startsWith('to')?'travel.to':'travel.from')+' '+key.at(-1).toUpperCase();
     block.append(slider(state,key,[label,-1000,1000,.1,'cm'],edit,record));
   }
+  const cubic=el('details','path-block');
+  cubic.id='path-handles';
+  cubic.append(el('summary','',tr('path.cubic')),el('p','spatial-help',tr('path.offsets')));
+  for(const key of handleKeys) {
+    const label=tr(key.startsWith('out')?'path.start':'path.end')+' '+key.at(-1);
+    const row=slider(state,key,[label,-1000,1000,.1,'cm'],edit,record);
+    row.dataset.handle=key;
+    cubic.append(row);
+  }
+  const reset=button(tr('path.clear'),()=>{
+    if(!layer.travel) return;
+    for(const key of handleKeys) delete state[key];
+    edit();record();refresh();
+  },'code-edit','undo');
+  reset.id='path-clear';cubic.append(reset);block.append(cubic);
   block.append(button(tr(beam?'beam.center':'travel.remove'),()=>{
     delete layer.travel;sync();record();refresh();
   },'code-edit','undo'));

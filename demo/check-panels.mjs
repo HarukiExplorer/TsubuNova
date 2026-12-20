@@ -24,8 +24,16 @@ export async function checkPanels(page) {
   assert.equal(centered.shape,'star');
   assert.equal(centered.count,1);
   await page.click('#beam-aim');
-  const inputs=page.locator('#beam-endpoints input[type=number]');
+  const inputs=page.locator('#beam-endpoints > .params input[type=number]');
   assert.equal(await inputs.count(),7);
+  assert.equal(await page.locator('#path-handles input[type=number]').count(),6);
+  await page.click('#path-handles summary');
+  const outgoing=page.locator('[data-handle=outY] input[type=number]');
+  await outgoing.fill('60');
+  await outgoing.press('Enter');
+  assert.equal((await save()).layers.at(-1).travel.outY,60);
+  await page.click('#path-clear');
+  assert.equal((await save()).layers.at(-1).travel.outY,undefined);
   assert.equal(Number(await inputs.first().inputValue()),-centered.radius/2);
   await inputs.nth(4).fill('98');
   await inputs.nth(4).press('Enter');
@@ -33,7 +41,7 @@ export async function checkPanels(page) {
   assert.equal((await save()).layers.at(-1).travel.toY,98);
   await page.click('#undo');
   assert.equal((await save()).layers.at(-1).travel.toY,0);
-  await page.click('#beam-endpoints button');
+  await page.click('#beam-endpoints > button');
   assert.deepEqual((await save()).layers.at(-1),centered);
   await page.click('#remove');
   assert.deepEqual(await save(),original);

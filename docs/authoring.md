@@ -224,6 +224,8 @@ Use **Use current effect on hit** to copy your project as the impact. The shot a
 
 The **Emitter path** section in the inspector moves a layer from its start to its end over its lifetime. Coordinates are local offsets in centimeters, with Z up and extra arc height at the midpoint. Particle motion and forces remain relative to the moving emitter. Progress curves can retime particles without changing the travel clock. This control excludes rocks, volumes, debris and the lens. A path applies once, even if particles cycle.
 
+Open **Cubic Bézier path** to offset the outgoing and incoming control points independently. For an S-shaped beam along X, set Start Y to 60 cm and End Y to −60 cm. Inspect from above and from the side. **Reset control points** keeps both endpoints and the original arc. Each handle component is limited to ±1,000 cm. The existing arc adds its lift at the midpoint. With handles at zero, older files play as before. Beam retargeting in a game replaces the authored curve with a straight segment until the target is cleared.
+
 ## Make a loop
 
 Start with **Solar Vortex** or drop [Azure Helix](../examples/AzureHelix.tsubunova.json) into the viewport. Pause the preview, select the first layer and adjust the start and end colors. Increase **Trail** a little to turn points into ribbons. If the center turns white, reduce **Glow** before adding particles.

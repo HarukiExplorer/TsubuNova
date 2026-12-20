@@ -38,7 +38,8 @@
         u=u<0.0f?0.0f:u>1.0f?1.0f:u;
         TRAVEL_VECTOR p=Route.From*(1.0f-u)+Route.To*u;
         p.Z+=4.0f*Route.Lift*u*(1.0f-u);
-        return p;
+        float d=1.0f-u;
+        return p+Route.Outgoing*(3.0f*d*d*u)+Route.Incoming*(3.0f*d*u*u);
     }
     ANIMATE_SIGNATURE {
         Layer l=SELF;

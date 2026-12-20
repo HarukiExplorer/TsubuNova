@@ -77,6 +77,13 @@ try {
   await page.selectOption('#beam-profile','shard');
   await page.clock.runFor(48);
   assert.equal(await page.inputValue('#beam-profile'),'shard');
+  if(await page.locator('#beam-aim').count()) await page.click('#beam-aim');
+  await page.click('#path-handles summary');
+  const bend=page.locator('[data-handle=outY] input[type=number]');
+  await bend.fill('60');await bend.press('Enter');
+  await page.click('#path-clear');
+  await page.click('#path-handles summary');
+  assert.equal(await bend.inputValue(),'0');
   await page.click('#export');
   assert.match(await page.textContent('#handoff-note'),/4\.7\.0/);
   await page.click('#close');

@@ -1,4 +1,9 @@
 export default {
+  "path.cubic": "三次贝塞尔路径",
+  "path.offsets": "以弧线为基准，按厘米移动两个控制点。将起点侧 Y 设为 60、终点侧 Y 设为 −60 可获得 S 形。",
+  "path.start": "起点侧",
+  "path.end": "终点侧",
+  "path.clear": "重置控制点",
   "cast.binding": "施法绑定",
   "cast.hit": "施法已绑定。调用 ChargeComplete() 发射，调用 Hit() 播放命中效果。",
   "cast.launch": "仅可发射。要启用 Hit()，请将已启用的命中图层连接到弹体结束事件。",
