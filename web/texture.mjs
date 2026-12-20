@@ -5,6 +5,11 @@ import {tr} from './i18n.mjs';
 // and engine packs never need to decode or retain the original image file.
 export const textureSide=runtime.TextureSteps+1,textureLength=4*textureSide*textureSide;
 export const textureQuads=(textureSide-1)**2,textureLimit=runtime.MaxTextures;
+// One duration moves by a whole number of tiles or mirrored round trips.
+export const flowLimits=Object.freeze({tiles:[1,4,1],u:[-4,4,1],v:[-4,4,1],ripple:[0,1,.01]});
+export const flowDefaults=Object.freeze({tiles:1,u:1,v:0,ripple:.25,mirror:true});
+export const flowFields=Object.fromEntries(Object.entries(flowLimits).map(([key,[minimum,maximum,step]])=>
+  [key,{type:step===1?'integer':'number',minimum,maximum}]));
 export function readTexture(value) {
   if(typeof value==='string'&&value.length===textureLength&&/^[A-Za-z0-9+/]+$/.test(value))
     return Uint8Array.from(atob(value),c=>c.charCodeAt(0));

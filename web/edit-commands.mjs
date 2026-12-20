@@ -18,7 +18,7 @@ function changeLayer(project,layer,patch) {
   if(motion&&motion!==layer.motion) {
     if(replacement.motion==='horizon') delete replacement.pose;
     if(replacement.motion!=='rock') delete replacement.mesh;
-    if(replacement.motion!=='shader') delete replacement.texture;
+    if(replacement.motion!=='shader') {delete replacement.texture;delete replacement.flow;}
     if(!carriesTravel(replacement)) delete replacement.travel;
     if(!carriesForces(replacement)) delete replacement.physics;
     if(replacement.motion==='blade') Object.assign(replacement,centeredBlade(project));

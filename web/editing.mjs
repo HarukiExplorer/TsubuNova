@@ -142,7 +142,7 @@ export function mergeEdit(base,candidate,indices) {
     if(base.look[key]!==undefined) (next.look??={...base.look})[key]=base.look[key];
   }
   for(const i of targets??candidate.layers.keys()) {
-    const {group,locked,mesh,texture,tessellation,travel,castRole,pose,sfx,...data}=structuredClone(candidate.layers[i]);
+    const {group,locked,mesh,texture,flow,tessellation,travel,castRole,pose,sfx,...data}=structuredClone(candidate.layers[i]);
     const old=base?.layers[i];
     // Provider responses only model linear and smooth segments. Keep the
     // entire hand-tuned channel so a control never moves to a different span.
@@ -158,6 +158,7 @@ export function mergeEdit(base,candidate,indices) {
     if(old?.texture) {
       if(data.motion!=='shader') throw Error(tr('tex.shader'));
       data.texture=old.texture;
+      if(old.flow) data.flow={...old.flow};
     }
     if(old?.mesh) {
       if(data.motion!=='rock') throw Error(tr('model.rock'));
