@@ -72,6 +72,7 @@ internal static class RuntimeLimits {
     internal const int TextureSteps = 64;
     internal const int ShaderSlots = 32;
     internal const int RockShaderBase = 128;
+    internal const int FacingFlag = 256;
     internal const int ProfileStride = 4;
     internal const int MediumSectors = 72;
     internal const int MediumRings = 12;
@@ -802,12 +803,13 @@ internal static class RuntimeLimits {
 
     static Vertex SurfacePoint(V center,V axisX,V axisY,V axisZ,V tint,
             float energy,float style,int profile,float depth,float phase,float spin,
-            float side,int sector,int ring,bool shader,int sectors,int rings,float morph) {
+            float side,int sector,int ring,bool shader,int sectors,int rings,float morph,V eye,bool facing) {
         float uGrid=sector-(sector%2)*morph;
         float vGrid=ring-(ring%2)*morph;
         float a=sector==sectors?0.0f:Tau*uGrid/sectors;
         float f=vGrid/rings;
         float h,r,uv,angle=a+spin;
+        float radial=0.0f,tangent=0.0f,axial=0.0f;
         if(profile==ProfileId.Petals) {
             float wave=Cos(3.0f*(a+0.50f*f)+phase+0.18f*Sin(6.0f*f+phase)+side*0.58f);
             float tilt=depth*(0.55f+0.62f*wave+0.06f*f)*(0.23f+0.77f*Fade(f*3.4f));
@@ -815,10 +817,29 @@ internal static class RuntimeLimits {
             h=side*f*Sin(tilt);
             r=f*Cos(tilt);
             angle+=side*(0.04f+0.22f*f);
+            if(facing) {
+                // Analytic tangents of the folded sheet in the radial,
+                // angular and axial basis. Divide the angle derivative by
+                // f before crossing so it stays defined at the center.
+                float bend=6.0f*f+phase;
+                float dw=-Sin(3.0f*(a+0.50f*f)+phase+0.18f*Sin(bend)+side*0.58f);
+                float ramp=0.23f+0.77f*Fade(f*3.4f);
+                float k=f*3.4f;
+                float slope=k>=1.0f?0.0f:0.77f*3.4f*6.0f*k*(1.0f-k);
+                float phiA=side*depth*1.86f*dw*ramp;
+                float phiF=side*depth*((0.62f*dw*(1.5f+1.08f*Cos(bend))+0.06f)*ramp
+                             +(0.55f+0.62f*wave+0.06f*f)*slope);
+                float twist=f*(phiF-side*0.22f*phiA);
+                float c=Cos(tilt),s=side*Sin(tilt);
+                radial=-c*(s+twist*c);
+                tangent=-phiA;
+                axial=c*(c-twist*s);
+            }
         } else {
             float latitude=Tau*0.25f*f;
             uv=r=ring==rings?1.0f:Sin(latitude);
             h=ring==rings?0.0f:side*depth*Cos(latitude);
+            if(facing) {radial=r*depth;axial=ring==rings?0.0f:side*Cos(latitude);}
         }
         // A pressure wave rolls out in three dimensions. Displace both
         // halves together to keep a continuous equator at the shock front.
@@ -828,6 +849,14 @@ internal static class RuntimeLimits {
         // Red carries signed depth in [0,1] on the same channel as a rock's
         // local Z. Blue carries the animated tint blend. Wave uses normal RGB.
         if(shader) tint.X=0.5f+0.25f*h;
+        if(facing) {
+            // Keep the signed dot until after raster interpolation. Taking
+            // the absolute value here would split the rim at the silhouette.
+            float ca=Cos(angle),sa=Sin(angle);
+            V normal=axisX*(ca*radial-sa*tangent)+axisY*(sa*radial+ca*tangent)+axisZ*axial;
+            float nn=normal.Dot(normal);
+            tint.Y=nn>0.00000001f?0.5f+0.5f*normal.Dot(eye)/Root(nn):1.0f;
+        }
         float u=uv*Cos(a),v=uv*Sin(a);
         if(!shader&&style>=14.0f) {
             // The legacy veil shader reads a skewed ellipse. Undo that
@@ -840,7 +869,7 @@ internal static class RuntimeLimits {
     }
 
     static void SurfaceMesh(V center,V axisX,V axisY,V axisZ,V tint,float energy,float style,
-            int profile,float depth,float phase,float spin,bool shader,float lod,Vertex[] vertices,ref int n) {
+            int profile,float depth,float phase,float spin,bool shader,float lod,V eye,bool facing,Vertex[] vertices,ref int n) {
         int grid=profile/RuntimeLimits.ProfileStride;
         int sectors=SectorsFor(grid),rings=RingsFor(grid);
         int allocated=2*sectors*rings;
@@ -856,11 +885,11 @@ internal static class RuntimeLimits {
         }
         for(int side=-1;side<=1;side+=2) {
             for(int sector=0;sector<sectors;sector++) {
-                Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader,sectors,rings,morph);
+                Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader,sectors,rings,morph,eye,facing);
                 Vertex b=a;
                 for(int ring=1;ring<=rings;ring++) {
-                    Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader,sectors,rings,morph);
-                    Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader,sectors,rings,morph);
+                    Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader,sectors,rings,morph,eye,facing);
+                    Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader,sectors,rings,morph,eye,facing);
                     vertices[n++]=a;vertices[n++]=b;vertices[n++]=c;vertices[n++]=d;
                     a=d;b=c;
                 }
@@ -1241,7 +1270,9 @@ internal static class RuntimeLimits {
                     bool curved=(custom||l.Path==MotionId.Wave)&&l.Profile!=ProfileId.Plane;
                     bool horizon=l.Path==MotionId.Horizon;
                     float d=1f-clock,r=l.Radius*(custom?1f:horizon?3.95f*mass:ground?.52f+.48f*Fade(clock*6f):1.12f*(1f-d*d*d));
-                    int mount=custom?l.Sprite/RuntimeLimits.ShaderSlots:0;
+                    bool facing=custom&&(l.Sprite&RuntimeLimits.FacingFlag)!=0;
+                    int mount=custom?(l.Sprite%RuntimeLimits.FacingFlag)/RuntimeLimits.ShaderSlots:0;
+                    V normalEye=facing?BeamCross(right,up):default(V);
                     V hor=new V(r,0,0),ver=new V(0,0,r),c=new V(0,0,l.Offset);
                     if(ground||mount==1||(l.Path==MotionId.Wave&&l.Sprite!=ShapeId.Mist)) ver=new V(0,r,0);
                     if(mount==3) hor=new V(0,r,0);
@@ -1254,6 +1285,7 @@ internal static class RuntimeLimits {
                     }
                     float energy=l.Glow*(custom?1f:horizon?Fade(mass*8f):ground?Fade(clock*9f)*Fade(d*1.6f):Fade(clock*45f)*d*d);
                     V tint=custom?new V(.5f,0,l.Curve(ChannelId.Color,Clamp((time-l.Delay)/l.Life),clock)):l.Start*d+l.End*clock;
+                    if(facing&&!curved) tint.Y=.5f+.5f*normalEye.Dot(BeamUnit(BeamCross(hor,ver),normalEye));
                     float kind=(custom?16f+l.Sprite%RuntimeLimits.ShaderSlots:horizon?8f:ground?11f:l.Sprite==ShapeId.Mist?14f:9f)+clock*.875f*(horizon?Clamp(l.Life*.29f):1f);
                     if(curved||l.Texture!=null) {
                         V axis=mount==3?new V(r,0,0):(mount==1||(l.Path==MotionId.Wave&&l.Sprite!=ShapeId.Mist))?new V(0,0,r):new V(0,r,0);
@@ -1262,7 +1294,7 @@ internal static class RuntimeLimits {
                             TextureMesh(c,hor,ver,axis,color,energy,kind,l.Profile,l.Depth,clock*Tau,clock*Tau*l.Turns,l.Texture,vertices,ref n);
                             continue;
                         }
-                        SurfaceMesh(c,hor,ver,axis,tint,energy,kind,l.Profile,l.Depth,clock*Tau,clock*Tau*l.Turns,custom,lod,vertices,ref n);
+                        SurfaceMesh(c,hor,ver,axis,tint,energy,kind,l.Profile,l.Depth,clock*Tau,clock*Tau*l.Turns,custom,lod,normalEye,facing,vertices,ref n);
                         continue;
                     }
                     vertices[n++]=new Vertex(c-hor-ver,-1,-1,tint,energy,kind);

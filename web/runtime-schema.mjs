@@ -19,7 +19,7 @@ export const runtime=Object.freeze({
   ...beam,BeamQuads:beam.BeamSections*(1+beam.BeamSides)+2+beam.BeamRings+beam.BeamSparks,
   MaxLayers:24,MaxParticles:8192,MaxKeys:32,MaxSpatial:6,MaxTextures:3,
   MaxSpatialQuads:3072,RockQuads:1536,TrailSteps:8,SurfaceSectors:96,SurfaceRings:12,
-  TextureSteps:64,ShaderSlots:32,RockShaderBase:128,
+  TextureSteps:64,ShaderSlots:32,RockShaderBase:128,FacingFlag:256,
   ProfileStride:4,MediumSectors:72,MediumRings:12,LowSectors:64,LowRings:8,
   GridMedium:1,GridLow:2,GridAuto:3,GridCompact:4
 });
