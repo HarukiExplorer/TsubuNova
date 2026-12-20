@@ -84,3 +84,31 @@ test('Reject mismatched archives, unsafe entry names and a damaged ZIP directory
   save(name,original);
   assert.throws(()=>verifyDownloads(dir),/Mismatched ZIP/);
 });
+
+test('Only tag runs can sign and draft the exact verified build, without checking out code in write jobs',()=>{
+  const workflow=readFileSync(new URL('../.github/workflows/release.yml',import.meta.url),'utf8');
+  const [readOnly,sign,publish]=workflow.split(/\n  (?:attest|draft):\n/);
+  assert.match(readOnly,/tags: \['v\*\.\*\.\*'\]/);
+  assert.match(readOnly,/github\.actor_id == github\.repository_owner_id/);
+  assert.match(readOnly,/github\.event\.created && !github\.event\.deleted && !github\.event\.forced/);
+  assert.match(readOnly,/actions\/workflows\/ci\.yml\/runs\?event=push&branch=main&head_sha=\$GITHUB_SHA/);
+  assert.match(readOnly,/npm run verify:downloads/);
+  assert.match(readOnly,/persist-credentials: false/);
+  assert.doesNotMatch(readOnly,/: write\b/);
+  assert.doesNotMatch(workflow,/secrets\.|pull_request_target|--clobber/);
+  for(const [,ref] of workflow.matchAll(/uses: (\S+)/g)) assert.match(ref,/^actions\/[\w-]+@[a-f0-9]{40}$/);
+  for(const job of [sign,publish]) {
+    assert.match(job,/if: github\.event_name == 'push' && github\.ref_type == 'tag' && github\.actor == github\.triggering_actor/);
+    assert.match(job,/artifact-ids: \$\{\{ needs\.build\.outputs\.artifact \}\}/);
+    assert.match(job,/digest-mismatch: error/);
+    assert.doesNotMatch(job,/actions\/checkout|\bnpm\b/);
+  }
+  assert.match(sign,/needs: \[build, verify\]/);
+  assert.match(sign,/attestations: write/);
+  assert.doesNotMatch(sign,/contents: write/);
+  assert.match(sign,/subject-path: \|\s+files\/TsubuNova-\*\.zip\s+files\/SHA256SUMS\.txt/);
+  assert.match(publish,/needs: \[build, attest\]/);
+  assert.match(publish,/gh attestation verify/);
+  assert.match(publish,/gh release create .* --draft --verify-tag/);
+  assert.doesNotMatch(publish,/(?:id-token|attestations): write/);
+});
