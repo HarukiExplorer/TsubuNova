@@ -14,6 +14,9 @@ import {starter} from './shader.mjs';
 import {lookDefaults,finishLimits,lookLimits,qualityNames,limits,paths,shapes,surfaces,gridChoices,canTessellate,hasSurface,depthLimit,depthOf,total,validate} from './project.mjs';
 
 const $=id=>document.getElementById(id);
+const beamParams={size:'beam.width',radius:'beam.length',height:'beam.rise',turns:'beam.turns',
+  trail:'beam.ignite',spread:'beam.spread'};
+const beamShapes=['spark','star','mist','shard'];
 export function cleanName(value,original) {
   return value.replace(/[\x00-\x1f]/g,'').trim().slice(0,48)||original;
 }
@@ -158,16 +161,18 @@ export function bindInspector({workspace,bytes,button,el,slider,notice,download,
       const box=el('div','box'+(control.tagName==='SELECT'?' select':''));
       box.append(control);row.append(el('span','',label),box);root.append(row);
     }
-    const stone=layer.motion==='rock',gas=layer.motion==='volume';
+    const stone=layer.motion==='rock',gas=layer.motion==='volume',beam=layer.motion==='beam';
     const name=el('input');
     textField(name,layer,renderLayers);field(tr('main.name'),name);
-    if(!simple) {
+    if(!simple||beam) {
       for(const [key,label,opts] of [['motion',tr('main.motion'),paths],['surface',tr('surface.label'),surfaces],
         ['tessellation',tr('grid.label'),gridChoices],['shape',tr('main.shape'),shapes]]) {
+        if(simple&&key!=='shape') continue;
         if(key==='surface'&&!hasSurface(layer)) continue;
         if(key==='tessellation'&&!canTessellate(layer)) continue;
         if(key==='shape'&&['rock','debris'].includes(layer.motion)) continue;
-        const choices=key==='shape'&&layer.motion==='shader'?{spark:tr('main.xz'),star:tr('main.xy'),shard:tr('main.yz'),...(layer.surface==='plane'?{mist:tr('main.billboard')}:{})}:key==='shape'&&layer.motion==='volume'?{spark:tr('main.fire'),star:tr('main.explosion'),mist:tr('main.smoke'),shard:tr('main.jet'),dust:tr('shape.dust')}:opts;
+        const choices=key==='shape'&&beam?Object.fromEntries(beamShapes.map(s=>[s,tr('beam.'+s)])):
+          key==='shape'&&layer.motion==='shader'?{spark:tr('main.xz'),star:tr('main.xy'),shard:tr('main.yz'),...(layer.surface==='plane'?{mist:tr('main.billboard')}:{})}:key==='shape'&&layer.motion==='volume'?{spark:tr('main.fire'),star:tr('main.explosion'),mist:tr('main.smoke'),shard:tr('main.jet'),dust:tr('shape.dust')}:opts;
         const select=el('select');
         for(const [v,t] of Object.entries(choices)) {
           if(v==='dust'&&layer.motion!=='volume'||v==='petal'&&!continuous(layer)) continue;
@@ -175,6 +180,7 @@ export function bindInspector({workspace,bytes,button,el,slider,notice,download,
         }
         const current=key==='surface'?layer.surface??'shell':key==='tessellation'?layer.tessellation??'full':layer[key];
         if(key==='tessellation') select.id='surface-grid';
+        if(key==='shape'&&beam) select.id='beam-profile';
         const value=Object.hasOwn(choices,current)?current:'spark';
         select.value=value;
         select.onchange=()=>{
@@ -184,7 +190,8 @@ export function bindInspector({workspace,bytes,button,el,slider,notice,download,
             commit(candidate);
           } catch(e) {notice(e.message);select.value=value;}
         };
-        field(key==='shape'&&layer.motion==='shader'?tr('main.orientation'):key==='shape'&&layer.motion==='volume'?tr('main.emission'):label,select);
+        field(key==='shape'&&beam?tr('beam.profile'):
+          key==='shape'&&layer.motion==='shader'?tr('main.orientation'):key==='shape'&&layer.motion==='volume'?tr('main.emission'):label,select);
       }
       if(layer.tessellation==='auto') root.append(el('p','spatial-help',tr('grid.hint')));
       if(layer.motion==='shader') {
@@ -242,12 +249,14 @@ export function bindInspector({workspace,bytes,button,el,slider,notice,download,
       box.append(input,hex);colors.append(box);
     }
     paint();root.append(colors,ramp);
+    if(beam&&!simple) root.append(el('p','spatial-help',tr(layer.travel?'beam.aimHint':'beam.hint')));
     if(!simple&&carriesTravel(layer)) editTravel(root,layer,project,{button,slider,el,sync,record,refresh:inspector,notice});
     const curved=hasSurface(layer)&&layer.surface!=='plane';
     if(!simple&&curved) root.append(slider(layer,'depth',[tr(depthLimit[0]),...depthLimit.slice(1)],sync,record,depthOf(layer)));
     const single=['ground','horizon','wave','shader'].includes(layer.motion);
     for(const key of ['delay','life',...Object.keys(limits).filter(k=>k!=='delay'&&k!=='life')]) {
-      if(simple&&!essentialSetting(key)) continue;
+      if(simple&&!essentialSetting(key)&&!(beam&&key==='height')) continue;
+      if(beam&&(key==='count'||key==='gravity'||layer.travel&&(key==='radius'||key==='height'))) continue;
       if(layer.mesh&&key==='spread') continue;
       if(follows(layer)&&['life','height','radius','offset','gravity'].includes(key)) continue;
       if(single&&!(curved&&key==='turns')&&!['delay','life','radius','glow','offset'].includes(key)) continue;
@@ -264,6 +273,7 @@ export function bindInspector({workspace,bytes,button,el,slider,notice,download,
         range[0]=({count:tr('main.fragments'),height:tr('main.peak'),radius:tr('main.distance'),size:tr('main.fragmentSize'),turns:tr('main.spin'),glow:tr('main.cracks')})[key]||range[0];
       }
       if(key==='delay'&&layer.trigger>=0) range[0]=tr('main.lag');
+      if(beam&&beamParams[key]) range[0]=tr(beamParams[key]);
       if(key==='height'&&layer.motion==='infall') range[0]=tr('main.lens');
       if(key==='delay') range[2]=Math.max(layer.delay??0,project.duration);
       if(key==='count') range[2]=Math.min(range[2],8192-total(project)+layer.count);

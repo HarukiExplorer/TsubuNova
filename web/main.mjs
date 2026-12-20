@@ -30,7 +30,7 @@ import {bindDialogs} from './dialogs.mjs';
 import {icon,decorate} from './icons.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {presets,makeLayer} from './presets.mjs';
-import {lookDefaults,globalLimits,total,validate,validatedSnapshot} from './project.mjs';
+import {centeredBeam,lookDefaults,globalLimits,total,validate,validatedSnapshot} from './project.mjs';
 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{
@@ -270,7 +270,7 @@ function renderLayers() {
   $('remove').disabled=project.layers.length===1||!!project.layers[selected].locked;
   $('duplicate').disabled=project.layers.length>=24||total(project)+project.layers[selected].count>8192;
   $('add').disabled=project.layers.length>=24||total(project)>=8192;
-  $('add-shader').disabled=$('add').disabled;
+  $('add-beam').disabled=$('add-shader').disabled=$('add').disabled;
   const max3d=project.layers.filter(l=>['rock','volume','debris'].includes(l.motion)).length>=6;
   $('add-rock').disabled=$('add-volume').disabled=$('add').disabled||max3d;
   project.layers.forEach((layer,i)=>{
@@ -311,6 +311,18 @@ function addSpatial(motion) {
   } catch(e) {notice(e.message);return;}
   $('layers').scrollTop=$('layers').scrollHeight;
 }
+$('add-beam').onclick=()=>{
+  const layer=makeLayer(tr('motion.beam'),'beam','#2985ff','#77faff',{
+    ...centeredBeam(project),life:Math.min(project.duration,20)
+  });
+  try {
+    const next=editProject(project,{addLayers:[layer]});
+    details.select('basic');
+    clock.time=0;clock.playing=true;
+    commit(next,next.layers.length-1);
+    $('layers').scrollTop=$('layers').scrollHeight;
+  } catch(e) {notice(e.message);}
+};
 $('add-rock').onclick=()=>addSpatial('rock');
 $('add-volume').onclick=()=>addSpatial('volume');
 $('add').onclick=()=>addLayer(false);

@@ -69,6 +69,7 @@ export function suggestVoice(l,{leaves=false,fire=false}={}) {
   if(l.shape==='petal') return 'leaves';
   const hot=warm(l);
   switch(l.motion) {
+    case 'beam':return ({spark:'electric',star:'charge',mist:'rush',shard:'steel'})[l.shape];
     case 'bolt':return 'thunder';
     case 'ice':return 'ice';
     case 'fireball':return 'fireball';
