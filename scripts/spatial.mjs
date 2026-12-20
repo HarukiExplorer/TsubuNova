@@ -20,7 +20,7 @@ export function buildSpatial() {
       .replace('ANIMATE_SIGNATURE',cs?'public Layer Animated(ref float time)':'Layer Animated(float& time) const')
       .replace('SELF',cs?'this':'*this').replace('PATH_VALUE',cs?'Path':'static_cast<int>(Path)');
     const args='V center,V axisX,V axisY,V axisZ,V tint,float energy,float style,\n            int profile,float depth,float phase,float spin,bool shader,';
-    const pixels=args.replace('bool shader','PIXEL_BUFFER pixels');
+    const pixels=args.replace('bool shader','PIXEL_BUFFER pixels,TextureFlow flow');
     const spike='V basePoint,V rise,V axis,float width,float phase,V tint,float energy,V right,V up,';
     const beam='Layer l,int mode,float clock,float seed,V right,V up,';
     const blade='Layer l,int mode,float clock,V right,V up,BladePath path,float time,';
