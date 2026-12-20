@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Check required desktop features before reopening a web project. Compare MCP capabilities and find exact part IDs and names first.
+
 - Add a laser, helix, plasma stream or pulse train from the Layers toolbar. Set the width, colors, reach time, XYZ endpoints and arc. [Try Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam).
 - Browse eight new laser and beam parts and eight editable combinations. The library now has 248 parts and 80 combinations. MCP can list the `beams` group or create a `beam` layer directly.
 - Aim a beam from an effect instance to a world position in Unreal Engine, Unity or Godot with `SetTargetLocation`. The game supplies the target and handles collisions.

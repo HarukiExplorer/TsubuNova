@@ -23,6 +23,8 @@ WebGL 2 対応ブラウザを使用してください。初期表示は英語で
 
 **[イオンゲートを試す](https://tsubunova-demo.h72067341.workers.dev/#beam)** · **ビームの種類** を **螺旋** から **パルス** に変え、[始点と終点を指定](guide.ja.md#beams)してみましょう。レーザー・ビームの8パーツと8作例はWeb体験版と最新のソースで使えます。v4.6.1の配布版には含まれないため、ゲーム用の書き出しには最新のソースをお使いください。
 
+**パーツ** で `ion-gate` を検索すると完全一致が先頭に出ます。Web 体験版の **書き出し** でビームに必要な版を確認できます。PC 版の **MCP → MCP の機能を確認** に `tsubunova_capabilities` が返す `code` を貼り付けてください。古いサーバーは更新後に再接続します。
+
 **エディターを起動済みの方へ**　このPCで作例を開き、ドラッグして視点を回してみてください。
 
 [Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)

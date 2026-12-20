@@ -23,6 +23,8 @@ TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需�
 
 **[试用离子门](https://tsubunova-demo.h72067341.workers.dev/#beam)** · 将**光束样式**从**螺旋**切换到**脉冲**，再[设置起点和终点](guide.zh-CN.md#beams)。网页版和最新源码提供 8 个激光与光束部件以及 8 个组合示例。v4.6.1 下载版尚未包含这些内容，导出到游戏引擎请使用最新源码。
 
+在**部件**中搜索 `ion-gate`，精确匹配会排在最前。网页演示的**导出**会提示光束所需的桌面版本。在桌面版的 **MCP → 检查 MCP 功能**中粘贴 `tsubunova_capabilities` 返回的 `code`。更新旧服务器后请重新连接。
+
 **已启动编辑器？** 在本机打开示例，拖动画面旋转视角。
 
 [Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)

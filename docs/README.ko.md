@@ -23,6 +23,8 @@ WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어
 
 **[이온 게이트 체험하기](https://tsubunova-demo.h72067341.workers.dev/#beam)** · **빔 유형**을 **나선**에서 **펄스**로 바꾸고 [시작점과 끝점](guide.ko.md#beams)을 지정해 보세요. 웹 체험판과 최신 소스에서 레이저 및 빔 파츠 8개와 조합 예제 8개를 쓸 수 있습니다. v4.6.1 다운로드에는 아직 포함되지 않아 게임용 내보내기에는 최신 소스를 사용하세요.
 
+**파츠**에서 `ion-gate`를 검색하면 정확한 결과가 먼저 표시됩니다. 웹 데모의 **내보내기**에서 빔에 필요한 버전을 확인하세요. PC 버전의 **MCP → MCP 기능 확인**에 `tsubunova_capabilities`가 반환하는 `code`를 붙여 넣으세요. 이전 서버를 업데이트한 뒤 다시 연결하세요.
+
 **편집기를 실행하셨나요?** 이 컴퓨터에서 예제를 열고 화면을 드래그해 시점을 돌려 보세요.
 
 [Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)
