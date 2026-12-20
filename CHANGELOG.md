@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Drag 3D handles in perspective or orthographic view. Transform marked tracks around a shared pivot, snap points to a grid, ground or another layer, and correct a gesture with one undo.
+
 - Place layers in local 3D space. Paths, fields, spatial sound and baked smoke follow position, rotation and uniform scale in the editor and game exports.
 
 - Shape emitter paths and beam tubes with two independent XYZ Bézier handles. The editor, spatial audio and all three game exports use the same curve.
