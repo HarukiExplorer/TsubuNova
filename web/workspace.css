@@ -413,3 +413,17 @@ dialog:has(#mcp-review:not([hidden])){width:min(940px,96vw)}
   #mcp-pair{grid-template-columns:1fr}
   #mcp-pair canvas{max-height:24vh;object-fit:contain;background:#07080e}
 }
+
+dialog:has(.study){width:min(540px,96vw)}
+.study,.study-choices{display:grid;gap:11px;min-width:0}
+.study strong{overflow-wrap:anywhere}
+.study :is(.study-strip,.study-chart){display:block;width:100%;border-radius:7px;background:#0d0e12}
+.study .study-strip[hidden]{display:none}
+.study-choices label,.study-chips{display:flex;align-items:center;gap:9px;font-size:12px}
+.study-choices label:has(:disabled){color:#989ba6}
+.study-chips span{margin-right:auto}
+.study-chips button{width:clamp(23px,7vw,34px);height:26px;padding:0;min-width:0;border:1px solid #ffffff40}
+.study-chips button[aria-pressed=true]{outline:2px solid #ffa968;outline-offset:2px}
+.study-ramp{height:9px;border-radius:5px}
+.study-error{color:#ff9f8b}
+.study #study-apply{justify-self:end}
