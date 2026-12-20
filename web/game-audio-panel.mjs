@@ -20,8 +20,8 @@ export function gameAudioForm() {
   </div>`;
 }
 
-export function bindGameAudio(p) {
-  const $=id=>document.getElementById('game-'+id);
+export function bindGameAudio(p,root=document) {
+  const $=id=>root.getElementById('game-'+id);
   const mix=$('mix'),rights=$('rights'),line=$('wav');
   const linked=cueSheet(p).some(c=>c.kind==='sample');
   let hadSound=false;

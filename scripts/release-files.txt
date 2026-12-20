@@ -20,6 +20,7 @@ core/surface.inc
 demo/_headers
 demo/card-worker.mjs
 demo/check-browser.mjs
+demo/check-editor.mjs
 demo/check-library.mjs
 demo/check-live.mjs
 demo/check-pack.mjs
@@ -112,6 +113,7 @@ scripts/check-mcp.mjs
 scripts/check-owner-review.mjs
 scripts/check-release.mjs
 scripts/check-views.mjs
+scripts/coverage.mjs
 scripts/distribute.mjs
 scripts/export.mjs
 scripts/gallery.mjs
