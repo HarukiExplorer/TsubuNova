@@ -1,3 +1,4 @@
+import {studyControl} from './study-panel.mjs';
 import {essentialSetting} from './workspace-mode.mjs';
 import {contactNames,addContact} from './contact.mjs';
 import {editProject} from './edit-commands.mjs';
@@ -26,7 +27,7 @@ export function cleanName(value,original) {
   return value.replace(/[\x00-\x1f]/g,'').trim().slice(0,48)||original;
 }
 
-export function bindInspector({workspace,bytes,button,el,slider,notice,download,current,clock,seek,
+export function bindInspector({workspace,bytes,button,el,slider,notice,download,current,clock,seek,modal,
   invalidate,setDistance,prepare,commit,sync,record,renderLayers,openAsset,editShader}) {
   let section='basic',drawCurves;
   function textField(input,obj,cb) {
@@ -278,7 +279,7 @@ export function bindInspector({workspace,bytes,button,el,slider,notice,download,
       input.onchange=record;
       box.append(input,hex);colors.append(box);
     }
-    paint();root.append(colors,ramp);
+    paint();root.append(colors,ramp,...studyControl({el,button,modal,current,commit}));
     if(!simple) posePanel(root,project,selected,{el,button,slider,sync,record,refresh:inspector,notice});
     if(blade) root.append(el('p','spatial-help',tr('blade.hint')));
     if(beam&&!simple) root.append(el('p','spatial-help',tr(layer.travel?'beam.aimHint':'beam.hint')));

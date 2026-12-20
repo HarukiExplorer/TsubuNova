@@ -385,7 +385,7 @@ function slider(obj,key,[label,min,max,step,unit,barMax=max],onInput,onEnd,fallb
 }
 if(demo==='cascade') selected=Math.max(0,project.layers.findIndex(l=>l.physics));
 const workspace=bindWorkspace($,document.body,()=>inspector());
-const details=bindInspector({workspace,bytes,button,el,slider,notice,download,
+const details=bindInspector({workspace,modal,bytes,button,el,slider,notice,download,
   current:()=>({project,selected,lodDistance}),clock:()=>clock.time,seek,
   invalidate:()=>{dirty=true;},
   setDistance:d=>{lodDistance=d;dirty=true;renderCount();},
