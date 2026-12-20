@@ -1,4 +1,7 @@
 import {version as appVersion} from '../lib/version.mjs';
+import {skillIds,skillSample} from '../web/skill-samples.mjs';
+import {signalSkill,signals} from '../web/skill.mjs';
+import {tr} from '../web/i18n.mjs';
 import {castStatus} from '../web/cast.mjs';
 import {capabilities} from '../web/capabilities.mjs';
 import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
@@ -52,6 +55,7 @@ const guide=
   'Reuse its id as a sourceId for compose or an impactId for cast.\n'+
   'Use tsubunova_get to inspect layer indices. With the creator\'s name and terms, use tsubunova_export_pack '+
   'to share up to 24 revisions. Never guess a license.\n'+
+  'Use tsubunova_skill to start with a playable sample. Inspect the saved events with tsubunova_get. '+
   'For linked charging, projectile flight and contact events call tsubunova_cast. '+
   'Pass impactId to reuse an unlocked effect on a hit. Preview times are in seconds, distances in '+
   'centimeters. The target is a preview guide only.\n'+
@@ -176,9 +180,19 @@ function buildServer() {
     'Return the active server version, project format, feature code and catalog counts. '+
     'Compare code with the editor MCP panel. No project or API key is needed.',
     object({}),true,()=>({version:appVersion,...capabilities()}));
-  tool('list','List projects and presets','List built-in effects and newest saved revisions shared with TsubuNova. Use returned ids for other tools.',
+  tool('list','List projects and presets','List built-in effects and newest saved revisions shared with TsubuNova. Use sample keys under skills with tsubunova_skill, and project ids with other tools.',
     object({offset:{type:'integer',minimum:0,maximum:1000000},limit:{type:'integer',minimum:1,maximum:100}}),
-    true,({offset,limit})=>store.list(offset,limit));
+    true,({offset,limit})=>({...store.list(offset,limit),
+      skills:skillIds.map(sample=>({sample,name:tr('skill.name.'+sample),description:tr('skill.detail.'+sample)}))}));
+  tool('skill','Create a playable skill',
+    'Save one complete offline skill with six editable events and return its project id. '+
+    'Use tsubunova_list to browse the samples. All events resolve to named marker ranges. '+
+    'To customize them, read the project and pass the complete skill object under settings.skill to tsubunova_edit.',
+    object({sample:{type:'string',enum:skillIds}},['sample']),
+    false,async({sample})=>{
+      const project=skillSample(sample);
+      return {...await saveWithCheck(store,project),skill:project.skill};
+    });
   tool('list_parts','List local VFX parts',
     'Browse the offline parts library. Exact part IDs and localized titles come first. Filter by group or query to narrow the results. '+
     'Each entry includes the identifier, motions, layer and particle cost and scale limit for compose. '+
@@ -254,8 +268,26 @@ function buildServer() {
     });
   tool('get','Get project',
     'Get project JSON and its effect graph. Each node gives a resolved start in seconds and the first lifetime '+
-    'end. Edges give zero-based layer indices, an event, any cueAt fraction and delay in seconds.',
-    object({id},['id']),true,({id})=>{const project=store.read(id);return {id,project,graph:flowLayout(project)};});
+    'end. Edges give zero-based layer indices, an event, any cueAt fraction and delay in seconds. '+
+    'Optionally supply a skill sequence starting with charge, e.g. ["charge","release","guard"], '+
+    'and held seconds. The event trace includes marker times and intensity, radius and volume multipliers.',
+    object({id,sequence:list({type:'string',enum:signals},12),held:number(0,60,'Seconds held before release or cancel.')},['id']),
+    true,({id,sequence,held})=>{
+      const project=store.read(id);
+      const data={id,project,graph:flowLayout(project)};
+      if(held!==undefined&&!sequence) throw Error('Supply a sequence to use held.');
+      if(sequence) {
+        if(!project.skill) throw Error('This project has no skill bindings.');
+        let state;
+        data.trace=sequence.map(signal=>{
+          const next=signalSkill(project,state,signal,held??project.skill.seconds);
+          if(!next) throw Error('Invalid skill transition to '+signal+'.');
+          state=next;
+          return next;
+        });
+      }
+      return data;
+    });
   tool('create','Create effect',
     'Save a new version by supplying a name and either preset or layers. Accepts a full TsubuNova JSON project too. '+
     'For procedural effects set motion to shader, rock or volume and provide a scalar shader body per layer. '+
@@ -275,6 +307,7 @@ function buildServer() {
     'Particle physics accepts windX/Y/Z, drag, pull (+ attracts, - repels), spin, gust, center x/y/z, range, '+
     'ground, floorZ, sphere radius, bounce and friction. Replace the whole physics object or set it to null to '+
     'clear. '+
+    'Send a complete settings.skill object to assign events or set it to null to remove bindings and keep existing cues. '+
     'Set settings.lod to {start,end} in meters to fade dense particles with camera distance or null to disable '+
     'it. Set group to a shared name or locked to true. Unlock with locked false alone on that layer before '+
     'editing. Use contact alone to stamp an editable XY surface mark or a heat shell at the selected emitter position. '+
@@ -283,7 +316,7 @@ function buildServer() {
     'Use link on its own to connect child to parent at start, end, cue (cueAt is a fraction from 0 to 1) or '+
     'follow (spatial paths only). Pass parent -1 to unlink while keeping the resolved start. '+
     'All indices are zero-based in the source. Do not repeat an index. The original is preserved. The result includes a local viewCheck across six camera angles.',
-    object({id,settings:{...object(globals),minProperties:1},changes:list({...object({index,...layerFields},['index']),minProperties:2}),
+    object({id,settings:{...object({...globals,skill:{anyOf:[globals.skill,{type:'null'}]}}),minProperties:1},changes:list({...object({index,...layerFields},['index']),minProperties:2}),
       remove:{...list(index),uniqueItems:true},addLayers:list(newLayer),
       contact:object({index,time:number(0,30,'Playhead in seconds. Leave at least 0.1 seconds before the end.'),
         style:{type:'string',enum:contactNames}},['index','time','style']),

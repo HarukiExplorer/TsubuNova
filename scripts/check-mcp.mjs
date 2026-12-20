@@ -13,7 +13,8 @@ try {
   await client.connect(transport);
   assert.equal(client.getServerVersion().version,version);
   const {tools}=await client.listTools();
-  assert.equal(tools.length,30);
+  assert.equal(tools.length,31);
+  assert.equal(tools.find(t=>t.name==='tsubunova_skill').inputSchema.properties.sample.enum.length,10);
   assert.ok(tools.find(t=>t.name==='tsubunova_capabilities')?.annotations.readOnlyHint);
   const info=await client.callTool({name:'tsubunova_capabilities',arguments:{}});
   assert.equal(info.structuredContent.version,version);
