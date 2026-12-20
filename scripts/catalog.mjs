@@ -1,30 +1,44 @@
 import {png} from '../mcp/preview.mjs';
 import {catalogs} from '../web/i18n.mjs';
+import {skillIds,skillSample} from '../web/skill-samples.mjs';
 import {listParts,composeParts,parts,partAtlas} from '../web/parts.mjs';
 import {serializeProject} from '../web/project.mjs';
 import {flipbookFiles} from '../lib/flipbook.mjs';
 
 const languages={en:'English',ja:'日本語','zh-CN':'简体中文',ko:'한국어'};
 const descriptions={
-  en:'Choose a project, then open the JSON file in TsubuNova. You can also drag the file from its folder into the editor.',
-  ja:'好きな作品の JSON ファイルを TsubuNova で開きます。フォルダーからエディタへドラッグしても読み込めます。',
-  'zh-CN':'选择一个作品，在 TsubuNova 中打开 JSON 文件。也可以从文件夹直接拖到编辑器。',
-  ko:'원하는 작품의 JSON 파일을 TsubuNova에서 여세요. 폴더에서 편집기로 끌어 놓아도 됩니다.'
+  en:'Select a card to save a copy and open it in TsubuNova. You can also drag the original JSON file from its folder into the editor.',
+  ja:'カードを選ぶと作品のコピーを保存できます。保存したファイルを TsubuNova で開くか、フォルダー内の元の JSON をエディタにドラッグしてください。',
+  'zh-CN':'点击卡片保存作品副本，然后在 TsubuNova 中打开。也可以将文件夹中的原始 JSON 文件拖到编辑器。',
+  ko:'카드를 선택해 사본을 저장한 뒤 TsubuNova에서 여세요. 폴더에 있는 원본 JSON 파일을 편집기로 끌어 놓아도 됩니다.'
 };
 const index=code=>code==='en'?'index.html':'index.'+code+'.html';
 const escape=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 // Standalone, script-free pages share the editor's thumbnail atlas.
 // No server, network access or installation is needed to browse the files.
-function page(code,rows) {
+function page(code,rows,skills,files) {
   const c=catalogs[code];
+  // From file:// some browsers ignore download on a sibling file and
+  // replace the catalog with raw JSON. Embed the exact bytes of each copy.
+  function card(file,position,name,detail) {
+    const filename=escape(file.split('/').at(-1));
+    const url='data:application/json;base64,'+files.get(file).toString('base64');
+    return `<a title="${escape(file)}" download="${filename}" href="${url}"><span style="background-position:${position}"></span>
+<b>${escape(name)}</b><small>${escape(detail)}</small></a>`;
+  }
   const groups=[...new Set(['recipes',...rows.map(p=>p.group)])];
   const links=Object.entries(languages).map(([key,title])=>`<a lang="${key}" href="${index(key)}">${title}</a>`);
   const nav=groups.map(g=>`<a href="#${g}">${escape(c['parts.'+g])}</a>`);
+  const skillName=escape(c['try.shots']);
+  nav.unshift('<a href="#skills">'+skillName+'</a>');
+  const playable=skills.map(({id,file},i)=>{
+    const pos=(i%5)*25+'% '+Math.floor(i/5)*100+'%';
+    return card(file,pos,c['skill.name.'+id],c['skill.detail.'+id]);
+  });
   const sections=groups.map(g=>{
     const cards=rows.filter(p=>p.group===g).map(({id,file,i,layers,duration})=>{
-      return `<a download href="${file}"><span style="background-position:${partAtlas.position(i)}"></span>
-<b>${escape(c['part.'+id])}</b><small>${layers} ${escape(c['ui.layers'])} · ${+duration.toFixed(2)} s</small></a>`;
+      return card(file,partAtlas.position(i),c['part.'+id],`${layers} ${c['ui.layers']} · ${+duration.toFixed(2)} s`);
     });
     return `<section id="${g}"><h2>${escape(c['parts.'+g])} <small>${cards.length}</small></h2><div>${cards.join('\n')}</div></section>`;
   });
@@ -41,10 +55,13 @@ p,small{color:#b7bccd}small{font-weight:400}nav{padding:1rem;background:#1c1e25;
 div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:14px}
 div a{display:block;border-radius:12px;overflow:hidden;border:1px solid #343844;background:#20222b;padding-bottom:.75rem}
 span{display:block;aspect-ratio:14/9;background:#08090b url(parts.png) no-repeat;background-size:${partAtlas.size}}
+#skills span{aspect-ratio:1.44;background-image:url(skills.png);background-size:500% 200%}
 b,div small{display:block;padding:0 .85rem}b{margin-top:.6rem}
 </style><body><header>${links.join(' ')}</header>
-<h1>TsubuNova · ${escape(c['parts.title'])} <small>${rows.length}</small></h1>
+<h1>TsubuNova · ${escape(c['parts.title'])} <small>${rows.length+skills.length}</small></h1>
 <p>${descriptions[code]}</p><nav>${nav.join(' ')}</nav>
+<section id="skills"><h2>${skillName} <small>${skills.length}</small></h2>
+<p>${escape(c['try.enter'])} · ${escape(c['try.hint'])}</p><div>${playable.join('\n')}</div></section>
 ${sections.join('\n')}
 </body></html>\n`;
 }
@@ -59,8 +76,16 @@ export function partFiles({files,version}) {
     data.set(file,Buffer.from(serializeProject(project)));
     return {...part,i,file,names,previewTime:parts[i].at};
   });
-  for(const code of Object.keys(languages)) data.set(index(code),Buffer.from(page(code,projects)));
-  data.set('manifest.json',Buffer.from(JSON.stringify({version,projects},null,2)+'\n'));
+  // Keep the existing projects list stable for tools that index parts.
+  data.set('skills.png',files.get('web/skills.png'));
+  const skills=skillIds.map(id=>{
+    const file='skills/'+id+'.tsubunova.json',project=skillSample(id);
+    const names=Object.fromEntries(Object.entries(catalogs).map(([key,c])=>[key,c['skill.name.'+id]]));
+    data.set(file,Buffer.from(serializeProject(project)));
+    return {id,file,names,duration:project.duration,layers:project.layers.length,chargeSeconds:project.skill.seconds};
+  });
+  for(const code of Object.keys(languages)) data.set(index(code),Buffer.from(page(code,projects,skills,data)));
+  data.set('manifest.json',Buffer.from(JSON.stringify({version,projects,skills},null,2)+'\n'));
   return data;
 }
 
