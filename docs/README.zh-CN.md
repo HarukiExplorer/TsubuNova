@@ -27,9 +27,9 @@ TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线�
 
 **只需要素材？** 两个版本都内置了全部部件和组合示例。你还可以[预览全部 72 个示例](media/combinations.png)，下载[312 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)并打开 `index.zh-CN.html` 挑选作品，或直接使用[72 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
 
-使用 [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt) [校验下载文件](../CONTRIBUTING.md#verify-a-download)。v4.6.0 之后由 GitHub Actions 构建的版本还可验证构建来源。
+使用 [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt) [校验下载文件](../CONTRIBUTING.md#verify-a-download)。从 v4.6.1 开始，还可验证每个文件的构建来源，包括 GitHub Actions 工作流和源代码提交。
 
-**v4.6.0 新功能** · 选择**简洁 → 浏览组合**开始创作。切回**完整**后，可同时编辑多个关键帧，让闪光对准音效，并随游戏资源一起导出混音。[用月之庭试一试](#制作第一个特效)。
+**v4.6.1 修复** · 在下载版中选择[导出 → 序列图集](guide.zh-CN.md#export)，缩短导出范围后，`Atlas.json` 会写入 `loop: false`。导出完整时间轴时仍沿用项目的循环设置。
 
 **[使用指南](guide.zh-CN.md)** · [更新日志](../CHANGELOG.md)
 
