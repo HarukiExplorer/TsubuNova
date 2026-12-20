@@ -134,6 +134,8 @@ Windows에서 평소처럼 리비전을 저장하거나 ZIP을 내보내세요. 
 
 [브라우저 테스트 준비](../CONTRIBUTING.md#check-the-local-editor)를 마친 후 `node demo/check-editor.mjs`를 실행하면 패널별 결과를 볼 수 있습니다. Chrome은 임시 프로필과 합성 오디오를 사용합니다.
 
+Node 24와 [지정된 버전의 Wrangler](../demo/package.json)로 [웹 데모를 로컬에서 실행](../CONTRIBUTING.md#check-the-web-demo)한 뒤 로컬 서버의 `/#beam`을 열어 이온 게이트를 체험해 보세요. Cloudflare 계정이나 배포는 필요하지 않습니다.
+
 [JavaScript 검사](../CONTRIBUTING.md#check-javascript) · [C# 빌드](../CONTRIBUTING.md#check-the-managed-export)
 
 </details>

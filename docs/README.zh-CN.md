@@ -134,6 +134,8 @@ TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需�
 
 完成[浏览器测试准备](../CONTRIBUTING.md#check-the-local-editor)后，运行 `node demo/check-editor.mjs` 查看各面板的测试结果。Chrome 使用临时配置和合成音频。
 
+使用 Node 24 和[指定版本的 Wrangler](../demo/package.json) [在本地预览网页版](../CONTRIBUTING.md#check-the-web-demo)。打开本地服务器上的 `/#beam` 即可试用离子门，无需 Cloudflare 账号，也无需部署。
+
 [JavaScript 检查](../CONTRIBUTING.md#check-javascript) · [C# 构建](../CONTRIBUTING.md#check-the-managed-export)
 
 </details>
