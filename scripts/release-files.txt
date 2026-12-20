@@ -14,6 +14,7 @@ README.md
 SECURITY.md
 TsubuNova.cmd
 core/animation.inc
+core/beam.inc
 core/fog.inc
 core/forces.inc
 core/preview.cpp

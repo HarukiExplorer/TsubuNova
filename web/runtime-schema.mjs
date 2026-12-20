@@ -2,7 +2,7 @@
 // existing ones. scripts/runtime.mjs generates the C++ and C# equivalents.
 export const motionId=Object.freeze({
   vortex:0,orbit:1,burst:2,fountain:3,rain:4,drift:5,infall:6,horizon:7,wave:8,nova:9,
-  fireball:10,ground:11,ice:12,bolt:13,arc:14,surge:15,shader:16,rock:17,volume:18,debris:19
+  fireball:10,ground:11,ice:12,bolt:13,arc:14,surge:15,shader:16,rock:17,volume:18,debris:19,beam:20
 });
 export const shapeId=Object.freeze({spark:0,star:1,mist:2,shard:3,dust:4,petal:5});
 export const profileId=Object.freeze({shell:0,petals:1,plane:2});
@@ -10,7 +10,11 @@ export const channelId=Object.freeze({glow:0,scale:1,color:2,progress:3,heat:4})
 export const scalarFields=Object.freeze([
   'size','glow','life','radius','height','turns','spread','trail','gravity','offset','delay'
 ]);
+// One view-aligned core strip and a cylindrical sheath per section, two
+// endpoint flares, moving rings and a fixed pool of impact sparks.
+const beam={BeamSections:32,BeamSides:16,BeamRings:3,BeamSparks:24};
 export const runtime=Object.freeze({
+  ...beam,BeamQuads:beam.BeamSections*(1+beam.BeamSides)+2+beam.BeamRings+beam.BeamSparks,
   MaxLayers:24,MaxParticles:8192,MaxKeys:32,MaxSpatial:6,MaxTextures:3,
   MaxSpatialQuads:3072,RockQuads:1536,TrailSteps:8,SurfaceSectors:96,SurfaceRings:12,
   TextureSteps:64,ShaderSlots:32,RockShaderBase:128,

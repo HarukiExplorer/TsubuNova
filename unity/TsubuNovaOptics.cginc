@@ -46,7 +46,85 @@ float fxBand(float x,float y,float time,float seed) {
     float fall=fxS(.87f,1.44f,r)*(.98f-fxS(1.61f,3.94f,r)*.98f);
     return fall*(.23f+fxSq(w)*2.6f)*(.19f+fxSq(body)*1.83f+strands);
 }
+// 48..51 form the luminous spine, 52..55 wrap a continuous phase
+// around its 3D sheath. Styles 56..58 are the emitter, rings and spray.
+float4 fxBeam(float u,float v,float kind,float energy,float red,float green,float blue) {
+    float tau=6.2831853f;
+    float t=frac(kind)/.875f;
+    float glow=0.0f;
+    float hot=0.0f;
+    if(kind<52.0f) {
+        float x=abs(u);
+        float peak=1.0f/(1.0f+fxSq(19.0f*x));
+        float edge=1.0f-fxS(.58f,1.0f,x);
+        float halo=edge/(1.0f+fxSq(4.5f*x));
+        float flow=sin(tau*(4.0f*v-6.0f*t));
+        float packet=fxSq(fxSq(.5f+.5f*flow));
+        if(kind<49.0f) {
+            glow=2.2f*peak+.18f*halo;
+            hot=fxSq(peak)*(.75f+.25f*packet);
+        } else if(kind<50.0f) {
+            glow=(1.25f*peak+.19f*halo)*(1.0f+.85f*packet);
+            hot=.62f*fxSq(peak);
+        } else if(kind<51.0f) {
+            float mist=fxNoise(12.0f*v-10.0f*t,5.7f*u+2.4f*t);
+            float field=1.0f/(1.0f+fxSq(8.0f*u+.66f*(mist-.5f)));
+            glow=(1.6f*field+.32f*halo)*(.52f+1.6f*mist);
+            hot=fxSq(field)*(.48f+.52f*packet);
+        } else {
+            float gap=fxS(-.78f,-.06f,flow);
+            float rim=1.0f/(1.0f+fxSq(68.0f*(x-.15f)));
+            glow=.27f*peak+.09f*halo+gap*(peak+.59f*rim)+1.32f*packet*halo;
+            hot=packet*fxSq(peak);
+        }
+        // Taper the wider halo sooner than the central filament, even
+        // while the leading edge is extending across the scene.
+        float tip=fxS(0.0f,.013f+.15f*x,min(v,1.0f-v));
+        glow*=edge*tip;
+        hot*=tip;
+    } else if(kind<56.0f) {
+        // u is unwrapped azimuth. All azimuthal frequencies are integral
+        // so the rotating strands join exactly at the cylinder seam.
+        float a=tau*(u-2.0f*t);
+        float wave=sin(tau*(3.0f*v-5.0f*t));
+        float strand=sin(a+.18f*wave);
+        float pulse=.5f+.5f*wave;
+        float ribs=1.0f/(1.0f+fxSq(9.0f*strand));
+        if(kind<53.0f) {
+            glow=.43f*ribs+.04f*fxSq(pulse);
+        } else if(kind<54.0f) {
+            float fine=sin(3.0f*a+wave+tau*v);
+            glow=(1.04f*ribs+.18f/(1.0f+fxSq(6.0f*fine)))*(.58f+.68f*pulse);
+        } else if(kind<55.0f) {
+            float w=fxNoise(2.0f*cos(a)+9.0f*v-5.0f*t,2.0f*sin(a)-t);
+            float stream=sin(4.0f*a+6.0f*w+wave);
+            glow=.34f*fxSq(w)+.78f*w/(1.0f+fxSq(6.0f*stream));
+        } else {
+            float band=sin(tau*(4.0f*v-6.0f*t));
+            glow=(.08f+.81f*ribs)*fxS(-.3f,.3f,band)+.29f*fxSq(fxSq(.5f+.5f*band));
+        }
+    } else if(kind<57.0f) {
+        float r2=u*u+v*v;
+        float taper=1.0f-fxS(.46f,1.0f,r2);
+        float core=1.0f/(1.0f+96.0f*r2);
+        float rays=1.0f/(1.0f+fxSq(91.0f*v)+6.0f*u*u)+.46f/(1.0f+fxSq(88.0f*u)+17.0f*v*v);
+        glow=(1.55f*core+.81f*rays+.12f/(1.0f+9.0f*r2))*taper;
+        hot=fxSq(core);
+    } else if(kind<58.0f) {
+        float r=sqrt(u*u+v*v);
+        float edge=1.0f/(1.0f+fxSq(36.0f*(r-.74f)));
+        float echo=1.0f/(1.0f+fxSq(47.0f*(r-.88f)));
+        float orbit=u*cos(tau*3.0f*t)+v*sin(tau*3.0f*t);
+        glow=(edge*(.28f+1.21f*fxSq(orbit))+.33f*echo)*(1.0f-fxS(.93f,1.0f,r));
+    } else {
+        glow=fxSq(1.0f-v)/(1.0f+fxSq(3.4f*u));
+        hot=.37f*fxSq(glow);
+    }
+    return float4(energy*(red*glow+hot),energy*(green*glow+hot),energy*(blue*glow+hot),0.0f);
+}
+
 float4 fxSurface(float u,float v,float kind,float energy,float red,float green,float blue,float slope) {
+    if(kind>=48.0f&&kind<60.0f) return fxBeam(u,v,kind,energy,red,green,blue);
     if(kind>=61.0f) {
         // Front-to-back optical thickness of a compact 3D parcel integrated
         // along the viewing ray. The draw list itself is far to near.

@@ -37,12 +37,16 @@ export const maxQuads=runtime.MaxParticles*runtime.TrailSteps+runtime.MaxSpatial
   runtime.MaxLayers*surfaceQuads+textureLimit*(2*textureQuads-surfaceQuads);
 export function quadCount(l) {
   if(!l.enabled) return 0;
+  if(l.motion==='beam') return runtime.BeamQuads;
   if(l.texture) return textureQuads*(l.surface==='plane'?1:2);
   if(l.mesh) return readMesh(l.mesh).faces;
   if(canTessellate(l)) return gridOf(l).quads;
   const crystal=l.motion==='ice'&&l.shape==='shard';
   return l.count*(l.motion==='rock'?runtime.RockQuads:l.trail>0||l.motion==='debris'||crystal?runtime.TrailSteps:1);
 }
+export const beamDefaults=Object.freeze({
+  shape:'spark',count:1,size:4,radius:200,height:0,turns:2,spread:.45,trail:.08,gravity:0
+});
 export const limits = {
   count:['param.count',1,4096,1,''],
   size:['param.size',0.1,100,0.1,'cm'],
@@ -188,6 +192,7 @@ export function validatedSnapshot(p) {
   shaderPlan([p]);
   const spatial=p.layers.filter(l=>['rock','volume','debris'].includes(l.motion));
   if(spatial.length>runtime.MaxSpatial) throw Error(tr('project.spatial'));
+  if(p.layers.some(l=>l.motion==='beam'&&l.count!==1)) throw Error(tr('beam.single'));
   if(p.layers.some(l=>l.travel&&!carriesTravel(l))) throw Error(tr('travel.invalid'));
   const textures=p.layers.filter(l=>l.texture!==undefined);
   if(textures.length>textureLimit) throw Error(tr('tex.count'));

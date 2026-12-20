@@ -12,7 +12,7 @@ namespace TsubuNova
 {
 // BEGIN GENERATED RUNTIME
 // Generated from web/runtime-schema.mjs.
-enum class Motion : int { Vortex, Orbit, Burst, Fountain, Rain, Drift, Infall, Horizon, Wave, Nova, Fireball, Ground, Ice, Bolt, Arc, Surge, Shader, Rock, Volume, Debris };
+enum class Motion : int { Vortex, Orbit, Burst, Fountain, Rain, Drift, Infall, Horizon, Wave, Nova, Fireball, Ground, Ice, Bolt, Arc, Surge, Shader, Rock, Volume, Debris, Beam };
 enum class Shape : int { Spark, Star, Mist, Shard, Dust, Petal };
 namespace ProfileId {
     constexpr int Shell = 0;
@@ -26,6 +26,11 @@ namespace ChannelId {
     constexpr int Progress = 3;
     constexpr int Heat = 4;
 }
+constexpr int BeamSections = 32;
+constexpr int BeamSides = 16;
+constexpr int BeamRings = 3;
+constexpr int BeamSparks = 24;
+constexpr int BeamQuads = 573;
 constexpr int MaxLayers = 24;
 constexpr int MaxParticles = 8192;
 constexpr int MaxKeys = 32;
@@ -193,20 +198,27 @@ struct Layer {
 // A targeted Cast starts at the instance origin. Its impact and the focus
 // of any other effect follow the target even when the radius changes.
 struct Placement {
-    float Radius;
+    float Radius, Pivot;
     Vec Offset, Launch{}, Side{};
-    bool Aim;
+    bool Aim, AimBeam;
     Placement(float Scale,float Focus,bool Cast,bool Targeted,Vec Target)
-        : Radius(Scale), Aim(Cast&&Targeted) {
+        : Radius(Scale), Pivot(Focus), Aim(Cast&&Targeted), AimBeam(!Cast&&Targeted) {
         Offset=Targeted?Target-Vec{0,0,Focus*Scale}:Vec{0,0,Focus*(1.f-Scale)};
+        if(Targeted) Launch=Target*(-1.f/Scale);
         if(Aim) {
-            Launch=Target*(-1.f/Scale);
             const float D=Root(Target.X*Target.X+Target.Y*Target.Y);
             Side=D>.001f?Vec{-Target.Y/D,Target.X/D,0}:Vec{0,1,0};
         }
     }
     Vec Point(Vec P) const {return P*Radius+Offset;}
     Layer Bind(Layer L,int Index) const {
+        // Only a standalone beam spans origin to target. Beams attached
+        // to a Cast impact stay in the impact's local coordinate system.
+        if(AimBeam&&L.Path==Motion::Beam) {
+            L.Offset=Pivot;
+            L.Route={true,Launch,Vec{},0.f};
+            return L;
+        }
         if(!Aim||Index>=5) return L;
         if(Index<3) {
             L.Route.From=Launch;
@@ -450,6 +462,137 @@ struct Vertex {
         float rank=((float)(index-floorCount)+0.5f)/(count-floorCount);
         return Fade(6.0f*(1.0f-lod)-5.0f*rank);
     }
+
+    // A beam joins two positions at the same instant. Travel provides
+    // endpoints and an optional parabolic bend, never a second translation.
+    inline Vec BeamCross(Vec a,Vec b) {
+        return Vec{a.Y*b.Z-a.Z*b.Y,a.Z*b.X-a.X*b.Z,a.X*b.Y-a.Y*b.X};
+    }
+    inline Vec BeamUnit(Vec v,Vec fallback) {
+        float d=v.Dot(v);
+        return d>0.0000001f?v*(1.0f/Root(d)):fallback;
+    }
+    inline Vec BeamSide(Vec tangent,Vec right,Vec up) {
+        return BeamUnit(up*tangent.Dot(right)-right*tangent.Dot(up),right);
+    }
+    inline Vec BeamPoint(Vec start,Vec span,float lift,float t) {
+        Vec p=start+span*t;
+        p.Z+=4.0f*lift*t*(1.0f-t);
+        return p;
+    }
+    inline Vec BeamAxis(Vec span,float lift,float t) {
+        Vec tangent=span;
+        tangent.Z+=4.0f*lift*(1.0f-2.0f*t);
+        return BeamUnit(tangent,BeamUnit(span,span));
+    }
+    // The longitudinal coordinate is continuous across all sections. A
+    // physical tube carries the spirals. Only the soft core faces the lens.
+    template<class Sink> inline void BeamMesh(const Layer& l,int mode,float clock,float seed,Vec right,Vec up,Sink& Emit) {
+        Vec from=Vec{-0.5f*l.Radius,0.0f,-0.5f*l.Height};
+        Vec to=Vec{0.5f*l.Radius,0.0f,0.5f*l.Height};
+        float lift=0.0f;
+        if(l.Route.Active) {
+            from=l.Route.From;to=l.Route.To;lift=l.Route.Lift;
+        }
+        Vec span=to-from;
+        from.Z+=l.Offset;
+        float energy=l.Glow*Fade(32.0f*clock)*Fade(9.0f*(1.0f-clock));
+        if(span.Dot(span)<0.000001f||energy<=0.0f||l.Size<=0.0f) {
+            int padding=BeamQuads;
+            for(int i=0;i<padding;i++) Emit(Vertex{},Vertex{},Vertex{},Vertex{});
+            return;
+        }
+        float run=l.Trail>0.0f&&l.Trail<l.Life*0.75f?l.Trail:l.Life*0.75f;
+        float reach=l.Trail<=0.0f?1.0f:Fade(clock*l.Life/run);
+        float power=energy*(0.97f+0.03f*Sin(clock*Tau*11.0f));
+        float size=l.Size*(0.76f+0.24f*Fade(clock*18.0f));
+        float phase=0.875f*clock;
+        float spread=l.Spread;
+        Vec horizontal=Vec{-span.Y,span.X,0.0f};
+        Vec east=Vec{1.0f,0.0f,0.0f};
+        Vec xAxis=BeamUnit(horizontal,east);
+        Vec p=from,dir=BeamAxis(span,lift,0.0f);
+        Vec yAxis=BeamCross(dir,xAxis);
+        Vec edge=BeamSide(dir,right,up)*(size*4.0f);
+        float r0=0.0f;
+        for(int i=0;i<BeamSections;i++) {
+            float s0=(float)i/BeamSections;
+            float s1=(float)(i+1)/BeamSections;
+            float t0=s0*reach,t1=s1*reach;
+            Vec q=BeamPoint(from,span,lift,t1);
+            Vec forward=BeamAxis(span,lift,t1);
+            Vec next=BeamSide(forward,right,up)*(size*4.0f);
+            Vec normal=BeamCross(forward,xAxis);
+            float blend=0.5f*(t0+t1);
+            Vec tint=l.Start*(1.0f-blend)+l.End*blend;
+            float style=48.0f+mode+phase;
+            Vertex a=Vertex{p-edge,-1.0f,s0,tint,power,style};
+            Vertex b=Vertex{p+edge,1.0f,s0,tint,power,style};
+            Vertex c=Vertex{q+next,1.0f,s1,tint,power,style};
+            Vertex d=Vertex{q-next,-1.0f,s1,tint,power,style};
+            Emit(a,b,c,d);
+
+            float taper=Root(4.0f*s1*(1.0f-s1));
+            float ripple=Sin(Tau*(2.0f*t1-3.0f*clock));
+            float r1=size*taper*(0.45f+spread*(mode==0?0.7f:2.1f)+0.14f*ripple);
+            float helix=power*spread*(mode==0?0.4f:1.0f);
+            style=52.0f+mode+phase;
+            Vec inner=p+xAxis*r0,outer=q+xAxis*r1;
+            for(int j=0;j<BeamSides;j++) {
+                float u=(float)j/BeamSides,v=(float)(j+1)/BeamSides;
+                float angle=v==1.0f?0.0f:Tau*v;
+                float co=Cos(angle),si=Sin(angle);
+                Vec innerNext=p+(xAxis*co+yAxis*si)*r0;
+                Vec outerNext=q+(xAxis*co+normal*si)*r1;
+                a=Vertex{inner,u+t0*l.Turns,t0,tint,helix,style};
+                b=Vertex{innerNext,v+t0*l.Turns,t0,tint,helix,style};
+                c=Vertex{outerNext,v+t1*l.Turns,t1,tint,helix,style};
+                d=Vertex{outer,u+t1*l.Turns,t1,tint,helix,style};
+                Emit(a,b,c,d);
+                inner=innerNext;outer=outerNext;
+            }
+            p=q;dir=forward;edge=next;yAxis=normal;r0=r1;
+        }
+
+        // Both ends remain readable when the shaft foreshortens to a point.
+        for(int i=0;i<2+BeamRings;i++) {
+            bool ring=i>=2;
+            float t=ring?(float)(i-2)/BeamRings+clock*2.0f:(float)i;
+            if(ring) t=t-(int)t;
+            float at=t*reach;
+            Vec center=BeamPoint(from,span,lift,at);
+            float radius=size*(ring?(1.8f+spread*3.4f)*(0.7f+t*0.47f):i==0?6.2f:8.0f);
+            Vec x=(ring?xAxis:right)*radius;
+            Vec y=(ring?BeamCross(BeamAxis(span,lift,at),xAxis):up)*radius;
+            Vec tint=l.Start*(1.0f-at)+l.End*at;
+            float e=ring?power*spread*Fade(t*6.0f)*Fade((1.0f-t)*4.0f)*(mode==0?0.14f:mode==3?1.25f:0.58f):power*(i==0?0.74f:1.0f);
+            float style=(ring?57.0f:56.0f)+phase;
+            Vertex a=Vertex{center-x-y,-1.0f,-1.0f,tint,e,style};
+            Vertex b=Vertex{center+x-y,1.0f,-1.0f,tint,e,style};
+            Vertex c=Vertex{center+x+y,1.0f,1.0f,tint,e,style};
+            Vertex d=Vertex{center-x+y,-1.0f,1.0f,tint,e,style};
+            Emit(a,b,c,d);
+        }
+
+        // Deterministic impact spray, sampled analytically for scrubbing.
+        for(int i=0;i<BeamSparks;i++) {
+            float age=clock*(3.0f+(i%5)*0.37f)+seed+0.618034f*i;
+            age=age-(int)age;
+            float theta=i*2.399963f+seed*Tau+clock*1.7f;
+            Vec radial=xAxis*Cos(theta)+yAxis*Sin(theta);
+            float speed=size*spread*(4.5f+1.4f*(i%7));
+            Vec velocity=(radial-dir*(0.3f+0.24f*(i%6)))*speed;
+            Vec end=p+velocity*(age*(1.0f-0.36f*age));
+            Vec tail=end-velocity*(0.12f*Fade(age*9.0f));
+            Vec width=BeamSide(velocity,right,up)*(size*0.24f);
+            float e=power*spread*Fade(age*14.0f)*Fade(1.0f-age)*Fade((reach-0.93f)*15.0f);
+            Vertex a=Vertex{end-width,-1.0f,0.0f,l.End,e,58.0f};
+            Vertex b=Vertex{end+width,1.0f,0.0f,l.End,e,58.0f};
+            Vertex c=Vertex{tail+width,1.0f,1.0f,l.End,e,58.0f};
+            Vertex d=Vertex{tail-width,-1.0f,1.0f,l.End,e,58.0f};
+            Emit(a,b,c,d);
+        }
+    }
     // END GENERATED SURFACES
 
 struct Particle {
@@ -512,6 +655,7 @@ struct Particle {
             return Camera.Right*((X*Cos(Tilt)-Y*Sin(Tilt))*M)
                  + Camera.Up*((X*Sin(Tilt)+Y*Cos(Tilt))*M) + Vec{0,0,L.Offset};
         }
+        case Motion::Beam:
         case Motion::Debris:
         case Motion::Rock:
         case Motion::Volume:
@@ -716,9 +860,10 @@ inline Vec Side(Vec Delta, View Camera) {
 // U spans the width. V is [-1,1] for billboards or [0,1] for the whole ribbon.
 template<class Sink>
 inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, Sink&& Draw, float Lod=0.f) {
-    const Vec Move=source.Route.Active?source.Translation(Time):Vec{};
+    const bool Translate=source.Route.Active && source.Path!=Motion::Beam;
+    const Vec Move=Translate?source.Translation(Time):Vec{};
     auto Emit=[&](Vertex A,Vertex B,Vertex C,Vertex D) {
-        if(source.Route.Active && A.Energy!=0.f) {
+        if(Translate && A.Energy!=0.f) {
             A.Position=A.Position+Move; B.Position=B.Position+Move;
             C.Position=C.Position+Move; D.Position=D.Position+Move;
         }
@@ -737,13 +882,18 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
     const bool Wave = L.Path == Motion::Wave;
     const bool Curved = (Custom || Wave) && L.Profile != ProfileId::Plane;
     const bool Crystal = L.Path==Motion::Ice && L.Sprite==Shape::Shard;
-    const int Quads = L.Texture && L.Count>0 ? TextureQuads*(Curved?2:1) :
+    const bool Beam = L.Path==Motion::Beam;
+    const int Quads = Beam ? (L.Count>0?BeamQuads:0) : L.Texture && L.Count>0 ? TextureQuads*(Curved?2:1) :
                       Curved && L.Count>0 ? QuadsForSurface(L.Profile) : L.Count*((Ribbon||Crystal)?TrailSteps:1);
     if (!Quads) return;
     const bool Ground=L.Path==Motion::Ground, Fire=L.Path==Motion::Fireball, Ice=L.Path==Motion::Ice;
     const bool Bolt=L.Path==Motion::Bolt, Flight=L.Path==Motion::Arc || L.Path==Motion::Surge;
-    if (Local<0.f || ((Infall||Custom||Horizon||Wave||Ground||Fire||Ice||Bolt||Flight) && Clock>=1.f)) {
+    if (Local<0.f || ((Infall||Custom||Horizon||Wave||Ground||Fire||Ice||Bolt||Flight||Beam) && Clock>=1.f)) {
         for(int Q=0;Q<Quads;++Q) Emit(Vertex{},Vertex{},Vertex{},Vertex{});
+        return;
+    }
+    if (Beam) {
+        BeamMesh(L,static_cast<int>(L.Sprite),Clock,Random(Seed),Camera.Right,Camera.Up,Emit);
         return;
     }
     if (Custom || Horizon || Wave || Ground) {
