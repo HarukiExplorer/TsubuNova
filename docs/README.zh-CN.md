@@ -33,7 +33,7 @@
 
 **在线试用** · [离子门](https://tsubunova-demo.h72067341.workers.dev/#beam) · [月光斩](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**开发版** · 在**完整 → 渲染**中暂停并选中光束或移动的图层，选择**地表标记 → 水波纹 → 在播放头处添加**。波纹占用一个可编辑图层，固定在该位置。可以旋转贴合墙面，不能自动贴合起伏地形。
+**开发版** · 在下载版的 **MCP → 对比** 中，以相同时间和角度查看保存版本和当前项目。应用后可一步撤销。可选的自动刷新仅在列表打开时检查第一页。
 
 [用部件搭建特效](guide.zh-CN.md#parts) · [调整激光或光束的方向](guide.zh-CN.md#beams) · [为图层和相机设置动画](guide.zh-CN.md#motion) · [使用图像、模型和着色器](guide.zh-CN.md#art)<br>
 [混合音效并制作视频](guide.zh-CN.md#audio) · [检查画质与性能](guide.zh-CN.md#quality) · [导出到游戏](guide.zh-CN.md#export) · [保存、分享和使用 AI](guide.zh-CN.md#share)

@@ -1,4 +1,13 @@
 export default {
+  "review.inspect": "Review",
+  "review.watch": "Refresh the first page while this list is open",
+  "review.before": "Editor",
+  "review.after": "Saved",
+  "review.delta": "Changed layers by position · {n}",
+  "review.back": "Back to list",
+  "review.apply": "Apply saved version",
+  "review.note": "Both views use the same time and angle. Each keeps its own framing. Apply replaces the project in one undoable step.",
+  "review.changed": "The editor changed. Open this comparison again.",
   "contact.title": "Surface mark",
   "contact.seal": "Rune circle",
   "contact.cracks": "Scorch cracks",

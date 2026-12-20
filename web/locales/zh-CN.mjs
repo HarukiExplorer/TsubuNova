@@ -1,4 +1,13 @@
 export default {
+  "review.inspect": "对比",
+  "review.watch": "在列表打开时自动刷新第一页",
+  "review.before": "编辑器",
+  "review.after": "已保存",
+  "review.delta": "按顺序对比的图层变化 · {n}",
+  "review.back": "返回列表",
+  "review.apply": "应用已保存版本",
+  "review.note": "在相同时间和角度对比，各自保留构图。应用将替换整个项目，可一步撤销。",
+  "review.changed": "编辑内容已变化，请重新打开对比。",
   "contact.title": "地表标记",
   "contact.seal": "符文圆环",
   "contact.cracks": "灼烧裂纹",

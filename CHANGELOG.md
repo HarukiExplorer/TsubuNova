@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Compare saved MCP projects in two synchronized views, inspect changed layers and settings, and apply a revision with one undo. Optional first-page refresh stops when you leave the list.
+
 - Pause a moving emitter or beam to add a rune, scorch mark, ripple or heat shimmer. Edit and rotate the resulting shader layer independently of the original path. The same operation is available in MCP.
 
 - Shorten the four READMEs. Keep the demo, downloads, example GIFs and engine requirements together, with step-by-step editing instructions in the localized guides.

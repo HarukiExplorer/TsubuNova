@@ -1,4 +1,13 @@
 export default {
+  "review.inspect": "검토",
+  "review.watch": "목록이 열린 동안 첫 페이지 자동 새로고침",
+  "review.before": "편집 중",
+  "review.after": "저장본",
+  "review.delta": "순서대로 비교한 레이어 변경 · {n}개",
+  "review.back": "목록으로",
+  "review.apply": "저장본 적용",
+  "review.note": "같은 시간과 각도로 비교하며 각 작품의 구도를 유지합니다. 적용하면 프로젝트 전체를 교체하며 한 번에 실행 취소할 수 있습니다.",
+  "review.changed": "편집 내용이 변경되었습니다. 비교를 다시 여세요.",
   "contact.title": "표면 효과",
   "contact.seal": "마법진",
   "contact.cracks": "그을린 균열",

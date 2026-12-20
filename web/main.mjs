@@ -622,7 +622,7 @@ async function post(path,data,signal) {
   if(!res.ok) throw Error((await res.json()).error||tr('main.failed'));
   return res;
 }
-if(!import.meta.webDemo) bindMcp({$,modal,notice,button,el,dialog,post,current,replace});
+if(!import.meta.webDemo) bindMcp({$,modal,notice,button,el,dialog,post,current,replace,bytes,view,acceptEdit,snapshot});
 const live=import.meta.webDemo?null:bindLive({modal,notice,
   current:()=>({project,playing:clock.playing,time:clock.time,revision,edit:revisions.current})});
 const aiTarget=import.meta.webDemo?null:bindDialogs({modal,post,notice,download,live,shots:()=>views.snapshot(),current:()=>project,shot:()=>captureView(view,clock.time),camera:()=>({yaw:(view.yaw*180/Math.PI)%360,pitch:view.pitch*180/Math.PI,zoom:view.zoom,ortho:view.ortho}),icon});

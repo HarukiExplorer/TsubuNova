@@ -1,3 +1,4 @@
+import {checkReview,reviewChanges} from '../web/mcp-review.mjs';
 import {textureFixture} from './fixtures.mjs';
 import {materialSettings} from '../web/materials.mjs';
 import test from 'node:test';
@@ -175,4 +176,22 @@ test('Browser shares opt-in copies with MCP, and can load the resulting draft',a
   assert.equal((await (await fetch(url+'/'+edited)).json()).name,'TsubuNova test');
   assert.deepEqual(await (await fetch(url+'/'+id)).json(),azure);
   assert.equal((await fetch(url+'/abc/..%2f.env')).status,404);
+});
+
+test('shared version review compares settings and protects existing locks',()=>{
+  const base=structuredClone(presets[0]);
+  base.layers[0].locked=true;
+  const next=structuredClone(base);
+  next.seed++;next.layers[1].glow=.1;
+  next.layers.pop();
+  const {changes,settings}=reviewChanges(base,next);
+  assert.deepEqual(settings,['seed']);
+  assert.deepEqual(changes.map(c=>c.sign),['~','−']);
+  assert.deepEqual(changes[0].keys,['glow']);
+  assert.doesNotThrow(()=>checkReview(base,next));
+  assert.equal(reviewChanges(next,base).changes.at(-1).sign,'+');
+  delete next.layers[0].locked;
+  assert.throws(()=>checkReview(base,next));
+  next.layers[0].locked=true;next.layers[0].count--;
+  assert.throws(()=>checkReview(base,next));
 });
