@@ -198,5 +198,6 @@ Made a spell, a weather effect or something unexpected? Share a short clip with 
 ## Project resources
 
 - [Authoring, shaders and rendering](docs/authoring.md) · [Azure Helix example](examples/AzureHelix.tsubunova.json)
+- Working from source? Run `npm run test:coverage` after setup to find modules missed by Node tests. The [Chrome check](CONTRIBUTING.md#check-the-local-editor) exercises the desktop UI separately.
 - [MCP setup and tool reference](mcp/README.md) · [Development and testing](CONTRIBUTING.md)
 - [MIT license](LICENSE) · [Bundled dependency notices](mcp/THIRD-PARTY.txt) · [Editor sound credits](web/SOUND-CREDITS.md)

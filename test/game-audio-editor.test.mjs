@@ -5,6 +5,8 @@ import {server} from '../server.mjs';
 import {presets} from '../web/presets.mjs';
 import {archive,exportPackage} from '../lib/export.mjs';
 import {gameBytes} from '../web/game-sound.mjs';
+import {bindGameAudio} from '../web/game-audio-panel.mjs';
+import {tr} from '../web/i18n.mjs';
 
 const gameAudio={mode:'stereo'},engine='godot';
 function source() {
@@ -15,6 +17,30 @@ function source() {
 function confirmed(p) {
   return {consent:true,pcm:Buffer.alloc(gameBytes(p.duration,2)-44,37).toString('base64')};
 }
+
+test('turning off game audio clears recording consent before the next export',async()=>{
+  const fields={
+    sound:{querySelectorAll:()=>[]},mix:{value:''},rights:{checked:false},
+    wav:{},retire:{},distance:{},consent:{},near:{valueAsNumber:1},far:{valueAsNumber:30}
+  };
+  const panel=bindGameAudio(source(),{getElementById:id=>fields[id.slice('game-'.length)]});
+  const choose=value=>{fields.mix.value=value;fields.mix.onchange();};
+  panel.previous(true);
+  assert.equal(fields.retire.hidden,false);
+  choose('spatial');
+  assert.equal(fields.distance.hidden,false);
+  assert.equal(fields.consent.hidden,false);
+  fields.rights.checked=true;
+  choose('');
+  assert.equal(fields.rights.checked,false);
+  assert.equal(fields.consent.hidden,true);
+  const silent={};
+  await panel.attach(silent);
+  assert.deepEqual(silent,{});
+  choose('stereo');
+  assert.equal(fields.distance.hidden,true);
+  await assert.rejects(panel.attach({}),{message:tr('gameAudio.permission')});
+});
 
 test('Require an opted-in mix of the exact length, format and channel count',()=>{
   const p=source(),ok=confirmed(p);

@@ -25,6 +25,14 @@ npm run check:release
 
 The MCP test launches a local stdio server with the official client, enumerates its tools and checks a PNG preview. It does not register the server in your AI clients. To work on the editor, run `npm start`, open [the local page](http://127.0.0.1:4317/) and reload after source changes.
 
+## Check the local editor
+
+After the development setup, run `npm run test:coverage` to run the Node suite with V8 coverage. See `coverage/lcov.info` for line data and `coverage/summary.md` for application modules that never appeared in the report. Percentages only cover measured files. These checks exclude the generated MCP bundle and translation catalogs.
+
+Install Chrome and run `npm ci --prefix demo --ignore-scripts`, then `node demo/check-editor.mjs`. This short desktop test opens the MCP list with temporary data, cancels a projectile, switches game sound modes and checks flipbook ranges. See `coverage/editor.md` for Chrome function counts for the main module and each panel. The counts describe this path only. CI runs this check on Linux with Node 22 and Windows with Node 24. The longer static demo test runs on Linux with Node 24.
+
+Add public browser files to the [editor allowlist](lib/editor-assets.mjs) once. The local HTTP server and release builder both use it. Run `node --test test/editor-assets.test.mjs` to follow imports, literal dynamic imports and CSS references from the desktop page and workers. Check computed asset paths separately. Keep source-only files in the [release inventory](scripts/release-files.txt).
+
 ## Check the web demo
 
 Run `npm ci --ignore-scripts`, then `npm run build:demo`. Each build prints a fresh directory under `.build`. Serve only the printed `public` folder at the root of a local HTTP server. Open `/#weave`, orbit the preview and export an editable PNG. The checked bundle contains just the browser editor, public examples, media and notices. It has no local API, hosted AI or storage service.
@@ -126,6 +134,6 @@ npm run check:release
 npm run package
 ```
 
-Only paths in [the release inventory](scripts/release-files.txt) go into `output/TsubuNova-<version>.zip`. Add new public files to the inventory and check the extracted copy. The package command prints its size and SHA-256 digest. Keep credentials, local revisions, caches and exports out of commits. Review the actual staged changes separately before publishing to GitHub.
+Only paths in [the release inventory](scripts/release-files.txt) and [the editor allowlist](lib/editor-assets.mjs) go into `output/TsubuNova-<version>.zip`. Check the extracted copy. The package command prints its size and SHA-256 digest. Keep credentials, local revisions, caches and exports out of commits. Review the actual staged changes separately before publishing to GitHub.
 
 When submitting a change, explain the visible behavior and include the checks you ran. For a visual change, include a reproducible project and the camera settings. See [Security](SECURITY.md) before sharing a sample or reporting a sensitive issue.

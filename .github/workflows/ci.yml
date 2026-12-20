@@ -52,7 +52,10 @@ jobs:
           npm run build:mcp
           git diff --exit-code --stat -- mcp/sdk.mjs mcp/THIRD-PARTY.txt
       - run: npm test
-        if: runner.os != 'Windows'
+        if: runner.os == 'Linux' && matrix.node == 22
+      - name: Report Node coverage and modules absent from the report
+        if: runner.os == 'Linux' && matrix.node == 24
+        run: npm run test:coverage
       # Start the same desktop PowerShell used by DPAPI before the test
       # process starts its normal timeout on a fresh Windows runner.
       - name: Run Windows tests with Windows PowerShell
@@ -70,6 +73,11 @@ jobs:
         run: npm run verify:parts
       - run: npm run check:release
       - run: npm run package
+      - name: Check the local editor in Chrome and report UI coverage
+        if: (runner.os == 'Linux' && matrix.node == 22) || (runner.os == 'Windows' && matrix.node == 24)
+        run: |
+          npm ci --prefix demo --ignore-scripts
+          node demo/check-editor.mjs
       - name: Check the static demo in Chrome
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: |

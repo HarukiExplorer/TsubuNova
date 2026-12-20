@@ -40,7 +40,13 @@ export async function connect(t,dir,version='2025-06-18') {
   function rpc(method,params={}) {
     return new Promise((resolve,reject)=>{
       const id=++sequence;
-      const timer=setTimeout(()=>{pending.delete(id);reject(Error('MCP timeout '+method+': '+stderr));},6500);
+      // V8 also instruments the child renderer. Multi-angle contact sheets
+      // can exceed the usual RPC budget on a shared coverage runner.
+      const budget=process.env.NODE_V8_COVERAGE&&method==='tools/call'?30000:6500;
+      const timer=setTimeout(()=>{
+        pending.delete(id);
+        reject(Error('MCP timeout '+(params.name??method)+': '+stderr));
+      },budget);
       pending.set(id,msg=>{
         clearTimeout(timer);
         if(msg.error) reject(Error(msg.error.message));

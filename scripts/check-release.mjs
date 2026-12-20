@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {lstatSync,readFileSync} from 'node:fs';
 import {join,posix,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {editorAssets} from '../lib/editor-assets.mjs';
 import {version} from '../lib/version.mjs';
 import {presets} from '../web/presets.mjs';
 import {recipes} from '../web/recipes.mjs';
@@ -64,7 +65,13 @@ function checkAnimation(data) {
 }
 
 export function checkRelease() {
+  // Keep the server's explicit allowlist as the only list of public web files.
+  // Other source files (including non-served shaders) stay in the inventory.
   const paths=lines(readSource(inventory).toString());
+  for(const name of editorAssets) {
+    assert.match(name,/^(?:locales\/)?[\w-]+\.(?:mjs|css|html|svg|png|wav|wasm|wgsl)$/);
+    paths.push('web/'+name);
+  }
   assert.equal(new Set(paths.map(p=>p.toLowerCase())).size,paths.length,'Duplicate release path');
   const files=new Map(paths.sort().map(path=>[path,readSource(path)]));
   const text=name=>{
