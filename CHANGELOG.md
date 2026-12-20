@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Animate PNG, WebP and simple SVG drawings on shells, petals and planes. Adjust tile count, mirrored edges, two scroll speeds and ripple in the inspector or MCP. Keep the same imagery and motion in the three game players.
+
 - Add Corona, Dissolve, Current, Lattice and Nebula to the material picker and MCP. Use `facing` in shader expressions or graphs to light the moving rim of shells and petals.
 
 ## [v4.7.0](https://github.com/HarukiExplorer/tsubunova/releases/tag/v4.7.0) · 2026-12-20

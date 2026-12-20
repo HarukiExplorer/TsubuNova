@@ -303,6 +303,16 @@ try {
   const image=parseProject((await download('#save')).toString());
   assert.equal(image.layers.at(-1).surface,'petals');
   assert.ok(image.layers.at(-1).texture);
+  await page.click('#uv-flow-toggle');
+  const flowV=page.locator('#uv-flow-v input[type=number]');
+  await flowV.fill('-2');await flowV.press('Enter');
+  await page.uncheck('#uv-flow-mirror');
+  const shiftedDrawing=parseProject((await download('#save')).toString()).layers.at(-1);
+  assert.deepEqual(shiftedDrawing.flow,{tiles:1,u:1,v:-2,ripple:.25,mirror:false});
+  assert.equal(shiftedDrawing.texture,image.layers.at(-1).texture);
+  await page.click('#uv-flow-toggle');
+  assert.equal(parseProject((await download('#save')).toString()).layers.at(-1).flow,undefined);
+  for(let i=0;i<4;i++) await page.click('#undo');
   await page.click('#undo');
   for(const format of ['png','webp']) {
     const data=await page.evaluate(format=>{

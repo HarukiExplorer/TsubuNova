@@ -23,6 +23,8 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 
 **New in v4.7.0** · Bend a beam in [Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam), reverse the swing in [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade), or press **Cast** to lead a moving target. Switch to Full mode and drag the 3D handles. [Try the controls](docs/guide.md#beams).
 
+Open a PNG, WebP or simple SVG, apply it, then choose **Animate texture**. Try two repeats and a small ripple. Motion uses the same 65 × 65 grid in the editor and games. Only image layers support it.
+
 Choose **Add a shader → Corona**. Orbit the effect to see highlights follow its silhouette. Try **Dissolve**, **Current**, **Lattice** and **Nebula** in the same panel. On opaque meshes these materials change the surface color and light.
 
 **Already running the editor?** Open a sample on this computer and drag to orbit.

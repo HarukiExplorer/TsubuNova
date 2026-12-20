@@ -101,10 +101,12 @@ extern "C" {
                  float bx,float by,float bz,float cx,float cy,float cz) {
         if(Slots>0) Layers[Slots-1].Pose={true,{x,y,z},scale,{ax,ay,az},{bx,by,bz},{cx,cy,cz}};
     }
-    unsigned char* setTexture() {
+    unsigned char* setTexture(int tiles,int u,int v,float ripple,int mirror) {
         if(Slots<1||Textures>=MaxTextures) return nullptr;
         Layer& L=Layers[Slots-1];
         if(L.Path!=Motion::Shader||L.Texture) return nullptr;
+        if(tiles<0||tiles>4||u< -4||u>4||v< -4||v>4||!(ripple>=0.f&&ripple<=1.f)) return nullptr;
+        L.Flow={tiles,u,v,ripple,mirror!=0};
         unsigned char* image=Images[Textures++];
         L.Texture=image;
         return image;

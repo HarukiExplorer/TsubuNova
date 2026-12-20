@@ -1,3 +1,4 @@
+import {textureFixture} from './fixtures.mjs';
 import {materialSettings} from '../web/materials.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,6 +52,19 @@ test('MCP can compare a moving miss with a led shot and edit a game event',async
   const next=await call('edit',{id:hit.id,settings:{markers}});
   assert.deepEqual((await call('get',{id:next.id})).project.markers,markers);
   assert.ok((await raw('cast',{drift:-61})).isError);
+});
+
+test('MCP moves the existing drawing without retransmitting the original pixels',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const p=textureFixture('petals');
+  const base=await call('create',p);
+  const flow={tiles:2,u:1,v:-2,ripple:.32,mirror:false};
+  const rev=await call('edit',{id:base.id,changes:[{index:0,flow}]});
+  const [layer]=(await call('get',{id:rev.id})).project.layers;
+  assert.deepEqual(layer.flow,flow);
+  assert.equal(layer.texture,p.layers[0].texture);
+  assert.equal((await call('get',{id:base.id})).project.layers[0].flow,undefined);
+  assert.ok((await raw('edit',{id:base.id,changes:[{index:0,flow:{...flow,v:-8}}]})).isError);
 });
 
 test('MCP material studies and retints are immutable and use the same shader source',async t=>{

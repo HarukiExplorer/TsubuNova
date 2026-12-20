@@ -59,6 +59,16 @@ for(const surface of ['shell','petals','plane']) {
   Object.assign(rim.layers[0],{surface,depth:.8});
   projects.push(rim);
 }
+for(const [surface,mirror] of [['petals',true],['plane',false]]) {
+  const painted=textureFixture(surface);
+  painted.name='Moving '+surface;
+  painted.layers[0].flow={tiles:3,u:-4,v:2,ripple:.87,mirror};
+  if(mirror) {
+    painted.layers[0].travel={x:-18,y:6,z:23,toX:56,toY:3,toZ:-30,lift:65};
+    painted.layers[0].pose={x:4,y:12,z:4,rx:11,ry:5,rz:31,scale:1.25};
+  }
+  projects.push(painted);
+}
 const curved=buildShot().project;
 Object.assign(curved.layers[2].travel,{outY:65,inX:8,inY:-42,inZ:22});
 const tube=beamFixture();

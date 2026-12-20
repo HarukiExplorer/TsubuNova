@@ -7,6 +7,7 @@ import {parts} from './parts.mjs';
 import {tr} from './i18n.mjs';
 
 const requirements=[
+  ['flow','uv.title','5.0.0',l=>!!l.flow],
   ['facing','material.facing','5.0.0',l=>l.motion==='shader'&&!l.texture&&l.shader&&compileShader(l.shader).facing],
   ['events','cue.title','4.7.0',(_,p)=>p.markers?.some(m=>m.cue)],
   ['blade','motion.blade','4.7.0',layer=>layer.motion==='blade'],

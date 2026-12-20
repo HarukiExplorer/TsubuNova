@@ -131,6 +131,11 @@ struct LayerPose {
         return P;
     }
 };
+struct TextureFlow {
+    int Tiles=0,SpeedU=0,SpeedV=0;
+    float Ripple=0.f;
+    bool Mirror=false;
+};
 struct Layer {
     Motion Path;
     Shape Sprite;
@@ -151,6 +156,7 @@ struct Layer {
     const unsigned char* Texture=nullptr;
     Travel Route{};
     LayerPose Pose{};
+    TextureFlow Flow{};
     // BEGIN GENERATED ANIMATION
     // Normalized layer clock. End keys hold; a key's easing controls its
     // outgoing segment. Playback time is warped without changing the seed.
@@ -306,12 +312,48 @@ inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
     // works in every player without extra samplers, file IO or image codecs.
     constexpr int TextureQuads = TextureSteps*TextureSteps;
 
+    // Use one grid period in repeating mode. Mirroring takes a round trip.
+    // Pixel coordinates stay bounded by the public tile and speed limits.
+    inline float FlowPosition(float x,bool mirror) {
+        int last=TextureSteps;
+        int period=mirror?2*last:last+1;
+        if(!(x>-4096.0f&&x<4096.0f)) return 0.0f;
+        x-=period*(int)(x/period);
+        if(x<0.0f) x+=period;
+        if(x>=period) return 0.0f;
+        return mirror&&x>last?period-x:x;
+    }
+    inline Vec GridPixel(const unsigned char* pixels,int row,int column) {
+        int p=(row*(TextureSteps+1)+column)*3;
+        return Vec{(float)pixels[p],(float)pixels[p+1],(float)pixels[p+2]};
+    }
+    inline Vec FlowPixel(const unsigned char* pixels,TextureFlow flow,int row,int column,float phase) {
+        if(flow.Tiles==0) return GridPixel(pixels,row,column);
+        int width=TextureSteps;
+        float distance=(flow.Mirror?width*2:width+1)*phase/Tau;
+        float x=(float)column*flow.Tiles-flow.SpeedU*distance;
+        float y=(float)row*flow.Tiles+flow.SpeedV*distance;
+        if(flow.Ripple>0.0f) {
+            float displacement=0.0625f*width*flow.Ripple*(1.0f-Cos(phase));
+            x+=displacement*Sin(2.0f*Tau*row/width+phase);
+            y+=displacement*Cos(Tau*column/width+phase);
+        }
+        x=FlowPosition(x,flow.Mirror);
+        y=FlowPosition(y,flow.Mirror);
+        int x0=(int)x,y0=(int)y;
+        int x1=x0==width?0:x0+1,y1=y0==width?0:y0+1;
+        float u=x-x0,v=y-y0;
+        Vec a=GridPixel(pixels,y0,x0)*(1.0f-u)+GridPixel(pixels,y0,x1)*u;
+        Vec b=GridPixel(pixels,y1,x0)*(1.0f-u)+GridPixel(pixels,y1,x1)*u;
+        return a*(1.0f-v)+b*v;
+    }
+
     inline Vertex TexturePoint(Vec center,Vec axisX,Vec axisY,Vec axisZ,Vec tint,
             float energy,float style,int profile,float depth,float phase,
-            const unsigned char* pixels,float side,int column,int row) {
+            const unsigned char* pixels,TextureFlow flow,float side,int column,int row) {
         float u=2.0f*column/TextureSteps-1.0f,v=1.0f-2.0f*row/TextureSteps;
-        int p=(row*(TextureSteps+1)+column)*3;
-        Vec rgb=Vec{tint.X*pixels[p],tint.Y*pixels[p+1],tint.Z*pixels[p+2]};
+        Vec sampleColor=FlowPixel(pixels,flow,row,column,phase);
+        Vec rgb=Vec{tint.X*sampleColor.X,tint.Y*sampleColor.Y,tint.Z*sampleColor.Z};
         float x=u,y=v,h=0.0f;
         if(profile!=ProfileId::Plane) {
             // Map the square to two hemispheres with a shared equator.
@@ -324,17 +366,17 @@ inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
         return Vertex{position,u,v,rgb,energy,style};
     }
     template<class Sink> inline void TextureMesh(Vec center,Vec axisX,Vec axisY,Vec axisZ,Vec tint,float energy,float style,
-            int profile,float depth,float phase,float spin,const unsigned char* pixels,Sink& Emit) {
+            int profile,float depth,float phase,float spin,const unsigned char* pixels,TextureFlow flow,Sink& Emit) {
         Vec hor=axisX*Cos(spin)+axisY*Sin(spin),ver=axisY*Cos(spin)-axisX*Sin(spin);
         tint=tint*(1.0f/255.0f);
         if(profile!=ProfileId::Plane) energy*=0.5f;
         for(int side=profile==ProfileId::Plane?1:-1;side<=1;side+=2) {
             for(int row=0;row<TextureSteps;row++) {
-                Vertex a=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row+1);
-                Vertex d=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,0,row);
+                Vertex a=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,flow,side,0,row+1);
+                Vertex d=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,flow,side,0,row);
                 for(int column=1;column<=TextureSteps;column++) {
-                    Vertex b=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row+1);
-                    Vertex c=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,side,column,row);
+                    Vertex b=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,flow,side,column,row+1);
+                    Vertex c=TexturePoint(center,hor,ver,axisZ,tint,energy,style,profile,depth,phase,pixels,flow,side,column,row);
                     Emit(a,b,c,d);
                     a=b;d=c;
                 }
@@ -1102,7 +1144,7 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
             const Vec Z = Mount==3 ? Vec{R,0,0} : (Mount==1 || (Wave&&L.Sprite!=Shape::Mist)) ? Vec{0,0,R} : Vec{0,R,0};
             if(L.Texture) {
                 const Vec Color=L.Start*(1.f-TintTime)+L.End*TintTime;
-                TextureMesh(C,X,Y,Z,Color,E,Style,L.Profile,L.Depth,Clock*Tau,Clock*Tau*L.Turns,L.Texture,Emit);
+                TextureMesh(C,X,Y,Z,Color,E,Style,L.Profile,L.Depth,Clock*Tau,Clock*Tau*L.Turns,L.Texture,L.Flow,Emit);
                 return;
             }
             SurfaceMesh(C,X,Y,Z,Tint,E,Style,L.Profile,L.Depth,Clock*Tau,Clock*Tau*L.Turns,Custom,Lod,Eye,Facing,Emit);

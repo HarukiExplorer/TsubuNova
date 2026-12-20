@@ -83,7 +83,8 @@ export function createKernel(module) {
         if(l.pose) core.setPose(...poseValues(l.pose));
         if(l.texture) {
           const pixels=readTexture(l.texture);
-          const offset=core.setTexture();
+          const {tiles=0,u=0,v=0,ripple=0,mirror=false}=l.flow??{};
+          const offset=core.setTexture(tiles,u,v,ripple,+mirror);
           if(!offset) throw Error(tr('tex.count'));
           new Uint8Array(core.memory.buffer,offset,pixels.length).set(pixels);
         }

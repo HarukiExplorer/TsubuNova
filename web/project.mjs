@@ -6,7 +6,7 @@ import {effectPattern} from './effect-id.mjs';
 import {minClip} from './clip.mjs';
 import {toneLimits} from './tone.mjs';
 import {gestures,styles,soundLimits} from './score.mjs';
-import {readTexture,textureLength,textureLimit,textureQuads} from './texture.mjs';
+import {readTexture,textureLength,textureLimit,textureQuads,flowFields} from './texture.mjs';
 import {readMesh} from './geometry.mjs';
 import {tr} from './i18n.mjs';
 import {markerLimit} from './timeline-range.mjs';
@@ -132,6 +132,8 @@ Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
   tessellation:{type:'string',enum:Object.keys(surfaceGrids),description:'Mesh density on untextured curved wave and shader layers. Auto uses the project LOD range.'},
   travel:{...object(Object.fromEntries(travelKeys.map(k=>[k,{type:'number',minimum:-1000,maximum:1000}]))),
     description:'Centimeters relative to the layer offset. On a beam these are fixed endpoints (x,y,z) and (toX,toY,toZ) that override radius and height. Lift bows the path at its midpoint.'},
+  flow:{...object({...flowFields,mirror:bool}),
+    description:'Image only. Tile count, signed U and V periods per lifetime, ripple strength and mirror mode.'},
   texture:{type:'string',maxLength:textureLength,description:'Embedded emissive drawing on a shader layer.'},
   mesh:{type:'string',maxLength:40968,description:'Compact static geometry on rock layers, set in the editor.'}});
 const audio=object({match:bool,style:{type:'string',enum:styles},take:{type:'integer',minimum:0,maximum:7},
@@ -230,6 +232,7 @@ export function validatedSnapshot(p) {
   if(p.layers.some(l=>l.motion==='beam'&&l.count!==1)) throw Error(tr('beam.single'));
   if(p.layers.some(l=>l.pose&&!canPose(l))) throw Error(tr('pose.lens'));
   if(p.layers.some(l=>l.travel&&!carriesTravel(l))) throw Error(tr('travel.invalid'));
+  if(p.layers.some(l=>l.flow&&!l.texture)) throw Error(tr('uv.invalid'));
   const textures=p.layers.filter(l=>l.texture!==undefined);
   if(textures.length>textureLimit) throw Error(tr('tex.count'));
   for(const l of textures) {
@@ -306,7 +309,7 @@ export function requestText(prompt,base,custom=false,targets) {
   }
   // Local artwork is retained by mergeEdit. Keep mesh and image bytes out of prompts.
   if(base?.layers.some(l=>l.mesh||l.texture||l.tessellation||l.physics?.collider||l.castRole||l.pose))
-    base={...base,layers:base.layers.map(({mesh,texture,tessellation,castRole,pose,...layer})=>{
+    base={...base,layers:base.layers.map(({mesh,texture,flow,tessellation,castRole,pose,...layer})=>{
       if(!layer.physics?.collider) return layer;
       const {collider,...physics}=layer.physics;
       return {...layer,physics};
