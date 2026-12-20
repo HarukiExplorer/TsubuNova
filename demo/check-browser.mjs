@@ -77,6 +77,9 @@ try {
   await page.selectOption('#beam-profile','shard');
   await page.clock.runFor(48);
   assert.equal(await page.inputValue('#beam-profile'),'shard');
+  await page.click('#export');
+  assert.match(await page.textContent('#handoff-note'),/4\.7\.0/);
+  await page.click('#close');
   await page.selectOption('#sample','shader');
   await page.waitForFunction(()=>document.querySelector('#name').value==='Astral Bloom');
   await page.clock.runFor(32);
@@ -87,6 +90,8 @@ try {
   await page.waitForSelector('.part-tile');
   assert.equal(await page.locator('.part-tile').count(),328);
   await page.selectOption('#parts-filters','recipes');
+  await page.fill('#part-search','ion-gate');
+  assert.equal(await page.locator('.part-card:visible').first().getAttribute('data-part'),'ion-gate');
   await page.fill('#part-search','silk-bloom');
   await page.click('[data-part="moon-garden"] .part-tile');
   assert.equal(await page.locator('.part-row').count(),3);

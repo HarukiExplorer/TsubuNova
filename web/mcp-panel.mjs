@@ -1,15 +1,29 @@
 import {language,tr} from './i18n.mjs';
+import {capabilityCode,diagnose,handoffHint} from './capabilities.mjs';
 import {icon} from './icons.mjs';
 
 export function bindMcp({$,modal,notice,button,el,dialog,post,current,replace}) {
   $('mcp').onclick=()=>{
     modal(tr('main.mcp'),`
       <p>${tr('main.mcpIntro')}</p>
+      <details id="mcp-diagnostics">
+        <summary>${tr('compat.title')} · <code>${capabilityCode}</code></summary>
+        <p>${tr('compat.check')}</p>
+        <label>${tr('compat.enter')}<input type="text" id="mcp-code" maxlength="180" autocomplete="off" spellcheck="false"></label>
+        <p class="hint" id="mcp-result" role="status"></p>
+      </details>
+      <p class="hint" id="mcp-needed" hidden></p>
       <button id="share-project" class="primary">${tr('main.shareProject')}</button>
       <p class="error" id="mcp-error" role="alert"></p>
       <div class="heading"><h2 id="saved-title">${tr('main.sharedProjects')}</h2><button id="refresh" class="plain">${tr('main.refresh')}</button></div>
       <div id="shared"></div><div id="pages" class="buttons"></div>`);
     const root=$('shared'),issue=$('mcp-error'),pages=$('pages'),share=$('share-project'),heading=$('saved-title');
+    const hint=handoffHint(current());
+    if(hint) {
+      $('mcp-needed').textContent=hint;
+      $('mcp-needed').hidden=false;
+    }
+    $('mcp-code').oninput=e=>{$('mcp-result').textContent=diagnose(e.target.value);};
     let generation=0;
     async function read(path) {
       const r=await fetch('/api/mcp'+path,{headers:{'Accept-Language':language()}});

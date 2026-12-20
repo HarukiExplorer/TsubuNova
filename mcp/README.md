@@ -59,6 +59,10 @@ Merge the `tsubunova` entry from the [example configuration](claude_desktop_conf
 
 Restart the client or open a new conversation to refresh its tool list. If you moved the project, update the registered path. Older configurations pointing at this same file can still launch the server. The tool prefix is now `tsubunova_`. Keep only one registration for the same checkout.
 
+## Check which server is running
+
+Call `tsubunova_capabilities` with `{}`. Copy **code** into **MCP → Check MCP features** in the editor to compare the JSON format, catalog size and recent features. The code contains no project paths, keys or settings. Source builds can share a version number while offering different tools. If the tool is missing, point your client to the current `mcp/server.mjs` and restart the server.
+
 ## Try a first edit
 
 > Use TsubuNova to make a variation of Spirit Bloom called Glass Garden. Turn the fountain icy blue, add a few gold fireflies, and show the effect at 0.5, 1 and 1.5 seconds. Compare it with the original before exporting a Unity ZIP.
@@ -230,6 +234,7 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 
 | Tool | Inputs and result |
 | --- | --- |
+| `tsubunova_capabilities` | Show the running build version, feature code and catalog counts without opening a project. |
 | `tsubunova_list_parts` | Lists 248 offline parts and 80 combinations. Filter by `group`, `query` or both. |
 | `tsubunova_extract_part` | [Copies a graph branch or layer selection](#extract-a-branch-or-selection) as a reusable revision. |
 | `tsubunova_compose` | Combines `parts` with optional `name` and `baseId`. Each item takes `id` and optional `start` in seconds, `lift` in cm, `scale`, `intensity`, `hue` (−180° to 180°) and `speed` (0.5× to 2×). Can also [reuse a group](#reuse-an-edited-layer-group) with `sourceId` or `replaceIndex`. |

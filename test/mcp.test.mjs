@@ -14,7 +14,17 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   const {rpc,call}=await connect(t,temp());
   assert.deepEqual(await rpc('ping'),{});
   const {tools}=await rpc('tools/list');
-  assert.deepEqual(tools.map(t=>t.name).sort(),['tsubunova_analyze_quality','tsubunova_apply_detail','tsubunova_apply_variation','tsubunova_cast','tsubunova_clear_export_cache','tsubunova_compare','tsubunova_compose','tsubunova_create','tsubunova_detail_levels','tsubunova_edit','tsubunova_export_card','tsubunova_export_flipbook','tsubunova_export_godot','tsubunova_export_pack','tsubunova_export_sound','tsubunova_export_ue','tsubunova_export_unity','tsubunova_extract_part','tsubunova_get','tsubunova_list','tsubunova_list_parts','tsubunova_material','tsubunova_optimize','tsubunova_plan_export','tsubunova_preview','tsubunova_preview_multiview','tsubunova_render_sequence','tsubunova_validate','tsubunova_variations']);
+  const expected=[
+    'analyze_quality','apply_detail','apply_variation','capabilities',
+    'cast','clear_export_cache','compare','compose',
+    'create','detail_levels','edit','export_card',
+    'export_flipbook','export_godot','export_pack','export_sound',
+    'export_ue','export_unity','extract_part','get',
+    'list','list_parts','material','optimize',
+    'plan_export','preview','preview_multiview','render_sequence',
+    'validate','variations'
+  ];
+  assert.deepEqual(tools.map(t=>t.name).sort(),expected.map(name=>'tsubunova_'+name));
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
   const resources=await rpc('resources/list');
   assert.equal(resources.resources.length,2);

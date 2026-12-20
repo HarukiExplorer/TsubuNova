@@ -1,4 +1,5 @@
 import {version as appVersion} from '../lib/version.mjs';
+import {capabilities} from '../web/capabilities.mjs';
 import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
 import {schema,validate,instructions,lookDefaults,centeredBeam} from '../web/project.mjs';
 import {editProject} from '../web/edit-commands.mjs';
@@ -164,11 +165,15 @@ function buildServer() {
       }
     });
   }
+  tool('capabilities','Check editor compatibility',
+    'Return the active server version, project format, feature code and catalog counts. '+
+    'Compare code with the editor MCP panel. No project or API key is needed.',
+    object({}),true,()=>({version:appVersion,...capabilities()}));
   tool('list','List projects and presets','List built-in effects and newest saved revisions shared with TsubuNova. Use returned ids for other tools.',
     object({offset:{type:'integer',minimum:0,maximum:1000000},limit:{type:'integer',minimum:1,maximum:100}}),
     true,({offset,limit})=>store.list(offset,limit));
   tool('list_parts','List local VFX parts',
-    'Browse the offline parts library. Filter by group or query to narrow the results. '+
+    'Browse the offline parts library. Exact part IDs and localized titles come first. Filter by group or query to narrow the results. '+
     'Each entry includes the identifier, motions, layer and particle cost and scale limit for compose. '+
     'The recipes group includes reusable arrangements. Pass the arrangement id or its recipe array to compose.',
     object({

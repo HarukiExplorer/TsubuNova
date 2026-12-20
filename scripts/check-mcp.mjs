@@ -13,7 +13,13 @@ try {
   await client.connect(transport);
   assert.equal(client.getServerVersion().version,version);
   const {tools}=await client.listTools();
-  assert.equal(tools.length,29);
+  assert.equal(tools.length,30);
+  assert.ok(tools.find(t=>t.name==='tsubunova_capabilities')?.annotations.readOnlyHint);
+  const info=await client.callTool({name:'tsubunova_capabilities',arguments:{}});
+  assert.equal(info.structuredContent.version,version);
+  assert.ok(info.structuredContent.features.includes('beam'));
+  const exact=await client.callTool({name:'tsubunova_list_parts',arguments:{query:'ion-gate'}});
+  assert.equal(exact.structuredContent.parts[0].id,'ion-gate');
   assert.ok(tools.find(t=>t.name==='tsubunova_plan_export')?.annotations.readOnlyHint);
   assert.ok(tools.some(t=>t.name==='tsubunova_clear_export_cache'));
   assert.ok(tools.some(t=>t.name==='tsubunova_export_pack'));

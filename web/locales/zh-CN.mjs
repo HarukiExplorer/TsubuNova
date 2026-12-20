@@ -1,4 +1,12 @@
 export default {
+  "compat.title": "检查 MCP 功能",
+  "compat.check": "在客户端调用 tsubunova_capabilities，仅粘贴返回的 code。找不到工具时请检查服务路径，更新后重新连接。",
+  "compat.enter": "服务器代码",
+  "compat.match": "功能和素材数量一致。",
+  "compat.restart": "功能不同。请从同一安装目录启动 MCP 并重新连接。",
+  "compat.invalid": "请仅粘贴以 TN 开头的代码。",
+  "compat.local": "可在浏览器中继续编辑。桌面版要求见下方。",
+  "compat.handoff": "此作品包含{features}。请使用网页版、最新源码或 v{version} 及以上桌面版重新打开。",
   "demo.name": "网页体验版",
   "demo.download": "下载完整版",
   "demo.sample": "载入示例…",
