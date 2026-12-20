@@ -1,4 +1,12 @@
 export default {
+  "compat.title": "MCP の機能を確認",
+  "compat.check": "チャットで tsubunova_capabilities を実行し、結果の code だけを貼り付けます。ツールがない場合は、起動先を確認し、更新して再接続してください。",
+  "compat.enter": "接続先のコード",
+  "compat.match": "対応機能と素材数が一致します。",
+  "compat.restart": "対応機能が異なります。同じインストール先から MCP を起動し、再接続してください。",
+  "compat.invalid": "TN で始まるコードだけを貼り付けてください。",
+  "compat.local": "ブラウザで再編集できます。PC 版の条件は下記をご覧ください。",
+  "compat.handoff": "この作品には「{features}」が含まれます。再編集には Web 体験版、最新ソース、または v{version} 以降の PC 版を使用してください。",
   "demo.name": "Web体験版",
   "demo.download": "フル版を入手",
   "demo.sample": "サンプルを読み込む…",

@@ -1,4 +1,12 @@
 export default {
+  "compat.title": "Check MCP features",
+  "compat.check": "Ask your client to call tsubunova_capabilities. Paste only the code. If the tool is missing, check the server path and reconnect after updating.",
+  "compat.enter": "Server code",
+  "compat.match": "The feature list and catalog size match this editor.",
+  "compat.restart": "Different feature set. Start MCP from the same installation and reconnect your client.",
+  "compat.invalid": "Paste only the code starting with TN.",
+  "compat.local": "Keep editing in this browser. See desktop requirements below.",
+  "compat.handoff": "This project uses {features}. Reopen it in the web demo, current source or desktop v{version} or later.",
   "demo.name": "Web demo",
   "demo.download": "Get the full editor",
   "demo.sample": "Load a sample…",

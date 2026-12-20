@@ -10,6 +10,7 @@ import {bindCamera} from './camera-controller.mjs';
 import {bindPreviewBudget,previewSize,previewCamera} from './preview-budget.mjs';
 import {previewRange} from './timeline-range.mjs';
 import {bindPlayback} from './playback.mjs';
+import {handoffHint} from './capabilities.mjs';
 import {saveFile,bindFiles} from './project-io.mjs';
 import {createAngleCheck,bindGeneration} from './generation.mjs';
 import {bindMcp} from './mcp-panel.mjs';
@@ -586,6 +587,10 @@ $('help').onclick=()=>modal(tr('help.title'),`
   <p>${tr(import.meta.webDemo?'demo.more':'help.export')}</p>`);
 
 function download(blob,extension,name=project.name) {
+  if(extension==='.tsubunova.json'&&name===project.name) {
+    const hint=handoffHint(project);
+    if(hint) notice(hint,9000);
+  }
   saveFile(blob,extension,name);
 }
 bindFiles({$,modal,dialog,current,download,replace,snapshot,openAsset,openParts,openAtView,

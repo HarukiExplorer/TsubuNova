@@ -1,4 +1,12 @@
 export default {
+  "compat.title": "MCP 기능 확인",
+  "compat.check": "클라이언트에서 tsubunova_capabilities를 호출하고 결과의 code만 붙여 넣으세요. 도구가 없다면 실행 경로를 확인하고 업데이트한 뒤 다시 연결하세요.",
+  "compat.enter": "서버 코드",
+  "compat.match": "지원 기능과 소재 수가 일치합니다.",
+  "compat.restart": "지원 기능이 다릅니다. 같은 설치 폴더에서 MCP를 시작하고 다시 연결하세요.",
+  "compat.invalid": "TN으로 시작하는 코드만 붙여 넣으세요.",
+  "compat.local": "브라우저에서 계속 편집할 수 있습니다. 아래에서 PC 버전 요구 사항을 확인하세요.",
+  "compat.handoff": "이 작품에는 {features} 기능이 있습니다. 웹 데모, 최신 소스 또는 v{version} 이상의 PC 버전으로 다시 여세요.",
   "demo.name": "웹 체험판",
   "demo.download": "전체 버전 받기",
   "demo.sample": "예제 불러오기…",
