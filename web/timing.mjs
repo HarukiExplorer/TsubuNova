@@ -3,7 +3,25 @@ import {tr} from './i18n.mjs';
 // UI, rendering, diagnostics, MCP and exporters all use the same event graph.
 // Layer indices never depend on visibility. Resolve once per edit, not per vertex.
 export const travelKeys=['x','y','z','toX','toY','toZ','lift'];
-export const travelValues=t=>travelKeys.map(k=>t[k]);
+// Relative control points keep an existing lift arc exactly intact when both
+// offsets are zero. The Bernstein basis also makes a straight line the default.
+export const handleKeys=['outX','outY','outZ','inX','inY','inZ'];
+export const hasHandles=t=>!!t&&handleKeys.some(k=>t[k]!==undefined);
+export const travelValues=t=>[...travelKeys.map(k=>t[k]),...handleKeys.map(k=>t[k]??0)];
+export const emptyTravel=()=>Object.fromEntries(travelKeys.map(k=>[k,0]));
+export function pathPoint(t,u) {
+  const d=1-u;
+  const a=3*d*d*u,b=3*d*u*u;
+  return [d*t.x+u*t.toX+a*(t.outX??0)+b*(t.inX??0),
+    d*t.y+u*t.toY+a*(t.outY??0)+b*(t.inY??0),
+    d*t.z+u*t.toZ+4*t.lift*d*u+a*(t.outZ??0)+b*(t.inZ??0)];
+}
+// The two inner handles are actual cubic Bézier control points, not samples.
+export function pathControls(t) {
+  const a=[t.x,t.y,t.z],b=[t.toX,t.toY,t.toZ];
+  const offset=(p,q,r)=>p.map((v,i)=>(2*v+q[i]+(i===2?4*t.lift:0))/3+(t[handleKeys[i+r]]??0));
+  return [a,offset(a,b,0),offset(b,a,3),b];
+}
 export const carriesTravel=l=>!['rock','volume','debris','horizon'].includes(l.motion);
 // Mirror the mesh's default endpoints when switching to XYZ editing.
 export const beamRoute=l=>l.travel??{x:-l.radius/2,y:0,z:-l.height/2,
@@ -17,9 +35,7 @@ export function positionAt(l,time) {
     t=l.trail>0?Math.max(0,Math.min(1,phase(l,time)*l.life/Math.min(l.trail,.75*l.life))):1;
     t=t*t*(3-2*t);
   }
-  const d=1-t;
-  const {x,y,z,toX,toY,toZ,lift}=beam?beamRoute(l):l.travel;
-  return [d*x+t*toX,d*y+t*toY,d*z+t*toZ+4*lift*d*t];
+  return pathPoint(beam?beamRoute(l):l.travel,t);
 }
 export const channels=choices('channel',channelId);
 export const events={start:'event.start',end:'event.end',cue:'event.cue',follow:'event.follow'};

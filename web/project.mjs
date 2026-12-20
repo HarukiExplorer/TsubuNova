@@ -12,7 +12,7 @@ import {markerLimit} from './timeline-range.mjs';
 import {rigLimits} from './lighting.mjs';
 import {colliderLimits,validateColliders} from './colliders.mjs';
 import {carriesForces,forceLimits} from './forces.mjs';
-import {travelKeys,carriesTravel,channels,events,timeline,continuous} from './timing.mjs';
+import {travelKeys,handleKeys,carriesTravel,channels,events,timeline,continuous} from './timing.mjs';
 import {shaderGuide,shaderPlan} from './shader.mjs';
 export const paths=choices('motion',motionId);
 export const shapes=choices('shape',shapeId);
@@ -129,6 +129,10 @@ const sfx=object({tone,voice:{type:'string',enum:['auto','silent','sample',...Ob
 audio.required=[];sfx.required=[];
 schema.properties.audio=audio;
 schema.properties.layers.items.properties.sfx=sfx;
+for(const k of handleKeys) schema.properties.layers.items.properties.travel.properties[k]={
+  type:'number',minimum:-1000,maximum:1000,
+  description:'Offset in cm of the outgoing or incoming cubic control point from the default arc.'
+};
 // Runtime distances in meters. These are authored locally and inherited on AI edits.
 const meters={type:'number',minimum:0,maximum:1000};
 schema.properties.lod={anyOf:[object({start:meters,end:meters}),{type:'null'}]};
