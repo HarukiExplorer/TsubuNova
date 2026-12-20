@@ -23,6 +23,8 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 
 **[Try Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam)** · Switch **Beam style** from **Helix** to **Pulse**, then [set the endpoints](docs/guide.md#beams). The web demo and current source include eight laser and beam parts and eight combinations. Use the source checkout for game exports. The v4.6.1 downloads predate beams.
 
+In **Cast**, set **Target offset** to 32 cm and **Target speed Y** to 60 cm/s. Turn on **Aim ahead of the target** to turn a miss into a hit. Export saves this trajectory and contact time. Your game still handles collisions.
+
 Open [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade) and reverse the swing with a negative turn value. **Parts → Weapon trails** adds eight editable sweeps and eight combinations. Game export needs the 4.7 build.
 
 Use **Tracks → Game events** to loop a charge until the game calls `TriggerEvent("release")`. Preview each range before export. A range must last at least 0.05 s.

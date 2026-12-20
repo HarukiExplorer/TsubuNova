@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Try a moving target in Cast or `tsubunova_cast`. Set a sideways speed, compare fixed and predictive aim, and bake first contact into ordinary layers.
+
 - Bind named game events to timeline markers. Preview a one-shot or loop, call TriggerEvent from Unreal, Unity or Godot, and match optional game audio by sample range.
 
 - Bind weapon trails to animated world-space grip and tip positions in Unreal, Unity and Godot. The player keeps up to 96 samples per instance and reprojects them when the parent moves.

@@ -90,7 +90,9 @@ Call `tsubunova_cast` with `{"element":"frost","impactId":"frost-nova","charge":
 
 Saved Cast revisions report `castStatus`. A `hit` enables both events. A `launch` has no active impact. For `outside`, extend the clip. For `disconnected`, restore the seal and the projectile paths and end links. Keep one launch and one flight role per clip. Duplicated art should omit `castRole`.
 
-Choose `flame`, `frost` or `storm`. Distance, arc, radius and lateral offset are centimeters. Speed is horizontal cm/s. Omit `impactId` for the built-in impact, or try `{"lateral":80}` for a miss without impact layers. Using an impact id requires an unlocked source and a hit. The exported clip has the resolved trajectory and linked delays. The preview sphere is not a runtime collider.
+Choose `flame`, `frost` or `storm`. Distance, arc, radius and lateral offset are centimeters. Speed measures forward motion in cm/s along X. Omit `impactId` for the built-in impact, or try `{"lateral":80}` for a miss without impact layers. Using an impact id requires an unlocked source and a hit. The exported clip has the resolved trajectory and linked delays. The preview sphere is not a runtime collider.
+
+Compare `{"lateral":32,"drift":60}` with `{"lateral":32,"drift":60,"lead":true}`. The first misses and the second aims at the predicted center. `drift` is signed Y speed after launch, from −60 to 60 cm/s. Both settings default to off. `shot.target` gives the final center relative to the projectile's endpoint, `shot.side` the signed Y distance traveled when nonzero, and `shot.end` the first touch or end of flight in seconds.
 
 ## Compare nine variations
 
