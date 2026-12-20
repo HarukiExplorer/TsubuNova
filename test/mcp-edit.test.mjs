@@ -54,6 +54,7 @@ test('Cast returns editable timeline links and the contact event without mutatin
   const source=await call('get',{id:impactId});
   const result=await call('cast',{element:'frost',distance:300,arc:0,radius:40,charge:.5,speed:400,impactId});
   assert.equal(result.shot.hit,true);
+  assert.equal(result.castStatus,'hit');
   assert.equal(result.shot.end,1.15);
   const {project}=await call('get',{id:result.id});
   assert.equal(project.layers.length,source.project.layers.length+5);
@@ -61,6 +62,7 @@ test('Cast returns editable timeline links and the contact event without mutatin
   assert.deepEqual(source,await call('get',{id:impactId}));
   const missed=await call('cast',{lateral:-90});
   assert.equal(missed.shot.hit,false);
+  assert.equal(missed.castStatus,'launch');
   assert.ok((await raw('cast',{radius:0})).isError);
   assert.ok((await raw('cast',{impactId,lateral:80})).isError);
 });

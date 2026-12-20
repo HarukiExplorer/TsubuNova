@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {exportPackage,planExport} from '../lib/export.mjs';
 import {soundBank} from '../lib/game-audio.mjs';
 import {gameSettings,gameBytes,gamePcm} from '../web/game-sound.mjs';
+import {editProject} from '../web/edit-commands.mjs';
 import {buildShot} from '../web/action.mjs';
 import {mixSound,waveBuffer} from '../web/mix.mjs';
 import {presets} from '../web/presets.mjs';
@@ -35,7 +36,9 @@ test('Game PCM is deterministic, signed, interleaved and exactly silent between 
 });
 
 test('Spatial game assets match the mixed soundtrack, Cast event offsets and manifest across targets',()=>{
-  const {project,shot}=buildShot({element:'storm'});
+  const {project:original,shot}=buildShot({element:'storm'});
+  const project=editProject(original,{remove:[1]});
+  project.layers[3].travel.toZ+=1;
   const pcm=gamePcm(mixSound(project,soundBank()),1);
   for(const target of ['unreal','unity','godot']) {
     const off=render([project],undefined,target);

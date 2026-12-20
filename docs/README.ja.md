@@ -74,6 +74,8 @@ WebGL 2 対応ブラウザを使用してください。初期表示は英語で
 | Godot 4.8 .NET | 再利用できる 3D シーン、空間シェーダー、回転プレビュー（.NET 10 SDK） | [Godot 向けガイド](../godot/INSTALL.txt) |
 | フリップブック | 視点を固定した透過 PNG シートと再生情報の JSON | [制作ガイド](guide.ja.md#export) |
 
+**発射** で作成した軌跡を編集し、**書き出し** で `ChargeComplete()` と `Hit()` の連動を確認できます。発射体は魔法陣の終了につないでください。外れた場合は発射のみ有効です。
+
 ## 自分で編集できるサンプル
 
 ![紫の星を青緑と金の光の帯が包む Aurora Weave](../examples/AuroraWeave.tsubunova.png)

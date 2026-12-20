@@ -236,6 +236,7 @@ internal static class RuntimeLimits {
             Turns=turns; Spread=spread; Trail=trail; Gravity=gravity; Offset=offset; Delay=delay;
         }
     }
+    internal enum CastBinding { Fixed, Origin, Projectile, Trail }
     internal sealed class Clip
     {
         public readonly uint Seed;
@@ -247,18 +248,27 @@ internal static class RuntimeLimits {
         public readonly float Turbulence;
         public readonly float LodStart,LodEnd,Focus,ContactFadeCm;
         public readonly bool Cast, Impact;
+        readonly int projectile,anchors,trails;
+        public CastBinding Binding(int i) {
+            if(!Cast||i<0||i>=Layers.Length) return CastBinding.Fixed;
+            if(i==projectile) return CastBinding.Projectile;
+            if((anchors & (1<<i))!=0) return CastBinding.Origin;
+            return (trails & (1<<i))!=0?CastBinding.Trail:CastBinding.Fixed;
+        }
         public float EventTime(bool hit) {
-            if(!Cast||Layers.Length<5||(hit&&!Impact)) return -1f;
-            float at=Layers[2].Delay+(hit?Layers[2].Life:0f);
+            if(!Cast||projectile<0||projectile>=Layers.Length||(hit&&!Impact)) return -1f;
+            float at=Layers[projectile].Delay+(hit?Layers[projectile].Life:0f);
             return at>=0f&&at<Duration?at:-1f;
         }
         public float DistanceLod(float meters) {
             return LodEnd>LodStart&&meters>LodStart?Math.Min(1f,(meters-LodStart)/(LodEnd-LodStart)):0f;
         }
         public readonly Spatial[] Fields;
-        public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f,float lodStart=0f,float lodEnd=0f,float focus=0f,bool cast=false,bool impact=false,float contactFadeCm=0f)
+        public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f,float lodStart=0f,float lodEnd=0f,float focus=0f,bool cast=false,bool impact=false,float contactFadeCm=0f,
+            int projectile=-1,int anchors=0,int trails=0)
         {
             Focus=focus;Cast=cast;Impact=impact;ContactFadeCm=contactFadeCm;
+            this.projectile=projectile;this.anchors=anchors;this.trails=trails;
             Baked=baked;Turbulence=turbulence;LodStart=lodStart;LodEnd=lodEnd;
             Seed=seed; Duration=duration; Loop=loop; Layers=layers;
             Fields=new Spatial[layers.Length];
@@ -302,17 +312,17 @@ internal static class RuntimeLimits {
             side=d>.001f?new V(-target.Y/d,target.X/d,0):new V(0,1,0);
         }
         public V Point(V p) {return p*radius+offset;}
-        public Layer Bind(Layer l,int index)
+        public Layer Bind(Layer l,CastBinding binding)
         {
             if(aimBeam&&l.Path==MotionId.Beam) {
                 l.Offset=pivot;
                 l.Route=new Travel {Active=true,From=launch};
                 return l;
             }
-            if(!aim||index>=5) return l;
-            if(index<3) {
+            if(!aim||binding==CastBinding.Fixed) return l;
+            if(binding!=CastBinding.Trail) {
                 l.Route.From=launch;
-                l.Route.To=index<2?launch:new V();
+                l.Route.To=binding==CastBinding.Origin?launch:new V();
             } else {
                 l.Route=new Travel {AimedArc=true,From=launch,To=side};
             }
@@ -980,7 +990,7 @@ internal static class RuntimeLimits {
             int n=0;
             for(int k=0;k<clip.Layers.Length;k++)
             {
-                Layer l=placement.Bind(clip.Layers[k],k);
+                Layer l=placement.Bind(clip.Layers[k],clip.Binding(k));
                 uint seed=clip.Seed+(uint)k*1000003u;
                 if(l.Path==MotionId.Rock||l.Path==MotionId.Volume||l.Path==MotionId.Debris) {
                     if(baked&&l.Path==MotionId.Volume&&l.Sprite!=ShapeId.Spark) {Array.Clear(vertices,n,l.Count*4);n+=l.Count*4;continue;}
@@ -1124,7 +1134,7 @@ internal static class RuntimeLimits {
             }
             int first=0;
             for(int k=0;k<clip.Layers.Length;k++) {
-                Layer layer=placement.Bind(clip.Layers[k],k);
+                Layer layer=placement.Bind(clip.Layers[k],clip.Binding(k));
                 int end=first+4*layer.QuadCount;
                 if(layer.Route.Active&&layer.Path!=MotionId.Beam) {
                     V move=layer.Translation(time);

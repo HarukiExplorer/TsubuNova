@@ -115,7 +115,7 @@ export function moveKeys(p,i,at,seconds) {
 
 export function editTargets(p,scope='all',index=0) {
   if(!p) return undefined;
-  if(scope==='all'&&!p.layers.some(l=>l.locked||l.keys?.some(k=>k.handles)||l.mesh||l.texture||l.tessellation||l.travel||l.sfx||l.physics?.collider)) return undefined;
+  if(scope==='all'&&!p.layers.some(l=>l.locked||l.keys?.some(k=>k.handles)||l.mesh||l.texture||l.tessellation||l.travel||l.castRole||l.sfx||l.physics?.collider)) return undefined;
   const indices=scope==='all'?p.layers.map((_,i)=>i):scope==='group'?members(p,index):[index];
   const targets=indices.filter(i=>!p.layers[i]?.locked);
   if(!targets.length) throw Error(tr('tracks.protected'));
@@ -142,7 +142,7 @@ export function mergeEdit(base,candidate,indices) {
     if(base.look[key]!==undefined) (next.look??={...base.look})[key]=base.look[key];
   }
   for(const i of targets??candidate.layers.keys()) {
-    const {group,locked,mesh,texture,tessellation,travel,sfx,...data}=structuredClone(candidate.layers[i]);
+    const {group,locked,mesh,texture,tessellation,travel,castRole,sfx,...data}=structuredClone(candidate.layers[i]);
     const old=base?.layers[i];
     // Provider responses only model linear and smooth segments. Keep the
     // entire hand-tuned channel so a control never moves to a different span.
@@ -153,6 +153,7 @@ export function mergeEdit(base,candidate,indices) {
     if(data.physics) delete data.physics.collider;
     if(old?.physics?.collider) data.physics={...data.physics,collider:{...old.physics.collider}};
     if(old?.travel) data.travel=old.travel;
+    if(old?.castRole&&old.name===data.name) data.castRole=old.castRole;
     if(old?.texture) {
       if(data.motion!=='shader') throw Error(tr('tex.shader'));
       data.texture=old.texture;

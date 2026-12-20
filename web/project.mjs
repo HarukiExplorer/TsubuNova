@@ -1,3 +1,4 @@
+import {castRoles} from './cast.mjs';
 import {motionId,shapeId,profileId,choices,runtime,scalarFields,defaultLook} from './runtime-schema.mjs';
 import {formats} from './formats.mjs';
 import {effectPattern} from './effect-id.mjs';
@@ -111,6 +112,7 @@ localKey.handles={type:'array',items:{type:'integer',minimum:0,maximum:100},minI
   description:'Required only for bezier. Outgoing segment controls x1, y1, x2, y2 in percent.'};
 schema.properties.effectId={type:'string',pattern:effectPattern,description:'Stable game ID. Pin before renaming or updating an exported effect.'};
 Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
+  castRole:{type:'string',enum:[...castRoles],description:'Binding authored by the Cast tool. Independent layer copies omit this role.'},
   tessellation:{type:'string',enum:Object.keys(surfaceGrids),description:'Mesh density on untextured curved wave and shader layers. Auto uses the project LOD range.'},
   travel:{...object(Object.fromEntries(travelKeys.map(k=>[k,{type:'number',minimum:-1000,maximum:1000}]))),
     description:'Centimeters relative to the layer offset. On a beam these are fixed endpoints (x,y,z) and (toX,toY,toZ) that override radius and height. Lift bows the path at its midpoint.'},
@@ -271,8 +273,8 @@ export function requestText(prompt,base,custom=false,targets) {
       handles?{...key,ease:'smooth'}:key)}:l)};
   }
   // Local artwork is retained by mergeEdit. Keep mesh and image bytes out of prompts.
-  if(base?.layers.some(l=>l.mesh||l.texture||l.tessellation||l.physics?.collider))
-    base={...base,layers:base.layers.map(({mesh,texture,tessellation,...layer})=>{
+  if(base?.layers.some(l=>l.mesh||l.texture||l.tessellation||l.physics?.collider||l.castRole))
+    base={...base,layers:base.layers.map(({mesh,texture,tessellation,castRole,...layer})=>{
       if(!layer.physics?.collider) return layer;
       const {collider,...physics}=layer.physics;
       return {...layer,physics};

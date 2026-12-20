@@ -49,19 +49,21 @@ class CompareTsubuNova {
                 controls.Tint.X!=0f||controls.Tint.Y!=.7f||controls.Tint.Z!=4f) throw new System.Exception("Overrides");
             controls.Reset();
             if(controls.Radius!=1f||controls.Intensity!=1f||controls.Tint.Y!=1f) throw new System.Exception("Reset");
-            var shot=Library.Clips[1];
-            if(!shot.Cast) throw new System.Exception("Missing Cast");
-            var vertices=new Vertex[shot.VertexCount];
-            foreach(var target in new[]{new V(40,315,143),new V(-165,174,-75),new V(0,0,245),new V()}) {
-                var p=new Placement(1.5f,shot,true,target);
-                foreach(float time in new[]{.25f,.65f,.95f,1.2f,1.5f}) {
-                    Simulation.Sample(shot,time,new V(1,0,0),new V(0,-.6f,.8f),vertices,null,false,0f,p);
-                    foreach(var v in vertices) {
-                        var point=p.Point(v.Position);
-                        output.Write(point.X);output.Write(point.Y);output.Write(point.Z);
-                        output.Write(v.U);output.Write(v.TexV);
-                        output.Write(v.RGB.X);output.Write(v.RGB.Y);output.Write(v.RGB.Z);
-                        output.Write(v.Energy);output.Write(v.Style);
+            foreach(var shot in new[]{cast,Library.Clips[Library.Clips.Length-1]}) {
+                if(!shot.Cast||shot.EventTime(false)!=cast.EventTime(false)||shot.EventTime(true)!=cast.EventTime(true))
+                    throw new System.Exception("Missing Cast");
+                var vertices=new Vertex[shot.VertexCount];
+                foreach(var target in new[]{new V(40,315,143),new V(-165,174,-75),new V(0,0,245),new V()}) {
+                    var p=new Placement(1.5f,shot,true,target);
+                    foreach(float time in new[]{.25f,.65f,.95f,1.2f,1.5f}) {
+                        Simulation.Sample(shot,time,new V(1,0,0),new V(0,-.6f,.8f),vertices,null,false,0f,p);
+                        foreach(var v in vertices) {
+                            var point=p.Point(v.Position);
+                            output.Write(point.X);output.Write(point.Y);output.Write(point.Z);
+                            output.Write(v.U);output.Write(v.TexV);
+                            output.Write(v.RGB.X);output.Write(v.RGB.Y);output.Write(v.RGB.Z);
+                            output.Write(v.Energy);output.Write(v.Style);
+                        }
                     }
                 }
             }

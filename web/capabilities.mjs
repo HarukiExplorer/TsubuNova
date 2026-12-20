@@ -5,7 +5,8 @@ import {parts} from './parts.mjs';
 import {tr} from './i18n.mjs';
 
 const requirements=[
-  ['beam','motion.beam','4.7.0',layer=>layer.motion==='beam']
+  ['beam','motion.beam','4.7.0',layer=>layer.motion==='beam'],
+  ['cast','cast.binding','4.7.0',layer=>!!layer.castRole]
 ];
 const combinations=parts.filter(p=>p.group==='recipes').length;
 const features=requirements.map(([key])=>key);

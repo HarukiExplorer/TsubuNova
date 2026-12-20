@@ -1,9 +1,11 @@
+import {castRig,castImpact} from './cast.mjs';
 import {formats} from './formats.mjs';
 import {checksum} from './card.mjs';
 import {fields,serializeProject,validate} from './project.mjs';
 import {timeline} from './timing.mjs';
 import {forceValues} from './forces.mjs';
 
+export {castRig,castImpact};
 export const liveName='TsubuNova.tnlive';
 // Each frame is a fixed header, 34 little-endian floats per layer and CRC32.
 // Never transmit text, code, filenames, shader source or raw asset data.
@@ -31,34 +33,6 @@ export function receiptBytes(key,frame) {
 }
 export const keyString=id=>Array.from(id,x=>x.toString(16).padStart(2,'0')).join('');
 
-// Only a complete Cast rig has a launch point independent of its impact.
-// Use motion and links so renaming a layer or translating the editor is safe.
-export function castRig({layers}) {
-  const [seal,pull,core,tail,dust]=layers;
-  if(seal?.motion!=='shader'||pull?.motion!=='infall'||core?.motion!=='shader'||
-     tail?.motion!=='arc'||dust?.motion!=='arc') return false;
-  const a=core.travel;
-  if(!a||a.x>=0||a.y!==0||a.toX!==0||a.toY!==0||a.toZ!==0) return false;
-  return [seal,pull].every(({travel:t})=>t&&t.x===a.x&&t.toX===a.x&&t.y===0&&
-    t.toY===0&&t.z===a.z&&t.toZ===a.z&&t.lift===0)&&
-    [core,tail,dust].every(l=>l.trigger===0&&l.event==='end'&&l.travel)&&
-    [tail,dust].every(({travel:t})=>t.x===0&&t.y===0&&t.z===a.z&&t.toX===0&&
-      t.toY===0&&t.toZ===0&&t.lift===0);
-}
-// Only an enabled branch linked to projectile contact is an impact.
-// A miss can still have unrelated layers appended by the artist.
-export function castImpact(project) {
-  const {layers}=project;
-  if(!castRig(project)) return false;
-  return layers.some((l,i)=>{
-    if(!l.enabled||i<5) return false;
-    for(let n=0;n<layers.length&&l&&l.trigger>=0;n++) {
-      if(l.trigger===2) return l.event==='end';
-      l=layers[l.trigger];
-    }
-    return false;
-  });
-}
 // Inputs determining allocation, shader selection or cached geometry need a
 // new export. Resolve paths first so a linked layer can inherit motion keys.
 export function liveStructure(project) {

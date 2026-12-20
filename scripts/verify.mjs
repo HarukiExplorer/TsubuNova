@@ -10,6 +10,7 @@ import {packMesh} from '../web/geometry.mjs';
 import { kernel } from '../web/renderer.mjs';
 
 import {rockStarter,shaderPlan} from '../web/shader.mjs';
+import {editProject} from '../web/edit-commands.mjs';
 import {buildShot} from '../web/action.mjs';
 import {beamFixture,colliderFixture,forceFixture,spatialFixture,textureFixture} from '../test/fixtures.mjs';
 const ore=spatialFixture();
@@ -51,6 +52,9 @@ const solid=structuredClone(imported);
 delete solid.layers[1].shader;
 solid.look.rig=illuminated.look.rig;
 const projects=[textureFixture(),buildShot({element:'storm'}).project,textureFixture("plane"),textureFixture("petals"),imported,solid,ore,...presets,...examples,profiles,grids,bezier,hidden,beamFixture(),forceFixture(),colliderFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
+const shifted=editProject(projects[1],{remove:[1]});
+shifted.layers[3].travel.toZ+=1;
+projects.push(shifted);
 projects[1].effectId='chain_arc-01';
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});
@@ -85,8 +89,11 @@ for(const p of projects) {
     }
   }
 }
-wasm.set(projects[1],sharedPlan);
-const extra=20*wasm.frame(projects[1].seed,.65,{right:[1,0,0],up:[0,-.6,.8]}).length;
+let extra=0;
+for(const shot of [projects[1],shifted]) {
+  wasm.set(shot,sharedPlan);
+  extra+=20*wasm.frame(shot.seed,.65,{right:[1,0,0],up:[0,-.6,.8]}).length;
+}
 assert.equal(offset+extra,cpp.length);
 assert.ok(cpp.subarray(offset).every(Number.isFinite));
 console.log('Retargeted Cast in four directions:',extra/10,'vertices');

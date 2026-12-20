@@ -7,6 +7,7 @@ import {rigDefaults,rigLimits,rigs} from './lighting.mjs';
 import {carriesForces} from './forces.mjs';
 import {forcePanel} from './force-panel.mjs';
 import {lockLayers} from './editing.mjs';
+import {castMessage} from './cast.mjs';
 import {editTravel} from './action-panel.mjs';
 import {readMesh} from './geometry.mjs';
 import {kernel} from './renderer.mjs';
@@ -50,7 +51,13 @@ export function bindInspector({workspace,bytes,button,el,slider,notice,download,
       tab.setAttribute('aria-pressed',section===key);
       tabs.append(tab);
     }
-    if(!simple) root.append(tabs);
+    if(!simple) {
+      root.append(tabs);
+      const message=castMessage(project);
+      const hint=el('p','spatial-help',message);
+      hint.id='cast-binding';hint.hidden=!message;
+      root.append(hint);
+    }
     drawCurves=null;
     if(!simple&&section==='look') {
       let look=project.look??{...lookDefaults,quality:'legacy',bloom:1,contrast:1};

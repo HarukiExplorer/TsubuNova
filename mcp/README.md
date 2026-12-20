@@ -88,6 +88,8 @@ Layer indices are zero-based and refer to the source revision. Use the returned 
 
 Call `tsubunova_cast` with `{"element":"frost","impactId":"frost-nova","charge":0.5,"distance":300,"speed":400,"radius":40,"arc":0}`. The new id contains a five-layer cast and a copy of the source impact. Preview it at `shot.launch` and just after `shot.end` (1.15 s in this example). The source stays unchanged.
 
+Saved Cast revisions report `castStatus`. A `hit` enables both events. A `launch` has no active impact. For `outside`, extend the clip. For `disconnected`, restore the seal and the projectile paths and end links. Keep one launch and one flight role per clip. Duplicated art should omit `castRole`.
+
 Choose `flame`, `frost` or `storm`. Distance, arc, radius and lateral offset are centimeters. Speed is horizontal cm/s. Omit `impactId` for the built-in impact, or try `{"lateral":80}` for a miss without impact layers. Using an impact id requires an unlocked source and a hit. The exported clip has the resolved trajectory and linked delays. The preview sphere is not a runtime collider.
 
 ## Compare nine variations

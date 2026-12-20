@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {positionAt,timeline} from '../web/timing.mjs';
 import {buildShot,solveShot,elements} from '../web/action.mjs';
-import {validate,serializeProject,parseProject} from '../web/project.mjs';
+import {validate,serializeProject,parseProject,requestText} from '../web/project.mjs';
 import {camera,kernel} from '../web/renderer.mjs';
 import {textureFixture,spatialFixture} from './fixtures.mjs';
+import {castLayout,castStatus,castEventTime} from '../web/cast.mjs';
+import {editProject} from '../web/edit-commands.mjs';
+import {localPart} from '../web/parts.mjs';
 import {mergeEdit} from '../web/editing.mjs';
 import {entries,castRig,castImpact,library,unityLibrary} from '../lib/export.mjs';
 const near=(a,b,e=.00001)=>assert.ok(Math.abs(a-b)<e,a+' != '+b);
@@ -98,7 +101,7 @@ test('Travel rejects unsupported motions, missing axes and out-of-range coordina
   assert.throws(()=>validate(p));
 });
 
-test('An exported Cast binds the five launch layers without depending on translated names',()=>{
+test('Cast bindings survive renaming and small path edits in all languages',()=>{
   for(const element of Object.keys(elements)) {
     const p=buildShot({element}).project;
     for(const l of p.layers) {l.name='雪';l.group='Mixed';}
@@ -107,17 +110,79 @@ test('An exported Cast binds the five launch layers without depending on transla
     const isolated=structuredClone(p);
     for(const layer of isolated.layers.slice(5)) delete layer.trigger;
     assert.ok(!castImpact(isolated));
-    assert.match(library([p]),/84\.0f, true, true, 0\.0f\}/);
-    assert.match(unityLibrary([p]),/84\.0f, true, true, 0\.0f\)/);
+    assert.match(library([p]),/84\.0f, true, true, 0\.0f, 2, 3, 24\}/);
+    assert.match(unityLibrary([p]),/84\.0f, true, true, 0\.0f, 2, 3, 24\)/);
     const edited=structuredClone(p);
     edited.layers[4].travel.toZ=1;
-    assert.equal(castRig(edited),false);
-    edited.layers.splice(1,1);
-    assert.equal(castRig(edited),false);
+    assert.equal(castStatus(edited),'hit');
+    assert.equal(castEventTime(edited,true),castEventTime(p,true));
+    assert.equal(castEventTime(edited,false),castEventTime(p,false));
+    const shifted=editProject(edited,{remove:[1]});
+    assert.equal(castStatus(shifted),'hit');
+    assert.deepEqual(castLayout(shifted),{core:1,anchors:1,trails:12});
+    assert.match(library([shifted]),/true, true, 0\.0f, 1, 1, 12\}/);
+    assert.match(unityLibrary([shifted]),/true, true, 0\.0f, 1, 1, 12\)/);
   }
   const source=textureFixture();
   assert.equal(castRig(source),false);
   assert.equal(castRig(buildShot({arc:0},source).project),true);
+});
+
+test('Resolve legacy casts without writing metadata and reject ambiguous or broken links',()=>{
+  const p=buildShot().project;
+  const legacy=structuredClone(p);
+  for(const l of legacy.layers) delete l.castRole;
+  const before=serializeProject(legacy);
+  assert.equal(castStatus(legacy),'hit');
+  assert.equal(serializeProject(legacy),before);
+  legacy.layers[4].travel.toZ+=1;
+  assert.equal(castStatus(legacy),'hit');
+  legacy.layers[3].event='start';
+  assert.equal(castStatus(legacy),null);
+  assert.equal(castStatus(editProject(p,{remove:[1,3,4]})),'hit');
+  assert.equal(castStatus(editProject(p,{remove:[0]})),'disconnected');
+  assert.equal(castStatus(editProject(p,{remove:[2]})),'disconnected');
+  assert.equal(castStatus({...p,duration:.5}),'outside');
+  const miss=buildShot({lateral:90}).project;
+  assert.equal(castStatus(miss),'launch');
+  assert.equal(castEventTime(miss,true),null);
+  for(const i of [0,2]) {
+    const duplicate={...p,layers:[...p.layers,p.layers[i]]};
+    assert.equal(castStatus(duplicate),'disconnected');
+    assert.equal(castEventTime(duplicate,false),null);
+  }
+  const bad=structuredClone(p);
+  bad.layers[1].castRole='bad';
+  assert.throws(()=>validate(bad));
+  bad.layers[1].castRole='charge';
+  bad.layers[2].event='start';
+  assert.equal(castStatus(bad),'disconnected');
+  bad.layers[2].event='end';
+  for(const layer of bad.layers.slice(5)) layer.enabled=false;
+  assert.equal(castStatus(bad),'launch');
+});
+
+test('A reordered Cast keeps its impact links even when the impact comes first',()=>{
+  const p=buildShot().project;
+  const order=p.layers.map((_,i)=>i).reverse();
+  const reversed=validate({...p,layers:order.map(i=>{
+    const l=p.layers[i];
+    return l.trigger>=0?{...l,trigger:order.indexOf(l.trigger)}:l;
+  })});
+  assert.equal(castLayout(reversed).core,order.indexOf(2));
+  assert.equal(castStatus(reversed),'hit');
+  assert.equal(castEventTime(reversed,true),castEventTime(p,true));
+});
+
+test('Cast bindings stay local across AI edits and do not hijack parts or nested impacts',()=>{
+  const p=buildShot().project;
+  const candidate=JSON.parse(requestText('Tint the projectile',p)).currentProject;
+  assert.ok(candidate.layers.every(l=>!l.castRole));
+  assert.equal(castStatus(mergeEdit(p,candidate,[2])),'hit');
+  assert.ok(localPart('nested',p).layers.every(l=>!l.castRole));
+  const next=buildShot({},p).project;
+  assert.equal(castStatus(next),'hit');
+  assert.ok(next.layers.slice(5).every(l=>!l.castRole));
 });
 
 test('Every engine exposes per-instance controls and shades final color without changing packed material data',()=>{

@@ -315,6 +315,8 @@ try {
   const cast=parseProject((await download('#save')).toString());
   assert.equal(cast.layers.length,5+jelly.layers.length);
   assert.ok(cast.layers[2].travel.x<0);
+  assert.equal(cast.layers[2].castRole,'flight');
+  assert.match(await page.textContent('#cast-binding'),/ChargeComplete.*Hit/);
   assert.equal(cast.layers[5].trigger,2);
   await page.click('#mixer');
   await page.waitForSelector('#mix-save:enabled');

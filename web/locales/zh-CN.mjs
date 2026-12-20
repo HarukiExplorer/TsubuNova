@@ -1,4 +1,9 @@
 export default {
+  "cast.binding": "施法绑定",
+  "cast.hit": "施法已绑定。调用 ChargeComplete() 发射，调用 Hit() 播放命中效果。",
+  "cast.launch": "仅可发射。要启用 Hit()，请将已启用的命中图层连接到弹体结束事件。",
+  "cast.disconnected": "施法绑定已断开。请恢复发射和飞行路径，将弹体和尾迹连接到法阵结束事件。",
+  "cast.outside": "施法事件超出播放范围。请延长作品时长。",
   "compat.title": "检查 MCP 功能",
   "compat.check": "在客户端调用 tsubunova_capabilities，仅粘贴返回的 code。找不到工具时请检查服务路径，更新后重新连接。",
   "compat.enter": "服务器代码",

@@ -357,7 +357,7 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
     };
     for (int32 I=0; I<Effect.LayerCount; ++I)
     {
-        const auto L=Placement.Bind(Effect.Layers[I],I);
+        const auto L=Placement.Bind(Effect.Layers[I],Effect.Binding(I));
         const unsigned Seed=Effect.Seed+unsigned(I)*1000003u;
         auto Emit=[&Append](TsubuNova::Vertex A,TsubuNova::Vertex B,TsubuNova::Vertex C,TsubuNova::Vertex D) {
             Append(A); Append(B); Append(C); Append(D);

@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Preserve Cast targeting, launch and hit times after trail edits, reordering or removing a secondary layer. Inspect the bindings before exporting to all three engines.
+
 - Check required desktop features before reopening a web project. Compare MCP capabilities and find exact part IDs and names first.
 
 - Add a laser, helix, plasma stream or pulse train from the Layers toolbar. Set the width, colors, reach time, XYZ endpoints and arc. [Try Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam).
