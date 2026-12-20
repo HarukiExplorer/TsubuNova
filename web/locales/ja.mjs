@@ -1,4 +1,13 @@
 export default {
+  "contact.title": "接地エフェクト",
+  "contact.seal": "魔法陣",
+  "contact.cracks": "焦げ跡",
+  "contact.ripple": "波紋",
+  "contact.heat": "陽炎",
+  "contact.add": "再生位置に追加",
+  "contact.help": "選択した放出位置に固定レイヤーを追加します。3Dハンドルで向きを調整できます。陽炎は立体の表面で揺らぎます。",
+  "contact.end": "終了の0.1秒以上前に再生位置を移動してください。",
+  "contact.invalid": "レイヤー、時刻、接地エフェクトを確認してください。",
   "uv.title": "テクスチャの流れ",
   "uv.add": "テクスチャを動かす",
   "uv.clear": "テクスチャの流れを解除",

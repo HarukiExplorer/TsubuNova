@@ -3,6 +3,7 @@ import {castStatus} from '../web/cast.mjs';
 import {capabilities} from '../web/capabilities.mjs';
 import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
 import {schema,validate,instructions,lookDefaults,centeredBeam} from '../web/project.mjs';
+import {contactNames,addContact} from '../web/contact.mjs';
 import {editProject} from '../web/edit-commands.mjs';
 import {shiftLayers} from '../web/editing.mjs';
 import {buildShot,elements,shotLimits,shotDefaults} from '../web/action.mjs';
@@ -107,9 +108,13 @@ function create(store,input) {
   if(!p.look&&p.layers.some(l=>l.motion==='volume'||l.motion==='beam')) p.look={...lookDefaults};
   return saveWithCheck(store,p);
 }
-async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shift,link}) {
+async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shift,link,contact}) {
   const p=store.read(id);
   const patch=Object.keys(settings).length||changes.length||remove.length||addLayers.length;
+  if(contact) {
+    if(patch||shift||link) throw Error('Supply contact on its own.');
+    return {...await saveWithCheck(store,addContact(p,contact)),baseId:id};
+  }
   if(link) {
     if(patch||shift) throw Error('Supply link on its own.');
     const {child,parent,event,cueAt,delay}=link;
@@ -272,13 +277,16 @@ function buildServer() {
     'clear. '+
     'Set settings.lod to {start,end} in meters to fade dense particles with camera distance or null to disable '+
     'it. Set group to a shared name or locked to true. Unlock with locked false alone on that layer before '+
-    'editing. Use shift alone to move selected indices together in seconds, clamped to local delays of 0 to '+
+    'editing. Use contact alone to stamp an editable XY surface mark or a heat shell at the selected emitter position. '+
+    'Use shift alone to move selected indices together in seconds, clamped to local delays of 0 to '+
     '30. Descendants inherit each move once. '+
     'Use link on its own to connect child to parent at start, end, cue (cueAt is a fraction from 0 to 1) or '+
     'follow (spatial paths only). Pass parent -1 to unlink while keeping the resolved start. '+
     'All indices are zero-based in the source. Do not repeat an index. The original is preserved. The result includes a local viewCheck across six camera angles.',
     object({id,settings:{...object(globals),minProperties:1},changes:list({...object({index,...layerFields},['index']),minProperties:2}),
       remove:{...list(index),uniqueItems:true},addLayers:list(newLayer),
+      contact:object({index,time:number(0,30,'Playhead in seconds. Leave at least 0.1 seconds before the end.'),
+        style:{type:'string',enum:contactNames}},['index','time','style']),
       link:object({child:index,parent:{type:'integer',minimum:-1,maximum:23},event:layerFields.event,
         cueAt:number(0,1,'Fraction of the parent lifetime.'),delay:number(0,30,'Seconds after the parent event.')},['child','parent']),
       shift:object({indices:{...list(index),uniqueItems:true},seconds:number(-30,30,'Relative time shift in seconds.')},['indices','seconds'])},['id']),

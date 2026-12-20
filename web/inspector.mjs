@@ -1,4 +1,5 @@
 import {essentialSetting} from './workspace-mode.mjs';
+import {contactNames,addContact} from './contact.mjs';
 import {editProject} from './edit-commands.mjs';
 import {tr} from './i18n.mjs';
 import {curves} from './curves.mjs';
@@ -64,6 +65,21 @@ export function bindInspector({workspace,bytes,button,el,slider,notice,download,
     drawCurves=null;
     if(!simple&&section==='look') {
       let look=project.look??{...lookDefaults,quality:'legacy',bloom:1,contrast:1};
+      const mark=el('select');mark.id='mark-kind';
+      for(const name of contactNames) mark.add(new Option(tr('contact.'+name),name));
+      field(tr('contact.title'),mark);
+      const stamp=button(tr('contact.add'),()=>{
+        try {
+          const next=addContact(project,{index:selected,time:clock(),style:mark.value});
+          const layer=next.layers.at(-1);
+          prepare(next);
+          section='basic';
+          commit(next,next.layers.length-1);
+          seek(layer.delay+layer.life*.3);
+        } catch(e) {notice(e.message);}
+      },'code-edit','ground');
+      stamp.id='mark-add';
+      root.append(stamp,el('p','spatial-help',tr('contact.help')));
       const quality=el('select');
       for(const [k,v] of Object.entries(qualityNames)) {
         const option=new Option(tr(v),k);

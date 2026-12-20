@@ -1,4 +1,13 @@
 export default {
+  "contact.title": "Surface mark",
+  "contact.seal": "Rune circle",
+  "contact.cracks": "Scorch cracks",
+  "contact.ripple": "Water rings",
+  "contact.heat": "Heat shimmer",
+  "contact.add": "Add at playhead",
+  "contact.help": "Adds a fixed layer at the selected emitter. Rotate marks with the 3D handles. Heat shimmers inside a shell.",
+  "contact.end": "Move the playhead at least 0.1 s before the end.",
+  "contact.invalid": "Check the layer, time and surface mark.",
   "uv.title": "Texture flow",
   "uv.add": "Animate texture",
   "uv.clear": "Stop texture flow",
