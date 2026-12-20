@@ -45,13 +45,13 @@ test('English is the default. All catalogs have the same keys and substitutions'
   for(const id of presetIds) assert.ok(catalogs.en['preset.'+id]);
 });
 
-test('Switching languages preserves Unicode project contents and legacy MCP revision IDs',t=>{
+test('Switching languages preserves Unicode project contents and legacy MCP revision IDs',async t=>{
   const store=workspace(temp(t));
   const project=structuredClone(presets[0]);
   project.name='光 · 빛 · 星';
   project.layers[0].name='Save';
   const before=serializeProject(project);
-  const first=store.save(project);
+  const first=await store.save(project);
   assert.ok(first.path.endsWith('.tsubunova.json'));
   renameSync(first.path,first.path.replace('.tsubunova.json','.flux.json'));
   t.after(()=>setLanguage('en'));
@@ -59,7 +59,7 @@ test('Switching languages preserves Unicode project contents and legacy MCP revi
     setLanguage(code);
     assert.equal(language(),code);
     assert.equal(serializeProject(store.read(first.id)),before);
-    assert.equal(store.save(project).id,first.id);
+    assert.equal((await store.save(project)).id,first.id);
     assert.equal(store.list().totalSaved,1);
     assert.throws(()=>validate({...project,loop:'yes'}),e=>e.message.includes(tr('project.boolean')));
   }

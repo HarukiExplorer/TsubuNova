@@ -199,7 +199,7 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
       if(req.url==='/api/ai/models') return send(200,await ai.models(input));
       if(req.url==='/api/ai/settings') return send(200,ai.apply(input));
       if(req.url==='/api/ai/clear') return send(200,ai.clear(input));
-      if(req.url==='/api/mcp') return send(200,{id:store.save(input).id});
+      if(req.url==='/api/mcp') return send(200,{id:(await store.save(input)).id});
       const controller=new AbortController();
       res.on('close',()=>{if(!res.writableEnded) controller.abort();});
       const {signal}=controller;

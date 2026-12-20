@@ -153,14 +153,14 @@ test('Long keys remain bounded and five-level updates cannot replace an unrelate
   for(const value of [null,0,'true',{},[]]) assert.throws(()=>build([a],value));
 });
 
-test('CLI and MCP share the game IDs and do not invent new workspace revisions',t=>{
+test('CLI and MCP share the game IDs and do not invent new workspace revisions',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'tsubunova-levels-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const store=workspace(dir),ids=['solar-vortex'];
-  const full=store.exportUnity(ids,'urp',{allLevels:true});
+  const full=await store.exportUnity(ids,'urp',{allLevels:true});
   assert.deepEqual(full.effects.map(row=>row.level),tiers);
   assert.ok(full.effects.every(row=>row.sourceId===ids[0]&&!Object.hasOwn(row,'id')));
-  const patch=store.exportUnity(ids,'urp',{allLevels:true,previousManifestId:full.manifestId,changesOnly:true});
+  const patch=await store.exportUnity(ids,'urp',{allLevels:true,previousManifestId:full.manifestId,changesOnly:true});
   assert.deepEqual(patch.changed,[]);
   const run=(...args)=>execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/export.mjs',import.meta.url)),
     '--engine','unity','--pipeline','urp','--levels',...args,'source.json'],{cwd:dir});
@@ -172,7 +172,7 @@ test('CLI and MCP share the game IDs and do not invent new workspace revisions',
   assert.deepEqual(zip('-Patch'),readFileSync(patch.path));
 });
 
-test('A CLI plan writes nothing and the audio ZIP matches the MCP workspace',t=>{
+test('A CLI plan writes nothing and the audio ZIP matches the MCP workspace',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'tsubunova-game-plan-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const project={...presets[0],duration:.5};
@@ -188,9 +188,9 @@ test('A CLI plan writes nothing and the audio ZIP matches the MCP workspace',t=>
   assert.throws(()=>run('--game-audio','spatial','--near','12','--far','12'));
   assert.throws(()=>run('--plan','--plan'));
   assert.equal(existsSync(join(dir,'output')),false);
-  const store=workspace(dir),id=store.save(project).id;
+  const store=workspace(dir),id=(await store.save(project)).id;
   const gameAudio={mode:'spatial',nearMeters:2,farMeters:20};
-  const saved=store.exportGodot([id],{gameAudio});
+  const saved=await store.exportGodot([id],{gameAudio});
   run(...flags);
   const zip=kind=>readFileSync(join(dir,'output','TsubuNova-Godot-Spatial'+kind+'.zip'));
   assert.deepEqual(zip(''),readFileSync(saved.path));
