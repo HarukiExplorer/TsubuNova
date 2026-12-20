@@ -29,6 +29,7 @@ demo/check-library.mjs
 demo/check-live.mjs
 demo/check-pack.mjs
 demo/check-panels.mjs
+demo/check-playtest.mjs
 demo/check-quality.mjs
 demo/check-sound.mjs
 demo/check-timeline.mjs
@@ -213,6 +214,7 @@ test/part-pack.test.mjs
 test/part-reuse.test.mjs
 test/parts.test.mjs
 test/performance.test.mjs
+test/playtest.test.mjs
 test/pose.test.mjs
 test/providers.test.mjs
 test/recording.test.mjs

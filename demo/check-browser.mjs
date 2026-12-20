@@ -1,5 +1,6 @@
 // Exercise the actual public bundle in an isolated Chrome profile on CI.
 import assert from 'node:assert/strict';
+import {checkPlaytest} from './check-playtest.mjs';
 import {materialNames} from '../web/materials.mjs';
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
@@ -47,6 +48,15 @@ try {
   // Continuous software rendering can otherwise starve pointer events.
   await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
   await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+  // Use a non-default link so a fallback to the first card cannot pass.
+  // Keep the clock paused for short flights on software renderers.
+  await page.goto(origin+'/#play-prism-rail');
+  await page.waitForSelector('#try-apply:enabled');
+  assert.equal(await page.getAttribute('#try-samples [aria-pressed="true"]','data-skill'),'prism-rail');
+  await page.click('#close');
+  await page.clock.runFor(48);
+  await checkPlaytest(page);
+  await page.goto('about:blank');
   await page.goto(origin+'/#weave');
   await page.waitForSelector('#cards .card');
   await page.clock.runFor(32);

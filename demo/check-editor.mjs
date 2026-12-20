@@ -1,6 +1,7 @@
 // Cross-platform checks for the unbundled desktop UI. Use a
 // throwaway Chrome profile and an in-memory MCP listing. No user workspace.
 import assert from 'node:assert/strict';
+import {checkPlaytest} from './check-playtest.mjs';
 import {once} from 'node:events';
 import {appendFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {chromium} from 'playwright-core';
@@ -101,6 +102,7 @@ try {
   assert.ok(await page.isEnabled('#flip-download'));
   await page.click('#close');
   assert.equal(await page.inputValue('#name'),'Aurora Weave');
+  await checkPlaytest(page,true);
   await checkPanels(page);
   assert.deepEqual(errors,[]);
   const editing=await page.coverage.stopJSCoverage();
