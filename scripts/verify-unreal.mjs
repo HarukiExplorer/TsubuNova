@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,isAbsolute,join,resolve} from 'node:path';
 import {exportPackage} from '../lib/export.mjs';
+import {skillSample} from '../web/skill-samples.mjs';
 import {materialStudy} from '../web/materials.mjs';
 import {composeParts} from '../web/parts.mjs';
 import {buildShot} from '../web/action.mjs';
@@ -29,7 +30,7 @@ const clips=[bloom,smoke,beam,buildShot({element:'storm'}).project];
 clips[3].markers=[{name:'A',time:.1,cue:{id:'charge',end:.4,loop:true}},
   {name:'B',time:.5,cue:{id:'release',end:1.25,loop:false}}];
 clips.push({...composeParts([{id:'silver-fang'}],{name:'Socket sweep'}),effectId:'blade-test'});
-clips.push(materialStudy('corona'));
+clips.push(materialStudy('corona'),skillSample('thunder-lance'));
 const {files}=exportPackage(clips,'unreal',undefined,undefined,{gameAudio:{mode:'spatial'}});
 const material=files.get('README.txt').toString().match(/M_TsubuNovaOptics_[0-9a-f]+/)?.[0];
 if(!material) throw Error('Missing generated material name.');
@@ -96,14 +97,14 @@ if(render) {
     '-Culture=en','-Seconds=60','-RenderOffscreen','-AbsLog='+log,'-ExecCmds=TsubuNova.Probe'],log,900000);
   const frames=[...text.matchAll(/TSUBUNOVA_FRAME (\d+) vertices (\d+) lit (\d+) cyan (\d+)/g)];
   if(/Fatal error:|Failed to compile|Ensure condition failed|Log(?:Windows|ShaderCompilers|Material|Temp): Error:/.test(text)||
-     frames.length!==clips.length||!text.includes('TSUBUNOVA_FRAMES_DONE')) throw Error('Render failed. Check '+log);
+     frames.length!==clips.length||!text.includes('TSUBUNOVA_SKILL_OK')||!text.includes('TSUBUNOVA_FRAMES_DONE')) throw Error('Render failed. Check '+log);
   for(const [i,match] of frames.entries()) {
     const [,index,vertices,lit,cyan]=match.map(Number);
     if(index!==i||vertices<4||lit<256||lit>=448*448*.95||i===1&&cyan>16||
         !existsSync(join(dir,'Clip'+i+'.png'))) throw Error('Unexpected output for '+clips[i].name+'. Check '+log);
     console.log(clips[i].name,vertices,'vertices,',lit,'visible pixels,',cyan,'blue pixels');
   }
-  console.log('Verified D3D12 frames, moving blade sockets and Cast controls in',dir);
+  console.log('Verified D3D12 frames, moving blade sockets, skill signals and Cast controls in',dir);
 }
 
 // Emulate a game that spawns the actor without a placed reference. Use

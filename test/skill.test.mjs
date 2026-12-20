@@ -18,6 +18,7 @@ import {renderCard} from '../lib/card.mjs';
 import {parseCard} from '../web/card.mjs';
 import {entries} from '../lib/export.mjs';
 import {getSimulation} from '../mcp/preview.mjs';
+import {godotSkillFixtures} from './fixtures.mjs';
 
 test('ten complete skills with stable ids, localizable names, distinct impacts and sound',()=>{
   assert.equal(new Set(skillIds).size,10);
@@ -63,6 +64,15 @@ test('skill templates round-trip in all four languages and share one portable sh
   } finally {setLanguage(last);}
   const clips=skillIds.map(skillSample);
   for(const engine of ['unreal','unity','godot']) assert.ok(entries(clips,engine).size>10);
+});
+
+test('the Godot skill probe leaves the shader budget to the ten playable clips',()=>{
+  const clips=godotSkillFixtures();
+  const controls=clips.filter(p=>!p.skill);
+  assert.equal(controls.length,3);
+  assert.deepEqual(clips.slice(1,-2).map(p=>p.effectId),skillIds);
+  assert.equal(shaderPlan(controls).programs.length,0);
+  assert.ok(entries(clips,'godot').size>clips.length);
 });
 
 test('a skill can wait for a late collision, cannot impact twice and keeps the release power',()=>{

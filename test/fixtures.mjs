@@ -5,7 +5,15 @@ import {makeLayer} from '../web/presets.mjs';
 import {lookDefaults,validate} from '../web/project.mjs';
 
 import {composeParts} from '../web/parts.mjs';
+import {skillIds,skillSample} from '../web/skill-samples.mjs';
 import {beamRoute} from '../web/timing.mjs';
+
+// Live Link needs an ordinary first clip. The probe also checks ordinary
+// playback after the ten skills. Keep all shader slots available to them.
+export function godotSkillFixtures() {
+  const control=id=>composeParts([{id}],{name:id});
+  return [control('solar-trails'),...skillIds.map(skillSample),control('frost-rays'),control('petal-rain')];
+}
 
 // Use one nontrivial authored transform in the real engine probes.
 export function placedBeamFixture() {

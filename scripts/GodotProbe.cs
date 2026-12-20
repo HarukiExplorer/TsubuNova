@@ -54,6 +54,41 @@ public partial class GodotProbe : Node3D
                     effect.UseVolumeCache = true;
                 }
             }
+            int skills = 0;
+            for (int i=0; i<effect.EffectCount; ++i) {
+                var clip = Library.Clips[i];
+                if (clip.FindEvent("guard") == null) continue;
+                effect.EffectIndex = i;
+                effect.Seek(0f);
+                float seconds = clip.FindEvent("charge").End;
+                if (effect.TriggerSkill("hit") || !effect.TriggerSkill("charge") ||
+                    effect.TriggerSkill("Charge") || !effect.UpdateSkillCharge(seconds*.5f) ||
+                    !Mathf.IsEqualApprox(effect.GetSkillPower(),.5f)) throw new Exception("Invalid charge.");
+                effect._Process(seconds+.1);
+                if (!Mathf.IsEqualApprox(effect.Seconds,.1f) || !effect.TriggerSkill("cancel",seconds*.5f))
+                    throw new Exception("The charge did not loop or cancel.");
+                foreach (var outcome in new[] { "guard", "hit", "ground", "cancel" }) {
+                    if (!effect.TriggerSkill("charge") || !effect.TriggerSkill("release",seconds*.5f) ||
+                        effect.TriggerSkill("release",seconds) || effect.UpdateSkillCharge(seconds))
+                        throw new Exception("Unexpected release state.");
+                    effect._Process(2.0);
+                    if (effect.Visible || effect.IsQueuedForDeletion() ||
+                        !effect.TriggerSkill(outcome) || !effect.Visible ||
+                        !Mathf.IsEqualApprox(effect.Seconds,clip.FindEvent(outcome).Start) ||
+                        !Mathf.IsEqualApprox(effect.GetSkillVolume(),.94f*.74f) || effect.TriggerSkill("hit"))
+                        throw new Exception($"Invalid {outcome} on skill {i}.");
+                    effect._Process(.185);
+                    if (!effect.Visible || ((ArrayMesh)effect.Mesh).CustomAabb.Size.Length() < .02f)
+                        throw new Exception("Missing outcome geometry.");
+                }
+                effect.Play();
+                if (effect.GetSkillVolume()!=1f || effect.GetSkillPower()!=0f || effect.TriggerSkill("hit"))
+                    throw new Exception("Ordinary playback inherited a charge.");
+                skills++;
+            }
+            if (skills>0) GD.Print("Verified ",skills," playable skills");
+            effect.EffectIndex = effect.EffectCount - 1;
+            effect.Paused = true;
             if (capture && effect.SelectEffect("depth-test"))
                 await CheckDepth(camera, effect);
             if (effect.EffectCount == 5) {
@@ -149,7 +184,8 @@ public partial class GodotProbe : Node3D
             foreach (var index in new[] { 0, Math.Min(5, effect.EffectCount - 1), effect.EffectCount - 2 }) {
                 effect.EffectIndex = index;
                 effect.ResetParameters();
-                float seconds = Library.Clips[index].Cast ? 1.64f : .51f;
+                var hit = Library.Clips[index].FindEvent("hit");
+                float seconds = hit!=null ? hit.Start+.24f : Library.Clips[index].Cast ? 1.64f : .51f;
                 effect.Seek(seconds);
                 Aabb original = ((ArrayMesh)effect.Mesh).CustomAabb;
                 effect.SetIntensity(2f);
