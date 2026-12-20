@@ -64,6 +64,41 @@ function checkAnimation(data) {
   return frames;
 }
 
+// Keep translated task sections aligned using stable IDs. The technical
+// reference uses simple English headings, but quick-start links are localized.
+export function checkGuides(text) {
+  const anchors=doc=>Array.from(doc.matchAll(/<a id="([\w-]+)"><\/a>/g),m=>m[1]);
+  const references=doc=>Array.from(doc.matchAll(/\]\(authoring\.md#([^)]+)\)/g),m=>m[1]).sort();
+  const headings=doc=>new Set(Array.from(doc.matchAll(/^#+ (.+)$/gm),
+    m=>m[1].toLowerCase().replace(/[^\p{L}\p{M}\p{N}_ -]/gu,'').replaceAll(' ','-')));
+  const reference=headings(text('docs/authoring.md'));
+  const english=text('docs/guide.md'),topics=anchors(english),links=references(english);
+  assert.ok(topics.length&&new Set(topics).size===topics.length,'Missing or duplicate guide section');
+  assert.ok(links.length,'Link to the detailed reference from the task guide');
+  for(const link of links) assert.ok(reference.has(link),'Missing authoring section '+link);
+  for(const code of Object.keys(catalogs)) {
+    const name=code==='en'?'guide.md':'guide.'+code+'.md';
+    const guide=text('docs/'+name);
+    const intro=text(code==='en'?'README.md':'docs/README.'+code+'.md');
+    assert.deepEqual(anchors(guide),topics,name+' needs the same topics as the English guide');
+    assert.deepEqual(references(guide),links,name+' needs matching technical references');
+    for(const id of topics) {
+      assert.ok(guide.includes('](#'+id+')'),name+' needs a contents link for '+id);
+      assert.ok(intro.includes(']('+(code==='en'?'docs/':'')+name+'#'+id+')'),code+' lacks '+name+'#'+id);
+    }
+    const prefix=(code==='en'?'docs/':'')+name+'#';
+    for(const [,path] of intro.matchAll(/\]\(([^)\s]+)\)/g)) {
+      if(path.startsWith(prefix)) assert.ok(topics.includes(path.slice(prefix.length)),name+' lacks guide section '+path);
+    }
+    for(const [,id] of guide.matchAll(/\]\(#([^)]+)\)/g))
+      assert.ok(topics.includes(id),name+' lacks section '+id);
+    const sections=headings(intro);
+    for(const [,id] of intro.matchAll(/\]\(#([^)]+)\)/g))
+      assert.ok(sections.has(id),code+' README lacks #'+id);
+    assert.ok(intro.includes(']('+(code==='en'?'':'../')+'CHANGELOG.md)'),code+' needs a changelog link');
+  }
+}
+
 export function checkRelease() {
   // Keep the server's explicit allowlist as the only list of public web files.
   // Other source files (including non-served shaders) stay in the inventory.
@@ -78,6 +113,7 @@ export function checkRelease() {
     assert.ok(files.has(name),'Missing from release inventory: '+name);
     return files.get(name).toString();
   };
+  checkGuides(text);
   const pkg=JSON.parse(text('package.json'));
   const lock=JSON.parse(text('package-lock.json'));
   assert.equal(pkg.name,'tsubunova');
