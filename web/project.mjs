@@ -14,7 +14,7 @@ import {rigLimits} from './lighting.mjs';
 import {colliderLimits,validateColliders} from './colliders.mjs';
 import {carriesForces,forceLimits} from './forces.mjs';
 import {travelKeys,handleKeys,carriesTravel,channels,events,timeline,continuous} from './timing.mjs';
-import {shaderGuide,shaderPlan} from './shader.mjs';
+import {shaderGuide,shaderPlan,compileShader} from './shader.mjs';
 export const paths=choices('motion',motionId);
 export const shapes=choices('shape',shapeId);
 export const surfaces=choices('surface',profileId);
@@ -263,7 +263,10 @@ export function parseProject(text) {
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 export function fields(l,slot=0,look=null) {
   const shape=shapeId[l.shape];
-  const style=l.motion==='shader'?slot+runtime.ShaderSlots*shape:l.motion==='rock'&&l.shader?runtime.RockShaderBase+slot:shape;
+  // Request normals only for programs that read the angle. The flag is a
+  // multiple of ShaderSlots so the palette index stays the same.
+  const facing=l.motion==='shader'&&!l.texture&&l.shader&&compileShader(l.shader).facing?runtime.FacingFlag:0;
+  const style=l.motion==='shader'?facing+slot+runtime.ShaderSlots*shape:l.motion==='rock'&&l.shader?runtime.RockShaderBase+slot:shape;
   return [motionId[l.motion],style,l.enabled?l.count:0,...rgb(l.color),...rgb(l.endColor),
     ...scalarFields.map(k=>l[k]??0),
     l.motion==='volume'?(l.linger??0):0,look&&look.quality!=='legacy'?look.turbulence:0,l.obstacle??0,

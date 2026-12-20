@@ -71,10 +71,10 @@ function nodeFor(name,tokens) {
 export function readGraph(source,mode='shader') {
   compileShader(source,mode);
   const tokens=lex(source),nodes=[],taken=new Set([...shaderInputs(mode),...tokens]);
-  // Old programs can shadow the z coordinate in a local declaration.
-  const alias=nextName(taken,'localZ');
-  let shadow=false,cursor=0;
-  const read=t=>shadow&&t==='z'?alias:t;
+  // Give older locals their own graph name without changing earlier reads.
+  const shadow=new Map();
+  let cursor=0;
+  const read=t=>shadow.get(t)??t;
   while(tokens[cursor]!=='return') {
     if(cursor>=tokens.length) throw Error(tr('nodes.invalid'));
     if(['float','let'].includes(tokens[cursor])) cursor++;
@@ -83,7 +83,10 @@ export function readGraph(source,mode='shader') {
     const end=tokens.indexOf(';',cursor);
     if(end<0) throw Error(tr('nodes.invalid'));
     const args=tokens.slice(cursor,end).map(read);
-    if(name==='z') {name=alias;shadow=true;taken.add(alias);}
+    if(name==='z'||(name==='facing'&&shaderInputs(mode).includes(name))) {
+      const alias=nextName(taken,name==='z'?'localZ':'localFacing');
+      shadow.set(name,alias);name=alias;taken.add(alias);
+    }
     nodes.push(nodeFor(name,args));
     cursor=end+1;
   }
