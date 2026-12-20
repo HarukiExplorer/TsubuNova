@@ -93,8 +93,9 @@ extern "C" {
         return quads>=128;
     }
     void clearLayers() { Slots=Meshes=Textures=ColliderWords=0; }
-    void setTravel(float x,float y,float z,float tx,float ty,float tz,float lift) {
-        if(Slots>0) Layers[Slots-1].Route={true,{x,y,z},{tx,ty,tz},lift};
+    void setTravel(float x,float y,float z,float tx,float ty,float tz,float lift,
+                   float ax,float ay,float az,float bx,float by,float bz) {
+        if(Slots>0) Layers[Slots-1].Route={true,{x,y,z},{tx,ty,tz},lift,false,{ax,ay,az},{bx,by,bz}};
     }
     unsigned char* setTexture() {
         if(Slots<1||Textures>=MaxTextures) return nullptr;

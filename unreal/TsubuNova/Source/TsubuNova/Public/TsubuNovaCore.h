@@ -109,6 +109,7 @@ struct Travel {
     Vec From, To;
     float Lift;
     bool AimedArc=false;
+    Vec Outgoing{},Incoming{};
 };
 struct Layer {
     Motion Path;
@@ -170,7 +171,8 @@ struct Layer {
         u=u<0.0f?0.0f:u>1.0f?1.0f:u;
         Vec p=Route.From*(1.0f-u)+Route.To*u;
         p.Z+=4.0f*Route.Lift*u*(1.0f-u);
-        return p;
+        float d=1.0f-u;
+        return p+Route.Outgoing*(3.0f*d*d*u)+Route.Incoming*(3.0f*d*u*u);
     }
     Layer Animated(float& time) const {
         Layer l=*this;
@@ -476,24 +478,36 @@ struct Vertex {
     inline Vec BeamSide(Vec tangent,Vec right,Vec up) {
         return BeamUnit(up*tangent.Dot(right)-right*tangent.Dot(up),right);
     }
-    inline Vec BeamPoint(Vec start,Vec span,float lift,float t) {
+    inline Vec BeamPoint(Vec start,Vec span,Travel route,float t) {
+        float d=1.0f-t;
         Vec p=start+span*t;
-        p.Z+=4.0f*lift*t*(1.0f-t);
-        return p;
+        p.Z+=4.0f*route.Lift*t*d;
+        return p+route.Outgoing*(3.0f*d*d*t)+route.Incoming*(3.0f*d*t*t);
     }
-    inline Vec BeamAxis(Vec span,float lift,float t) {
+    inline Vec BeamAxis(Vec span,Travel route,float t) {
+        float d=1.0f-t;
         Vec tangent=span;
-        tangent.Z+=4.0f*lift*(1.0f-2.0f*t);
+        tangent.Z+=4.0f*route.Lift*(1.0f-2.0f*t);
+        tangent=tangent+route.Outgoing*(3.0f*d*(1.0f-3.0f*t))+route.Incoming*(3.0f*t*(2.0f-3.0f*t));
         return BeamUnit(tangent,BeamUnit(span,span));
+    }
+    // Project the previous radial direction onto the next tangent plane.
+    // This avoids a pinched tube when the beam curves out of its initial plane.
+    inline Vec BeamRadial(Vec axis,Vec preferred) {
+        float z=axis.Z;
+        Vec basis=Vec{0.0f,0.0f,1.0f};
+        if(z>0.9f||z< -0.9f) basis=Vec{0.0f,1.0f,0.0f};
+        Vec alt=BeamUnit(BeamCross(axis,basis),preferred);
+        return BeamUnit(preferred-axis*preferred.Dot(axis),alt);
     }
     // The longitudinal coordinate is continuous across all sections. A
     // physical tube carries the spirals. Only the soft core faces the lens.
     template<class Sink> inline void BeamMesh(const Layer& l,int mode,float clock,float seed,Vec right,Vec up,Sink& Emit) {
         Vec from=Vec{-0.5f*l.Radius,0.0f,-0.5f*l.Height};
         Vec to=Vec{0.5f*l.Radius,0.0f,0.5f*l.Height};
-        float lift=0.0f;
+        Travel route=l.Route;
         if(l.Route.Active) {
-            from=l.Route.From;to=l.Route.To;lift=l.Route.Lift;
+            from=route.From;to=route.To;
         }
         Vec span=to-from;
         from.Z+=l.Offset;
@@ -512,7 +526,10 @@ struct Vertex {
         Vec horizontal=Vec{-span.Y,span.X,0.0f};
         Vec east=Vec{1.0f,0.0f,0.0f};
         Vec xAxis=BeamUnit(horizontal,east);
-        Vec p=from,dir=BeamAxis(span,lift,0.0f);
+        Vec p=from,dir=BeamAxis(span,route,0.0f);
+        bool cubic=route.Outgoing.Dot(route.Outgoing)+route.Incoming.Dot(route.Incoming)>0.0f;
+        if(cubic) xAxis=BeamRadial(dir,xAxis);
+        Vec refAxis=xAxis;
         Vec yAxis=BeamCross(dir,xAxis);
         Vec edge=BeamSide(dir,right,up)*(size*4.0f);
         float r0=0.0f;
@@ -520,10 +537,11 @@ struct Vertex {
             float s0=(float)i/BeamSections;
             float s1=(float)(i+1)/BeamSections;
             float t0=s0*reach,t1=s1*reach;
-            Vec q=BeamPoint(from,span,lift,t1);
-            Vec forward=BeamAxis(span,lift,t1);
+            Vec q=BeamPoint(from,span,route,t1);
+            Vec forward=BeamAxis(span,route,t1);
             Vec next=BeamSide(forward,right,up)*(size*4.0f);
-            Vec normal=BeamCross(forward,xAxis);
+            Vec nextAxis=cubic?BeamRadial(forward,xAxis):xAxis;
+            Vec normal=BeamCross(forward,nextAxis);
             float blend=0.5f*(t0+t1);
             Vec tint=l.Start*(1.0f-blend)+l.End*blend;
             float style=48.0f+mode+phase;
@@ -538,13 +556,13 @@ struct Vertex {
             float r1=size*taper*(0.45f+spread*(mode==0?0.7f:2.1f)+0.14f*ripple);
             float helix=power*spread*(mode==0?0.4f:1.0f);
             style=52.0f+mode+phase;
-            Vec inner=p+xAxis*r0,outer=q+xAxis*r1;
+            Vec inner=p+xAxis*r0,outer=q+nextAxis*r1;
             for(int j=0;j<BeamSides;j++) {
                 float u=(float)j/BeamSides,v=(float)(j+1)/BeamSides;
                 float angle=v==1.0f?0.0f:Tau*v;
                 float co=Cos(angle),si=Sin(angle);
                 Vec innerNext=p+(xAxis*co+yAxis*si)*r0;
-                Vec outerNext=q+(xAxis*co+normal*si)*r1;
+                Vec outerNext=q+(nextAxis*co+normal*si)*r1;
                 a=Vertex{inner,u+t0*l.Turns,t0,tint,helix,style};
                 b=Vertex{innerNext,v+t0*l.Turns,t0,tint,helix,style};
                 c=Vertex{outerNext,v+t1*l.Turns,t1,tint,helix,style};
@@ -552,7 +570,7 @@ struct Vertex {
                 Emit(a,b,c,d);
                 inner=innerNext;outer=outerNext;
             }
-            p=q;dir=forward;edge=next;yAxis=normal;r0=r1;
+            p=q;dir=forward;edge=next;xAxis=nextAxis;yAxis=normal;r0=r1;
         }
 
         // Both ends remain readable when the shaft foreshortens to a point.
@@ -561,10 +579,12 @@ struct Vertex {
             float t=ring?(float)(i-2)/BeamRings+clock*2.0f:(float)i;
             if(ring) t=t-(int)t;
             float at=t*reach;
-            Vec center=BeamPoint(from,span,lift,at);
+            Vec center=BeamPoint(from,span,route,at);
             float radius=size*(ring?(1.8f+spread*3.4f)*(0.7f+t*0.47f):i==0?6.2f:8.0f);
-            Vec x=(ring?xAxis:right)*radius;
-            Vec y=(ring?BeamCross(BeamAxis(span,lift,at),xAxis):up)*radius;
+            Vec tangent=BeamAxis(span,route,at);
+            Vec radial=cubic?BeamRadial(tangent,refAxis):refAxis;
+            Vec x=(ring?radial:right)*radius;
+            Vec y=(ring?BeamCross(tangent,radial):up)*radius;
             Vec tint=l.Start*(1.0f-at)+l.End*at;
             float e=ring?power*spread*Fade(t*6.0f)*Fade((1.0f-t)*4.0f)*(mode==0?0.14f:mode==3?1.25f:0.58f):power*(i==0?0.74f:1.0f);
             float style=(ring?57.0f:56.0f)+phase;
