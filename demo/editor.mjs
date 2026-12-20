@@ -39,6 +39,7 @@ export function bindDemo({modal,notice,download,current,shot,shots,load}) {
       <label class="select"><select id="sample" data-i18n-aria-label="demo.sample">
         <option value="" disabled selected data-i18n="demo.sample"></option>
         <option value="weave">Aurora Weave</option>
+        <option value="beam" data-i18n="part.ion-gate"></option>
         <option value="shader">Astral Bloom</option>
         <option value="relay">Pulse Relay</option>
         <option value="cascade">Ember Cascade</option>

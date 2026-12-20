@@ -71,6 +71,12 @@ try {
   await page.clock.runFor(32);
   assert.equal(await page.inputValue('#scrub'),paused);
   await page.selectOption('#angle','right');
+  await page.selectOption('#sample','beam');
+  await page.waitForFunction(()=>document.querySelector('#name').value==='Ion Gate');
+  assert.equal(await page.inputValue('#beam-profile'),'star');
+  await page.selectOption('#beam-profile','shard');
+  await page.clock.runFor(48);
+  assert.equal(await page.inputValue('#beam-profile'),'shard');
   await page.selectOption('#sample','shader');
   await page.waitForFunction(()=>document.querySelector('#name').value==='Astral Bloom');
   await page.clock.runFor(32);

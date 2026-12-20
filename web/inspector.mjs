@@ -14,7 +14,7 @@ import {starter} from './shader.mjs';
 import {lookDefaults,finishLimits,lookLimits,qualityNames,limits,paths,shapes,surfaces,gridChoices,canTessellate,hasSurface,depthLimit,depthOf,total,validate} from './project.mjs';
 
 const $=id=>document.getElementById(id);
-const beamParams={size:'beam.width',radius:'beam.length',height:'beam.rise',turns:'beam.turns',
+const beamParams={size:'beam.width',radius:'beam.length',height:'beam.rise',offset:'beam.base',turns:'beam.turns',
   trail:'beam.ignite',spread:'beam.spread'};
 const beamShapes=['spark','star','mist','shard'];
 export function cleanName(value,original) {

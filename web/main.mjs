@@ -22,6 +22,7 @@ import {bindCast} from './action-panel.mjs';
 import {bindAssets} from './model-panel.mjs';
 import {bindVariations} from './variant-panel.mjs';
 import {bindParts} from './parts-editor.mjs';
+import {composeParts} from './parts.mjs';
 import {saveSelection} from './branch-panel.mjs';
 import {bindShaderEditor} from './shader-panel.mjs';
 import {bindLive} from './live-panel.mjs';
@@ -63,7 +64,8 @@ const examples={
   stone:['Stone','main.stonePrompt'],
   shader:['AstralBloom','main.shaderPrompt'],
   helix:['AzureHelix','main.helixPrompt'],
-  garden:['MoonGarden','main.gardenPrompt']
+  garden:['MoonGarden','main.gardenPrompt'],
+  beam:[()=>composeParts([{id:'ion-gate'}],{name:'Ion Gate'}),'beam.prompt']
 };
 if(import.meta.webDemo) {
   document.body.inert=true;
@@ -85,7 +87,9 @@ try {
 }
 async function readSample(id) {
   if(!Object.hasOwn(examples,id)) return null;
-  const response=await fetch('/examples/'+examples[id][0]+'.tsubunova.json');
+  const [source]=examples[id];
+  if(typeof source==='function') return source();
+  const response=await fetch('/examples/'+source+'.tsubunova.json');
   if(!response.ok) throw Error(tr('demo.loadError'));
   return validate(await response.json());
 }
@@ -169,7 +173,7 @@ const {seek,updatePlay,renderTimeline,tickTime,tick}=bindPlayback({
 function replace(p) {
   const next=validatedSnapshot(p);draw.prepare(p);
   tracks.reset();clock.repeatPreview=false;project=p;lodDistance=0;
-  selected=Math.max(0,p.layers.findIndex(l=>l.enabled&&l.motion==='shader'));
+  selected=Math.max(0,p.layers.findIndex(l=>l.enabled&&(l.motion==='shader'||l.motion==='beam')));
   clock.time=0;clock.playing=true;
   resetCamera();
   publish(next);update();
@@ -572,6 +576,7 @@ $('help').onclick=()=>modal(tr('help.title'),`
     <a class="accent" href="/#weave" target="_blank" rel="noopener">${tr('nodes.weave')}</a> ·
     <a class="accent" href="/#relay" target="_blank" rel="noopener">Pulse Relay</a> ·
     <a class="accent" href="/#cascade" target="_blank" rel="noopener">${tr('force.example')}</a> ·
+    <a class="accent" href="/#beam" target="_blank" rel="noopener">${tr('part.ion-gate')}</a> ·
     <a class="accent" href="/#garden" target="_blank" rel="noopener">${tr('help.garden')}</a></p>
   <p>${tr('help.curves')}</p>
   <p>${tr(import.meta.webDemo?'demo.local':'help.quality')}</p>
