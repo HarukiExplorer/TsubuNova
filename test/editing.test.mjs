@@ -83,7 +83,7 @@ test('Only selected fields survive a provider response, including iterative revi
   const req={prompt:'less glow',project:p,targets:[3]};
   const expected=structuredClone(p);
   expected.layers[3].glow=.4;
-  const response=async(url,{body})=>{
+  const response=async(_url,{body})=>{
     const input=JSON.parse(JSON.parse(body).input);
     assert.deepEqual(input.editableLayerIndices,[3]);
     return Response.json({output_text:serializeProject(candidate)});

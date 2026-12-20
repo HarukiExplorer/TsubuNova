@@ -121,11 +121,11 @@ function* raster(data,cam,n,width,core) {
   }
   return {pixels,mask};
 }
-function composite({pixels:base,mask},n,width,cam,core,rgba) {
+function composite({pixels:base,mask},n,width,cam,rgba) {
   const cutout=rgba==='cutout';
   const lit=base.slice();
   let prior=base,pw=width,ph=n;
-  for(const [index,gain] of [.12,.14,.38,.27,.27,.49].entries()) {
+  for(const gain of [.12,.14,.38,.27,.27,.49]) {
     const w=pw>>1,h=ph>>1,small=new Float32Array(w*h*3);
     if(cutout&&Math.min(w,h)<6) break;
     // Odd sprite dimensions must not shift the center of successive bloom
@@ -206,7 +206,7 @@ export function referenceFrame(frame,cam,height,width,core,rgba=false) {
     integrate(cam,core,width,height,pixels,mask,depth);
     step=iter.next();
   }
-  return composite(step.value,height,width,cam,core,rgba);
+  return composite(step.value,height,width,cam,rgba);
 }
 async function captureHDR(frame,cam,height,width,core,gpu) {
   const iter=startRaster(frame,cam,height,width,core);
@@ -220,7 +220,7 @@ async function captureHDR(frame,cam,height,width,core,gpu) {
 }
 export async function captureFrame(frame,cam,height,width,core,gpu,rgba=false) {
   const pass=await captureHDR(frame,cam,height,width,core,gpu);
-  return composite(pass,height,width,cam,core,rgba);
+  return composite(pass,height,width,cam,rgba);
 }
 // Reduce scene-linear radiance and coverage before the display transform.
 // This preserves dark occluders and avoids colored fringes on transparent sprites.
@@ -254,5 +254,5 @@ export async function expose(core,width,height,samples,draw,gpu,rgba=true,scale=
   if(samples>1) for(const a of [sum.pixels,sum.mask]) {
     for(let j=0;j<a.length;j++) a[j]/=samples;
   }
-  return composite(sum,height,width,cam,core,rgba);
+  return composite(sum,height,width,cam,rgba);
 }

@@ -100,6 +100,7 @@ mcp/claude_desktop_config.example.json
 mcp/preview.mjs
 mcp/sdk.mjs
 mcp/server.mjs
+oxlint.json
 package-lock.json
 package.json
 scripts/GodotProbe.cs
