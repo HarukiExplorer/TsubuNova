@@ -1,4 +1,12 @@
 export default {
+  "pose.title": "3D transform",
+  "pose.move": "Move",
+  "pose.rotate": "Rotate",
+  "pose.scale": "Scale",
+  "pose.reset": "Reset transform",
+  "pose.lens": "Lens masks use the camera and cannot be transformed.",
+  "pose.about": "The pivot is at the layer’s base height. Rotation and scale also affect paths and local forces.",
+  "pose.follows": "Transform the parent layer to move this linked emitter.",
   "path.cubic": "Cubic Bézier path",
   "path.offsets": "Shift the two control points in cm relative to the arc. Try +60 on Start Y and −60 on End Y for an S curve.",
   "path.start": "Start",

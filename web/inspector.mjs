@@ -7,6 +7,7 @@ import {rigDefaults,rigLimits,rigs} from './lighting.mjs';
 import {carriesForces} from './forces.mjs';
 import {forcePanel} from './force-panel.mjs';
 import {lockLayers} from './editing.mjs';
+import {posePanel} from './pose-panel.mjs';
 import {castMessage} from './cast.mjs';
 import {editTravel} from './action-panel.mjs';
 import {readMesh} from './geometry.mjs';
@@ -256,6 +257,7 @@ export function bindInspector({workspace,bytes,button,el,slider,notice,download,
       box.append(input,hex);colors.append(box);
     }
     paint();root.append(colors,ramp);
+    if(!simple) posePanel(root,project,selected,{el,button,slider,sync,record,refresh:inspector,notice});
     if(beam&&!simple) root.append(el('p','spatial-help',tr(layer.travel?'beam.aimHint':'beam.hint')));
     if(!simple&&carriesTravel(layer)) editTravel(root,layer,project,{button,slider,el,sync,record,refresh:inspector,notice});
     const curved=hasSurface(layer)&&layer.surface!=='plane';
