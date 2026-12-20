@@ -76,6 +76,8 @@ Choose **Export**. For a moving game camera, use an engine package to keep the e
 
 Use **Cast**, edit a trail, then check **Export** for `ChargeComplete()` and `Hit()`. Keep the projectile linked to the end of the seal. A miss only has a launch event.
 
+Bend a beam in **Cubic Bézier path**. Set Start Y to 60 and End Y to −60, then orbit the view. Game targeting overrides a standalone beam with a straight line.
+
 ## Examples you can edit
 
 ![Cyan and gold ribbons wrap a violet star in Aurora Weave](examples/AuroraWeave.tsubunova.png)

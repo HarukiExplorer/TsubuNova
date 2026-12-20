@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Shape emitter paths and beam tubes with two independent XYZ Bézier handles. The editor, spatial audio and all three game exports use the same curve.
+
 - Preserve Cast targeting, launch and hit times after trail edits, reordering or removing a secondary layer. Inspect the bindings before exporting to all three engines.
 
 - Check required desktop features before reopening a web project. Compare MCP capabilities and find exact part IDs and names first.

@@ -147,6 +147,8 @@ After updating the source, restart the MCP server. Call `tsubunova_list_parts` w
 
 Use `spark` for a laser, `star` for a helix, `mist` for plasma or `shard` for pulses. Each beam takes one layer and has a count of one. Both endpoints are in centimeters relative to the layer offset. Omit `travel` for a centered beam and use `radius` for the full horizontal span and `height` for the rise. Set `trail` to zero for an instant shot. Use `tsubunova_preview_multiview` with the returned ID to check it from six directions. Game exports can track a [world target](../docs/authoring.md#lasers-and-beams).
 
+In `travel`, add the optional numbers `outX`, `outY`, `outZ`, `inX`, `inY` and `inZ` in centimetres (−1000 to 1000). These are offsets of the two cubic Bézier control points from the default arc. Try `"outY":60,"inY":-60` on a horizontal beam. Omitted values are zero. The same controls work on emitter paths.
+
 ## Combine local parts
 
 Call `tsubunova_list_parts` with `{}` or a category such as `{"group":"magic"}`. Each row gives the stable part ID, maximum scale, layer count and particle cost. Pass an ordered list to `tsubunova_compose`.
