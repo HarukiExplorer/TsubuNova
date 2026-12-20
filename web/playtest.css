@@ -1,0 +1,117 @@
+/* Playtest is available in Simple and Full, including the static demo. */
+#playtest{margin:9px 16px 0;flex:none;justify-content:flex-start;gap:9px;padding:0 12px;border:1px solid #75432d;background:linear-gradient(116deg,#42281b,#292225 72%);color:#ffc39d;min-height:37px;font-size:12px}
+#playtest:hover{border-color:#d58a56;color:white}
+#playtest span{display:inline;margin-right:auto}
+#playtest::after{content:'›';font-size:19px;opacity:.74}
+dialog:has(#playtest-panel){width:min(1220px,97vw);max-width:97vw;max-height:96dvh;padding:14px 18px 16px;scrollbar-width:thin;background:#191a20}
+#playtest-panel{display:grid;grid-template-columns:minmax(0,1fr) 286px;gap:14px;margin-top:12px;font-size:12px}
+#playtest-panel h2{font-size:13px;letter-spacing:.01em}
+#playtest-panel :is(button,input,select){font-size:12px}
+#playtest-panel .plain{background:transparent}
+#playtest-panel .plain:hover{background:#ffffff12}
+#playtest-panel kbd{color:inherit;background:#ffffff0c;font:11px var(--mono);opacity:.88;border:1px solid #ffffff31;border-radius:4px;padding:1px 4px}
+.try-left{padding:0;display:flex;flex-direction:column;min-width:0;gap:10px}
+#try-field{position:relative;overflow:hidden;border-radius:10px;border:1px solid #37373f;flex:1;isolation:isolate;min-height:clamp(300px,46vh,520px);background:#090a0d;color:white}
+#try-field canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+#try-guides{cursor:crosshair;touch-action:none;outline-offset:-2px;border-radius:10px}
+#try-guides:focus-visible{outline-color:#e4c3a666}
+#try-guides.turning{cursor:grab}
+#try-guides.turning:active{cursor:grabbing}
+#try-title{position:absolute;top:17px;left:18px;right:195px;pointer-events:none;display:grid;gap:3px;text-shadow:0 2px 5px #000,0 1px 16px #000b}
+#try-title strong{font-size:clamp(15px,1.6vw,22px);letter-spacing:-.03em;font-weight:620;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#try-title span{color:#b7bec9}
+.try-camera{position:absolute;top:13px;right:13px;display:flex;gap:3px;align-items:center;background:#181a20be;padding:3px;border:1px solid #ffffff1c;border-radius:9px}
+#playtest-panel .try-camera button{font-size:20px;height:26px;min-width:25px;padding:0 5px;color:#d5d6dc}
+#playtest-panel .try-camera .se-button{font-size:11px;gap:5px;margin:0 0 0 2px}
+#playtest-panel .try-camera button[aria-pressed=true]{color:#ffad77;background:#68331077}
+#try-meter{position:absolute;pointer-events:none;bottom:0;left:0;right:0;padding:32px 18px 15px;display:flex;align-items:center;gap:12px;font-size:12px;color:#efeff8;background:linear-gradient(transparent,#07080caa)}
+#try-level{height:5px;flex:1;appearance:none;min-width:1px;border:0;border-radius:3px;overflow:hidden;background:#fff2;accent-color:var(--accent)}
+#try-level::-webkit-progress-bar{background:transparent}
+#try-level::-webkit-progress-value{background:linear-gradient(90deg,#ff8b4b,#ffe1b1);border-radius:4px}
+#try-power,#try-clock,#try-knobs output{font:12px var(--mono);font-variant-numeric:tabular-nums}
+#try-meter output{width:35px;text-align:right}
+.try-play,.try-branches,.try-footer{display:flex;align-items:center;gap:6px}
+.try-play{flex-wrap:wrap}
+.try-play button{gap:6px;height:36px}
+#playtest-panel #try-hold{height:38px;min-width:184px;user-select:none;touch-action:none;-webkit-touch-callout:none}
+#try-hold kbd{border-color:#26160055;background:#481a0012}
+#playtest-panel[data-phase="charge"] #try-hold{background:#ffd7a4}
+.try-branches{gap:2px;margin-left:auto;border:1px solid var(--border);border-radius:7px;background:#101116;padding:3px}
+#playtest-panel .try-branches button{height:29px;padding:0 8px}
+#playtest-panel .try-branches button[aria-pressed=true]{color:#ffb078;background:#402d25}
+.try-help{color:#aeb2be;line-height:1.4;padding-inline:2px}
+.try-info{min-width:0;border:1px solid #35363e;border-radius:10px;background:#202128;padding:14px;display:flex;flex-direction:column;gap:9px}
+.try-info h2{margin:0}
+#try-clock{color:#ffb98c}
+.try-route-head,#try-routes label{display:grid;grid-template-columns:42% minmax(0,1fr);align-items:center;gap:4px}
+.try-route-head{color:#9fa3b0;font-size:11px;margin:3px 0 -4px}
+#try-routes{display:grid;gap:4px;margin-bottom:7px}
+#try-routes label{min-height:31px;color:#b8bdca}
+#try-routes label>span:first-child{display:flex;align-items:center;position:relative;padding-left:18px}
+#try-routes label>span:first-child::before{content:'';position:absolute;left:3px;width:6px;height:6px;border:1px solid #71768a;border-radius:50%;z-index:1;background:#202128}
+#try-routes label+label>span:first-child::after{content:'';position:absolute;width:9px;height:35px;bottom:50%;left:6px;border:solid #4c4d5d;border-width:0 0 0 1px}
+#try-routes label:nth-child(n+3)>span:first-child{padding-left:30px}
+#try-routes label:nth-child(n+3)>span:first-child::before{left:15px}
+#try-routes label:nth-child(n+3)>span:first-child::after{border-bottom-width:1px;border-radius:0 0 0 5px}
+#try-routes .in-path>span:first-child::before{border-color:#ffac72}
+#try-routes .on>span:first-child::before{border-color:#ffab71;background:#ffab71;box-shadow:0 0 8px #ff833e99}
+#try-routes .on span:first-child{color:#ffb37a}
+#try-routes .select{display:flex;border:1px solid #383943;background:#16171d;border-radius:5px;min-width:0}
+#try-routes .on .select{border-color:#b26c41}
+#try-routes select{font-family:var(--mono);width:100%;height:28px;padding-left:8px;text-overflow:ellipsis}
+#try-knobs{display:grid;gap:6px}
+#try-knobs label{display:grid;grid-template-columns:37% minmax(44px,1fr) 48px;gap:5px;align-items:center;color:#b8bdca;min-height:24px}
+#try-knobs input{width:100%;margin:0}
+#try-knobs output{text-align:right;color:#f1f2f7}
+#try-samples,.try-footer{grid-column:1/-1;min-width:0}
+#try-samples{display:grid;gap:7px;grid-template-columns:repeat(10,minmax(0,1fr))}
+#try-samples button{display:grid;grid-template-columns:100%;width:100%;height:auto;min-height:0;min-width:0;border:1px solid #353740;overflow:hidden;border-radius:7px;background:#121318;padding:0;gap:0;color:#c2c5ce}
+#try-samples i{display:block;width:100%;aspect-ratio:1.44;background-image:url("/skills.png");background-size:500% 200%;background-repeat:no-repeat}
+#try-samples span{font-size:11px;font-weight:550;overflow:hidden;text-overflow:ellipsis;padding:6px 1px}
+#try-samples button[aria-pressed=true]{border-color:#f99a61;color:#ffb47f;background:#3d2c24}
+#try-samples button:hover{border-color:#ffb27f;color:#fff}
+.try-footer{justify-content:space-between;gap:13px}
+.try-footer>div{color:#a8adba;margin-right:auto;line-height:1.4}
+#try-error:not(:empty){display:block;color:#ff997c}
+#try-current,#try-apply{min-height:34px}
+@media(max-height:820px) and (min-width:981px){
+  #playtest-panel{gap:10px}
+  .try-info{gap:5px;padding:11px}
+  .try-left{gap:7px}
+  #try-field{min-height:clamp(260px,42vh,360px)}
+  .try-info #try-knobs{gap:2px}
+  #try-samples i{max-height:73px;max-width:105px;justify-self:center}
+}
+@media(max-width:1125px){
+  .try-play kbd{display:none}
+  #playtest-panel #try-hold{min-width:119px}
+}
+@media(max-width:980px){
+  #playtest-panel{grid-template-columns:minmax(0,1fr);gap:10px}
+  #playtest-panel .try-left{grid-row:1}
+  #try-samples{grid-row:2;display:flex;overflow:auto;scrollbar-width:thin;padding:0 0 5px}
+  #try-samples button{flex:0 0 99px}
+  .try-info{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}
+  #try-routes,.try-route-head{grid-column:1}
+  .try-info>h2{grid-column:2;grid-row:1}
+  #try-knobs{grid-column:2;grid-row:2/4;align-content:start}
+  #try-field{min-height:clamp(256px,46vh,440px)}
+  #playtest-panel #try-hold{min-width:105px}
+}
+@media(max-width:680px){
+  dialog:has(#playtest-panel){padding:10px;width:98vw;max-width:98vw}
+  #playtest-panel{font-size:11px}
+  #try-title{left:10px;top:13px;right:165px}
+  #try-title span,.try-help span+span{display:none}
+  .try-camera{top:8px;right:7px;gap:0}
+  #playtest-panel .try-camera button{padding:0 3px;min-width:24px}
+  .try-info{display:flex;gap:7px;padding:12px}
+  .try-branches{width:100%}
+  .try-branches button{flex:1}
+  .try-play>button{flex:auto}
+  #playtest-panel #try-hold{padding:0 7px;min-width:0}
+  .try-footer{flex-wrap:wrap;gap:6px}
+  .try-footer>div{order:1}
+  #try-current,#try-apply{white-space:normal;padding:0 7px;max-width:49%}
+  #try-field{min-height:clamp(242px,37dvh,366px)}
+}
