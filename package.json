@@ -20,6 +20,7 @@
     "test:mcp": "node scripts/check-mcp.mjs",
     "benchmark": "node scripts/benchmark.mjs",
     "verify": "node scripts/verify.mjs",
+    "verify:downloads": "node scripts/verify-downloads.mjs",
     "verify:shaders": "node scripts/verify-shaders.mjs",
     "verify:unreal": "node scripts/verify-unreal.mjs",
     "verify:godot": "node scripts/verify-godot.mjs",
