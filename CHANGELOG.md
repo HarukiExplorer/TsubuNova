@@ -7,6 +7,7 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 ## Unreleased
 
 - A trimmed flipbook now sets `loop: false` in `Atlas.json`. A full-length export follows the original loop setting. The embedded project stays editable with its original settings. Thanks to [@javadavado-svg](https://github.com/HarukiExplorer/tsubunova/pull/81).
+- The release workflow builds and tests all four ZIPs. New version tags from the owner produce a draft with verified build provenance for each ZIP and the checksum file. [Verify a download](CONTRIBUTING.md#verify-a-download).
 - The local editor and ZIP builder share one browser file list. The test suite checks imports, worker files, styles and HTTP responses before shipping.
 - The desktop Chrome checks now exercise every panel across two isolated sessions and report function counts for each session.
 - Contributors can inspect Node coverage, run desktop Chrome checks, compile the shared C# and Godot code, and check JavaScript with Oxlint and TypeScript.

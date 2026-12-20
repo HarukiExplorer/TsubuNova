@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {lstatSync,readFileSync} from 'node:fs';
 import {join,posix,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {archiveName,downloadKinds} from './verify-downloads.mjs';
+import {archiveName,checksumFile,downloadKinds} from './verify-downloads.mjs';
 import {editorAssets} from '../lib/editor-assets.mjs';
 import {version} from '../lib/version.mjs';
 import {presets} from '../web/presets.mjs';
@@ -165,9 +165,9 @@ export function checkRelease() {
     const doc=code==='en'?'README.md':'docs/README.'+code+'.md';
     const markup=text(doc);
     assert.ok(markup.includes('v'+version),doc+' needs release notes for v'+version);
-    for(const name of downloadKinds) {
-      const asset='https://github.com/HarukiExplorer/tsubunova/releases/latest/download/'+archiveName(name);
-      assert.ok(markup.includes(']('+asset+')'),doc+' lacks a current download for '+name);
+    for(const file of [...downloadKinds.map(archiveName),checksumFile]) {
+      const asset='https://github.com/HarukiExplorer/tsubunova/releases/latest/download/'+file;
+      assert.ok(markup.includes(']('+asset+')'),doc+' lacks a current download for '+file);
     }
     for(const path of images.keys()) {
       const relative=posix.relative(posix.dirname(doc),path);

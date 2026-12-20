@@ -27,6 +27,8 @@ WebGL 2 対応ブラウザを使用してください。初期表示は英語で
 
 **素材だけ使いたいときは？** どちらのアプリにもすべての素材と作例が入っています。[72作例の一覧を見る](media/combinations.png)ことも、[編集用プロジェクト312件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)を展開して `index.ja.html` から選ぶこともできます。画像だけ使いたい方には、[各64コマの透過PNGシート72件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)も用意しています。
 
+[SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt) を使って[ダウンロードしたファイルを確認](../CONTRIBUTING.md#verify-a-download)できます。v4.6.0 より後に GitHub Actions で作成した配布物は、ビルド元も検証できます。
+
 **v4.6.0 の新機能** · **かんたん → 組み合わせを探す** から作品を作れます。**すべて** に戻すと、複数のキーをまとめて動かして光と音のタイミングを揃え、効果音付きでゲーム向けに書き出せます。[月の庭で試す](#最初の作品を作る)。
 
 **[使い方ガイド](guide.ja.md)** · [変更履歴](../CHANGELOG.md)
