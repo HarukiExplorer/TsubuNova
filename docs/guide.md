@@ -25,7 +25,7 @@ You can mix categories. Each project has room for 24 layers and 8,192 particles.
 
 | I want to… | Try this |
 | --- | --- |
-| Create a spell or shield | Pick from 248 parts in 23 categories, or start with one of 80 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
+| Create a spell or shield | Pick from 256 parts in 24 categories, or start with one of 88 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
 | Find and back up parts | Hover or focus a card for a silent preview. In **Parts → Folders & tags**, star and label parts, sort by use, then choose **Back up library**. [Restore](authoring.md#move-your-personal-library) up to 512 personal projects (64 KiB each) and their credits from a private JSON file up to 40 MiB. Keep the WAVs separately. |
 | Reuse a group | In **Parts**, save a selection to **My parts** (up to 512 per browser). Reopen **Parts** to adjust or replace a group. Download JSON to keep a copy. |
 | Share a collection with a team | In **My parts**, choose **Create pack** or open a `.tsubunova-pack.zip` to select parts. In [MCP](../mcp/README.md), `tsubunova_export_pack` takes 1–24 project IDs, a pack name, creator and license. Use the editor to include any original WAVs. |

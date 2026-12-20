@@ -135,7 +135,15 @@ Star any built-in or personal part. In **Folders & tags**, select the pencil on 
 2. Add **Stardust**. Reduce **Brightness** to 0.6× to keep the filaments visible. Drag the preview and scrub the timeline. Use the arrows to reorder groups or × to remove a group.
 3. Choose **Apply**. Each part expands into regular layers. **Undo** restores the entire previous project in one step. Edit colors, timing links or shaders in the inspector. Save the resulting JSON to reuse or share it.
 
-The library contains 248 parts in 23 categories and 80 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
+The library contains 256 parts in 24 categories and 88 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
+
+### Weapon trails
+
+Try [Moon Cut](http://127.0.0.1:4317/#blade) or add a **Weapon trail** to the current effect. Scrub through the slash and rotate the camera. The sheet connects the grip and tip at 48 successive positions. Two thin strips catch the light at grazing angles. Each active layer uses 144 quads and one simulation slot. A stationary edge leaves no trail.
+
+- **Reach** and **Height** set the extent of the preview swing in centimetres. **Swing turns** can be negative. Start near 0.6 turns and a lifetime of 1 second.
+- **Persistence** trims the history in seconds. Zero uses one quarter of the lifetime. **Blade coverage** controls how far the sheet reaches toward the grip. **Edge width** controls the glowing strips.
+- Choose **Fine**, **Woven**, **Vapor** or **Pulses** for the edge. Change the attack plane with **3D transform**, then duplicate and stagger the layers to create a combo. The exported clip repeats the authored motion.
 
 ### Lasers and beams
 
