@@ -117,6 +117,11 @@ export const generationSchema = object({look,version:{type:'integer',enum:[forma
 export const schema=structuredClone(generationSchema);
 schema.properties.markers={type:'array',maxItems:markerLimit,minItems:1,
   items:object({name,time:{type:'number',minimum:0,maximum:30}})};
+schema.properties.markers.items.properties.cue=object({
+  id:{type:'string',pattern:effectPattern,description:'Unique ID for TriggerEvent. Lowercase ASCII, 1 to 48 characters.'},
+  end:{type:'number',minimum:.05,maximum:30,description:'Exclusive end, at least 50 ms after the marker and within the clip.'},
+  loop:bool
+});
 const localKey=schema.properties.layers.items.properties.keys.items.properties;
 localKey.ease.enum.push('bezier');
 localKey.handles={type:'array',items:{type:'integer',minimum:0,maximum:100},minItems:4,maxItems:4,
@@ -199,6 +204,12 @@ export function validate(p) {
 // The editor also needs the exact bytes checked against the project limit.
 export function validatedSnapshot(p) {
   check(p,schema,'VFX');
+  const ids=new Set();
+  for(const {time,cue} of p.markers??[]) if(cue) {
+    if(cue.end>p.duration||cue.end-time<.05-1e-8) throw Error(tr('cue.bounds'));
+    if(ids.has(cue.id)) throw Error(tr('cue.duplicate'));
+    ids.add(cue.id);
+  }
   for(const {sfx} of p.layers) if(sfx) {
     const linked=sfx.voice==='sample';
     if(sfx.trim&&(!linked||sfx.trim.end-sfx.trim.start<minClip-1e-8)) throw Error(tr('sound.badTrim'));

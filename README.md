@@ -25,6 +25,8 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 
 Open [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade) and reverse the swing with a negative turn value. **Parts → Weapon trails** adds eight editable sweeps and eight combinations. Game export needs the 4.7 build.
 
+Use **Tracks → Game events** to loop a charge until the game calls `TriggerEvent("release")`. Preview each range before export. A range must last at least 0.05 s.
+
 In the game, call `SetWeaponEndpoints(grip, tip)` each frame to follow a moving sword. Each instance keeps up to 96 samples.
 
 Search **Parts** for `ion-gate` to see the exact match first. **Export** in the demo lists the desktop version needed for beams. In **MCP → Check MCP features**, paste the `code` returned by `tsubunova_capabilities`. Reconnect older servers after updating.

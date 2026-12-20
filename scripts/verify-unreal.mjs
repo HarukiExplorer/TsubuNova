@@ -25,6 +25,8 @@ smoke.look={...lookDefaults,...smoke.look,contactFade:8,quality:'medium'};
 smoke.duration=.8;
 const beam=placedBeamFixture();
 const clips=[bloom,smoke,beam,buildShot({element:'storm'}).project];
+clips[3].markers=[{name:'A',time:.1,cue:{id:'charge',end:.4,loop:true}},
+  {name:'B',time:.5,cue:{id:'release',end:1.25,loop:false}}];
 clips.push({...composeParts([{id:'silver-fang'}],{name:'Socket sweep'}),effectId:'blade-test'});
 const {files}=exportPackage(clips,'unreal',undefined,undefined,{gameAudio:{mode:'spatial'}});
 const material=files.get('README.txt').toString().match(/M_TsubuNovaOptics_[0-9a-f]+/)?.[0];

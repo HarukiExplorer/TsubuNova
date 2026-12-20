@@ -205,7 +205,7 @@ function commit(p,i=selected) {
   selected=i;project=p;
   publish(next);update();
 }
-const tracks=bindTracks({current:()=>project,selected:()=>selected,button,el,notice,clock,
+const tracks=bindTracks({modal,updatePlay,current:()=>project,selected:()=>selected,button,el,notice,clock,
   source:()=>({project:displayed,stamp:revision,yaw:view.yaw}),
   select:choose,commit,preview,seek,savePart:(index,indices)=>
     saveSelection(project,index,indices,{el,button,modal,openParts})});

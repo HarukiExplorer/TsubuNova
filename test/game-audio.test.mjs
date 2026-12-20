@@ -39,6 +39,7 @@ test('Spatial game assets match the mixed soundtrack, Cast event offsets and man
   const {project:original,shot}=buildShot({element:'storm'});
   const project=editProject(original,{remove:[1]});
   project.layers[3].travel.toZ+=1;
+  project.markers=[{name:'hold',time:.1,cue:{id:'charge',end:.4,loop:true}}];
   const pcm=gamePcm(mixSound(project,soundBank()),1);
   for(const target of ['unreal','unity','godot']) {
     const off=render([project],undefined,target);
@@ -51,6 +52,7 @@ test('Spatial game assets match the mixed soundtrack, Cast event offsets and man
     assert.deepEqual(info.spatial,{nearMeters:2,farMeters:40,rolloff:'linear'});
     assert.equal(clip.events.launchSample,frames(shot.launch));
     assert.equal(clip.events.hitSample,frames(shot.end));
+    assert.deepEqual(clip.events.named,[{id:'charge',startSample:4800,endSample:19200,loop:true}]);
     assert.equal(clip.events.tailSample,Math.max(...cueSheet(project).map(c=>frames(c.end))));
     assert.equal(clip.frames,frames(project.duration));
     assert.ok(out.files.get('Audio/CREDITS.txt').includes('CC0'));

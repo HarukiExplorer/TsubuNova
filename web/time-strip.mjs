@@ -1,9 +1,10 @@
+import {eventPanel} from './event-panel.mjs';
 import {tr} from './i18n.mjs';
 import {bindWaveform} from './waveform.mjs';
 import {changeMarker,markerLimit,previewRange,setBoundary,zoomOrigin} from './timeline-range.mjs';
 
 const stamp=t=>t.toFixed(3)+' s';
-export function bindTimeStrip({$,panel,clock,current,el,source,seek,commit,notice}) {
+export function bindTimeStrip({modal,button,updatePlay,$,panel,clock,current,el,source,seek,commit,notice}) {
   const port=$('track-scroll'),zoom=$('track-zoom'),strip=$('time-strip');
   const name=$('marker-name'),pick=$('marker-pick'),drop=$('marker-drop');
   const waves=bindWaveform({panel,source,notice,button:$('wave-show'),canvas:$('strip-wave')});
@@ -65,11 +66,12 @@ export function bindTimeStrip({$,panel,clock,current,el,source,seek,commit,notic
     const p=current(),points=p.markers??[],rack=$('strip-markers');
     rack.replaceChildren();pick.replaceChildren(new Option(tr('rail.jump'),'-1'));
     points.forEach(({name,time},i)=>{
-      const label=stamp(time)+' · '+name;
+      const label=stamp(time)+' · '+name+(points[i].cue?' → '+points[i].cue.id:'');
       const outside=time>p.duration;
       pick.add(new Option((outside?tr('rail.hidden')+' · ':'')+label,String(i)));
       if(outside) return;
       const marker=el('button','strip-mark');
+      marker.classList.toggle('game-cue',!!points[i].cue);
       marker.title=label;marker.setAttribute('aria-label',label);
       marker.style.left=100*time/p.duration+'%';
       marker.onclick=e=>{e.stopPropagation();jump(i);};
@@ -90,6 +92,23 @@ export function bindTimeStrip({$,panel,clock,current,el,source,seek,commit,notic
   name.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter') add();};
   pick.onchange=()=>jump(+pick.value);
   $('marker-add').onclick=add;
+  $('marker-events').onclick=()=>{
+    const project=current();
+    seek(clock.time);
+    eventPanel({project,index:selected,now:clock.time,modal,el,button,
+      accept(next,i,play) {
+        if(current()!==project) throw Error(tr('cue.changed'));
+        commit(next);
+        selected=i;markers();
+        const {time,cue}=next.markers[i];
+        if(play) {
+          clock.range={start:time,end:cue.end,once:!cue.loop,cueId:cue.id};
+          seek(time);clock.playing=true;updatePlay();
+        }
+        updateRange();
+      }
+    });
+  };
   drop.onclick=()=>{
     const next=changeMarker(current(),selected);
     if(next) {selected=-1;commit(next);}

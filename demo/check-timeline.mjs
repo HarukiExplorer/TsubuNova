@@ -64,9 +64,34 @@ async function checkTracks(page) {
 
   await page.click('#tracks');
   const seekTo=async t=>page.locator('#scrub').evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input',{bubbles:true}))},t);
+  // Each new frame is scheduled after the asynchronous shader pass completes.
+  // Allow the renderer to catch up between ticks even on software-only runners.
+  const expectPosition=async t=>{
+    for(let i=0;i<50&&await page.inputValue('#scrub')!==t;i++) {
+      await page.clock.runFor(64);
+      await page.waitForTimeout(30);
+    }
+    assert.equal(await page.inputValue('#scrub'),t);
+  };
   await seekTo(1.1);
   await page.fill('#marker-name','Impact <b>test</b>');await page.click('#marker-add');
   assert.equal(await page.locator('.strip-mark').count(),1);assert.equal(await page.locator('.strip-mark b').count(),0);
+  await page.click('#marker-events');
+  await page.fill('#cue-id','dash_hit');
+  await page.fill('#cue-end','1.12');await page.click('#cue-save');
+  assert.match(await page.locator('.event-editor [role=status]').textContent(),/0\.05/);
+  await page.fill('#cue-end','1.3');await page.click('#cue-test');
+  await page.waitForSelector('#dialog',{state:'hidden'});
+  await expectPosition('1.3');
+  assert.equal(await page.getAttribute('#play','aria-label'),'Play');
+  assert.equal(await page.locator('.strip-mark.game-cue').count(),1);
+  assert.equal(await page.locator('#marker-pick b').count(),0);
+  await page.click('#marker-events');
+  assert.equal(await page.inputValue('#cue-id'),'dash_hit');
+  await page.click('#cue-clear');
+  assert.ok(await page.isDisabled('#range-reset'));
+  assert.equal(await page.locator('.strip-mark.game-cue').count(),0);
+  await seekTo(1.1);
   await page.selectOption('#track-zoom','4');
   await page.clock.runFor(48);
   assert.ok(await page.locator('#track-scroll').evaluate(el=>el.scrollLeft>0));
@@ -77,7 +102,7 @@ async function checkTracks(page) {
   const t=Number(await page.inputValue('#scrub'));
   assert.ok(t>=1.1&&t<=1.8,'time='+t);
   await page.click('#range-reset');assert.equal(await page.isVisible('#track-selection'),false);
-  await seekTo(2.3);await page.locator('.strip-mark').click();await page.clock.runFor(32);assert.equal(await page.inputValue('#scrub'),'1.1');
+  await seekTo(2.3);await page.locator('.strip-mark').click();await expectPosition('1.1');
   assert.equal(soundRequests.length,0);
   await page.click('#wave-show');await page.clock.runFor(192);await page.waitForSelector('#strip-wave',{timeout:25000});
   assert.equal(await page.locator('#sound').getAttribute('aria-pressed'),'false');

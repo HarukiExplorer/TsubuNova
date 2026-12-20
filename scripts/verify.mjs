@@ -71,6 +71,8 @@ const shifted=editProject(projects[1],{remove:[1]});
 shifted.layers[3].travel.toZ+=1;
 projects.push(shifted);
 projects[1].effectId='chain_arc-01';
+projects[1].markers=[{name:'A',time:.1,cue:{id:'charge',end:.4,loop:true}},
+  {name:'B',time:.5,cue:{id:'release',end:1.25,loop:false}}];
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});
 writeFileSync('.build/TsubuNovaLibrary.h',library(projects));

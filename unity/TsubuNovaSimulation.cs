@@ -322,6 +322,15 @@ internal static class RuntimeLimits {
         }
     }
     internal enum CastBinding { Fixed, Origin, Projectile, Trail }
+    internal sealed class GameCue
+    {
+        internal readonly string Id;
+        internal readonly float Start,End;
+        internal readonly bool Loop;
+        internal GameCue(string id,float start,float end,bool loop) {Id=id;Start=start;End=end;Loop=loop;}
+        internal float Wrap(float time) {return Start+(time-Start)%(End-Start);}
+    }
+
     internal sealed class Clip
     {
         public readonly uint Seed;
@@ -340,6 +349,11 @@ internal static class RuntimeLimits {
             if((anchors & (1<<i))!=0) return CastBinding.Origin;
             return (trails & (1<<i))!=0?CastBinding.Trail:CastBinding.Fixed;
         }
+        readonly GameCue[] events;
+        public GameCue FindEvent(string id) {
+            if(events!=null) foreach(var cue in events) if(cue.Id==id) return cue;
+            return null;
+        }
         public float EventTime(bool hit) {
             if(!Cast||projectile<0||projectile>=Layers.Length||(hit&&!Impact)) return -1f;
             float at=Layers[projectile].Delay+(hit?Layers[projectile].Life:0f);
@@ -350,8 +364,9 @@ internal static class RuntimeLimits {
         }
         public readonly Spatial[] Fields;
         public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f,float lodStart=0f,float lodEnd=0f,float focus=0f,bool cast=false,bool impact=false,float contactFadeCm=0f,
-            int projectile=-1,int anchors=0,int trails=0)
+            int projectile=-1,int anchors=0,int trails=0,GameCue[] events=null)
         {
+            this.events=events;
             Focus=focus;Cast=cast;Impact=impact;ContactFadeCm=contactFadeCm;
             this.projectile=projectile;this.anchors=anchors;this.trails=trails;
             Baked=baked;Turbulence=turbulence;LodStart=lodStart;LodEnd=lodEnd;

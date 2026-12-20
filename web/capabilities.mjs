@@ -6,6 +6,7 @@ import {parts} from './parts.mjs';
 import {tr} from './i18n.mjs';
 
 const requirements=[
+  ['events','cue.title','4.7.0',(_,p)=>p.markers?.some(m=>m.cue)],
   ['blade','motion.blade','4.7.0',layer=>layer.motion==='blade'],
   ['beam','motion.beam','4.7.0',layer=>layer.motion==='beam'],
   ['cast','cast.binding','4.7.0',layer=>!!layer.castRole],
@@ -23,7 +24,7 @@ export function capabilities() {
 
 // Include disabled layers. Every saved layer must pass the reader's schema.
 export function projectFeatures(p) {
-  return requirements.filter(([,,,test])=>p.layers.some(test)).map(([key,label,since])=>({key,label,since}));
+  return requirements.filter(([,,,test])=>p.layers.some(l=>test(l,p))).map(([key,label,since])=>({key,label,since}));
 }
 export function handoffHint(p) {
   const used=projectFeatures(p);

@@ -56,6 +56,15 @@ export async function checkPanels(page) {
   // Multiple transforms must keep the same marked subset until an undo.
   const base=await save();
   await page.click('#tracks');await advance();
+  await page.click('#marker-events');
+  await page.fill('#cue-id','charge');
+  await page.fill('#cue-from','0.1');
+  await page.fill('#cue-end','0.45');
+  await page.check('#cue-loop');
+  await page.click('#cue-save');
+  assert.deepEqual((await save()).markers,[{name:'charge',time:.1,cue:{id:'charge',end:.45,loop:true}}]);
+  await page.click('#undo');await advance();
+  assert.deepEqual(await save(),base);
   const rows=page.locator('#track-rows input[type=checkbox]');
   await rows.first().check();await rows.last().check();
   await page.click('#gizmo-group');await advance();

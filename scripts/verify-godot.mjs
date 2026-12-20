@@ -31,7 +31,8 @@ const depthTest={...gas,name:'Depth fade',effectId:'depth-test',focus:0,look:{..
 const clips=[...examples,gas,lens,depthTest,...presets,...modelFixtures(),textureFixture(),colliderFixture(),
   {...composeParts([{id:'silver-fang'}],{name:'Socket sweep'}),effectId:'blade-test'},
   {...placedBeamFixture(),effectId:'helix-beam'},
-  {...buildShot({element:'storm'}).project,effectId:'storm-bolt'},{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
+  {...buildShot({element:'storm'}).project,effectId:'storm-bolt',markers:[{name:'A',time:.1,cue:{id:'charge',end:.4,loop:true}},
+  {name:'B',time:.5,cue:{id:'release',end:1.25,loop:false}}]},{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
 // The combined gallery can exceed the runtime limit of 32 shader slots.
 if(process.argv.includes('--materials')) {
   clips.length=0;

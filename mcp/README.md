@@ -278,3 +278,13 @@ Preset IDs are `solar-vortex`, `frost-nova`, `sakura-drift`, `void-gate`, `ember
 Revisions are keyed by a content hash. Editing keeps the original, and saving identical data returns the same ID. Projects go to `output/mcp/projects/`. Exports go to `output/mcp/exports/` and return a path, byte count and SHA-256 digest. Set `TSUBUNOVA_MCP_DIR` to an absolute directory in both processes to share another location. Restart each process after changing its environment.
 
 The stdio server sends only JSON-RPC to standard output. See [Contributing](../CONTRIBUTING.md) for the client smoke test and SDK rebuild.
+
+### Game events
+
+Use `tsubunova_edit` with the project ID and `settings.markers`. Include existing entries to keep them. A marker without a cue remains an editor note.
+
+```json
+{"settings":{"markers":[{"name":"Charge","time":0.1,"cue":{"id":"charge","end":0.5,"loop":true}}]}}
+```
+
+The range must be inside the project and at least 0.05 seconds long. Use unique lowercase IDs with the same syntax as effect IDs. Export and call `TriggerEvent("charge")` on the engine player. Use `Play()` to return to full playback.

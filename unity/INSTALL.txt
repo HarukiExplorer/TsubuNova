@@ -73,6 +73,17 @@ to track a moving object. ClearTargetLocation() restores the original paths,
 including any beam bends. Timing and hit or miss effects stay as authored.
 Your game handles collisions, damage and sound playback.
 
+Game events (optional)
+Use Tracks > Game events in the editor to add named playback ranges.
+Run fx.TriggerEvent("charge"); using an ID listed under the clip below.
+It returns false for an unknown ID and leaves playback unchanged. A range
+loops only when requested. Trigger another ID to leave the loop, Cancel()
+to hide the instance, or Play() to restore the full clip. Configure pooled
+instances to stay alive at the end if you intend to play them again.
+When exporting game sound, match events.named in the audio sheet. Ranges
+use a start sample and an exclusive end sample at 48 kHz. The game plays
+the audio and handles hit detection.
+
 Weapon trails (optional)
 For a blade layer, pass two world positions in metres after animation
 and before the effect updates each frame. For example:

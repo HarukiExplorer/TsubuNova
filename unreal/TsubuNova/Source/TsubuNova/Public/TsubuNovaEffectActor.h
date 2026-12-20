@@ -88,6 +88,10 @@ public:
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     void SetWeaponEndpoints(FVector Grip, FVector Tip);
 
+    /** Play a named timeline range. Unknown IDs leave playback untouched. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    bool TriggerEvent(const FString& Id);
+
     /** Discard socket history and use the authored swing again. */
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     void ClearWeaponEndpoints();
@@ -122,6 +126,9 @@ private:
     int32 ActiveIndex = INDEX_NONE;
     int32 PendingIndex = INDEX_NONE;
     bool bPendingHit = false;
+    int32 CueIndex = INDEX_NONE;
+    float CueStart = 0.f, CueEnd = 0.f;
+    bool bCueLoop = false;
     bool PlayEvent(bool bHit);
     int32 VertexCount = 0;
     TSharedPtr<FTsubuNovaWeaponTrail> WeaponTrail;
