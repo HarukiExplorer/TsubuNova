@@ -63,9 +63,14 @@ before reusing a pooled instance with the original settings.
 SetTargetLocation takes a world position in metres. For clips marked [Cast]
 in the effect list, the projectile starts at the instance origin and follows
 its arc to that position. Keep the five Cast layers in their original order
-and preserve their paths and links. Other clips place their focus at the
-target. Call the method again to track a moving point. ClearTargetLocation()
-restores the original path. Timing and hit or miss effects stay as authored.
+and preserve their paths and links.
+
+In other clips, each laser or beam runs straight from the instance origin
+to the target. SetRadius scales its thickness. All beams in one instance
+share this target, so use separate instances to track different points.
+Other layers place their focus at the target. Update the point each frame
+to track a moving object. ClearTargetLocation() restores the original paths,
+including any beam bends. Timing and hit or miss effects stay as authored.
 Your game handles collisions, damage and sound playback.
 
 Live Link (optional, game editor only)

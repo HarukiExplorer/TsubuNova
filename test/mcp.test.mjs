@@ -50,9 +50,9 @@ test('MCP material studies and retints are immutable and use the same shader sou
 test('MCP browses and assembles local parts without an AI provider',async t=>{
   const {call}=await connect(t,temp());
   const all=await call('list_parts',{});
-  assert.equal(all.parts.length,312);
+  assert.equal(all.parts.length,328);
   const combos=await call('list_parts',{group:'recipes'});
-  assert.equal(combos.parts.length,72);
+  assert.equal(combos.parts.length,80);
   const combo=combos.parts.find(p=>p.id==='festival-sky');
   const replay=await call('compose',{parts:[{id:combo.id}]});
   assert.deepEqual((await call('get',{id:replay.id})).project,composeParts(combo.recipe));

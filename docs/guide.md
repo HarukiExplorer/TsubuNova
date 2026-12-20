@@ -1,0 +1,166 @@
+# TsubuNova user guide
+
+**English** · [日本語](guide.ja.md) · [简体中文](guide.zh-CN.md) · [한국어](guide.ko.md)
+
+[Start the editor](../README.md) · [All changes](../CHANGELOG.md)
+
+For the full technical reference, see [Authoring in TsubuNova](authoring.md).
+
+- [Build from parts](#parts)
+- [Aim a laser or beam](#beams)
+- [Animate layers and the camera](#motion)
+- [Use images, meshes and shaders](#art)
+- [Mix sound and share video](#audio)
+- [Check quality and performance](#quality)
+- [Export to a game](#export)
+- [Save, share and use AI](#share)
+
+<a id="parts"></a>
+
+## Build from parts
+
+**Try Lantern Jelly.** Open **Parts → New effect → Combinations** and search for `jelly-bell`. Select **Lantern Jelly**, lower **Blue Plankton** to **0.4×** brightness and drag the preview to look underneath. Select **Apply** to edit the bell, tentacles and plankton as separate layers. Search matches ingredient names in all four languages, even when the editor is in English.
+
+You can mix categories. Each project has room for 24 layers and 8,192 particles. A single part can use several layers. The rhythm effects use editable timing curves with a fixed beat.
+
+| I want to… | Try this |
+| --- | --- |
+| Create a spell or shield | Pick from 248 parts in 23 categories, or start with one of 80 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
+| Find and back up parts | Hover or focus a card for a silent preview. In **Parts → Folders & tags**, star and label parts, sort by use, then choose **Back up library**. [Restore](authoring.md#move-your-personal-library) up to 512 personal projects (64 KiB each) and their credits from a private JSON file up to 40 MiB. Keep the WAVs separately. |
+| Reuse a group | In **Parts**, save a selection to **My parts** (up to 512 per browser). Reopen **Parts** to adjust or replace a group. Download JSON to keep a copy. |
+| Share a collection with a team | In **My parts**, choose **Create pack** or open a `.tsubunova-pack.zip` to select parts. In [MCP](../mcp/README.md), `tsubunova_export_pack` takes 1–24 project IDs, a pack name, creator and license. Use the editor to include any original WAVs. |
+| Add atmosphere to a scene | Layer rain and drifting petals, or try **Fault Line**. Orbit the rock as its cracks light up and it settles back into the dust. Rock and smoke previews now reuse a sorting buffer per view. Large scenes still depend on your GPU. |
+
+<a id="beams"></a>
+
+### Aim a laser or beam
+
+1. In **Parts → New effect → Lasers & beams**, choose **Helix Beam** and select **Apply**. To add a beam to an existing effect, use **Add a laser or beam** in the Layers toolbar.
+2. Change **Beam style**, **Thickness** and the two colors. In **Full → General**, set **Time to reach** to `0` for an instant laser or `0.2` for a visible extension. The beam holds until it fades.
+3. Select **Set XYZ endpoints**. Try **To Y** at `80` cm and **Arc height** at `45` cm, then drag to orbit. Both Z values are relative to **Base height**. Identical endpoints hide the beam. Duplicate the layer for a second beam.
+
+[Open Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam) for a layered example. Use the current source for local exports and MCP. Set the world target in your game with `SetTargetLocation`. Your game supplies the hit point.
+
+<a id="motion"></a>
+
+## Animate layers and the camera
+
+**Time a chain reaction** · Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) and move the first trigger in **Graph**. Its flash and lightning follow the new timing. Use **Live Link** in the downloaded editor to preview color, motion and timing edits while a game scene plays.
+
+**Time a projectile.** Choose **Cast** and fire an Ember shot, Frost lance or Storm bolt. Drag the view, adjust the target offset and jump straight to impact. Turn on **Use current effect on hit** to turn your own VFX into the landing effect. Apply to get editable layers or use `tsubunova_cast` from MCP. Leave five layers free and keep the shot within 30 seconds. The target sphere is a preview guide. [Try a cast](authoring.md#cast-a-projectile)
+
+Want the petals to appear gradually? Select their layer, open **Timing & curves → Glow / density** and choose **Fade in & out**. Drag the two middle points to change how long the petals stay bright. This replaces the selected curve. Use **Undo** to go back.
+
+**Try a camera move.** In Moon Garden, press **V** → **Load sample views** → **Play camera move**. Press **1**, **2** or **3** to pause at each shot. Already have saved views? Use **Open** with [MoonGarden.views.json](../examples/MoonGarden.views.json) to replace them. Views are shared across projects in this browser. [Render the move to MP4](authoring.md#save-and-replay-camera-views) with FFmpeg. Your game keeps its own camera.
+
+**Time a part after applying it.** Press **T** and drag a bar, or use ← →. Shift moves a single layer. Drag the right edge to change its lifetime, or click a diamond to open curves. Check rows and enter a group name to move them together. **Solo** affects preview and sound only. Locks protect direct edits. Linked layers still follow parents when you move them manually.
+
+| I want to… | Try this |
+| --- | --- |
+| Chain a flash and a spark | Open [Pulse Relay](https://tsubunova-demo.h72067341.workers.dev/#relay) in **Graph**. Move Crown from 75% to 50% and watch Arc move too. Drag **＋** to connect layers. Each layer has at most one parent. [Graph guide](authoring.md#connect-layers-in-the-effect-graph) |
+| Time the flash and impact | In **Full → Timing & curves**, Shift-click several keys to move or copy them. Shape the transition with [Bézier handles](authoring.md#edit-a-group-of-keys). In **Tracks** zoom to 8×, show the waveform and set IN and OUT to replay a section. Up to 32 markers are saved with a project. |
+| Deflect a shower of sparks | Open [Ember Cascade](../examples/EmberCascade.tsubunova.json) and select **Cinders → Forces**. Set the sphere radius to 0, then undo. The floor and sphere affect particle centers on nine paths. They are independent of game scene geometry. |
+| Bounce particles off a ramp or model | In **Ember Cascade → Cinders → Forces**, try **Ramp** or load a static OBJ or GLB. Rotate the amber guide. One fixed, two-sided surface per layer travels with the effect into all three engines. A project allows 4,096 collision triangles. |
+| Revisit a shot after an edit | Pause and press **Shift + 1**. Change the glow, orbit, then press **1** to compare at the same angle, zoom and time. |
+| Undo an edit | Change the style in **Mix**, then choose **Apply mix**. Undo and redo each save the project once. The last 70 steps stay available in this tab even if browser storage fills up. Save a file before closing it. |
+
+![The same spark cascade from the front, above and behind](media/ember-cascade.png)
+
+<a id="art"></a>
+
+## Use images, meshes and shaders
+
+**Bring in a 3D model.** Drop an OBJ or static GLB onto the editor to add a 3D model. Try **Prism**, **Alloy** or **Lava** and drag to inspect the shape. To replace a rock, select it and choose **Load OBJ or GLB**. Geometry only, up to 4 MiB, 2,048 vertices and 3,072 triangles per model. The project still needs to fit in 64 KiB.
+
+**Bring your own artwork.** Drop a still PNG, WebP or simple SVG on the editor. Wrap it around a shell or fold it into petals, try **Scan** and drag to orbit. Use **Alpha mask** for black icons. Each image becomes a 65 × 65 grid. Up to three fit within the project limit. [Image formats and limits](authoring.md#draw-with-your-own-image)
+
+**Make a pulse without writing code.** Choose **Add a shader → Nodes → Load a pattern… → Pulse**. Select the `intensity` input set to `2.5`, change it to `4` and press **Apply to project**. Try **Export → Editable PNG** to send the project with a cover frame. Nodes work on shader layers and custom rock and smoke materials. Reopening arranges nodes automatically. Graph edits regenerate source formatting and remove comments.
+
+**Light smoke.** Compare two lighting setups on the same plume. In **Parts → New effect**, search for `smoke-column` and apply it. Pause at 1.3 seconds, then switch between **Moonlit smoke** and **Amber smoke** under **Look → Lighting**. Try softer shadows to bring out wisps. Choose Low, Medium or High to see the controls. [Light smoke](authoring.md#light-smoke)
+
+**Change the lighting.** In **Ember Cascade**, press **Pin A** and choose **Look → Backlight → Compare**. Lights affect rocks, debris and volumetric gas. In **Export → Flipbook**, try **Edge smoothing** at 2×2 and **Motion blur** at 2×. This samples each pixel eight times and takes longer. Both are optional.
+
+### Try five materials
+
+![Metal, glass, lava, ice and liquid on shells and rocks](../web/materials.png)
+
+Choose **Add a shader → Lava** or edit a rock shader. Rotate the preview and tune detail, cycles and highlights. The result stays editable as code and nodes. Use `tsubunova_material` from MCP. The top row shows shells and the bottom row shows opaque rocks. Glass and liquid are stylized shaders.
+
+<a id="audio"></a>
+
+## Mix sound and share video
+
+**Mix your own sound.** Open **Mix** beside **SE**. Compare eight takes against the picture, isolate a layer and choose **Save WAV**. Try **Link WAV…** with a recording or a generated effect. After reloading, reopen your portable project or relink the same file to a JSON project. [Mix a sound](authoring.md#listen-while-editing)
+
+**Choose how to generate.** [Stable Audio 3 Small SFX](authoring.md#generate-a-sound) runs offline after separate setup. For [ElevenLabs SFX v3](authoring.md#use-elevenlabs-sfx-v3), open **Manage key**. Generation sends your description and sound controls to ElevenLabs and uses credits. Each take lasts 0.5–30 seconds. The built-in mixer still works without either service.
+
+**Make a video.** Choose **Export → Video**, set **Orbit** or **Saved views**, then turn on **Include stereo sound effects** to hear your mix. Preview and save a landscape, square or vertical clip in the demo or download. Up to 30 seconds. MP4 and WebM depend on your browser. [Render a video](authoring.md#render-a-video)
+
+| I want to… | Try this |
+| --- | --- |
+| Give a hit more weight | In **Mix → EQ & dynamics**, choose **Impact** or adjust bass, treble, compression and room send. **Flat** resets these controls. **Match preview loudness** in Generate SFX affects listening only. |
+| Make a hit feel more powerful | Time a shockwave to the moment a shell breaks. Link the sparks to the end of the flash and use curves to fade them out. |
+| Line up a WAV with a flash | Choose **Mix → Link WAV → Trim & sync**. Drag the white edges or use **Sync hit to layer** to bring the first attack to the layer cue. Edits keep the original WAV and need at least 10 ms. |
+| Compare local SFX takes | In the downloaded **Mix → Generate SFX** panel, set **Takes per run** to 3 and generate locally. One model load covers up to four takes and 30 seconds total. Requires a configured local model. |
+| Check the timing by ear | In **Parts**, enable **SE**, choose **Storm Engine** and adjust when the lightning strikes. Play it again to hear the change. |
+| Manage sounds | In **Mix**, link a WAV and expand **Recordings**. Check which takes are still in use, save originals and free space. Each tab holds up to 24 WAVs or 64 MiB in total. Reloading clears them. |
+| Save sound for a game | Choose **Mix → Save WAV** or use `tsubunova_export_sound` for a separate 48 kHz, 24-bit WAV. **Solo** isolates a layer. In the download, **Export → Game ZIP sound** adds 48 kHz, 16-bit mono or stereo WAVs and [timing data](authoring.md#add-sound-to-a-game-library). Game playback needs a separate player. |
+
+<a id="quality"></a>
+
+## Check quality and performance
+
+**Check a dense effect.** Open **Parts → New effect → Combinations** and try **Sleet Squall**. Eligible sparks and trails use WebGL 2 instancing automatically. A scene with a solid mesh or smoke keeps its depth-aware draw order. In a video with smoke, check the renderer and grid size below the finished clip. [Rendering details](authoring.md#particle-and-smoke-quality)
+
+| I want to… | Try this |
+| --- | --- |
+| Review fast motion | Turn on **Fast preview** while editing. Pause for full detail. In the download, open **Check quality → 6 times × 6 views** to [inspect short flashes](authoring.md#review-six-views-over-time). Try **Soft particles** near a surface and **Surface detail** for curved waves and shaders without textures. |
+| Thin out distant particles | In **Look → Enable distance fade**, try **Full detail** and **Far detail** on Solar Vortex. Game cameras drive the fade in meters. Fixed meshes, smoke and small accents keep their shape. PNG sheets and movies keep full density. |
+| Find expensive layers | In **Check quality → Performance**, inspect the overlap map. Choose **Mobile → Create lighter version** and compare the two sheets before applying. The 12 sampled views estimate draw work. Check frame times on your device. |
+| Make a lighter version | In **Variations → 5 quality levels**, choose Low and turn on **Original on the left**. Move the divider, orbit and scrub before applying. The downloaded editor can also measure screen overlap and changed pixels. Locks and fixed meshes can keep costs high. |
+| Compare alternatives | Open **Variations**, choose what to change and compare nine views at one time. **Vary this one** explores a favorite before you apply it. |
+| Check how an effect looks in play | Pause at the moment of impact, orbit the effect and compare six views. Spot a pattern that disappears when seen from the side. |
+
+[Repeat the 266-direction check](authoring.md#reproduce-the-full-camera-sweep) with this sample or your own project. The command writes one CSV with a row for each camera angle, time and projection.
+
+<a id="export"></a>
+
+## Export to a game
+
+**Reuse an effect in your game.** Aim one effect at several targets. In a new engine export, call `SetTargetLocation` with a world point, `SetRadius(1.5f)` and `Play()`. Keep the five original Cast layers together for a moving shot. Your game handles collisions. [Unreal](../unreal/INSTALL.txt) · [Unity](../unity/INSTALL.txt) · [Godot](../godot/INSTALL.txt)
+
+**Keep the same effect in your game.** In Playback and camera, set the game effect ID to `ice_hit`. Export once, then call `SelectEffect` with that ID in Unreal, Unity or Godot. After editing, select the previous `TsubuNova.manifest.json` in Export to [download only changed files](authoring.md#update-an-existing-game-export). Apply a patch to that exact export with the same engine and pipeline.
+
+**Bring the effect into Unity.** Choose **Export → Unity 6** and select the pipeline your project uses. Download the ZIP and copy `Assets/TsubuNova` into your project. Each ZIP targets one pipeline. For background refraction in URP or HDRP, follow the extra step in its `README.txt`.
+
+| I want to… | Try this |
+| --- | --- |
+| Estimate a game export | In **Export → Estimate game export work** or `tsubunova_plan_export`, review peak particles, meshes and raw smoke data before writing. The compressed size can differ. Repeating an export can [reuse unchanged assets](authoring.md#repeat-a-game-export) for five idle minutes (64 MiB per process). In a checkout, try `node scripts/export.mjs --plan --game-audio stereo` before writing a ZIP. |
+| Preview changes inside a game | In the downloaded editor, choose **Export → Live Link** and select `TsubuNova.tnlive` in the game project. Enable the player in Play Mode. Adjust a color or scrub to hold a frame. Desktop Chrome or Edge is required. [Setup and limits](authoring.md#preview-changes-with-live-link) |
+| Ship multiple quality levels | In the download choose **Export → Include 5 quality levels in game exports**. Select a variant such as `ice_hit-low` by ID in Unreal, Unity or Godot. One project per library and a combined [192 MiB smoke limit](authoring.md#compare-five-quality-levels). |
+
+Export a shorter flipbook range to get `loop: false` in `Atlas.json`. Only the full timeline inherits the project’s loop setting. The embedded project keeps its original setting.
+
+**Add the mix to a ZIP.** Sound starts off. Choose **Mono · 3D source** or **Stereo · mixed** and keep the WAVs within 64 MiB. Linked recordings need your permission to distribute the mix. MCP accepts bundled sounds only. In the [Godot demo](authoring.md#play-exported-sound-in-the-godot-demo) press **S** to listen. In a game, use the included `TsubuNova.audio.json` to sync playback. Include the same sound setting on updates to keep those files.
+
+**Updating an Unreal project?** Rebuild the exported plugin, run `TsubuNova.InstallMaterial` and replace any manually assigned material with the new one. This fixes a 5.8 build error and blue rectangles in smoke. Existing assets stay in place.
+
+Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakura Drift and orbit the camera to check the edges.
+
+<a id="share"></a>
+
+## Save, share and use AI
+
+**Web demo** · Drag to orbit [Aurora Weave](https://tsubunova-demo.h72067341.workers.dev/#weave), or open [Astral Bloom](https://tsubunova-demo.h72067341.workers.dev/#shader) and change the petals. Press **Space** to pause the effect. Click the preview to stop the camera, then drag to frame your shot. Choose **Save** for JSON or **Export → Editable PNG**. Both files reopen in the downloaded editor.
+
+The demo renders on your device. Autosaves stay in this browser, so save a file before switching devices. You can copy instructions to an external chat. To export for Unreal Engine, Unity or Godot, open your JSON or editable PNG in the downloaded editor and choose **Export**. The downloaded editor also supports flipbooks, quality checks, direct AI connections and MCP.
+
+Set **AI edit** to a layer or group. The full project is sent for context. Partial edits and edits with locks must preserve layer names, order, global settings and timing outside the target. **Compare** follows the current project's framing and clock, holding A at its end. Press **J** to keep up to 32 named versions in this browser at this address. Download JSON for durable backups.
+
+| I want to… | Try this |
+| --- | --- |
+| Share a scene with its camera | **Export → Portable project** saves a .tsubunova file with the project, editable preview and optional camera marks. Open or drop the file to resume. To include linked WAVs, confirm that you can share the original files and their metadata. |
+| Share a project as a picture | Choose **Export → Editable PNG**, pick a frame and save it. Try **Open** with the original [Astral Bloom PNG](../examples/AstralBloom.tsubunova.png). You can rotate the effect, replay it and change its colors. |
+| Ask AI for a variation | Describe the change in your own words. Use Codex or Claude via MCP to preview and compare versions, then finish the details yourself. |
+
+[Start the editor](../README.md) · [MCP](../mcp/README.md)

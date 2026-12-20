@@ -154,7 +154,7 @@ export function camera({yaw,pitch,zoom,ortho},p,w,h) {
   const right=[c,s,0], up=[s*b,-c*b,a], eye=[-s*a,c*a,b];
   const span = p.span / zoom * Math.max(1,h/w*.93);
   return {right,up,eye,span,aspect:w/h,height:h,focus:p.focus,perspective:ortho?0:.64/zoom,layers:timeline(p.layers),look:p.look,detailScale:p.layers.find(l=>l.enabled&&l.motion==='volume')?.size*.7,
-    cinematic:p.layers.some(l=>l.enabled&&['horizon','fireball','infall','ice','shader','rock','volume','debris'].includes(l.motion))};
+    cinematic:p.layers.some(l=>l.enabled&&['horizon','fireball','infall','ice','shader','rock','volume','debris','beam'].includes(l.motion))};
 }
 
 export function createRenderer(canvas,core,{full=false}={}) {

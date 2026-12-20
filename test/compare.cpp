@@ -41,8 +41,29 @@ int main() {
             }
         }
     }
-    // Also stream retargeted casts after the unmodified editor frames.
+    // A targeted beam joins the instance origin to its target, including
+    // vertical shots. A coincident target must not generate a spurious ray.
     using namespace TsubuNova;
+    bool testedBeam=false;
+    for(const auto& Clip:Library) if(Clip.Layers[0].Path==Motion::Beam) {
+        testedBeam=true;
+        for(Vec Target:{Vec{40,315,143},Vec{0,0,-245},Vec{}}) {
+            const Placement P(1.5f,Clip.Focus,false,true,Target);
+            const auto Beam=P.Bind(Clip.Layers[0],0);
+            int Q=0;
+            Sample(Beam,Clip.Seed,.75f,Camera,[&](Vertex A,Vertex B,Vertex C,Vertex D) {
+                if(Target.Dot(Target)==0.f) assert(A.Energy==0.f);
+                else if(Q==0 || Q==(BeamSections-1)*(BeamSides+1)) {
+                    const Vec Delta=Q==0?P.Point((A.Position+B.Position)*.5f):P.Point((C.Position+D.Position)*.5f)-Target;
+                    assert(A.Energy>0.f && Delta.Dot(Delta)<.00001f);
+                }
+                ++Q;
+            });
+            assert(Q==BeamQuads && !Clip.Layers[0].Route.Active);
+        }
+    }
+    assert(testedBeam);
+    // Also stream retargeted casts after the unmodified editor frames.
     const auto& Shot=Library[1];
     assert(Shot.Cast);
     auto near=[](Vec A,Vec B){return (A-B).Dot(A-B)<.00001f;};

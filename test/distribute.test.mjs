@@ -6,13 +6,27 @@ import {dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {once} from 'node:events';
 import {crc32,inflateRawSync} from 'node:zlib';
-import {checkRelease} from '../scripts/check-release.mjs';
+import {checkGuides,checkRelease} from '../scripts/check-release.mjs';
 import {bundle,editorFiles,checkRuntime} from '../scripts/distribute.mjs';
 import {partFiles} from '../scripts/catalog.mjs';
 import {composeParts,parts,partAtlas} from '../web/parts.mjs';
 import {parseProject} from '../web/project.mjs';
 
 const release=checkRelease();
+test('All localized guides keep the same tasks, working reference links and README shortcuts',()=>{
+  const change=(file,from,to)=>()=>{
+    checkGuides(name=>{
+      const source=release.files.get(name).toString();
+      return name===file?source.replace(from,to):source;
+    });
+  };
+  assert.throws(change('docs/guide.ja.md','id="parts"','id="missing"'),/same topics/);
+  assert.throws(change('docs/guide.ko.md','authoring.md#','authoring.md#missing-'),/matching technical references/);
+  assert.throws(change('docs/guide.md','authoring.md#','authoring.md#missing-'),/Missing authoring section/);
+  assert.throws(change('docs/README.zh-CN.md','guide.zh-CN.md#export','guide.zh-CN.md#other'),/lacks guide/);
+  assert.throws(change('README.md','](#','](#missing-'),/README lacks/);
+});
+
 test('The offline catalog links every project and uses the same content as the editor',()=>{
   const pack=partFiles(release);
   const {version,projects}=JSON.parse(pack.get('manifest.json'));

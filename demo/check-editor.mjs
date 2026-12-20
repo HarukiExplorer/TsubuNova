@@ -1,10 +1,12 @@
-// Fast, cross-platform smoke test for the unbundled desktop UI. Use a
+// Cross-platform checks for the unbundled desktop UI. Use a
 // throwaway Chrome profile and an in-memory MCP listing. No user workspace.
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {appendFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {chromium} from 'playwright-core';
 import {server} from '../server.mjs';
+import {checkPanels} from './check-panels.mjs';
+import {checkSound} from './check-sound.mjs';
 import {editorAssets} from '../lib/editor-assets.mjs';
 
 let refreshes=0;
@@ -63,23 +65,35 @@ try {
   assert.ok(await page.isEnabled('#flip-download'));
   await page.click('#close');
   assert.equal(await page.inputValue('#name'),'Aurora Weave');
+  await checkPanels(page);
   assert.deepEqual(errors,[]);
+  const editing=await page.coverage.stopJSCoverage();
+  await page.close();
+  const sound=await checkSound(browser);
 
-  // V8 reports a script wrapper as the first entry, even for an unused panel.
-  const scripts=await page.coverage.stopJSCoverage();
-  const rows=['### Desktop Chrome smoke test','','Module | Functions called / reported','--- | ---'];
+  // Separate origins and profiles keep the two fixtures independent. Count
+  // called functions within each session, skipping V8's module wrapper.
+  function counts(scripts,base,name) {
+    const functions=scripts.find(entry=>entry.url===base+'/'+name)?.functions.slice(1);
+    if(!functions) return {calls:0,label:'not loaded'};
+    const calls=functions.filter(fn=>fn.ranges[0].count>0).length;
+    return {calls,label:calls+' / '+functions.length};
+  }
+  const rows=['### Desktop Chrome coverage','',
+    'Functions called / reported in each session. Counts do not add across sessions.','',
+    'Module | Editing and sharing | Sound, review and export','--- | --- | ---'];
+  const missing=[];
   for(const name of editorAssets.filter(file=>file==='main.mjs'||file.endsWith('-panel.mjs'))) {
-    const functions=scripts.find(entry=>entry.url===origin+'/'+name)?.functions.slice(1);
-    const hits=functions?.filter(fn=>fn.ranges[0].count>0).length;
-    if(['main.mjs','mcp-panel.mjs','action-panel.mjs','game-audio-panel.mjs'].includes(name))
-      assert.ok(hits>0,'No function calls in '+name);
-    rows.push(name+' | '+(functions?hits+' / '+functions.length:'not loaded'));
+    const a=counts(editing,origin,name),b=counts(sound.scripts,sound.origin,name);
+    if(!a.calls&&!b.calls) missing.push(name);
+    rows.push(name+' | '+a.label+' | '+b.label);
   }
   const summary=rows.join('\n')+'\n';
   console.log(summary);
   mkdirSync('coverage',{recursive:true});
   writeFileSync('coverage/editor.md',summary);
   if(process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary);
+  assert.deepEqual(missing,[],'Exercise the main module and every shipped panel');
 } finally {
   await browser?.close();
   app.close();

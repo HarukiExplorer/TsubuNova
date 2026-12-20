@@ -5,10 +5,20 @@ import {tr} from './i18n.mjs';
 export const travelKeys=['x','y','z','toX','toY','toZ','lift'];
 export const travelValues=t=>travelKeys.map(k=>t[k]);
 export const carriesTravel=l=>!['rock','volume','debris','horizon'].includes(l.motion);
+// Mirror the mesh's default endpoints when switching to XYZ editing.
+export const beamRoute=l=>l.travel??{x:-l.radius/2,y:0,z:-l.height/2,
+  toX:l.radius/2,toY:0,toZ:l.height/2,lift:0};
 export function positionAt(l,time) {
-  if(!l.travel) return [0,0,0];
-  const t=Math.max(0,Math.min(1,(time-(l.delay??0))/l.life)),d=1-t;
-  const {x,y,z,toX,toY,toZ,lift}=l.travel;
+  const beam=l.motion==='beam';
+  if(!beam&&!l.travel) return [0,0,0];
+  let t=Math.max(0,Math.min(1,(time-(l.delay??0))/l.life));
+  if(beam) {
+    // Keep spatial audio on the moving front, including progress keys.
+    t=l.trail>0?Math.max(0,Math.min(1,phase(l,time)*l.life/Math.min(l.trail,.75*l.life))):1;
+    t=t*t*(3-2*t);
+  }
+  const d=1-t;
+  const {x,y,z,toX,toY,toZ,lift}=beam?beamRoute(l):l.travel;
   return [d*x+t*toX,d*y+t*toY,d*z+t*toZ+4*lift*d*t];
 }
 export const channels=choices('channel',channelId);

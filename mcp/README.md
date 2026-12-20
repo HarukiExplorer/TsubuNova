@@ -122,13 +122,32 @@ Give each new part a group name by passing `"grouped":true` to `tsubunova_compos
 
 Omit `sourceIndex` to copy a whole project. Use either a library `id` or a `sourceId` for each item. Copies use the destination's focus, seed, framing and look. Target groups must be unlocked, with all timing links internal. A copied group must include any parents it needs. A replacement starts at the first selected layer and preserves the order of other layers. Changing layer order can change particle placement. Multi-layer sources become one group by default on copy or replacement. Existing revisions are immutable. Browser-only parts must first be opened as projects and shared with MCP.
 
+## Create a laser or beam
+
+After updating the source, restart the MCP server. Call `tsubunova_list_parts` with `{"group":"beams"}` to find eight editable parts. Pass `{"parts":[{"id":"ion-gate"}]}` to `tsubunova_compose` for a layered example. To aim a single beam, send this to `tsubunova_create`.
+
+```json
+{
+  "name": "Arcing helix",
+  "duration": 2,
+  "layers": [{
+    "name": "Ray", "motion": "beam", "shape": "star",
+    "size": 5.5, "turns": 3, "trail": 0.2, "spread": 0.9,
+    "color": "#084fff", "endColor": "#29ffff",
+    "travel": {"x": -100, "y": 0, "z": -25, "toX": 100, "toY": 40, "toZ": 15, "lift": 35}
+  }]
+}
+```
+
+Use `spark` for a laser, `star` for a helix, `mist` for plasma or `shard` for pulses. Each beam takes one layer and has a count of one. Both endpoints are in centimeters relative to the layer offset. Omit `travel` for a centered beam and use `radius` for the full horizontal span and `height` for the rise. Set `trail` to zero for an instant shot. Use `tsubunova_preview_multiview` with the returned ID to check it from six directions. Game exports can track a [world target](../docs/authoring.md#lasers-and-beams).
+
 ## Combine local parts
 
 Call `tsubunova_list_parts` with `{}` or a category such as `{"group":"magic"}`. Each row gives the stable part ID, maximum scale, layer count and particle cost. Pass an ordered list to `tsubunova_compose`.
 
 Use `query` to narrow the results before composing. The search accepts up to 120 characters and matches all words across IDs, names, categories, motions and recipe ingredients in the four editor languages. For example, `{"group":"recipes","query":"クラゲの傘 plankton"}` finds **Lantern Jelly**. Try `{"group":"ocean"}` to browse its 15 underwater parts. Other new groups are `healing`, `status`, `travel`, `tech`, `festival`, `alchemy` and `rhythm`.
 
-Use `{"group":"recipes"}` for the 72 combinations. Send `{"parts":[{"id":"storm-engine","scale":0.85}]}` to transform the entire effect. For separate control, copy the entry’s `recipe` array into `parts` and change individual values.
+Use `{"group":"recipes"}` for the 80 combinations. Send `{"parts":[{"id":"storm-engine","scale":0.85}]}` to transform the entire effect. For separate control, copy the entry’s `recipe` array into `parts` and change individual values.
 
 ```json
 {
@@ -211,7 +230,7 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 
 | Tool | Inputs and result |
 | --- | --- |
-| `tsubunova_list_parts` | Lists 240 offline parts and 72 combinations. Filter by `group`, `query` or both. |
+| `tsubunova_list_parts` | Lists 248 offline parts and 80 combinations. Filter by `group`, `query` or both. |
 | `tsubunova_extract_part` | [Copies a graph branch or layer selection](#extract-a-branch-or-selection) as a reusable revision. |
 | `tsubunova_compose` | Combines `parts` with optional `name` and `baseId`. Each item takes `id` and optional `start` in seconds, `lift` in cm, `scale`, `intensity`, `hue` (−180° to 180°) and `speed` (0.5× to 2×). Can also [reuse a group](#reuse-an-edited-layer-group) with `sourceId` or `replaceIndex`. |
 | `tsubunova_list` | Lists presets and shared revisions. Use `offset` and `limit` to page. |

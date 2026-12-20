@@ -46,6 +46,11 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: npm ci --ignore-scripts
+      - name: Check JavaScript names and opted-in types
+        if: runner.os == 'Linux' && matrix.node == 24
+        run: |
+          npm run lint
+          npm run typecheck
       - name: Check the bundled MCP SDK and license notices
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: |

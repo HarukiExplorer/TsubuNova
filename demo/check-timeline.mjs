@@ -103,7 +103,7 @@ async function checkMode(page) {
   await page.click('#start-combination');
   await page.waitForSelector('#parts-mode [value="new"][aria-pressed=true]');
   assert.equal(await page.inputValue('#parts-filters'),'recipes');
-  assert.equal(await page.locator('.part-card:visible').count(),72);
+  assert.equal(await page.locator('.part-card:visible').count(),80);
   await page.click('[data-part="moon-garden"] .part-tile');
   assert.equal(await page.locator('.part-row').count(),3);
   await page.click('#parts-cancel');

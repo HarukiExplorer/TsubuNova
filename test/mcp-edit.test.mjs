@@ -179,10 +179,34 @@ test('MCP links return the resolved graph and create independent revisions',asyn
     assert.ok((await raw('edit',{id:next.id,...input})).isError);
 });
 
+test('MCP aims a beam, discovers the catalog and exports all three engine targets offline',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const {parts}=await call('list_parts',{group:'beams',query:'レーザー'});
+  assert.equal(parts.length,8);
+  const example=await call('compose',{parts:[{id:'prism-cannon'}]});
+  const {id}=await call('create',{name:'Ray',duration:2,focus:47,layers:[{name:'Core',motion:'beam',delay:.5}]});
+  const {project}=await call('get',{id});
+  assert.equal(project.layers[0].count,1);
+  assert.equal(project.layers[0].offset,47);
+  assert.equal(project.layers[0].life,1.5);
+  assert.deepEqual((await call('validate',{project})).warnings,[]);
+  const travel={x:-60,y:12,z:0,toX:93,toY:-62,toZ:38,lift:34};
+  const aimed=await call('edit',{id,changes:[{index:0,shape:'star',travel}]});
+  assert.deepEqual((await call('get',{id:aimed.id})).project.layers[0].travel,travel);
+  assert.deepEqual(aimed.viewCheck.warnings,[]);
+  assert.equal((await raw('preview',{id:aimed.id,size:256,time:1})).content[1].mimeType,'image/png');
+  for(const tool of ['export_ue','export_unity','export_godot']) {
+    const out=await call(tool,{ids:[aimed.id,example.id]});
+    assert.ok(readFileSync(out.path).includes('BeamMesh'),tool);
+  }
+  for(const patch of [{count:2},{travel:{...travel,lift:1001}}])
+    assert.ok((await raw('edit',{id,changes:[{index:0,...patch}]})).isError);
+});
+
 test('A motion change uses the same defaults and cleanup as the inspector',async t=>{
   const {call}=await connect(t,temp());
   let {id}=await call('create',{name:'Twin',layers:[{name:'Spark',motion:'drift',shape:'petal',count:8}]});
-  for(const motion of ['wave','debris','volume','ice','rock','shader']) {
+  for(const motion of ['wave','debris','volume','ice','rock','shader','beam']) {
     const {project:base}=await call('get',{id});
     const changes=[{index:0,motion}];
     const expected=editProject(base,{changes});

@@ -10,7 +10,7 @@ The repository owner can merge their own pull requests once the checks pass. Eve
 
 Dependabot checks npm and GitHub Actions weekly. Keep actions pinned to a verified full commit SHA with a release comment. The editor ships a bundled MCP server. If an npm update changes its contents, run `npm ci --ignore-scripts` and `npm run build:mcp`, then include the updated `mcp/sdk.mjs` and `mcp/THIRD-PARTY.txt` in the same PR. CI checks both generated files against the lockfile.
 
-For each update, revise [English](README.md), [日本語](docs/README.ja.md), [简体中文](docs/README.zh-CN.md) and [한국어](docs/README.ko.md) in the same PR. Explain what a player or artist can do, give a short example and mention limitations. Match the labels in each interface. Use the same downloads, examples and artwork across languages. Keep promotional videos and production files outside this repository and its releases.
+For each update, revise [English](README.md), [日本語](docs/README.ja.md), [简体中文](docs/README.zh-CN.md) and [한국어](docs/README.ko.md) in the same PR. Explain what a player or artist can do, give a short example and mention limitations. Keep the quick starts short. Link to a task in the [English](docs/guide.md), [Japanese](docs/guide.ja.md), [Simplified Chinese](docs/guide.zh-CN.md) and [Korean](docs/guide.ko.md) guides for detailed instructions. Keep the same section IDs across languages. Match the labels in each interface. Use the same downloads, examples and artwork across languages. Keep promotional videos and production files outside this repository and its releases.
 
 ## Development setup
 
@@ -25,11 +25,23 @@ npm run check:release
 
 The MCP test launches a local stdio server with the official client, enumerates its tools and checks a PNG preview. It does not register the server in your AI clients. To work on the editor, run `npm start`, open [the local page](http://127.0.0.1:4317/) and reload after source changes.
 
+## Check JavaScript
+
+Run `npm run lint` and `npm run typecheck` after installing the locked development dependencies. CI runs both on Linux with Node 24. Neither command changes the editor or adds a build step for users.
+
+Oxlint catches undefined names and unused bindings in `lib/`, `web/`, `demo/`, `scripts/`, `test/`, the local server and the handwritten MCP entry points. Prefix an intentionally unused positional argument with `_`. Keep the generated SDK out of lint.
+
+TypeScript checks JavaScript without emitting code. Start with the editor asset list, export cache, performance reports and sample planning in `lib/`. To cover another library module, put `// @ts-check` on its first line, describe input and return types in JSDoc, and run the two checks and its tests. The remaining modules are not yet type-checked.
+
 ## Check the local editor
 
 After the development setup, run `npm run test:coverage` to run the Node suite with V8 coverage. See `coverage/lcov.info` for line data and `coverage/summary.md` for application modules that never appeared in the report. Percentages only cover measured files. These checks exclude the generated MCP bundle and translation catalogs.
 
-Install Chrome and run `npm ci --prefix demo --ignore-scripts`, then `node demo/check-editor.mjs`. This short desktop test opens the MCP list with temporary data, cancels a projectile, switches game sound modes and checks flipbook ranges. See `coverage/editor.md` for Chrome function counts for the main module and each panel. The counts describe this path only. CI runs this check on Linux with Node 22 and Windows with Node 24. The longer static demo test runs on Linux with Node 24.
+Install Chrome and run `npm ci --prefix demo --ignore-scripts`, then `node demo/check-editor.mjs`. CI runs this on Linux with Node 22 and Windows with Node 24. The separate [static demo test](#check-the-web-demo) runs on Linux with Node 24.
+
+The desktop test uses two temporary browser profiles. One checks the MCP list, projectile and flipbook controls, shader cancellation, editable PNGs, collision surfaces and reusable parts. The other checks sound with synthetic audio, Live Link, camera views, quality levels and game updates. Both block off-site requests. No personal library or provider key is needed.
+
+See `coverage/editor.md` for Chrome function counts in each profile. The denominators describe the functions V8 reported for that run. A call confirms that a panel ran, without proving that every control or branch works. If you add a new `*-panel.mjs`, exercise it in one of these sessions and assert a visible result or inspect a saved file. CI requires at least one function call in the main module and each served panel.
 
 Add public browser files to the [editor allowlist](lib/editor-assets.mjs) once. The local HTTP server and release builder both use it. Run `node --test test/editor-assets.test.mjs` to follow imports, literal dynamic imports and CSS references from the desktop page and workers. Check computed asset paths separately. Keep source-only files in the [release inventory](scripts/release-files.txt).
 
@@ -67,7 +79,7 @@ The first deployment reserves `tsubunova-demo`. Later runs check the site's iden
 
 ### Local parts
 
-[The library](web/parts.mjs) composes ordinary project layers from presets and [the collections](web/collections.mjs). Author new curved materials in [patterns.mjs](web/patterns.mjs). Use [recipes](web/recipes.mjs) to combine existing parts with independent transforms. Only use base parts in a recipe. Add labels in all four catalogs. Include an editable example for each new part. Keep its silhouette, motion or material distinct from the rest of the collection. Run `npm run docs:parts` after changing presets or parts to regenerate both the preset strip and the parts atlas and `npm run verify:parts` to check each item at its catalog time from six directions and at the editor's sampled times. The same command checks all 72 combinations for jumps, loop seams and cropping with the editor's quality checks. The detailed measurements are saved to `.build/part-views.json`.
+[The library](web/parts.mjs) composes ordinary project layers from presets and [the collections](web/collections.mjs). Author new curved materials in [patterns.mjs](web/patterns.mjs). Use [recipes](web/recipes.mjs) to combine existing parts with independent transforms. Only use base parts in a recipe. Add labels in all four catalogs. Include an editable example for each new part. Keep its silhouette, motion or material distinct from the rest of the collection. Run `npm run docs:parts` after changing presets or parts to regenerate both the preset strip and the parts atlas and `npm run verify:parts` to check each item at its catalog time from six directions and at the editor's sampled times. The same command checks every combination for jumps, loop seams and cropping with the editor's quality checks. The detailed measurements are saved to `.build/part-views.json`.
 
 ### Generated files
 
@@ -100,11 +112,11 @@ node scripts/export.mjs --engine unity --pipeline urp --game-audio spatial examp
 2. Play index 0, orbit the petals from the side and above, then play index 1 and check the facets on Crystal Vein. Run each pipeline with matching camera and exposure settings. Compare against the same JSON files in TsubuNova.
 3. Import `Audio/Clip0.wav` separately. [Connect the sound](docs/authoring.md#add-sound-to-a-game-library), restart it with index 0 and check the level at the near and far distances. Report the pipeline and Unity version when submitting results.
 
-On Windows with Unreal Engine 5.8 and its C++ toolchain installed, set `UE_ROOT` to the absolute installation folder containing `Engine`, then run `npm run verify:unreal`. It creates a temporary project in `.build` with Astral Bloom, a rock and smoke test and a lightning Cast. UnrealBuildTool builds both modules for Development Editor. Two unattended editor launches check that `TsubuNova.InstallMaterial` saves the expected asset and preserves its exact bytes on reload. This default test uses NullRHI.
+On Windows with Unreal Engine 5.8 and its C++ toolchain installed, set `UE_ROOT` to the absolute installation folder containing `Engine`, then run `npm run verify:unreal`. It creates a temporary project in `.build` with Astral Bloom, a rock and smoke test, a targeted Helix Beam and a lightning Cast. UnrealBuildTool builds both modules for Development Editor. Two unattended editor launches check that `TsubuNova.InstallMaterial` saves the expected asset and preserves its exact bytes on reload. This default test uses NullRHI.
 
-With D3D12 available, run `npm run verify:unreal -- --render`. This adds a test-only capture component to the temporary project, compiles shaders, renders three PNGs without a visible window, checks the warm rock and smoke for cyan slice artifacts and exercises the Cast controls. The first run can take several minutes. Inspect `Clip0.png` through `Clip2.png` under the printed folder. Add `--cook` to include `/Game/TsubuNova` in the Windows cook and verify the material file and its entry in the runtime asset registry. This optional step uses the local shader cache and can take several minutes. Add `--shipping` to compile a separate minimal Win64 Shipping game without the editor and check its build receipt for the smoke volume. These checks do not package or launch the Shipping game. Verify Live Link and packaging in your game. Neither the engine nor its output is distributed.
+With D3D12 available, run `npm run verify:unreal -- --render`. This adds a test-only capture component to the temporary project, compiles shaders, renders four PNGs without a visible window, checks the warm rock and smoke for cyan slice artifacts, verifies both beam endpoints and exercises the Cast controls. The first run can take several minutes. Inspect `Clip0.png` through `Clip3.png` under the printed folder. Add `--cook` to include `/Game/TsubuNova` in the Windows cook and verify the material file and its entry in the runtime asset registry. This optional step uses the local shader cache and can take several minutes. Add `--shipping` to compile a separate minimal Win64 Shipping game without the editor and check its build receipt for the smoke volume. These checks do not package or launch the Shipping game. Verify Live Link and packaging in your game. Neither the engine nor its output is distributed.
 
-For a Godot smoke test, set `GODOT_DOTNET` to a Godot 4.8 .NET executable and install the .NET 10 SDK. Run `npm run verify:godot` to build a temporary project, boot its preview and check the mesh and baked volume data from three directions. It loads the exported mono tracks using a dummy audio driver, checks Cast sample offsets and exercises pause, resume and mute. It also opens the exported preview scene and checks the S, L, Space, arrow and restart shortcuts. Add `-- --levels` to check the shared stereo track across the five levels. Add `-- --render` on a machine with a display to save and check rendered frames in the printed directory. For Sakura Drift, the check counts isolated dark pixels surrounded by bright petals from three directions. Inspect the PNGs if more than 3% of interior samples are dark.
+For a Godot smoke test, set `GODOT_DOTNET` to a Godot 4.8 .NET executable and install the .NET 10 SDK. Run `npm run verify:godot` to build a temporary project, boot its preview and check the mesh and baked volume data from three directions. The standard run also aims a beam at two world points after moving, rotating and scaling its parent. It loads the exported mono tracks using a dummy audio driver, checks Cast sample offsets and exercises pause, resume and mute. It also opens the exported preview scene and checks the S, L, Space, arrow and restart shortcuts. Add `-- --levels` to check the shared stereo track across the five levels. Add `-- --render` on a machine with a display to save and check rendered frames in the printed directory. For Sakura Drift, the check counts isolated dark pixels surrounded by bright petals from three directions. Inspect the PNGs if more than 3% of interior samples are dark.
 
 For an optional WebGPU comparison, install the test backend locally and run the hardware check.
 
@@ -119,21 +131,46 @@ Edit [English](web/locales/en.mjs), [Japanese](web/locales/ja.mjs), [Simplified 
 
 ## Release cadence
 
-Use small commits and reviewable feature PRs. Group related improvements into one release. Keep the current release number during development and describe the changes for main in all four READMEs. After the combined checks, update the version and the release highlights once in a dedicated PR. An urgent fix may warrant its own release.
+Summarize changes for users under **Unreleased** in the [changelog](CHANGELOG.md). When preparing a release, move those notes under its version heading and add the release date in UTC. Use small commits and reviewable feature PRs. Group related improvements into one release. Keep the current release number during development and describe the changes for main in all four READMEs. After the combined checks, update the version and the release highlights once in a dedicated PR. An urgent fix may warrant its own release.
 
 Project, view, card, portable project, pack, game manifest and runtime formats are versioned independently of application releases. Preserve existing payloads and IDs on read. When a format changes, add a compatibility test with a previous export and a rejection test for unsupported data.
+
+## Verify a download
+
+Download [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt) and the ZIP from the **same** [GitHub release](https://github.com/HarukiExplorer/tsubunova/releases). For an older release, use its own checksum file. Before extracting, compare the full SHA-256 value with the line for that filename.
+
+| System | Example |
+| --- | --- |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\TsubuNova-Windows-x64.zip` |
+| macOS | `shasum -a 256 TsubuNova-Node.zip` |
+| Linux | `sha256sum TsubuNova-Node.zip` |
+
+For releases built by [Release downloads](.github/workflows/release.yml), you can also check which repository, workflow and tag produced each file. With a current, authenticated [GitHub CLI](https://cli.github.com/), replace `vX.Y.Z` with the release tag and use the name of the ZIP or `SHA256SUMS.txt`.
+
+```sh
+gh attestation verify TsubuNova-Node.zip --repo HarukiExplorer/tsubunova --signer-workflow HarukiExplorer/tsubunova/.github/workflows/release.yml --source-ref refs/tags/vX.Y.Z
+```
+
+If a digest differs or an expected verification fails, stop and check the release and filename. Releases through v4.6.0 predate this workflow and have no build attestations from it.
 
 ## Prepare downloads for GitHub Releases
 
 Before tagging, update the package and lockfile, [runtime version](lib/version.mjs) and Unreal plugin descriptor together. Update the short release highlights in all four READMEs, including the new `v<version>`. The release check verifies version numbers, download links and gallery references.
 
-Run `npm run package:release` from the reviewed commit. It writes four ZIPs and `SHA256SUMS.txt` under `output/release/`. The command renders 72 flipbooks locally, which can take several minutes. Only the Windows bundle needs external files. The release script downloads the official Node.js executable and its license on first use, verifies their pinned SHA-256 values and rechecks cached files on every build. An offline build can prepopulate `.build/node-v24.24.0-win-x64/` with `node.exe` and `LICENSE`.
+For a local rehearsal, use a clean checkout of the reviewed commit and run `npm run package:release`, then `npm run verify:downloads`. The builder replaces matching files in its output folder. The verifier rejects unexpected files, invalid archive paths, incorrect versions and checksum differences. The builder writes four ZIPs and `SHA256SUMS.txt` under `output/release/`. The command renders one flipbook for each combination locally, which can take several minutes. Only the Windows bundle needs external files. The release script downloads the official Node.js executable and its license on first use, verifies their pinned SHA-256 values and rechecks cached files on every build. An offline build can prepopulate `.build/node-v24.24.0-win-x64/` with `node.exe` and `LICENSE`.
 
 When upgrading Node.js, update the version and both hashes in [the build script](scripts/distribute.mjs). Compare the Windows x64 binary against [Node.js checksums](https://nodejs.org/dist/v24.24.0/SHASUMS256.txt) for the chosen version. On Windows verify the OpenJS Foundation signature with `Get-AuthenticodeSignature`. Include the matching [Node.js license](https://github.com/nodejs/node/blob/v24.24.0/LICENSE).
 
 1. Extract to empty folders. Start the Windows download with `TsubuNova.cmd` and the Node download with `node server.mjs`. Confirm Parts, MCP and each export work without installing dependencies. Set `TSUBUNOVA_NO_OPEN=1` to keep the Windows launcher from opening a browser during a smoke test.
 2. Open the parts catalog, load a JSON file and check the flipbook timing, transparency and grid against the included manifests. The flipbook ZIP includes a contact sheet in `Preview.png`. When the combinations change, copy the regenerated sheet to [docs/media/combinations.png](docs/media/combinations.png) and review it before merging.
-3. After PR checks and merge, target the verified commit on `main` in a draft release named `v<version>`. Upload the four ZIPs and checksum file, verify the digests and publish. Keep asset filenames stable for the README download links. Never upload a used installation or a local settings folder.
+
+### Build and review a draft
+
+- **Before tagging**, move the release notes from Unreleased into a dated `## [vX.Y.Z](https://github.com/HarukiExplorer/tsubunova/releases/tag/vX.Y.Z)` heading in [CHANGELOG.md](CHANGELOG.md). Merge the version PR and wait for the full **Test** run on the resulting tip of `main`, including the demo check.
+- **To rehearse**, run [Release downloads](https://github.com/HarukiExplorer/tsubunova/actions/workflows/release.yml) manually. Changes to this workflow, the catalog, the download builder or its verifier also trigger a rehearsal on a PR. Both paths build and transfer the four ZIPs and checksum file with read-only permissions. The Actions artifact expires after one day. Neither path creates a release or an attestation.
+- **To prepare a draft**, the owner pushes a new `vX.Y.Z` tag at that tested commit. The workflow checks the tag against the package version and changelog, runs the release checks, builds from a fresh checkout and tests every ZIP. Separate jobs attest all five files, verify the provenance and create a **draft** with generated notes. They download the same artifact by ID and never execute project code.
+- **Before publishing**, check the draft's tag, notes and five asset names, [verify the downloads](#verify-a-download) and repeat the smoke tests above on the actual downloads. Publish manually on GitHub. Keep the asset names stable for README links.
+- **If a run fails**, inspect its logs. For a transient failure before draft creation, rerun the failed job while the artifact is available, or rerun all jobs after it expires. Check that the tag and tested `main` tip still match. A moved tag or an existing draft or release stops creation. Inspect any incomplete draft before deciding how to recover. Never overwrite a published release, move a public tag or upload a used installation.
 
 ## Prepare a source ZIP
 

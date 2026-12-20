@@ -83,7 +83,7 @@ for(const [id,[model,key,response]] of Object.entries(models)) {
   test(id+' review submits a local PNG, optional reference and metrics and validates the proposal',async()=>{
     const input={prompt:'締まりのある光',project:sample,reference:'/9j/AA=='};
     const review={image:Buffer.from('local'),meta:{frames:[{time:1.42}]}};
-    const result=await generate(input,key,async(url,opts)=>{
+    const result=await generate(input,key,async(_url,opts)=>{
       assert.ok(!opts.body.includes(key));
       const body=JSON.parse(opts.body);
       const blocks=id==='claude'?body.messages[0].content:id==='openai'?body.input[0].content:body.input;
@@ -172,7 +172,7 @@ test('Local review flags empty clips, cut tails and clipping. Optimization respe
 test('Inspection is local, one explicit refine call sends locally recomputed evidence, invalid remote results are rejected',async t=>{
   let n=0;
   const api=server({},{
-    async run(input,review) {
+    async run(_input,review) {
       n++;
       assert.ok(review.image.subarray(1,4).toString()==='PNG');
       assert.equal(review.meta.frames.length,12);

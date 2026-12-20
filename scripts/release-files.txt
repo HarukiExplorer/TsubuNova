@@ -4,14 +4,17 @@
 .github/dependabot.yml
 .github/workflows/ci.yml
 .github/workflows/owner-review.yml
+.github/workflows/release.yml
 .gitignore
 AGENTS.md
+CHANGELOG.md
 CONTRIBUTING.md
 LICENSE
 README.md
 SECURITY.md
 TsubuNova.cmd
 core/animation.inc
+core/beam.inc
 core/fog.inc
 core/forces.inc
 core/preview.cpp
@@ -24,6 +27,7 @@ demo/check-editor.mjs
 demo/check-library.mjs
 demo/check-live.mjs
 demo/check-pack.mjs
+demo/check-panels.mjs
 demo/check-quality.mjs
 demo/check-sound.mjs
 demo/check-timeline.mjs
@@ -39,6 +43,10 @@ docs/README.ja.md
 docs/README.ko.md
 docs/README.zh-CN.md
 docs/authoring.md
+docs/guide.ja.md
+docs/guide.ko.md
+docs/guide.md
+docs/guide.zh-CN.md
 docs/media/astral-bloom.gif
 docs/media/astral-views.png
 docs/media/combinations.png
@@ -70,6 +78,7 @@ godot/TsubuNovaEffect.cs
 godot/TsubuNovaEffect.tscn
 godot/TsubuNovaPreview.csproj.in
 godot/project.godot.in
+jsconfig.json
 lib/ai.mjs
 lib/bake.mjs
 lib/card.mjs
@@ -100,6 +109,7 @@ mcp/claude_desktop_config.example.json
 mcp/preview.mjs
 mcp/sdk.mjs
 mcp/server.mjs
+oxlint.json
 package-lock.json
 package.json
 scripts/GodotProbe.cs
@@ -125,6 +135,7 @@ scripts/release-files.txt
 scripts/render.mjs
 scripts/runtime.mjs
 scripts/spatial.mjs
+scripts/verify-downloads.mjs
 scripts/verify-godot.mjs
 scripts/verify-gpu.mjs
 scripts/verify-live.mjs
@@ -135,6 +146,7 @@ scripts/verify.mjs
 server.mjs
 test/action.test.mjs
 test/animation.test.mjs
+test/beam.test.mjs
 test/benchmark.test.mjs
 test/bundle.test.mjs
 test/card.test.mjs
@@ -146,6 +158,7 @@ test/contact.test.mjs
 test/demo.test.mjs
 test/detail.test.mjs
 test/distribute.test.mjs
+test/downloads.test.mjs
 test/drafts.test.mjs
 test/editing.test.mjs
 test/editor-assets.test.mjs
@@ -214,6 +227,7 @@ test/views.test.mjs
 test/volume.cpp
 test/volume.cs
 test/volume.test.mjs
+test/windows-publish.test.mjs
 test/workspace-mode.test.mjs
 unity/INSTALL.txt
 unity/TsubuNovaBake.cs
