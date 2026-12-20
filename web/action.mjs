@@ -1,13 +1,14 @@
 import {makeLayer} from './presets.mjs';
+import {defaultPose} from './pose.mjs';
 import {tr} from './i18n.mjs';
 import {validate,lookDefaults} from './project.mjs';
 import {timeline,smoothKeys as keys} from './timing.mjs';
 
 export const shotLimits={
   charge:[.15,2,.05],distance:[140,420,1],speed:[160,640,10],
-  arc:[0,120,1],radius:[10,60,1],lateral:[-100,100,1]
+  arc:[0,120,1],radius:[10,60,1],lateral:[-100,100,1],drift:[-60,60,1]
 };
-export const shotDefaults={charge:.55,distance:270,speed:320,arc:44,radius:38,lateral:0};
+export const shotDefaults={charge:.55,distance:270,speed:320,arc:44,radius:38,lateral:0,drift:0,lead:false};
 export const elements={
   flame:['#fff5cf','#ff8222','#fa3524'],
   frost:['#e7ffff','#3edaff','#584eff'],
@@ -15,30 +16,53 @@ export const elements={
 };
 const round=n=>+n.toFixed(6);
 
-// A point projectile reaches the target X at u=1. The first half of the
-// trajectory cannot reach the sphere (radius < distance / 2). On the second
-// half both horizontal and vertical distances decrease, even at high arcs.
-// Find the first contact without sampling frames, including a tangent hit.
+// The projectile reaches target X at u=1. The target travels along Y
+// from launch until impact or the end of flight. Speed measures forward
+// X speed, so steering never changes the time to reach the target plane.
 export function solveShot(options={}) {
   const v={...shotDefaults,...options};
   for(const [k,[min,max,step]] of Object.entries(shotLimits))
     if(!Number.isFinite(v[k])||v[k]<min||v[k]>max||step>=1&&!Number.isInteger(v[k]))
       throw Error(tr('action.bounds'));
-  const {distance,speed,charge,arc,lateral,radius}=v;
-  const hit=Math.abs(lateral)<=radius;
+  if(typeof v.lead!=='boolean') throw Error(tr('action.bounds'));
+  const {distance,speed,charge,arc,lateral,radius,drift,lead}=v;
+  const travel=drift*distance/speed;
+  const aim=lead?lateral+travel:0;
+  const dy=travel-aim;
   const height=t=>4*arc*t*(1-t);
+  const gap=t=>(distance*(1-t))**2+height(t)**2+(lateral+dy*t)**2-radius**2;
+  // Nothing can hit before 0.5 because radius < distance/2. On the
+  // remaining interval gap'' is increasing. The final minimum brackets
+  // the first contact even when the target leaves again before t=1.
+  const slope=t=>distance**2*(t-1)+height(t)*4*arc*(1-2*t)+(lateral+dy*t)*dy;
   let lo=.5,hi=1;
-  if(hit) for(let i=0;i<50;i++) {
-    const t=(lo+hi)/2;
-    const radial=(distance*(1-t))**2+height(t)**2+lateral*lateral;
-    if(radial<=radius*radius) hi=t;
-    else lo=t;
+  if(slope(1)>0) {
+    const curvature=arc?(.5-(distance**2+dy**2)/(16*arc*arc))/6:0;
+    let start=.5+Math.sqrt(Math.max(0,curvature));
+    for(let i=0;i<50;i++) {
+      const mid=(start+hi)*.5;
+      if(slope(mid)>0) hi=mid;
+      else start=mid;
+    }
   }
-  const length=round(distance*hi),rise=round(height(hi));
+  const hit=gap(hi)<=1e-8;
+  if(hit) {
+    for(let i=0;i<50;i++) {
+      const mid=(lo+hi)*.5;
+      if(gap(mid)<=0) hi=mid;
+      else lo=mid;
+    }
+  } else hi=1;
+  const length=round(distance*hi),rise=round(height(hi)),side=round(aim*hi);
   const flight=round(length/speed);
-  // Rebase at contact. A cropped quadratic needs a u² coefficient for its lift.
   return {hit,launch:charge,flight,end:round(charge+flight),length,rise,lift:round(arc*hi*hi),
-    target:[round(distance-length),lateral,-rise],radius};
+    ...(side?{side}:{}),...(drift?{drift}:{}),
+    target:[round(distance-length),round(lateral+travel*hi-side),0-rise],radius};
+}
+
+export function targetAt(shot,time) {
+  const [x,y,z]=shot.target;
+  return [x,y-(shot.drift??0)*Math.min(shot.flight,Math.max(0,shot.end-time)),z];
 }
 
 const sigil=`float s = sin(6*a+1.4*z-4*t);
@@ -68,8 +92,9 @@ export function buildShot(options={},impact) {
   }
   const focus=impact?.focus??84;
   const [white,hot,cold]=elements[element];
-  const route={x:-length,y:0,z:-rise,toX:0,toY:0,toZ:0,lift};
-  const origin={...route,toX:-length,toZ:-rise,lift:0};
+  const side=shot.side??0;
+  const route={x:-length,y:side?-side:0,z:0-rise,toX:0,toY:0,toZ:0,lift};
+  const origin={...route,toX:-length,toY:side?-side:0,toZ:0-rise,lift:0};
   const add=(name,motion,color,endColor,settings)=>makeLayer(tr('action.'+name),motion,color,endColor,
     {offset:focus,height:0,...settings});
   const charge={life:launch,group:tr('action.charge'),travel:origin};
@@ -87,6 +112,11 @@ export function buildShot(options={},impact) {
     add('dust','arc',hot,white,{...flightPath,castRole:'trail',count:68,radius:Math.round(length),height:Math.round(lift),
       size:2,trail:0,spread:.43,glow:1.32,travel:{...route,x:0,lift:0}})
   ];
+  if(side) for(const layer of layers) if(layer.castRole==='trail') {
+    layer.radius=Math.round(Math.hypot(length,side));
+    layer.travel.y=0;
+    layer.pose={...defaultPose,rz:Math.atan2(side,length)*180/Math.PI};
+  }
   const first=layers.length;
   const contact={group:tr('action.hit'),trigger:2,event:'end'};
   if(impact) {

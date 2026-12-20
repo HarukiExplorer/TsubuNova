@@ -67,6 +67,7 @@ tube.layers[0].pose=pose;
 projects.push(curved,tube,placed,posedArt,posedMesh);
 projects.push(composeParts([{id:'silver-fang'}],{name:'Steel sweep'}),
   composeParts([{id:'sun-combo'}],{name:'Triple sweep'}));
+projects.push({...buildShot({drift:-57,lateral:12,lead:true}).project,name:'Crossing sweep'});
 const shifted=editProject(projects[1],{remove:[1]});
 shifted.layers[3].travel.toZ+=1;
 projects.push(shifted);
