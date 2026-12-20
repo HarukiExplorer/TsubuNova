@@ -25,6 +25,14 @@ npm run check:release
 
 The MCP test launches a local stdio server with the official client, enumerates its tools and checks a PNG preview. It does not register the server in your AI clients. To work on the editor, run `npm start`, open [the local page](http://127.0.0.1:4317/) and reload after source changes.
 
+## Check JavaScript
+
+Run `npm run lint` and `npm run typecheck` after installing the locked development dependencies. CI runs both on Linux with Node 24. Neither command changes the editor or adds a build step for users.
+
+Oxlint catches undefined names and unused bindings in `lib/`, `web/`, `demo/`, `scripts/`, `test/`, the local server and the handwritten MCP entry points. Prefix an intentionally unused positional argument with `_`. Keep the generated SDK out of lint.
+
+TypeScript checks JavaScript without emitting code. Start with the editor asset list, export cache, performance reports and sample planning in `lib/`. To cover another library module, put `// @ts-check` on its first line, describe input and return types in JSDoc, and run the two checks and its tests. The remaining modules are not yet type-checked.
+
 ## Check the local editor
 
 After the development setup, run `npm run test:coverage` to run the Node suite with V8 coverage. See `coverage/lcov.info` for line data and `coverage/summary.md` for application modules that never appeared in the report. Percentages only cover measured files. These checks exclude the generated MCP bundle and translation catalogs.

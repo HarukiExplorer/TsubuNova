@@ -200,5 +200,6 @@ MCP에 연결된 클라이언트에서 이렇게 요청해 보세요. 편집기�
 - [제작, 셰이더 및 렌더링](authoring.md) · [Azure Helix 예제](../examples/AzureHelix.tsubunova.json)
 - 소스에서 개발 환경을 설정한 뒤 `npm run test:coverage`를 실행하면 Node 테스트에서 측정하지 못한 모듈을 확인할 수 있습니다. 로컬 편집기 화면은 [Chrome에서 따로 확인](../CONTRIBUTING.md#check-the-local-editor)합니다.
 - .NET 10으로 [검증 프로젝트를 빌드](../CONTRIBUTING.md#check-the-managed-export)하면 엔진을 실행하지 않고도 공통 C# 시뮬레이션과 Godot 스크립트를 확인할 수 있습니다.
+- 소스를 변경한 뒤 개발 환경에서 `npm run lint`와 `npm run typecheck`를 실행하세요. 타입 검사는 [지정한 모듈](../CONTRIBUTING.md#check-javascript)부터 적용합니다.
 - [MCP 설정과 도구 목록](../mcp/README.md) · [개발과 테스트](../CONTRIBUTING.md)
 - [MIT 라이선스](../LICENSE) · [번들 의존성 라이선스 고지](../mcp/THIRD-PARTY.txt) · [미리 듣기 효과음 출처](../web/SOUND-CREDITS.md)
