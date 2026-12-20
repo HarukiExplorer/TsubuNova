@@ -378,6 +378,14 @@ Pause at the desired start, click **IN**, then seek to the end and click **OUT**
 
 Graph and **Timing & curves** edit the same data. Links use zero-based layer indices in JSON and MCP. A fractional trigger stores `"event":"cue"` and `"cueAt":0.75` for 75%. Use TsubuNova 4.0 or newer to open projects with this trigger. Engine exports resolve the times in seconds. They do not run event callbacks in the game.
 
+## Sample light from local footage
+
+Select an unlocked layer. Below its colors choose **Sample light from a photo or video**. Try a bright object crossing a dark background with the camera still. Pick a swatch in each row for the start and end colors. The strip, orange light curve and blue movement trace let you check the proposed changes. Select **Apply to this layer** to commit one edit. Close to discard. The editor never attaches this file to an AI prompt. The separate **+ Reference** button in the AI panel creates a contact sheet for generation.
+
+Supported files are PNG, JPEG, WebP and browser-decodable MP4, WebM or MOV videos up to 128 MiB and 40 megapixels per frame. The palette uses the strongest visible color groups. A video contributes nine evenly spaced frames. Brightness is normalized to the brightest sample across one layer lifetime. Opting in replaces only that layer’s glow keys and requires room for nine keys. Layer life, trigger timing and all other curves stay unchanged.
+
+Motion is an estimate of the visible center of light on the X/Z plane. It starts at the local origin and replaces the selected travel path with a cubic curve. The camera, background or several moving objects can skew the trace. Aim the path in 3D with the handles after applying. Motion needs at least four visible samples and detectable displacement. Cast rigs, beams, blades and layers without independent travel keep their paths. No depth or source audio is extracted.
+
 ## Draw with your own image
 
 Open or drop a still PNG, WebP or simple SVG. Try a bold glyph on a transparent background. Drag the preview and pick a shell for a rounded shape, petals for a moving fold, or a plane for a flat mark. Select **Original**, **Scan** or **Ember**, then apply. On a shader layer, **Load PNG, WebP or SVG** can also replace a drawing. Use **Keep material** to retain a custom shader. Removing the image resets the shader, so use Undo to bring both back.

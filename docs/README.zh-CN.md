@@ -33,7 +33,7 @@
 
 **在线试用** · [离子门](https://tsubunova-demo.h72067341.workers.dev/#beam) · [月光斩](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**开发版** · 在下载版的 **MCP → 对比** 中，以相同时间和角度查看保存版本和当前项目。应用后可一步撤销。可选的自动刷新仅在列表打开时检查第一页。
+**开发版** · 在图层的颜色下方选择**提取照片或视频中的光线**，选取配色。视频还可生成辉光曲线和近似的 X/Z 轨迹。素材在本机处理。
 
 [用部件搭建特效](guide.zh-CN.md#parts) · [调整激光或光束的方向](guide.zh-CN.md#beams) · [为图层和相机设置动画](guide.zh-CN.md#motion) · [使用图像、模型和着色器](guide.zh-CN.md#art)<br>
 [混合音效并制作视频](guide.zh-CN.md#audio) · [检查画质与性能](guide.zh-CN.md#quality) · [导出到游戏](guide.zh-CN.md#export) · [保存、分享和使用 AI](guide.zh-CN.md#share)
