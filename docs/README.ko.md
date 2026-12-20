@@ -4,7 +4,7 @@
 
 **브라우저에서 게임용 3D 효과를 만들어 보세요.** 불꽃과 연기, 움직이는 셰이더를 조합해 여러 각도에서 확인한 뒤 Unreal Engine, Unity, Godot 또는 투명 PNG 시트로 내보낼 수 있습니다.
 
-**[브라우저에서 체험하기](https://tsubunova-demo.h72067341.workers.dev/#weave)** · **[Windows x64 다운로드](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 및 Linux 버전(Node.js)](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [전체 다운로드](https://github.com/HarukiExplorer/tsubunova/releases/latest)
+**[뇌창 발사하기](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** · **[Windows x64 다운로드](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 및 Linux 버전(Node.js)](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [전체 다운로드](https://github.com/HarukiExplorer/tsubunova/releases/latest)
 
 ![블랙홀 주위를 도는 카메라, 번개와 얼음 결정, 붉은 꽃, 빛나는 잉어 한 쌍과 불사조](media/showcase.gif)
 
@@ -21,7 +21,7 @@
 
 WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종료할 때 Ctrl+C를 누르세요.
 
-**소재만 필요하신가요?** [조합 예제 88개를 한눈에 보세요](media/combinations.png). v4.7.0에서는 `index.ko.html`에서 고를 수 있는 [편집 가능한 작품 344개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)와 각각 64프레임으로 구성된 [투명 PNG 시트 88개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
+**소재만 필요하신가요?** [조합 예제 88개를 한눈에 보세요](media/combinations.png). v5.0.0에서는 `index.ko.html`에서 고를 수 있는 [편집용 파츠 256개, 조합 예제 88개, 플레이 가능한 스킬 10개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)와 각각 64프레임으로 구성된 [투명 PNG 시트 88개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
 
 [다운로드 검증](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
@@ -33,7 +33,7 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 
 **웹에서 체험하기** · [이온 게이트](https://tsubunova-demo.h72067341.workers.dev/#beam) · [월광참](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**개발 버전** · **[뇌창을 발사해 보세요](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**. 스킬 10개 중 하나를 선택하고 화면을 길게 눌러 조준한 뒤 놓으세요. 방어와 지면 충돌을 시험하고 **스킬 편집**으로 레이어와 이벤트 연결을 가져올 수 있습니다. 효과음은 기본 음소거입니다.
+**스킬 테스트** · 스킬을 고르고 길게 눌러 조준한 뒤 놓으세요. 방어나 지면 충돌을 시험하고 **스킬 편집**을 선택하면 레이어와 이벤트 연결을 가져올 수 있습니다. 효과음은 기본 음소거입니다.
 
 [스킬 10종 체험하기](guide.ko.md#playtest) · [파츠로 효과 만들기](guide.ko.md#parts) · [레이저와 빔 조준하기](guide.ko.md#beams) · [레이어와 카메라 움직이기](guide.ko.md#motion) · [이미지, 모델과 셰이더 사용하기](guide.ko.md#art)<br>
 [효과음 믹싱과 동영상 만들기](guide.ko.md#audio) · [품질과 렌더링 성능 확인하기](guide.ko.md#quality) · [게임으로 내보내기](guide.ko.md#export) · [저장, 공유 및 AI 활용하기](guide.ko.md#share)

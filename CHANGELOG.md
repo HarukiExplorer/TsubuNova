@@ -6,28 +6,28 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
-- Try ten editable skills in Playtest on desktop and in the web demo. Aim, charge, fire and cancel with the mouse, touch or keyboard. Adjust event routes, size, light and sound before applying in one undo. Find all ten projects in the Parts ZIP under `skills/` or open the offline catalog in your language.
+## [v5.0.0](https://github.com/HarukiExplorer/tsubunova/releases/tag/v5.0.0) · 2026-12-20
 
-- Drive skill signals, charge response and late contacts from Unreal C++, Blueprints, Unity or Godot. Exports include per-engine examples and optional 48 kHz audio routes.
+### Play a skill
 
-- Start from ten editable skills with a looping charge, a projectile, three contacts and a cancel. Inspect a signal sequence and its light, size and audio response offline with MCP.
+- Pick one of ten original, editable effects in **Playtest** on desktop or in the web demo. Aim, charge and release. Try a hit, guard or ground contact. Cancel to see the charge dissipate.
+- Route six gameplay signals to timeline intervals. Adjust charge time, intensity, size and sound, then apply the result in one undoable edit. Sound starts muted.
+- In the Parts download, open the offline catalog in any of the four languages. Select a card to save a copy without leaving the gallery. The ZIP includes 256 parts, 88 combinations and ten editable skill projects in `skills/`.
 
-- Soften the tips of lightning filaments while keeping the glowing trunk continuous. The included thumbnails and flipbook preview use the same shading.
-- Gather particles toward a moving source in 3D. Set the radius, depth, spin and tail length and keep the same particle centers while orbiting in the editor or a game.
+### Use the effect in a game
 
-- Optionally crop transparent flipbook borders in the editor or MCP with a stable pivot and the same crop on every frame.
+- Drive the same event routes from Unreal Engine C++ or Blueprints, Unity and Godot .NET. Set a target, update a held charge and send a contact when it happens. Each player keeps its own state. The game owns collision, damage and audio playback.
+- Match the optional 48 kHz sound export to the selected event. Independent regions fade at their boundaries. Download the matching player code for projects using new features.
+- Crop transparent flipbook margins in the editor or MCP. All frames use a common crop and retain their pivot and timing.
 
-- Sample a color pair from a photo or video in the browser. Preview nine brightness samples and an optional X/Z motion estimate, then apply only the controls you choose. The source stays on your device.
+### Create and refine
 
-- Compare saved MCP projects in two synchronized views, inspect changed layers and settings, and apply a revision with one undo. Optional first-page refresh stops when you leave the list.
-
-- Pause a moving emitter or beam to add a rune, scorch mark, ripple or heat shimmer. Edit and rotate the resulting shader layer independently of the original path. The same operation is available in MCP.
-
-- Shorten the four READMEs. Keep the demo, downloads, example GIFs and engine requirements together, with step-by-step editing instructions in the localized guides.
-
-- Animate PNG, WebP and simple SVG drawings on shells, petals and planes. Adjust tile count, mirrored edges, two scroll speeds and ripple in the inspector or MCP. Keep the same imagery and motion in the three game players.
-
-- Add Corona, Dissolve, Current, Lattice and Nebula to the material picker and MCP. Use `facing` in shader expressions or graphs to light the moving rim of shells and petals.
+- Draw sparks toward a moving emitter with **3D gathering**. Lightning filaments taper to a point. Preview images use the same rendering as the editor.
+- Try Corona, Dissolve, Current, Lattice and Nebula. Use `facing` to shade surfaces according to the view angle. Animate imported images with scrolling, tiling, mirrored edges and ripples.
+- Place a glowing seal, cracks, water rings or heat shimmer at the playhead. The mark stays at the sampled position and can be rotated by hand.
+- Pick colors from a local image or video. A video can also drive a glow curve or an approximate X/Z path from nine samples. The media stays on the device.
+- Browse ten skill templates and trace a signal sequence with MCP. Compare a saved project to the current effect in two synchronized views. Check the changes and apply or discard the revision.
+- Start with shorter READMEs in English, Japanese, Simplified Chinese and Korean. Find detailed instructions and links to each skill in the localized guides.
 
 ## [v4.7.0](https://github.com/HarukiExplorer/tsubunova/releases/tag/v4.7.0) · 2026-12-20
 
