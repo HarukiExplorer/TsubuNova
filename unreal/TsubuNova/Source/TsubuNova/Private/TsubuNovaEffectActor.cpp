@@ -167,6 +167,8 @@ void ATsubuNovaEffectActor::BeginPlay()
 
 void ATsubuNovaEffectActor::RestartEffect()
 {
+    Skill = {};
+    bParametersDirty = true;
     CueIndex = INDEX_NONE;
     PendingIndex = INDEX_NONE;
     Elapsed = 0.f;
@@ -224,11 +226,43 @@ bool ATsubuNovaEffectActor::TriggerEvent(const FString& Id)
     return true;
 }
 
+bool ATsubuNovaEffectActor::TriggerSkill(const FString& Signal, float HeldSeconds)
+{
+    if (Signal.IsEmpty() || Signal.Len()>7 || !FMath::IsFinite(HeldSeconds)) return false;
+    char Key[8] = {};
+    for (int32 I=0; I<Signal.Len(); ++I) {
+        if (!Signal[I] || static_cast<uint32>(Signal[I])>127u) return false;
+        Key[I] = static_cast<char>(Signal[I]);
+    }
+    const int32 Selected = FMath::Clamp(EffectIndex, 0, TsubuNova::ClipCount - 1);
+    auto Next = CueIndex==Selected ? Skill : TsubuNova::SkillState{};
+    const auto* Found = TsubuNova::Library[Selected].EnterSkill(Next,Key,HeldSeconds);
+    if (!Found) return false;
+    RestartEffect();
+    Skill = Next;
+    CueIndex = PendingIndex = Selected;
+    CueStart = Found->Start;
+    CueEnd = Found->End;
+    bCueLoop = Found->Loop;
+    return true;
+}
+
+bool ATsubuNovaEffectActor::UpdateSkillCharge(float HeldSeconds)
+{
+    const int32 Selected = FMath::Clamp(EffectIndex, 0, TsubuNova::ClipCount - 1);
+    if (CueIndex!=Selected || !FMath::IsFinite(HeldSeconds) ||
+        !TsubuNova::Library[Selected].Skill.Update(Skill,HeldSeconds)) return false;
+    bParametersDirty = true;
+    return true;
+}
+
 bool ATsubuNovaEffectActor::Hit() { return PlayEvent(true); }
 bool ATsubuNovaEffectActor::ChargeComplete() { return PlayEvent(false); }
 
 void ATsubuNovaEffectActor::Cancel()
 {
+    Skill = {};
+    bParametersDirty = true;
     PendingIndex = INDEX_NONE;
     Surface->SetVisibility(false);
     SetActorTickEnabled(false);
@@ -363,13 +397,17 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
         Elapsed = 0.f;
         if (WeaponTrail) WeaponTrail->Reset();
     }
+    if (Selected != CueIndex || (bLinked && Skill.Stage!=0)) {
+        if (Skill.Stage!=0) bParametersDirty=true;
+        Skill = {};
+        CueIndex = INDEX_NONE;
+    }
     if(bParametersDirty && InstanceMaterial) {
         InstanceMaterial->SetVectorParameterValue(TEXT("TsubuNovaColor"),RuntimeColor);
-        InstanceMaterial->SetScalarParameterValue(TEXT("TsubuNovaIntensity"),RuntimeIntensity);
+        InstanceMaterial->SetScalarParameterValue(TEXT("TsubuNovaIntensity"),FMath::Min(16.f,RuntimeIntensity*Skill.Intensity));
         InstanceMaterial->SetScalarParameterValue(TEXT("TsubuNovaContactCm"),Effect.ContactFadeCm);
         bParametersDirty=false;
     }
-    if (Selected != CueIndex) CueIndex = INDEX_NONE;
     const bool bCue = CueIndex != INDEX_NONE;
     if (PendingIndex == Selected) Elapsed = bCue ? CueStart : FMath::Max(0.f, Effect.EventTime(bPendingHit));
     PendingIndex = INDEX_NONE;
@@ -385,7 +423,7 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
         {
             Surface->SetVisibility(false);
             SetActorTickEnabled(false);
-            if (bDestroyWhenFinished) Destroy();
+            if (bDestroyWhenFinished && !Skill.Waiting()) Destroy();
             return;
         }
     }
@@ -404,7 +442,7 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
     const FVector Local=bTargeted?GetActorTransform().InverseTransformPosition(WorldTarget):FVector::ZeroVector;
     const TsubuNova::Vec Target{float(Local.X),float(Local.Y),float(Local.Z)};
     const bool bValidTarget=bTargeted&&FMath::IsFinite(Target.X)&&FMath::IsFinite(Target.Y)&&FMath::IsFinite(Target.Z);
-    const TsubuNova::Placement Placement(RadiusScale,Effect.Focus,Effect.Cast,bValidTarget,Target);
+    const TsubuNova::Placement Placement(FMath::Clamp(RadiusScale*Skill.Radius,.01f,100.f),Effect.Focus,Effect.Cast,bValidTarget,Target);
     const TsubuNova::BladePath Weapon = WeaponTrail ?
         WeaponTrail->Sample(Elapsed,GetActorTransform(),Placement) : TsubuNova::BladePath{};
     auto Append = [this,Slope,&Placement](TsubuNova::Vertex V) {

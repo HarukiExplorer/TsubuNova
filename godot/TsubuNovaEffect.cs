@@ -87,15 +87,33 @@ namespace TsubuNova
             return true;
         }
         public void Play() { Paused = false; Restart(); }
-        public void Cancel() { cancelled = true; Visible = false; }
+        public void Cancel() { skill = default(SkillState); cancelled = true; Visible = false; }
         private GameCue activeCue;
+        private SkillState skill;
+        public float GetSkillPower() { return skill.Power; }
+        public float GetSkillVolume() { return skill.Volume; }
+        public bool UpdateSkillCharge(float heldSeconds)
+        {
+            int index = Index;
+            return clip==Library.Clips[index] && Library.Clips[index].UpdateCharge(ref skill,heldSeconds);
+        }
+        public bool TriggerSkill(string signal,float heldSeconds=0f)
+        {
+            if(mesh==null) return false;
+            int index = Index;
+            var next = clip==Library.Clips[index] ? skill : default(SkillState);
+            var cue = Library.Clips[index].EnterSkill(ref next,signal,heldSeconds);
+            if(cue==null) return false;
+            Paused = false;
+            SeekCue(cue.Start,cue,next);
+            return true;
+        }
         public bool TriggerEvent(string id)
         {
             var cue = Library.Clips[Index].FindEvent(id);
             if (mesh == null || cue == null) return false;
             Paused = false;
-            Seek(cue.Start);
-            activeCue = cue;
+            SeekCue(cue.Start,cue,default(SkillState));
             return true;
         }
         public bool ChargeComplete() => PlayEvent(false);
@@ -113,12 +131,12 @@ namespace TsubuNova
 
         private Placement PrepareFrame()
         {
-            float gain = controls.Intensity;
+            float gain = Mathf.Min(16f,controls.Intensity*skill.Intensity);
             var tint = controls.Tint * gain;
             material.SetShaderParameter(Response, new Vector4(tint.X, tint.Y, tint.Z, Mathf.Min(1f, gain)));
             var localPoint = targeted ? ToLocal(target) : Vector3.Zero;
             var point = Axis(localPoint) * 100f;
-            return new Placement(controls.Radius, clip, targeted && Controls.Valid(point.X,point.Y,point.Z), point);
+            return new Placement(Mathf.Clamp(controls.Radius*skill.Radius,.01f,100f), clip, targeted && Controls.Valid(point.X,point.Y,point.Z), point);
         }
 
         public override void _Ready()
@@ -138,12 +156,15 @@ namespace TsubuNova
 
         public void Restart() => Seek(0f);
 
-        public void Seek(float time)
+        public void Seek(float time) => SeekCue(time,null,default(SkillState));
+
+        private void SeekCue(float time,GameCue cue,SkillState state)
         {
-            activeCue = null;
             if (mesh == null) return;
             cancelled = false;
-            ResolveClip(out float held);
+            bool linked = ResolveClip(out float held);
+            activeCue = linked && state.Stage!=0 ? null : cue;
+            skill = linked ? default(SkillState) : state;
             finished = false;
             weapon?.Reset();
             Seconds = held >= 0f ? held : Mathf.Clamp(time, 0f, clip.Duration);
@@ -171,7 +192,7 @@ namespace TsubuNova
             if (clip != next || wantedCache != UseVolumeCache) {
                 weapon?.Reset();
                 SelectClip(next);
-                if (!continuing || !linked) {Seconds = 0f;activeCue = null;}
+                if (!continuing || !linked) {Seconds = 0f;activeCue = null;skill = default(SkillState);}
                 finished = false;
             }
             return linked;
@@ -303,6 +324,8 @@ namespace TsubuNova
                 else {
                     finished = true;
                     Visible = false;
+                    // Keep the instance alive for a late contact or cancel.
+                    if (skill.Waiting) return;
                     EmitSignal(SignalName.Finished);
                     if (FreeOnFinish && finished) QueueFree();
                     return;

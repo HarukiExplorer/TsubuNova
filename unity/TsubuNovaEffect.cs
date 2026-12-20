@@ -41,6 +41,26 @@ namespace TsubuNova.UnityTemplate
         private bool cancelled, pendingHit;
         private int pendingIndex = -1, cueIndex = -1;
         private GameCue activeCue;
+        private SkillState skill;
+        public float GetSkillPower() { return skill.Power; }
+        public float GetSkillVolume() { return skill.Volume; }
+        public bool UpdateSkillCharge(float heldSeconds)
+        {
+            int index = Mathf.Clamp(effectIndex, 0, Library.Clips.Length - 1);
+            return cueIndex==index && Library.Clips[index].UpdateCharge(ref skill,heldSeconds);
+        }
+        public bool TriggerSkill(string signal,float heldSeconds=0f)
+        {
+            int index = Mathf.Clamp(effectIndex, 0, Library.Clips.Length - 1);
+            var next = cueIndex==index ? skill : default(SkillState);
+            var cue = Library.Clips[index].EnterSkill(ref next,signal,heldSeconds);
+            if(cue==null) return false;
+            RestartEffect();
+            skill = next;
+            pendingIndex = cueIndex = index;
+            activeCue = cue;
+            return true;
+        }
         private Vertex[] frame;
         private Spatial[] states;
         private float[] depth;
@@ -94,6 +114,7 @@ namespace TsubuNova.UnityTemplate
         public void Play() { RestartEffect(); }
         public void Cancel()
         {
+            skill = default(SkillState);
             cancelled = true;
             pendingIndex = -1;
             if (display) display.enabled = false;
@@ -122,12 +143,12 @@ namespace TsubuNova.UnityTemplate
 
         private Placement PrepareFrame()
         {
-            float gain = controls.Intensity;
+            float gain = Mathf.Min(16f,controls.Intensity*skill.Intensity);
             var tint = controls.Tint * gain;
             material.SetVector(Response, new Vector4(tint.X, tint.Y, tint.Z, Mathf.Min(1f, gain)));
             var localPoint = targeted ? transform.InverseTransformPoint(target) : Vector3.zero;
             var point = new V(localPoint.x,-localPoint.z,localPoint.y) * 100f;
-            return new Placement(controls.Radius, clip, targeted && Controls.Valid(point.X,point.Y,point.Z), point);
+            return new Placement(Mathf.Clamp(controls.Radius*skill.Radius,.01f,100f), clip, targeted && Controls.Valid(point.X,point.Y,point.Z), point);
         }
 
         private void OnEnable()
@@ -153,6 +174,7 @@ namespace TsubuNova.UnityTemplate
         }
         public void RestartEffect()
         {
+            skill = default(SkillState);
             activeCue = null;
             cancelled = false;
             pendingIndex = -1;
@@ -221,7 +243,7 @@ namespace TsubuNova.UnityTemplate
                 SelectClip(next);
                 if(continuing&&linked) elapsed=prior;
             }
-            if (index != cueIndex) activeCue = null;
+            if (index != cueIndex || (linked && skill.Stage!=0)) {activeCue = null;skill = default(SkillState);}
             if (pendingIndex == index) elapsed = activeCue != null ? activeCue.Start : Mathf.Max(0f, clip.EventTime(pendingHit));
             pendingIndex = -1;
             if(held>=0f) elapsed=held;
@@ -232,7 +254,7 @@ namespace TsubuNova.UnityTemplate
                 }
                 else {
                     display.enabled=false;
-                    if(destroyWhenFinished) Destroy(gameObject);
+                    if(destroyWhenFinished&&!skill.Waiting) Destroy(gameObject);
                     return;
                 }
             }

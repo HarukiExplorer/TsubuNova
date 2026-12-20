@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "ProceduralMeshComponent.h"
+#include "TsubuNovaCore.h"
 #include "TsubuNovaEffectActor.generated.h"
 
 class UMaterialInterface;
@@ -92,6 +93,21 @@ public:
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     bool TriggerEvent(const FString& Id);
 
+    /** Send charge, release, hit, guard, ground or cancel. The game determines contact. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    bool TriggerSkill(const FString& Signal, float HeldSeconds = 0.f);
+
+    /** Set the absolute held duration while charging, without restarting the cue. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    bool UpdateSkillCharge(float HeldSeconds);
+
+    UFUNCTION(BlueprintPure, Category="TsubuNova")
+    float GetSkillPower() const { return Skill.Power; }
+
+    /** Linear multiplier for the game's audio player. */
+    UFUNCTION(BlueprintPure, Category="TsubuNova")
+    float GetSkillVolume() const { return Skill.Volume; }
+
     /** Discard socket history and use the authored swing again. */
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     void ClearWeaponEndpoints();
@@ -126,6 +142,7 @@ private:
     int32 ActiveIndex = INDEX_NONE;
     int32 PendingIndex = INDEX_NONE;
     bool bPendingHit = false;
+    TsubuNova::SkillState Skill;
     int32 CueIndex = INDEX_NONE;
     float CueStart = 0.f, CueEnd = 0.f;
     bool bCueLoop = false;
