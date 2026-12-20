@@ -126,6 +126,8 @@ API による生成では、指示と選択した入力をサービスに送信�
 
 開発用の依存パッケージをインストールすると、`npm run lint`、`npm run typecheck`、`npm run test:coverage` を実行できます。ブラウザと C# の検証には Chrome と .NET が別途必要です。
 
-[JavaScriptの検査](../CONTRIBUTING.md#check-javascript) · [ブラウザテストとカバレッジ](../CONTRIBUTING.md#check-the-local-editor) · [C#のビルド](../CONTRIBUTING.md#check-the-managed-export)
+[ブラウザ試験の準備](../CONTRIBUTING.md#check-the-local-editor)が済んだら、`node demo/check-editor.mjs` で各パネルのテスト結果を確認できます。試験には一時プロファイルと合成した音を使います。
+
+[JavaScriptの検査](../CONTRIBUTING.md#check-javascript) · [C#のビルド](../CONTRIBUTING.md#check-the-managed-export)
 
 </details>

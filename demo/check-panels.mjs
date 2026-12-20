@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {meshFixture} from '../test/fixtures.mjs';
+import {readBundle} from '../web/bundle.mjs';
+import {parseCard} from '../web/card.mjs';
+import {parseProject} from '../web/project.mjs';
+
+// Inspect the files a user actually saves. Leave the editor's state private to
+// this temporary browser context, including the part written to IndexedDB.
+export async function checkPanels(page) {
+  const download=async selector=>{
+    const [item]=await Promise.all([page.waitForEvent('download'),page.click(selector)]);
+    return readFileSync(await item.path());
+  };
+  const save=async()=>parseProject((await download('#save')).toString());
+  const original=await save();
+  await page.click('#add-shader');
+  await page.waitForSelector('#apply-shader:enabled');
+  const before=await page.inputValue('#source');
+  await page.click('.material-sample[value=liquid]');
+  assert.notEqual(await page.inputValue('#source'),before);
+  await page.click('#cancel-shader');
+  assert.deepEqual(await save(),original);
+
+  await page.click('#export');
+  await page.click('.target[value=card]');
+  await page.clock.runFor(32);
+  await page.waitForSelector('#card-download:enabled');
+  const png=await download('#card-download');
+  assert.deepEqual(parseCard(png).project,original);
+
+  await page.click('#export');
+  await page.click('.target[value=bundle]');
+  assert.equal(await page.textContent('#bundle-project'),original.name);
+  const bundle=readBundle(await download('#bundle-go'));
+  assert.deepEqual(bundle.project,original);
+  assert.equal(bundle.audio.length,0);
+
+  await page.click('#export');
+  await page.click('.target[value=movie]');
+  await page.selectOption('#film-format','webm');
+  await page.selectOption('#film-ratio','vertical');
+  await page.fill('#film-end','0.5');
+  await page.waitForSelector('#film-start:enabled');
+  assert.ok(!await page.isChecked('#film-sound'));
+  await page.fill('#film-startTime','1');
+  assert.ok(await page.isDisabled('#film-start'));
+  await page.click('#film-cancel');
+
+  await page.setInputFiles('#file',meshFixture());
+  await page.click('#model-styles button[value=prism]');
+  assert.ok(await page.isEnabled('#model-apply'));
+  await page.locator('#model-actions').getByRole('button',{name:'Cancel'}).click();
+  assert.deepEqual(await save(),original);
+
+  const open=async name=>{
+    const buffer=readFileSync(new URL('../examples/'+name+'.tsubunova.json',import.meta.url));
+    await page.setInputFiles('#file',{name:name+'.json',mimeType:'application/json',buffer});
+    await page.waitForFunction(title=>document.getElementById('name').value===title,parseProject(buffer.toString()).name);
+  };
+  await open('EmberCascade');
+  await page.locator('#layers').getByText('Cinders',{exact:true}).click();
+  const inspector=page.locator('#inspector');
+  await inspector.getByRole('button',{name:'Forces',exact:true}).click();
+  await inspector.getByRole('button',{name:'Ramp',exact:true}).click();
+  const pitch=inspector.getByRole('spinbutton',{name:'Pitch (Y)'});
+  await pitch.fill('-45');
+  await pitch.press('Enter');
+  assert.equal((await save()).layers.find(l=>l.name==='Cinders').physics.collider.pitch,-45);
+
+  await open('PulseRelay');
+  await page.click('#effect-graph');
+  const relay=await save();
+  await page.locator('.flow-title').filter({hasText:'Crown'}).click();
+  assert.equal(await page.inputValue('#flow-at'),'75');
+  await page.click('#flow-save');
+  assert.equal(await page.locator('.branch-list input:checked').count(),2);
+  await page.fill('#branch-name','Saved branch');
+  await page.click('#branch-save');
+  await page.waitForSelector('#parts-apply:enabled');
+  await page.click('#parts-organize');
+  assert.ok(await page.isVisible('#library-tools'));
+  await page.click('#pack-create');
+  await page.waitForSelector('#pack-items label');
+  assert.match(await page.textContent('#pack-items'),/Saved branch/);
+  await page.click('#pack-close');
+  await page.click('#parts-cancel');
+  assert.deepEqual(await save(),relay);
+}

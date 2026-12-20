@@ -11,7 +11,7 @@ import {parseCard} from '../web/card.mjs';
 import {parseProject} from '../web/project.mjs';
 import {waveFile} from '../web/mix.mjs';
 import {composeParts} from '../web/parts.mjs';
-import {forceFixture} from '../test/fixtures.mjs';
+import {forceFixture,meshFixture} from '../test/fixtures.mjs';
 import {rigs} from '../web/lighting.mjs';
 
 const files=await demoFiles(checkRelease().files);
@@ -233,8 +233,7 @@ try {
   await page.click('#undo');
   assert.deepEqual(parseProject((await download('#save')).toString()),jelly);
   // Opening a model adds an editable layer only after preview and confirmation.
-  const meshFile={name:'example.obj',mimeType:'text/plain',
-    buffer:Buffer.from('v 0 0 1\nv 0 -1 0\nv 1 0 0\nv -1 1 0\nf 1 2 3\nf 1 3 4\nf 1 4 2\nf 2 4 3')};
+  const meshFile=meshFixture();
   await page.setInputFiles('#file',meshFile);
   await page.waitForSelector('#model-view');
   await page.check('#model-y');
@@ -581,8 +580,6 @@ try {
   await checkMigration(browser,origin);
   const {checkTimeline}=await import('./check-timeline.mjs');
   await checkTimeline(browser,origin);
-  const {checkSound}=await import('./check-sound.mjs');
-  await checkSound(browser);
   console.log('Chrome verified graph editing, collision surfaces, smoke lighting, samples, camera controls, parts, variations, mesh and texture import, projectile hits and misses, mixing, private WAV links, sound export and vertical WebM playback, chat handoff, languages and editable files.');
 } finally {
   await browser?.close();

@@ -37,7 +37,11 @@ TypeScript checks JavaScript without emitting code. Start with the editor asset 
 
 After the development setup, run `npm run test:coverage` to run the Node suite with V8 coverage. See `coverage/lcov.info` for line data and `coverage/summary.md` for application modules that never appeared in the report. Percentages only cover measured files. These checks exclude the generated MCP bundle and translation catalogs.
 
-Install Chrome and run `npm ci --prefix demo --ignore-scripts`, then `node demo/check-editor.mjs`. This short desktop test opens the MCP list with temporary data, cancels a projectile, switches game sound modes and checks flipbook ranges. See `coverage/editor.md` for Chrome function counts for the main module and each panel. The counts describe this path only. CI runs this check on Linux with Node 22 and Windows with Node 24. The longer static demo test runs on Linux with Node 24.
+Install Chrome and run `npm ci --prefix demo --ignore-scripts`, then `node demo/check-editor.mjs`. CI runs this on Linux with Node 22 and Windows with Node 24. The separate [static demo test](#check-the-web-demo) runs on Linux with Node 24.
+
+The desktop test uses two temporary browser profiles. One checks the MCP list, projectile and flipbook controls, shader cancellation, editable PNGs, collision surfaces and reusable parts. The other checks sound with synthetic audio, Live Link, camera views, quality levels and game updates. Both block off-site requests. No personal library or provider key is needed.
+
+See `coverage/editor.md` for Chrome function counts in each profile. The denominators describe the functions V8 reported for that run. A call confirms that a panel ran, without proving that every control or branch works. If you add a new `*-panel.mjs`, exercise it in one of these sessions and assert a visible result or inspect a saved file. CI requires at least one function call in the main module and each served panel.
 
 Add public browser files to the [editor allowlist](lib/editor-assets.mjs) once. The local HTTP server and release builder both use it. Run `node --test test/editor-assets.test.mjs` to follow imports, literal dynamic imports and CSS references from the desktop page and workers. Check computed asset paths separately. Keep source-only files in the [release inventory](scripts/release-files.txt).
 
