@@ -69,6 +69,10 @@ Call `tsubunova_capabilities` with `{}`. Copy **code** into **MCP → Check MCP 
 
 Use **MCP → Share current project** in the editor to make the current project available to the client. Copy its `fx-…` ID into the conversation. In the opposite direction, open **MCP → Refresh list** to load a revision the client created. Editor autosaves stay in the browser until you share them.
 
+Keep the list open and enable **Refresh the first page** to check the local server for new saves about every 3.5 seconds. The editor only requests list metadata. It pauses while you compare, focus a row, visit another page or hide the tab. Closing the window turns it off.
+
+Select **Review** next to a saved ID. Scrub and turn both previews together. The change list compares layers by position, so moving a layer can flag more than one row. **Apply saved version** replaces the entire project in one undoable edit and respects locked layers. **Back to list** leaves both versions intact. **Open** still loads a project directly. No selection sends an instruction back to the MCP client.
+
 A direct `tsubunova_edit` request for the variation can use the following arguments.
 
 ```json
