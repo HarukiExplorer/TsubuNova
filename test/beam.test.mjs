@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runtime,shapeId} from '../web/runtime-schema.mjs';
 import {kernel,camera} from '../web/renderer.mjs';
 import {validate,quadCount,parseProject,serializeProject} from '../web/project.mjs';
-import {beamRoute,positionAt,smoothKeys} from '../web/timing.mjs';
+import {beamRoute,positionAt,smoothKeys,pathControls,pathPoint,handleKeys} from '../web/timing.mjs';
 import {editProject} from '../web/edit-commands.mjs';
 import {composeParts,listParts} from '../web/parts.mjs';
 import {suggestVoice} from '../web/score.mjs';
@@ -69,6 +69,40 @@ test('Beam reach respects delay, progress, immediate and capped shots and spatia
     close([x,y,z+20],expected);
     close(tip(frame(core,p,1.46)),[93,67,32]);
     for(const at of [.25,.5,1.5]) assert.ok(frame(core,p,at).every(v=>v===0));
+  }
+});
+
+test('Bézier controls agree with the cubic basis, the beam mesh and the moving audio source',async()=>{
+  const core=await engine(),t={...route,outX:5,outY:85,outZ:-20,inX:-10,inY:-73,inZ:46};
+  const p=project({travel:t,offset:20,life:1,delay:0,trail:.5});
+  const [a,b,c,d]=pathControls(t);
+  for(const u of [0,.07,.37,.5,.81,1]) {
+    const v=1-u;
+    close(pathPoint(t,u),a.map((x,i)=>x*v**3+3*b[i]*v*v*u+3*c[i]*v*u*u+d[i]*u**3));
+    close(pathPoint(route,u),[route.x*v+route.toX*u,route.y*v+route.toY*u,route.z*v+route.toZ*u+4*route.lift*u*v]);
+  }
+  for(const dt of [.05,.137,.25,.4,.55]) {
+    const [x,y,z]=positionAt(p.layers[0],dt);
+    for(const yaw of [0,1.17,Math.PI]) close(tip(frame(core,p,dt,yaw,.55)),[x,y,z+20]);
+  }
+  assert.deepEqual(parseProject(serializeProject(p)),p);
+  for(const k of handleKeys) for(const n of [Infinity,NaN,1001,-1001,'1'])
+    assert.throws(()=>project({travel:{...route,[k]:n}}));
+});
+
+test('A beam with a strong sideways turn retains a circular section across every join',async()=>{
+  const p=project({travel:{x:-100,y:0,z:0,toX:100,toY:0,toZ:0,lift:0,outY:460,inY:-360},trail:0});
+  const v=frame(await engine(),p,.35);
+  for(let i=0;i<runtime.BeamSections-1;i++) {
+    const center=midpoint(v,i*stride+20,i*stride+30);
+    const radii=[];
+    for(let j=0;j<runtime.BeamSides;j++) {
+      const k=i*stride+(j+1)*40+30;
+      radii.push(Math.hypot(...center.map((x,n)=>v[k+n]-x)));
+      close(Array.from(v.slice(k,k+3)),Array.from(v.slice(k+stride-30,k+stride-27)));
+    }
+    assert.ok(Math.min(...radii)>.01);
+    assert.ok(Math.max(...radii)-Math.min(...radii)<.0001);
   }
 });
 
