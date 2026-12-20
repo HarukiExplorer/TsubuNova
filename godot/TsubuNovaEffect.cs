@@ -88,6 +88,16 @@ namespace TsubuNova
         }
         public void Play() { Paused = false; Restart(); }
         public void Cancel() { cancelled = true; Visible = false; }
+        private GameCue activeCue;
+        public bool TriggerEvent(string id)
+        {
+            var cue = Library.Clips[Index].FindEvent(id);
+            if (mesh == null || cue == null) return false;
+            Paused = false;
+            Seek(cue.Start);
+            activeCue = cue;
+            return true;
+        }
         public bool ChargeComplete() => PlayEvent(false);
         public bool Hit() => PlayEvent(true);
         private bool PlayEvent(bool hit)
@@ -130,6 +140,7 @@ namespace TsubuNova
 
         public void Seek(float time)
         {
+            activeCue = null;
             if (mesh == null) return;
             cancelled = false;
             ResolveClip(out float held);
@@ -160,7 +171,7 @@ namespace TsubuNova
             if (clip != next || wantedCache != UseVolumeCache) {
                 weapon?.Reset();
                 SelectClip(next);
-                if (!continuing || !linked) Seconds = 0f;
+                if (!continuing || !linked) {Seconds = 0f;activeCue = null;}
                 finished = false;
             }
             return linked;
@@ -284,8 +295,11 @@ namespace TsubuNova
             if (finished) return;
             if (held >= 0f) Seconds = held;
             else if (!Paused && !cacheChanged && previous == clip) Seconds += (float)delta * Mathf.Max(0f, PlayRate);
-            if (Seconds >= clip.Duration && !Paused && held < 0f) {
-                if (linked || clip.Loop) {Seconds %= clip.Duration;weapon?.Reset();}
+            if (Seconds >= (activeCue != null ? activeCue.End : clip.Duration) && !Paused && held < 0f) {
+                if (activeCue != null ? activeCue.Loop : (linked || clip.Loop)) {
+                    Seconds = activeCue != null ? activeCue.Wrap(Seconds) : Seconds % clip.Duration;
+                    weapon?.Reset();
+                }
                 else {
                     finished = true;
                     Visible = false;

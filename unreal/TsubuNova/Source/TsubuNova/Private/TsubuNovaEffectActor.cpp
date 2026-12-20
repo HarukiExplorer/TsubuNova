@@ -167,6 +167,7 @@ void ATsubuNovaEffectActor::BeginPlay()
 
 void ATsubuNovaEffectActor::RestartEffect()
 {
+    CueIndex = INDEX_NONE;
     PendingIndex = INDEX_NONE;
     Elapsed = 0.f;
     if (WeaponTrail) WeaponTrail->Reset();
@@ -201,6 +202,25 @@ bool ATsubuNovaEffectActor::PlayEvent(bool bHit)
     RestartEffect();
     PendingIndex = Selected;
     bPendingHit = bHit;
+    return true;
+}
+
+bool ATsubuNovaEffectActor::TriggerEvent(const FString& Id)
+{
+    if (Id.IsEmpty() || Id.Len() > 48) return false;
+    char Key[49] = {};
+    for (int32 I=0; I<Id.Len(); ++I) {
+        if (!Id[I] || static_cast<uint32>(Id[I])>127u) return false;
+        Key[I] = static_cast<char>(Id[I]);
+    }
+    const int32 Selected = FMath::Clamp(EffectIndex, 0, TsubuNova::ClipCount - 1);
+    const TsubuNova::GameCue* Found = TsubuNova::Library[Selected].FindEvent(Key);
+    if (!Found) return false;
+    RestartEffect();
+    CueIndex = PendingIndex = Selected;
+    CueStart = Found->Start;
+    CueEnd = Found->End;
+    bCueLoop = Found->Loop;
     return true;
 }
 
@@ -349,13 +369,16 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
         InstanceMaterial->SetScalarParameterValue(TEXT("TsubuNovaContactCm"),Effect.ContactFadeCm);
         bParametersDirty=false;
     }
-    if (PendingIndex == Selected) Elapsed = FMath::Max(0.f, Effect.EventTime(bPendingHit));
+    if (Selected != CueIndex) CueIndex = INDEX_NONE;
+    const bool bCue = CueIndex != INDEX_NONE;
+    if (PendingIndex == Selected) Elapsed = bCue ? CueStart : FMath::Max(0.f, Effect.EventTime(bPendingHit));
     PendingIndex = INDEX_NONE;
     if (Held >= 0.f) Elapsed = Held;
-    else if (Elapsed >= Effect.Duration)
+    else if (Elapsed >= (bCue ? CueEnd : Effect.Duration))
     {
-        if (bLinked || Effect.Loop) {
-            Elapsed = FMath::Fmod(Elapsed, Effect.Duration);
+        if (bCue ? bCueLoop : (bLinked || Effect.Loop)) {
+            Elapsed = bCue ? CueStart + FMath::Fmod(Elapsed-CueStart, CueEnd-CueStart)
+                           : FMath::Fmod(Elapsed, Effect.Duration);
             if (WeaponTrail) WeaponTrail->Reset();
         }
         else

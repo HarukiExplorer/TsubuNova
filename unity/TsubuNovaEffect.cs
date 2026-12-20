@@ -39,7 +39,8 @@ namespace TsubuNova.UnityTemplate
         private Clip clip;
         private float elapsed;
         private bool cancelled, pendingHit;
-        private int pendingIndex = -1;
+        private int pendingIndex = -1, cueIndex = -1;
+        private GameCue activeCue;
         private Vertex[] frame;
         private Spatial[] states;
         private float[] depth;
@@ -97,6 +98,16 @@ namespace TsubuNova.UnityTemplate
             pendingIndex = -1;
             if (display) display.enabled = false;
         }
+        public bool TriggerEvent(string id)
+        {
+            int index = Mathf.Clamp(effectIndex, 0, Library.Clips.Length - 1);
+            var cue = Library.Clips[index].FindEvent(id);
+            if (cue == null) return false;
+            RestartEffect();
+            pendingIndex = cueIndex = index;
+            activeCue = cue;
+            return true;
+        }
         public bool ChargeComplete() { return PlayEvent(false); }
         public bool Hit() { return PlayEvent(true); }
         private bool PlayEvent(bool hit)
@@ -142,6 +153,7 @@ namespace TsubuNova.UnityTemplate
         }
         public void RestartEffect()
         {
+            activeCue = null;
             cancelled = false;
             pendingIndex = -1;
             weapon?.Reset();
@@ -209,11 +221,15 @@ namespace TsubuNova.UnityTemplate
                 SelectClip(next);
                 if(continuing&&linked) elapsed=prior;
             }
-            if (pendingIndex == index) elapsed = Mathf.Max(0f, clip.EventTime(pendingHit));
+            if (index != cueIndex) activeCue = null;
+            if (pendingIndex == index) elapsed = activeCue != null ? activeCue.Start : Mathf.Max(0f, clip.EventTime(pendingHit));
             pendingIndex = -1;
             if(held>=0f) elapsed=held;
-            else if(elapsed>=clip.Duration) {
-                if(linked||clip.Loop) {elapsed%=clip.Duration;weapon?.Reset();}
+            else if(elapsed >= (activeCue != null ? activeCue.End : clip.Duration)) {
+                if(activeCue!=null ? activeCue.Loop : (linked||clip.Loop)) {
+                    elapsed = activeCue != null ? activeCue.Wrap(elapsed) : elapsed % clip.Duration;
+                    weapon?.Reset();
+                }
                 else {
                     display.enabled=false;
                     if(destroyWhenFinished) Destroy(gameObject);
