@@ -228,6 +228,13 @@ Open **Cubic Bézier path** to offset the outgoing and incoming control points i
 
 ### Transform a layer in three dimensions
 
+In **Full**, press **W** to move, **E** to rotate, **R** to scale, or **P** to edit a path. Drag a colored X, Y or Z handle. Drag the center to move parallel to the screen. The background still orbits the camera. An axis pointing straight at the camera may be hidden. Orbit to see it or use the numeric inspector. Focus a handle and use the arrow keys for small edits.
+
+- **P** uses the authored layer. Drag A or B for endpoints, or 1 and 2 for cubic control points. The list lets you select overlapping points. Particles without a path start at the same point. Move B first.
+- Enable the layer stack to transform marked tracks, or the selected group when no tracks are marked. They share a pivot. Locked layers and locked followers block the whole change.
+- The grid snaps to 10 cm, 15° and 0.1× steps. Hold Shift to invert snapping. The magnet uses nearby visible layer pivots and path endpoints. The floor button sets the pivot or active point to Z = 0.
+- The wireframe shows the authored radius and height. Moving particles can travel outside it. Press Esc during a drag to cancel, or undo the entire gesture. Press Esc again to hide the tools. Editor guides are excluded from capture and export. A/B comparison and Simple mode hide them.
+
 Use **3D transform** in the Full inspector. The pivot is the layer’s base height. A point is scaled around that pivot, rotated around X, Y and Z in order, and moved along world axes. Positions are in cm (±2,000), rotations in degrees (±180), and scale ranges from 0.05 to 10. **Reset transform** restores the original shape and path. A layer on Follow inherits its parent’s transform. Edit the parent to move them together. Local forces, collision geometry and the sound position travel with the layer. Camera lens masks have no 3D transform. Targeting a beam or a Cast in the player owns its launch and path until the target is cleared. Re-export after changing a transform before using Live Link.
 
 ## Make a loop

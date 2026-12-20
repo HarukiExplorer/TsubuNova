@@ -80,6 +80,10 @@
       <canvas id="baseline" hidden aria-label="A" data-i18n-aria-label="tracks.before"></canvas>
       <canvas id="view" aria-label="3D preview. Drag to orbit and scroll to zoom." data-i18n-aria-label="ui.canvas"></canvas>
       <canvas id="force-guide" aria-hidden="true" hidden></canvas>
+      <div id="gizmo-overlay" hidden>
+        <canvas id="gizmo-guide" aria-hidden="true"></canvas>
+      </div>
+      <div id="gizmo-tools" class="glass" role="group" aria-label="3D controls" data-i18n-aria-label="gizmo.title" hidden></div>
       <div id="compare-labels" hidden><span id="label-a"></span><span id="label-b"></span></div>
       <div class="hud top-left"><label class="glass select" data-icon="box"><select id="projection" aria-label="Projection" data-i18n-aria-label="ui.projection"><option value="perspective" data-i18n="ui.perspective">Perspective</option><option value="ortho" data-i18n="ui.ortho">Orthographic</option></select></label>
         <label class="glass select"><select id="angle" aria-label="Camera angle" data-i18n-aria-label="ui.angle">
@@ -90,6 +94,7 @@
         <div class="glass"><button id="orbit-view" type="button" aria-label="Orbit camera automatically" data-i18n-aria-label="ui.autoOrbit" title="Orbit camera automatically" data-i18n-title="ui.autoOrbit" aria-pressed="false" data-icon="orbit"></button></div>
       </div>
       <div class="hud top-right glass">
+        <button id="gizmo" type="button" data-icon="move" aria-controls="gizmo-tools" aria-pressed="false" aria-label="3D controls (W)" title="3D controls (W)"></button>
         <button id="views" data-icon="bookmark" title="Saved views (V)" data-i18n-title="ui.views" aria-label="Saved views (V)" data-i18n-aria-label="ui.views" aria-controls="view-panel" aria-expanded="false"></button>
         <button id="grid" data-icon="plane" title="Grid (G)" data-i18n-title="ui.grid" aria-pressed="true"></button>
         <button id="reset" data-icon="frame" title="Reset camera (F)" data-i18n-title="ui.reset"></button>
