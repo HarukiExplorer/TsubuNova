@@ -135,7 +135,23 @@ Star any built-in or personal part. In **Folders & tags**, select the pencil on 
 2. Add **Stardust**. Reduce **Brightness** to 0.6× to keep the filaments visible. Drag the preview and scrub the timeline. Use the arrows to reorder groups or × to remove a group.
 3. Choose **Apply**. Each part expands into regular layers. **Undo** restores the entire previous project in one step. Edit colors, timing links or shaders in the inspector. Save the resulting JSON to reuse or share it.
 
-The library contains 240 parts in 22 categories and 72 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
+The library contains 248 parts in 23 categories and 80 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
+
+### Lasers and beams
+
+Open [Ion Gate](http://127.0.0.1:4317/#beam) in the running editor or use **Parts → Lasers & beams**. The eight starting points are Crimson Laser, Helix Beam, Plasma Beam, Pulse Rail, Orbital Lance, Crossfire Lasers, Jade Arc and Prism Cannon. In **Combinations**, search for a part to find a layered example. Try **Dawn Strike** to see a beam, sparks and a shockwave arrive together.
+
+Use **Add a laser or beam** in Layers. In Simple, try the color gradient and **Beam style**. In Full, open **General** to choose precise endpoints, timing, twist and glow.
+
+| Control | Project field | What it does |
+| --- | --- | --- |
+| Beam style | `shape` | `spark` gives a thin laser, `star` a helix, `mist` a plasma stream and `shard` a pulse train. |
+| Horizontal span and Height change | `radius`, `height` | The beam runs from (−radius/2, 0, −height/2) to (radius/2, 0, height/2), relative to the base height in centimeters. Use a span of 0 and a negative height change for a downward strike. |
+| Set XYZ endpoints | `travel` | Enter the source and destination relative to the same base height (`offset`). This overrides span and height change. The arc height, `lift`, is the vertical offset at the midpoint in centimeters. Identical endpoints hide the beam. |
+| Thickness, Twists, Halo & sparks | `size`, `turns`, `spread` | Size scales the filament and halo. Change the sign of turns to reverse winding. At zero spread the extra strands, rings and sparks fade out. |
+| Time to reach | `trail` | Seconds from ignition to full extension, up to the smaller of 1.5 seconds and 75% of the lifetime. Use zero for immediate reach. A progress curve retimes the extension and the fade. |
+
+Each `beam` layer uses `count: 1` and a fixed 573 quads. Duplicate a layer for multiple beams. The 3D sheath and moving rings surround a soft core that faces the camera. When looking down its length you see the ends overlap. Gravity and collision surfaces do not bend a beam. For a curved path use the arc control. Older players through v4.6.1 need a fresh export from a version that supports beams.
 
 ### Start in Simple
 
@@ -666,7 +682,7 @@ Export a fresh ZIP and follow its `README.txt` to install the player and matchin
 
 For a charged attack, play the Cast, then call `ChargeComplete()` when your game releases the projectile. On a collision set the target and call `Hit()`. On an interruption call `Cancel()`. The two phase controls return false for unrelated clips. They jump to authored times and do not wait for game input by themselves. A paused Live Link frame takes priority. The game owns collision detection and sound playback.
 
-The player applies changes on the next frame. For a moving destination, pass an updated point each frame. A clip marked `[Cast]` in the ZIP launches at the player origin and bends the trail to reach the target. Keep the first five Cast layers in order with their original path and trigger links. Other clips place their focus at the destination. Scaling preserves that point. The action keeps its original duration and hit or miss animation. Implement collisions, damage and sound in your game.
+The player applies changes on the next frame. For a moving destination, pass an updated point each frame. A clip marked `[Cast]` in the ZIP launches at the player origin and bends the trail to reach the target. Keep the first five Cast layers in order with their original path and trigger links. In other clips, each beam spans the instance origin and destination in a straight line. Radius scales its thickness. Other layers place their focus at the destination. Use a separate instance per target or call `ClearTargetLocation()` to restore authored endpoints and curves. The action keeps its original duration and hit or miss animation. Implement collisions, damage and sound in your game.
 
 See the code examples for [Unreal C++ and Blueprint](../unreal/INSTALL.txt), [Unity C#](../unity/INSTALL.txt) and [Godot .NET](../godot/INSTALL.txt). When upgrading in Unreal, run `TsubuNova.InstallMaterial` and assign the new versioned material from the ZIP instructions.
 

@@ -7,6 +7,7 @@
 For the full technical reference, see [Authoring in TsubuNova](authoring.md).
 
 - [Build from parts](#parts)
+- [Aim a laser or beam](#beams)
 - [Animate layers and the camera](#motion)
 - [Use images, meshes and shaders](#art)
 - [Mix sound and share video](#audio)
@@ -24,11 +25,21 @@ You can mix categories. Each project has room for 24 layers and 8,192 particles.
 
 | I want to… | Try this |
 | --- | --- |
-| Create a spell or shield | Pick from 240 parts in 22 categories, or start with one of 72 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
+| Create a spell or shield | Pick from 248 parts in 23 categories, or start with one of 80 combinations. In **Storm Engine**, delay the lightning so the crystal appears first. |
 | Find and back up parts | Hover or focus a card for a silent preview. In **Parts → Folders & tags**, star and label parts, sort by use, then choose **Back up library**. [Restore](authoring.md#move-your-personal-library) up to 512 personal projects (64 KiB each) and their credits from a private JSON file up to 40 MiB. Keep the WAVs separately. |
 | Reuse a group | In **Parts**, save a selection to **My parts** (up to 512 per browser). Reopen **Parts** to adjust or replace a group. Download JSON to keep a copy. |
 | Share a collection with a team | In **My parts**, choose **Create pack** or open a `.tsubunova-pack.zip` to select parts. In [MCP](../mcp/README.md), `tsubunova_export_pack` takes 1–24 project IDs, a pack name, creator and license. Use the editor to include any original WAVs. |
 | Add atmosphere to a scene | Layer rain and drifting petals, or try **Fault Line**. Orbit the rock as its cracks light up and it settles back into the dust. Rock and smoke previews now reuse a sorting buffer per view. Large scenes still depend on your GPU. |
+
+<a id="beams"></a>
+
+### Aim a laser or beam
+
+1. In **Parts → New effect → Lasers & beams**, choose **Helix Beam** and select **Apply**. To add a beam to an existing effect, use **Add a laser or beam** in the Layers toolbar.
+2. Change **Beam style**, **Thickness** and the two colors. In **Full → General**, set **Time to reach** to `0` for an instant laser or `0.2` for a visible extension. The beam holds until it fades.
+3. Select **Set XYZ endpoints**. Try **To Y** at `80` cm and **Arc height** at `45` cm, then drag to orbit. Both Z values are relative to **Base height**. Identical endpoints hide the beam. Duplicate the layer for a second beam.
+
+[Open Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam) for a layered example. Use the current source for local exports and MCP. Set the world target in your game with `SetTargetLocation`. Your game supplies the hit point.
 
 <a id="motion"></a>
 
