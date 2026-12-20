@@ -31,6 +31,7 @@ export function bindMaterials({layer,source,adding,el,button,refresh}) {
     },'material-sample');
     item.value=id;
     const icon=el('i');
+    icon.style.backgroundSize=materialNames.length*100+'% 200%';
     icon.style.backgroundPosition=(100*i/(materialNames.length-1))+'% '+(layer.motion==='rock'?'100%':'0%');
     item.append(icon,el('span','',label(id)));list.append(item);
   }

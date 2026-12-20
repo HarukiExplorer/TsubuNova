@@ -71,6 +71,67 @@ float water=(0.62+0.72*shade)*(0.13+0.19*warp+0.63*tide*tide);
 float gleam=pow(saturate(0.39+0.37*y-0.32*x-0.28*z+0.21*swell),8);
 float glitter=shine*(0.65*foam+0.68*pearl+1.45*gleam);
 return vec4(red*water+0.45*glitter,green*water+0.31*tide+0.88*glitter,blue*water+0.21+glitter,0.42+0.32*warp);`
+  },
+  corona:{
+    colors:['#49c6ff','#8964ff'],
+    body:`float edge=pow(1-incidence,3);
+float cloud=fbm(2.9*u+1.5*w+0.31*cos(phase),3.1*v-0.65*w+0.32*sin(phase));
+float ribbon=abs(sin(8*v+3*w+7*cloud+phase));
+float fringe=exp(-14*ribbon);
+float lace=exp(-13*abs(ribbon-0.24))*smoothstep(0.33,0.82,cloud);
+float haze=(0.12+0.59*cloud)*(0.28+shade);
+float power=shine*(edge*(1.3+1.68*cloud)+0.45*fringe+0.38*lace);
+float silver=shine*pow(1-incidence,10);
+return vec4(red*haze+0.19*power+silver,green*haze+0.78*power+silver,blue*haze+1.82*power+silver,0.12+0.82*edge+0.32*fringe+0.23*cloud);`
+  },
+  dissolve:{
+    colors:['#ff5327','#ffbd4c'],
+    body:`float field=fbm(3.9*u-1.85*w,3.6*v+2.17*w);
+float dust=noise(22*u+11*w,23*v-13*w);
+float wave=field+0.18*y+0.11*(dust-0.5)-0.54+0.38*cos(phase+0.42);
+float mask=smoothstep(-0.035,0.03,wave);
+float rim=shine*exp(-24*abs(wave));
+float fire=0.52*shine*exp(-6*abs(wave))*smoothstep(0.38,0.78,dust);
+float ash=(0.14+0.65*field+0.22*dust)*shade*(0.15+0.85*mask);
+return vec4(red*ash+3.6*rim+1.8*fire,green*ash+1.62*rim+0.26*fire,blue*ash+0.42*rim,0.84*mask+rim+fire);`
+  },
+  current:{
+    colors:['#12a891','#86fbce'],
+    body:`float eddy=fbm(2*u+1.5*w+0.16*sin(phase),2*v-0.73*w+0.18*cos(phase));
+float channel=7.3*v+3.8*w+6*eddy+0.6*sin(3*u+5*w+phase);
+float layer=27*u+8*w+sin(channel)*2;
+float streak=pow(0.5+0.5*sin(6*channel),9);
+float bead=pow(0.5+0.5*cos(layer-2*phase),5);
+float crest=pow(0.5+0.5*cos(channel+phase),3);
+float flux=shine*(0.74*crest+0.26)*(0.16+0.72*streak+2.58*streak*bead);
+float water=0.12+0.4*shade+0.25*crest;
+return vec4(red*water+0.62*flux,green*water+1.32*flux,blue*water+1.12*flux,0.42+0.83*flux);`
+  },
+  lattice:{
+    colors:['#b86bf7','#4c92f5'],
+    body:`float bend=0.65*sin(phase+2.1*w+3.4*v);
+float s=8.4*u+4*w+bend;
+float q=10*v-3*w+0.23*sin(phase+2*u);
+float p=abs(fract(s+0.5*floor(q))-0.5);
+float h=abs(fract(q)-0.5);
+float wire=max(exp(-23*(0.5-h)),exp(-23*(0.5-p)));
+float gate=0.5+0.5*sin(11*floor(s+0.5*floor(q))+7*floor(q)-phase);
+float hold=smoothstep(0.89,1,gate);
+float pulse=shine*(0.2+0.65*gate+0.8*hold)*wire;
+float dye=0.087+0.24*shade+0.41*hold;
+return vec4(red*dye+0.57*pulse,green*dye+0.92*pulse,blue*dye+1.48*pulse,0.12+0.51*hold+0.92*wire);`
+  },
+  nebula:{
+    colors:['#6422b5','#dc3b91'],
+    body:`float spiral=phase+2.5*w;
+float knot=fbm(2*u+1.68*w+0.45*cos(spiral),3*v-1.2*w+0.32*sin(spiral));
+float cloud=fbm(5*u+4*knot,5*v+3*w+3*knot);
+float vein=exp(-13*abs(0.5-cloud));
+float pin=pow(noise(72*u+41*w,81*v-27*w),17);
+float dust=shade*(0.12+2.1*knot*knot);
+float stars=shine*(5*pin+0.63*vein)*smoothstep(0.16,0.65,knot);
+float lightwave=1-incidence;
+return vec4(red*dust+0.81*stars,green*dust+0.64*stars+0.34*lightwave,blue*dust+1.28*stars+0.56*lightwave,0.38+0.46*knot+0.3*stars);`
   }
 };
 
@@ -87,6 +148,9 @@ export function materialSettings(id,mode,{detail=1,cycles=1,power=1}={}) {
   const scale=Number(detail.toFixed(3)),gain=Number(power.toFixed(3));
   const diffuse=rock?'0.17+0.93*light':'0.63+0.33*y-0.21*x+0.15*z';
   const intensity=rock?'glow*':'';
+  // Opaque meshes expose light, while shell programs can read the view
+  // angle directly. Keep the other materials byte-identical on reopen.
+  const angle=body.includes('incidence')?'float incidence='+(rock?'saturate(0.42+0.68*light+0.14*z)':'facing')+';\n':'';
   const shader=`float detail=${scale};
 float u=x*detail;
 float v=y*detail;
@@ -94,7 +158,7 @@ float w=z*detail;
 float phase=tau*t*${cycles};
 float shade=${diffuse};
 float shine=${intensity}${gain};
-${body}`;
+${angle}${body}`;
   return {shader,color,endColor};
 }
 export function withMaterial(layer,id,options={}) {
