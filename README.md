@@ -33,7 +33,7 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Try in the demo** · [Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam) · [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**In development** · Open an image and choose **Animate texture**, or orbit the **Corona** shader to see its rim light.
+**In development** · In **Full → Look**, pause on a beam or a moving emitter, pick **Surface mark → Water rings** and click **Add at playhead**. The mark stays at that point. Rotate it to fit a wall. It uses one editable layer and does not follow uneven terrain.
 
 [Build from parts](docs/guide.md#parts) · [Aim a laser or beam](docs/guide.md#beams) · [Animate layers and the camera](docs/guide.md#motion) · [Use images, meshes and shaders](docs/guide.md#art)<br>
 [Mix sound and share video](docs/guide.md#audio) · [Check quality and performance](docs/guide.md#quality) · [Export to a game](docs/guide.md#export) · [Save, share and use AI](docs/guide.md#share)
