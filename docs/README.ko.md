@@ -21,27 +21,15 @@ TsubuNova는 내 컴퓨터에서 실행됩니다. 생성형 AI, 코딩, API 키,
 
 WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어입니다. 화면 상단의 **English** 메뉴에서 한국어, 日本語, 简体中文으로 바꿀 수 있습니다. 작업하는 동안 터미널을 열어 두고 종료할 때 Ctrl+C를 누르세요.
 
-**[이온 게이트 체험하기](https://tsubunova-demo.h72067341.workers.dev/#beam)** · **빔 유형**을 **나선**에서 **펄스**로 바꾸고 [시작점과 끝점](guide.ko.md#beams)을 지정해 보세요. 웹 체험판과 최신 소스에서 레이저 및 빔 파츠 8개와 조합 예제 8개를 쓸 수 있습니다. v4.6.1 다운로드에는 아직 포함되지 않아 게임용 내보내기에는 최신 소스를 사용하세요.
-
-**발사**에서 ‘표적 옆 이동’을 32 cm, ‘표적 이동 속도 Y’를 60 cm/s로 설정하세요. ‘표적의 이동 위치 조준’을 켜면 빗나가던 발사체가 명중합니다. 궤적과 접촉 시점이 저장되며 실시간 충돌은 게임에서 처리합니다.
-
-[월광참](https://tsubunova-demo.h72067341.workers.dev/#blade)을 열고 회전 수를 음수로 바꾸면 반대로 휘두릅니다. **파츠 → 무기 잔상**에서 8가지 궤적과 조합 예제 8개를 사용해 보세요. 게임 내보내기에는 4.7 버전이 필요합니다.
-
-**트랙 → 게임 이벤트**에서 충전 구간을 반복하고 게임에서 `TriggerEvent("release")`를 호출해 발사하세요. 0.05초 이상인 구간을 내보내기 전에 미리 볼 수 있습니다.
-
-게임에서 매 프레임 `SetWeaponEndpoints(grip, tip)`에 손잡이와 검 끝 좌표를 전달하면 검을 따라 잔상이 생깁니다. 인스턴스당 최대 96개를 기록합니다.
-
-**파츠**에서 `ion-gate`를 검색하면 정확한 결과가 먼저 표시됩니다. 웹 데모의 **내보내기**에서 빔에 필요한 버전을 확인하세요. PC 버전의 **MCP → MCP 기능 확인**에 `tsubunova_capabilities`가 반환하는 `code`를 붙여 넣으세요. 이전 서버를 업데이트한 뒤 다시 연결하세요.
+**v4.7.0 새 기능** · [이온 게이트](https://tsubunova-demo.h72067341.workers.dev/#beam)에서 빔을 휘거나 [월광참](https://tsubunova-demo.h72067341.workers.dev/#blade)에서 베는 방향을 바꿔 보세요. **발사**에서 움직이는 표적을 조준할 수 있습니다. 전체 모드에서 [3D 핸들로 편집](guide.ko.md#beams)해 보세요.
 
 **편집기를 실행하셨나요?** 이 컴퓨터에서 예제를 열고 화면을 드래그해 시점을 돌려 보세요.
 
-[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam) · [Moon Cut](http://127.0.0.1:4317/#blade)
 
-**소재만 필요하신가요?** [조합 예제 88개를 한눈에 보세요](media/combinations.png). v4.6.1에서는 `index.ko.html`에서 고를 수 있는 [편집 가능한 작품 312개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)와 각각 64프레임으로 구성된 [투명 PNG 시트 72개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
+**소재만 필요하신가요?** [조합 예제 88개를 한눈에 보세요](media/combinations.png). v4.7.0에서는 `index.ko.html`에서 고를 수 있는 [편집 가능한 작품 344개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)와 각각 64프레임으로 구성된 [투명 PNG 시트 88개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
 
 [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)로 [다운로드한 파일을 확인](../CONTRIBUTING.md#verify-a-download)하세요. v4.6.1부터는 각 파일을 만든 GitHub Actions 워크플로와 소스 커밋도 확인할 수 있습니다.
-
-**v4.6.1 수정 사항** · 다운로드 버전의 [내보내기 → 플립북](guide.ko.md#export)에서 구간을 줄여 내보내면 `Atlas.json`에 `loop: false`가 기록됩니다. 전체 구간을 내보내면 프로젝트의 반복 설정이 유지됩니다.
 
 **[사용 가이드](guide.ko.md)** · [변경 기록](../CHANGELOG.md)
 
@@ -82,13 +70,7 @@ WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어
 | Godot 4.8 .NET | 재사용 가능한 3D 씬, 공간 셰이더 및 회전 미리 보기(.NET 10 SDK) | [Godot 안내](../godot/INSTALL.txt) |
 | 플립북 | 고정 시점의 투명 PNG 시트와 프레임 시간 정보가 담긴 JSON | [제작 가이드](guide.ko.md#export) |
 
-**발사**로 만든 궤적을 편집하고 **내보내기**에서 `ChargeComplete()`와 `Hit()` 연동을 확인하세요. 발사체를 마법진의 종료 시점에 연결하세요. 빗나가면 발사 이벤트만 있습니다.
-
-빔의 **3차 베지어 경로**에서 시작 Y를 60, 끝 Y를 −60으로 설정하고 카메라를 돌려 보세요. 게임에서 대상을 지정한 단독 빔은 직선으로 바뀝니다.
-
-**3D 변환**에서 레이어를 이동하거나 회전하고 경로까지 함께 확대할 수 있습니다. 연결된 연기는 상위 레이어를 따릅니다. 렌즈 마스크는 제외됩니다.
-
-전체 모드에서 **W**로 이동, **E**로 회전, **R**로 크기 조정, **P**로 경로를 편집하세요. 핸들을 드래그하고 Esc로 취소할 수 있습니다. 가이드는 내보내기에 포함되지 않습니다.
+`SetTargetLocation`으로 빔을 조준하거나 매 프레임 `SetWeaponEndpoints(grip, tip)`을 호출해 검의 움직임을 따라갑니다. **트랙 → 게임 이벤트**에서 구간 이름을 `release`로 지정하면 `TriggerEvent("release")`로 재생할 수 있습니다. 각 인스턴스는 무기 한 쌍의 위치 기록을 보관하며 명중 지점은 게임에서 지정합니다.
 
 ## 직접 편집할 수 있는 예제
 

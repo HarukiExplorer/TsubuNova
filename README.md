@@ -21,27 +21,15 @@ TsubuNova runs locally. Combine parts and edit examples offline, with no AI, cod
 
 Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+C to stop the server. The language menu switches between English, 日本語, 简体中文 and 한국어.
 
-**[Try Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam)** · Switch **Beam style** from **Helix** to **Pulse**, then [set the endpoints](docs/guide.md#beams). The web demo and current source include eight laser and beam parts and eight combinations. Use the source checkout for game exports. The v4.6.1 downloads predate beams.
-
-In **Cast**, set **Target offset** to 32 cm and **Target speed Y** to 60 cm/s. Turn on **Aim ahead of the target** to turn a miss into a hit. Export saves this trajectory and contact time. Your game still handles collisions.
-
-Open [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade) and reverse the swing with a negative turn value. **Parts → Weapon trails** adds eight editable sweeps and eight combinations. Game export needs the 4.7 build.
-
-Use **Tracks → Game events** to loop a charge until the game calls `TriggerEvent("release")`. Preview each range before export. A range must last at least 0.05 s.
-
-In the game, call `SetWeaponEndpoints(grip, tip)` each frame to follow a moving sword. Each instance keeps up to 96 samples.
-
-Search **Parts** for `ion-gate` to see the exact match first. **Export** in the demo lists the desktop version needed for beams. In **MCP → Check MCP features**, paste the `code` returned by `tsubunova_capabilities`. Reconnect older servers after updating.
+**New in v4.7.0** · Bend a beam in [Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam), reverse the swing in [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade), or press **Cast** to lead a moving target. Switch to Full mode and drag the 3D handles. [Try the controls](docs/guide.md#beams).
 
 **Already running the editor?** Open a sample on this computer and drag to orbit.
 
-[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam) · [Moon Cut](http://127.0.0.1:4317/#blade)
 
-**Just want the assets?** [Preview all 88 combinations](docs/media/combinations.png). The v4.6.1 archives contain [312 editable projects](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) with an offline `index.html` and [72 transparent PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
+**Just want the assets?** [Preview all 88 combinations](docs/media/combinations.png). The v4.7.0 archives contain [344 editable projects](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) with an offline `index.html` and [88 transparent PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
 
 [Verify your download](CONTRIBUTING.md#verify-a-download) with [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt). From v4.6.1, you can also check which GitHub Actions workflow and source commit produced each file.
-
-**Fixed in v4.6.1** · In the downloaded editor, choose [Export → Flipbook](docs/guide.md#export) and shorten the range. `Atlas.json` now sets `loop: false` for that clip. A full-length export keeps your project’s loop setting.
 
 **[Browse the guide](docs/guide.md)** · [All changes](CHANGELOG.md)
 
@@ -82,13 +70,7 @@ Choose **Export**. For a moving game camera, use an engine package to keep the e
 | Godot 4.8 .NET | Reusable 3D scene, spatial shader and orbit preview (.NET 10 SDK) | [Godot guide](godot/INSTALL.txt) |
 | Flipbook | Fixed-view RGBA PNG atlas with JSON frame timing | [Authoring guide](docs/guide.md#export) |
 
-Use **Cast**, edit a trail, then check **Export** for `ChargeComplete()` and `Hit()`. Keep the projectile linked to the end of the seal. A miss only has a launch event.
-
-Bend a beam in **Cubic Bézier path**. Set Start Y to 60 and End Y to −60, then orbit the view. Game targeting overrides a standalone beam with a straight line.
-
-In **3D transform**, move or tilt a layer and scale its entire path. Linked gas follows its parent. Camera lens masks use the original view controls.
-
-In Full mode, use **W** to move, **E** to rotate, **R** to scale or **P** to drag path controls. Drag a handle, or press Esc to cancel. The guides stay out of exports.
+Call `SetTargetLocation` to aim a beam or `SetWeaponEndpoints(grip, tip)` each frame to follow a blade. In **Tracks → Game events**, name a range `release` and play it with `TriggerEvent("release")`. Each player keeps one weapon history. Your game supplies the hit point.
 
 ## Examples you can edit
 

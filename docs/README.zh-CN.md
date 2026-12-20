@@ -21,27 +21,15 @@ TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需�
 
 请使用支持 WebGL 2 的浏览器。默认界面为英文。点击顶部的 **English** 可切换到简体中文、日本語或 한국어。编辑时保持终端开启，按 Ctrl+C 停止服务。
 
-**[试用离子门](https://tsubunova-demo.h72067341.workers.dev/#beam)** · 将**光束样式**从**螺旋**切换到**脉冲**，再[设置起点和终点](guide.zh-CN.md#beams)。网页版和最新源码提供 8 个激光与光束部件以及 8 个组合示例。v4.6.1 下载版尚未包含这些内容，导出到游戏引擎请使用最新源码。
-
-在**发射**中，将「目标横向偏移」设为 32 cm，「目标横向速度 Y」设为 60 cm/s。开启「预判目标位置」让原本射偏的弹道命中。导出会保留轨迹和接触时间，实时碰撞由游戏处理。
-
-打开[月光斩](https://tsubunova-demo.h72067341.workers.dev/#blade)，将转数设为负数即可反向挥动。在**部件 → 武器拖尾**中试用 8 种挥动轨迹，另有 8 个组合示例。游戏导出需要 4.7 版。
-
-在**轨道 → 游戏事件**中将蓄力区间设为循环，从游戏调用 `TriggerEvent("release")` 即可发射。区间至少 0.05 秒，可在导出前预览。
-
-在游戏中每帧调用 `SetWeaponEndpoints(grip, tip)`，拖尾就会跟随剑的实际动作。每个实例最多保留 96 个采样点。
-
-在**部件**中搜索 `ion-gate`，精确匹配会排在最前。网页演示的**导出**会提示光束所需的桌面版本。在桌面版的 **MCP → 检查 MCP 功能**中粘贴 `tsubunova_capabilities` 返回的 `code`。更新旧服务器后请重新连接。
+**v4.7.0 新功能** · 在[离子门](https://tsubunova-demo.h72067341.workers.dev/#beam)中弯曲光束，在[月光斩](https://tsubunova-demo.h72067341.workers.dev/#blade)中反转挥刀方向，或在**发射**中瞄准移动目标。切换到完整模式，试试[拖动 3D 手柄](guide.zh-CN.md#beams)。
 
 **已启动编辑器？** 在本机打开示例，拖动画面旋转视角。
 
-[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam) · [Moon Cut](http://127.0.0.1:4317/#blade)
 
-**只需要素材？** [预览全部 88 个组合示例](media/combinations.png)。v4.6.1 提供 [312 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [72 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
+**只需要素材？** [预览全部 88 个组合示例](media/combinations.png)。v4.7.0 提供 [344 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [88 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
 
 使用 [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt) [校验下载文件](../CONTRIBUTING.md#verify-a-download)。从 v4.6.1 开始，还可验证每个文件的构建来源，包括 GitHub Actions 工作流和源代码提交。
-
-**v4.6.1 修复** · 在下载版中选择[导出 → 序列图集](guide.zh-CN.md#export)，缩短导出范围后，`Atlas.json` 会写入 `loop: false`。导出完整时间轴时仍沿用项目的循环设置。
 
 **[使用指南](guide.zh-CN.md)** · [更新日志](../CHANGELOG.md)
 
@@ -82,13 +70,7 @@ TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需�
 | Godot 4.8 .NET | 可复用的 3D 场景、空间着色器和环绕预览（.NET 10 SDK） | [Godot 指南](../godot/INSTALL.txt) |
 | 序列图集 | 固定视角的透明 PNG 图集和 JSON 帧时间信息 | [制作指南](guide.zh-CN.md#export) |
 
-用**发射**创建效果，编辑尾迹后在**导出**中检查 `ChargeComplete()` 和 `Hit()`。请将弹体连接到法阵结束事件。未命中时只有发射事件。
-
-在光束的**三次贝塞尔路径**中将起点侧 Y 设为 60、终点侧 Y 设为 −60，旋转视角查看效果。游戏内指定目标的独立光束仍为直线。
-
-在 **3D 变换**中平移、旋转图层或连同路径一起缩放。跟随的烟雾随父图层移动。镜头遮罩除外。
-
-在完整模式中按 **W** 移动、**E** 旋转、**R** 缩放、**P** 编辑路径。拖动控制柄，按 Esc 取消。辅助线不会被导出。
+用 `SetTargetLocation` 瞄准光束，或每帧调用 `SetWeaponEndpoints(grip, tip)` 跟随刀刃。在**轨道 → 游戏事件**中将一段时间命名为 `release`，然后用 `TriggerEvent("release")` 播放。每个实例保留一组武器轨迹，命中位置由游戏提供。
 
 ## 可以直接编辑的示例
 

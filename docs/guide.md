@@ -33,13 +33,31 @@ You can mix categories. Each project has room for 24 layers and 8,192 particles.
 
 <a id="beams"></a>
 
-### Aim a laser or beam
+### Bend a beam, swing a blade or follow a target
 
 1. In **Parts → New effect → Lasers & beams**, choose **Helix Beam** and select **Apply**. To add a beam to an existing effect, use **Add a laser or beam** in the Layers toolbar.
 2. Change **Beam style**, **Thickness** and the two colors. In **Full → General**, set **Time to reach** to `0` for an instant laser or `0.2` for a visible extension. The beam holds until it fades.
 3. Select **Set XYZ endpoints**. Try **To Y** at `80` cm and **Arc height** at `45` cm, then drag to orbit. Both Z values are relative to **Base height**. Identical endpoints hide the beam. Duplicate the layer for a second beam.
 
-[Open Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam) for a layered example. Use the current source for local exports and MCP. Set the world target in your game with `SetTargetLocation`. Your game supplies the hit point.
+Open [Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam) in the demo or in the downloaded editor. For game exports and MCP, use v4.7.0 or later. Call `SetTargetLocation` with the hit point from your game.
+
+Use **Cast**, edit a trail, then check **Export** for `ChargeComplete()` and `Hit()`. Keep the projectile linked to the end of the seal. A miss only has a launch event.
+
+Bend a beam in **Cubic Bézier path**. Set Start Y to 60 and End Y to −60, then orbit the view. Game targeting overrides a standalone beam with a straight line.
+
+In **3D transform**, move or tilt a layer and scale its entire path. Linked gas follows its parent. Camera lens masks use the original view controls.
+
+In Full mode, use **W** to move, **E** to rotate, **R** to scale or **P** to drag path controls. Drag a handle, or press Esc to cancel. The guides stay out of exports.
+
+In **Cast**, set **Target offset** to 32 cm and **Target speed Y** to 60 cm/s. Turn on **Aim ahead of the target** to turn a miss into a hit. Export saves this trajectory and contact time. Your game still handles collisions.
+
+Open [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade) and reverse the swing with a negative turn value. **Parts → Weapon trails** adds eight editable sweeps and eight combinations. Use v4.7.0 or later for game exports.
+
+Use **Tracks → Game events** to loop a charge until the game calls `TriggerEvent("release")`. Preview each range before export. A range must last at least 0.05 s.
+
+In the game, call `SetWeaponEndpoints(grip, tip)` each frame to follow a moving sword. Each instance keeps up to 96 samples.
+
+Search **Parts** for `ion-gate` to see the exact match first. **Export** in the demo lists the desktop version needed for beams. In **MCP → Check MCP features**, paste the `code` returned by `tsubunova_capabilities`. Reconnect older servers after updating.
 
 <a id="motion"></a>
 

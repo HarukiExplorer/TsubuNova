@@ -21,27 +21,15 @@ TsubuNova は自分のPCで動きます。パーツの組み合わせや作例�
 
 WebGL 2 対応ブラウザを使用してください。初期表示は英語です。画面上部の **English** から日本語・简体中文・한국어 に切り替えられます。作業中はターミナルを開いたままにし、終了するときは Ctrl+C を押します。
 
-**[イオンゲートを試す](https://tsubunova-demo.h72067341.workers.dev/#beam)** · **ビームの種類** を **螺旋** から **パルス** に変え、[始点と終点を指定](guide.ja.md#beams)してみましょう。レーザー・ビームの8パーツと8作例はWeb体験版と最新のソースで使えます。v4.6.1の配布版には含まれないため、ゲーム用の書き出しには最新のソースをお使いください。
-
-**発射** で「標的の横ずれ」を32 cm、「標的の横移動速度 Y」を60 cm/sに設定し、「標的の移動先を狙う」を有効にすると、外れた弾が命中する様子を確認できます。軌道と接触時刻を書き出し、実行時の衝突はゲーム側で判定します。
-
-[月光斬](https://tsubunova-demo.h72067341.workers.dev/#blade)で回転数を負にすると、逆向きに振れます。**パーツ → 武器の残像** に8種類の軌道を追加し、組み合わせ例も8件用意しました。ゲーム向け書き出しには4.7版が必要です。
-
-**トラック → ゲームイベント** で詠唱区間をループし、ゲーム側から `TriggerEvent("release")` で発射に切り替えられます。0.05秒以上の区間を設定し、書き出す前に試せます。
-
-ゲーム内では毎フレーム `SetWeaponEndpoints(grip, tip)` に柄と切っ先の位置を渡すと、剣の動きに残像が追従します。履歴は1インスタンスあたり最大96点です。
-
-**パーツ** で `ion-gate` を検索すると完全一致が先頭に出ます。Web 体験版の **書き出し** でビームに必要な版を確認できます。PC 版の **MCP → MCP の機能を確認** に `tsubunova_capabilities` が返す `code` を貼り付けてください。古いサーバーは更新後に再接続します。
+**v4.7.0 の新機能** · [イオンゲート](https://tsubunova-demo.h72067341.workers.dev/#beam)でビームを曲げ、[月光斬](https://tsubunova-demo.h72067341.workers.dev/#blade)で斬撃の向きを変えられます。**発射** では動く標的を狙えます。フルモードに切り替えて[3Dハンドルでの編集](guide.ja.md#beams)を試してください。
 
 **エディターを起動済みの方へ**　このPCで作例を開き、ドラッグして視点を回してみてください。
 
-[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam) · [Moon Cut](http://127.0.0.1:4317/#blade)
 
-**素材だけ使いたいときは？** [88作例の一覧](media/combinations.png)から探せます。v4.6.1の配布物には、`index.ja.html` から選べる[編集用プロジェクト312件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)と[各64コマの透過PNGシート72件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)があります。
+**素材だけ使いたいときは？** [88作例の一覧](media/combinations.png)から探せます。v4.7.0の配布物には、`index.ja.html` から選べる[編集用プロジェクト344件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)と[各64コマの透過PNGシート88件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)があります。
 
 [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt) を使って[ダウンロードしたファイルを確認](../CONTRIBUTING.md#verify-a-download)できます。v4.6.1 からは、各ファイルを作成した GitHub Actions のワークフローと元のコミットも検証できます。
-
-**v4.6.1 の修正** · ダウンロード版の[書き出し → フリップブック](guide.ja.md#export)で範囲を短くすると、`Atlas.json` に `loop: false` が記録されます。全範囲を書き出すと、作品のループ設定がそのまま使われます。
 
 **[使い方ガイド](guide.ja.md)** · [変更履歴](../CHANGELOG.md)
 
@@ -82,13 +70,7 @@ WebGL 2 対応ブラウザを使用してください。初期表示は英語で
 | Godot 4.8 .NET | 再利用できる 3D シーン、空間シェーダー、回転プレビュー（.NET 10 SDK） | [Godot 向けガイド](../godot/INSTALL.txt) |
 | フリップブック | 視点を固定した透過 PNG シートと再生情報の JSON | [制作ガイド](guide.ja.md#export) |
 
-**発射** で作成した軌跡を編集し、**書き出し** で `ChargeComplete()` と `Hit()` の連動を確認できます。発射体は魔法陣の終了につないでください。外れた場合は発射のみ有効です。
-
-ビームの **3次ベジェ軌道** で始点側 Y を 60、終点側 Y を −60 にしてカメラを回すと、S 字の軌道が見えます。ゲーム内で目標を指定した単独ビームは直線になります。
-
-**3D 変形** でレイヤーを移動・回転し、軌道ごと拡大縮小できます。追従中の煙は親に合わせて動きます。レンズマスクは対象外です。
-
-フルモードで **W** は移動、**E** は回転、**R** は拡大縮小、**P** は軌道編集です。ハンドルをドラッグし、途中でやめるときは Esc を押します。ガイドは書き出されません。
+`SetTargetLocation` でビームの照準を合わせ、`SetWeaponEndpoints(grip, tip)` で毎フレーム剣の位置を渡せます。**トラック → ゲームイベント** で区間に `release` と名付けると `TriggerEvent("release")` で再生できます。武器の履歴は1インスタンスに1組です。命中位置はゲーム側で指定します。
 
 ## 自分で編集できるサンプル
 
