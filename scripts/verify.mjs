@@ -12,6 +12,7 @@ import { kernel } from '../web/renderer.mjs';
 import {rockStarter,shaderPlan} from '../web/shader.mjs';
 import {editProject} from '../web/edit-commands.mjs';
 import {buildShot} from '../web/action.mjs';
+import {materialStudy} from '../web/materials.mjs';
 import {composeParts} from '../web/parts.mjs';
 import {beamFixture,colliderFixture,forceFixture,spatialFixture,textureFixture} from '../test/fixtures.mjs';
 const ore=spatialFixture();
@@ -53,6 +54,11 @@ const solid=structuredClone(imported);
 delete solid.layers[1].shader;
 solid.look.rig=illuminated.look.rig;
 const projects=[textureFixture(),buildShot({element:'storm'}).project,textureFixture("plane"),textureFixture("petals"),imported,solid,ore,...presets,...examples,profiles,grids,bezier,hidden,beamFixture(),forceFixture(),colliderFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
+for(const surface of ['shell','petals','plane']) {
+  const rim=materialStudy('corona');rim.name+=' '+surface;
+  Object.assign(rim.layers[0],{surface,depth:.8});
+  projects.push(rim);
+}
 const curved=buildShot().project;
 Object.assign(curved.layers[2].travel,{outY:65,inX:8,inY:-42,inZ:22});
 const tube=beamFixture();

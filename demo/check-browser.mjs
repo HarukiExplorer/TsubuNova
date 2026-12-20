@@ -1,5 +1,6 @@
 // Exercise the actual public bundle in an isolated Chrome profile on CI.
 import assert from 'node:assert/strict';
+import {materialNames} from '../web/materials.mjs';
 import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
@@ -153,7 +154,9 @@ try {
   await page.click('#add-shader');
   await page.waitForSelector('#apply-shader:enabled');
   const originalShader=await page.inputValue('#source');
-  assert.equal(await page.locator('.material-sample').count(),5);
+  assert.equal(await page.locator('.material-sample').count(),materialNames.length);
+  await page.click('.material-sample[value=corona]');
+  assert.match(await page.inputValue('#source'),/incidence=facing/);
   await page.click('.material-sample[value=liquid]');
   await page.locator('#material-detail').press('ArrowRight');
   assert.match(await page.inputValue('#source'),/float detail=1.05/);

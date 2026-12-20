@@ -171,6 +171,7 @@ test/elevenlabs.test.mjs
 test/events.test.mjs
 test/export-cost.test.mjs
 test/export-memo.test.mjs
+test/facing.test.mjs
 test/fixtures.mjs
 test/flipbook-loop.test.mjs
 test/forces.test.mjs
