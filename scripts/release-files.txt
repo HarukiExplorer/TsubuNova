@@ -6,6 +6,7 @@
 .github/workflows/owner-review.yml
 .gitignore
 AGENTS.md
+CHANGELOG.md
 CONTRIBUTING.md
 LICENSE
 README.md
@@ -39,6 +40,10 @@ docs/README.ja.md
 docs/README.ko.md
 docs/README.zh-CN.md
 docs/authoring.md
+docs/guide.ja.md
+docs/guide.ko.md
+docs/guide.md
+docs/guide.zh-CN.md
 docs/media/astral-bloom.gif
 docs/media/astral-views.png
 docs/media/combinations.png
