@@ -36,9 +36,9 @@ test('The preset strip contains a distinct visible tile for every card',()=>{
 });
 
 test('All local parts have unique editable data, translations, rendered tiles and 3D surface defaults',()=>{
-  assert.equal(parts.length,312);
+  assert.equal(parts.length,328);
   assert.equal(new Set(parts.map(p=>p.id)).size,parts.length);
-  assert.equal(new Set(parts.map(p=>p.group)).size,23);
+  assert.equal(new Set(parts.map(p=>p.group)).size,24);
   const unique=new Set();
   const png=readFileSync(new URL('../web/parts.png',import.meta.url));
   const {columns,rows,width,height}=partAtlas;
@@ -76,9 +76,9 @@ test('All local parts have unique editable data, translations, rendered tiles an
 test('Every new part has an editable example, with distinct shapes or motion beyond a palette swap',()=>{
   const examples=new Set(parts.flatMap(p=>p.recipe?.map(item=>item.id)??[]));
   const designs=new Set();
-  for(const group of ['healing','status','travel','tech','ocean','festival','alchemy','rhythm']) {
+  for(const group of ['healing','status','travel','tech','ocean','festival','alchemy','rhythm','beams']) {
     const elements=parts.filter(p=>p.group===group);
-    assert.equal(elements.length,15,group);
+    assert.equal(elements.length,group==='beams'?8:15,group);
     for(const {id} of elements) assert.ok(examples.has(id),id);
   }
   for(const {id,recipe} of parts) {
@@ -93,7 +93,7 @@ test('Every new part has an editable example, with distinct shapes or motion bey
 test('Each recipe can be rebuilt from its independently editable parts',()=>{
   const catalog=listParts();
   const recipes=catalog.filter(p=>p.group==='recipes');
-  assert.equal(recipes.length,72);
+  assert.equal(recipes.length,80);
   for(const {id,recipe,name} of recipes) {
     assert.ok(recipe.length>=3&&recipe.every(item=>catalog.some(p=>p.id===item.id&&!p.recipe)));
     const grouped=composeParts([{id}],{name});

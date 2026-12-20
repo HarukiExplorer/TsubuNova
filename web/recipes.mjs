@@ -200,5 +200,31 @@ export const recipes=[
     use('pendulum-dial',{scale:.82}),use('tap-flash',{start:.75,lift:16,scale:.91}),use('offbeat-stars',{scale:1.08})),
   recipe('encore',1.06,
     use('stereo-bands',{scale:1.1}),use('mirror-ball',{scale:.61,lift:15}),
-    use('kick-rings',{lift:-37}),use('triple-bloom',{start:.29,scale:1.11}))
+    use('kick-rings',{lift:-37}),use('triple-bloom',{start:.29,scale:1.11})),
+
+  // Each laser or beam also has an editable, three-part example.
+  recipe('ruby-sight',1.23,
+    use('crimson-laser',{intensity:1.6,start:.3}),use('radar-sweep',{scale:.72,hue:-113,speed:1.5,intensity:.51}),
+    use('tracking-dots',{scale:.83,hue:-115,speed:1.5,intensity:.74})),
+  recipe('ion-gate',1.24,
+    use('helix-beam',{start:.41,scale:1.08}),use('portal-rim',{scale:.69,speed:1.6}),
+    use('warp-streaks',{intensity:.68,scale:.84})),
+  recipe('violet-reactor',.92,
+    use('plasma-beam',{start:.18}),use('static-globe',{scale:.62,hue:103,intensity:.77,speed:.8}),
+    use('stardust',{hue:60,scale:.85,intensity:.62,speed:1.15})),
+  recipe('solar-accelerator',1.1,
+    use('pulse-rail',{start:.35,speed:.81,scale:1.12}),use('clockwork-rim',{scale:.59,speed:1.6,intensity:.75}),
+    use('fuse-sparks',{scale:.63,start:.44,intensity:.72})),
+  recipe('dawn-strike',.87,
+    use('orbital-lance',{start:.36}),use('rune-halo',{lift:-84,speed:2,scale:.66,intensity:.78}),
+    use('frost-rays',{start:.52,hue:-154,lift:-85,scale:.62,intensity:1.21,speed:1.42})),
+  recipe('neon-duel',.88,
+    use('crossfire-lasers',{start:.13}),use('kick-rings',{scale:.8,intensity:.73}),
+    use('spark-burst',{scale:.74,start:.34,intensity:.67})),
+  recipe('spring-bridge',1.42,
+    use('jade-arc',{start:.25}),use('ripple-basin',{lift:-22,hue:-54,speed:1.4}),
+    use('rising-dew',{intensity:.63,scale:.9,speed:1.4})),
+  recipe('spectrum-drive',1.17,
+    use('prism-cannon',{start:.4}),use('prism-seal',{scale:.73,speed:1.5,intensity:.75}),
+    use('magenta-sparks',{start:.29,scale:.74,intensity:.54}))
 ];

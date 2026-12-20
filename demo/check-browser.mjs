@@ -79,7 +79,7 @@ try {
   await page.clock.resume();
   await page.click('#parts');
   await page.waitForSelector('.part-tile');
-  assert.equal(await page.locator('.part-tile').count(),312);
+  assert.equal(await page.locator('.part-tile').count(),328);
   await page.selectOption('#parts-filters','recipes');
   await page.fill('#part-search','silk-bloom');
   await page.click('[data-part="moon-garden"] .part-tile');
@@ -88,6 +88,11 @@ try {
   await page.click('#parts-cancel');
   await page.click('#parts');
   await page.click('#parts-mode [value="new"]');
+  await page.selectOption('#parts-filters','beams');
+  assert.equal(await page.locator('.part-tile:visible').count(),8);
+  await page.fill('#part-search','螺旋ビーム');
+  assert.equal(await page.locator('.part-tile:visible').count(),1);
+  await page.fill('#part-search','');
   await page.selectOption('#parts-filters','ocean');
   assert.equal(await page.locator('.part-tile:visible').count(),15);
   await page.selectOption('#parts-filters','recipes');
