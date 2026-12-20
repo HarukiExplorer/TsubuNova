@@ -86,8 +86,10 @@ jobs:
       - name: Compare native and WASM simulations and baked volumes (C# on Windows)
         if: (matrix.os == 'ubuntu-latest' && matrix.node == 22) || (matrix.os == 'windows-latest' && matrix.node == 24)
         run: npm run verify
+      # Run the six-view render pass in parallel with the static demo
+      # tests on Node 24. Both Linux matrix cells are required on PRs.
       - name: Check part visibility from six directions
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
         run: npm run verify:parts
       - run: npm run check:release
       - run: npm run package
