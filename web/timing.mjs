@@ -111,6 +111,8 @@ export function timeline(layers) {
     if(follows(l)) {
       if(!spatial(l)||!spatial(p)) throw Error(tr('timing.pair'));
       for(const key of ['radius','height','offset','gravity','life']) out[key]=p[key];
+      if(p.pose) out.pose=p.pose;
+      else delete out.pose;
       if(l.motion==='volume'&&p.motion==='rock') out.obstacle=p.size;
       const progress=p.keys?.filter(k=>k.channel==='progress')??[];
       if(progress.length) out.keys=[...(l.keys??[]),...progress];

@@ -1,3 +1,4 @@
+import {canPose,poseSchema} from './pose.mjs';
 import {castRoles} from './cast.mjs';
 import {motionId,shapeId,profileId,choices,runtime,scalarFields,defaultLook} from './runtime-schema.mjs';
 import {formats} from './formats.mjs';
@@ -111,7 +112,7 @@ localKey.ease.enum.push('bezier');
 localKey.handles={type:'array',items:{type:'integer',minimum:0,maximum:100},minItems:4,maxItems:4,
   description:'Required only for bezier. Outgoing segment controls x1, y1, x2, y2 in percent.'};
 schema.properties.effectId={type:'string',pattern:effectPattern,description:'Stable game ID. Pin before renaming or updating an exported effect.'};
-Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,
+Object.assign(schema.properties.layers.items.properties,{group:name,locked:bool,pose:poseSchema,
   castRole:{type:'string',enum:[...castRoles],description:'Binding authored by the Cast tool. Independent layer copies omit this role.'},
   tessellation:{type:'string',enum:Object.keys(surfaceGrids),description:'Mesh density on untextured curved wave and shader layers. Auto uses the project LOD range.'},
   travel:{...object(Object.fromEntries(travelKeys.map(k=>[k,{type:'number',minimum:-1000,maximum:1000}]))),
@@ -205,6 +206,7 @@ export function validatedSnapshot(p) {
   const spatial=p.layers.filter(l=>['rock','volume','debris'].includes(l.motion));
   if(spatial.length>runtime.MaxSpatial) throw Error(tr('project.spatial'));
   if(p.layers.some(l=>l.motion==='beam'&&l.count!==1)) throw Error(tr('beam.single'));
+  if(p.layers.some(l=>l.pose&&!canPose(l))) throw Error(tr('pose.lens'));
   if(p.layers.some(l=>l.travel&&!carriesTravel(l))) throw Error(tr('travel.invalid'));
   const textures=p.layers.filter(l=>l.texture!==undefined);
   if(textures.length>textureLimit) throw Error(tr('tex.count'));
@@ -277,8 +279,8 @@ export function requestText(prompt,base,custom=false,targets) {
       handles?{...key,ease:'smooth'}:key)}:l)};
   }
   // Local artwork is retained by mergeEdit. Keep mesh and image bytes out of prompts.
-  if(base?.layers.some(l=>l.mesh||l.texture||l.tessellation||l.physics?.collider||l.castRole))
-    base={...base,layers:base.layers.map(({mesh,texture,tessellation,castRole,...layer})=>{
+  if(base?.layers.some(l=>l.mesh||l.texture||l.tessellation||l.physics?.collider||l.castRole||l.pose))
+    base={...base,layers:base.layers.map(({mesh,texture,tessellation,castRole,pose,...layer})=>{
       if(!layer.physics?.collider) return layer;
       const {collider,...physics}=layer.physics;
       return {...layer,physics};
