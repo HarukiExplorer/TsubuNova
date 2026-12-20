@@ -208,7 +208,7 @@ export function composeParts(items,{base,name,replaceIndex,custom,grouped=false}
         l.life=+(l.life/speed).toFixed(6);
         if(l.delay) l.delay=+(l.delay/speed).toFixed(6);
         if(l.linger) l.linger=+(l.linger/speed).toFixed(6);
-        if(l.motion==='beam') l.trail=Math.min(limits.trail[2],+(l.trail/speed).toFixed(6));
+        if(l.motion==='beam'||l.motion==='blade') l.trail=Math.min(limits.trail[2],+(l.trail/speed).toFixed(6));
       }
       if(hue) for(const key of ['color','endColor']) l[key]=rotateHue(l[key],hue);
       if(l.trigger>=0) l.trigger+=first;

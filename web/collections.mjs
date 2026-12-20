@@ -600,3 +600,30 @@ beams('prism-cannon',308,.85,
       travel:{x:-115,y,z,toX:99,toY:0,toZ:0,lift:-z*.45}})),
   burst('ffffee 3ebeff',98,49,54,.87,{delay:.42,trail:.14,size:1.4,
     travel:{x:99,y:0,z:0,toX:99,toY:0,toZ:0,lift:0}}));
+
+// A sweep is a strip between the moving grip and tip. Each entry has a
+// different swing path, so hue changes alone never create another part.
+const blades=pack('blades');
+const sweep=(name,palette,shape,turns,height,opts={})=>
+  l(name,'blade',palette,{shape,turns,height,radius:98,life:1.1,trail:.44,glow:1.75,...opts});
+blades('silver-fang',272,.67,
+  sweep('Slash','dafdff 1474ff','spark',.65,72,{gravity:-155,spread:.91,trail:.53}));
+blades('ember-cleave',290,.68,
+  sweep('Cleave','fff382 fd2306','mist',-.66,-142,{size:6.1,spread:.89,gravity:45}));
+blades('jade-sickle',268,.73,
+  sweep('Hook','aaffcd 02be74','star',.73,46,{radius:105,trail:.59,spread:.52,gravity:122}));
+blades('violet-feint',265,.66,
+  sweep('Pulse','ffccf9 8b17ec','shard',-.77,-106,{size:4.1,spread:.97,gravity:108}));
+blades('twin-fangs',307,.72,
+  sweep('North','86e4ff 145aff','spark',.54,155,{trail:.57,offset:0}),
+  sweep('South','ffdbef ff177e','star',-.53,154,{delay:.04,trail:.53,offset:-3}));
+blades('gale-wheel',280,.87,
+  sweep('Wheel','bffefa 148be4','star',1.27,-26,{radius:95,life:1.53,trail:.71,spread:.38,gravity:-29}),
+  sweep('Echo','efffff 23ddee','mist',1.27,-26,{radius:69,delay:.12,life:1.53,trail:.56,spread:.64,size:2.4}));
+blades('dusk-scythe',314,.86,
+  sweep('Blade','fa95ee 5a06e7','mist',.86,-165,{radius:113,gravity:99,life:1.4,trail:.68,spread:.48,glow:2.45}),
+  sweep('Rim','ffc1fe e63293','spark',.86,-165,{radius:121,gravity:99,life:1.4,trail:.54,spread:.12,size:2}));
+blades('sun-combo',294,.96,
+  sweep('First','ffffd0 ff5813','shard',.46,113,{size:3.5,life:1,trail:.52}),
+  sweep('Second','fffbc7 ff9713','spark',-.57,-117,{delay:.31,life:1,trail:.56}),
+  sweep('Third','ffe6a4 ff3412','star',.63,-3,{radius:93,delay:.56,life:.95,trail:.37}));
