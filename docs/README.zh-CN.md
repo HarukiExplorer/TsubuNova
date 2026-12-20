@@ -33,7 +33,7 @@
 
 **在线试用** · [离子门](https://tsubunova-demo.h72067341.workers.dev/#beam) · [月光斩](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**开发版** · 在下载版的**导出 → 序列图集**中统一裁剪所有帧的透明边距。中心保持固定，最终尺寸见 `Atlas.json`。
+**开发版** · 将粒子图层切换为**立体汇聚**，半径与高度设为 80 cm，拖尾设为 0.2 秒。旋转视角观察粒子汇入同一中心。每次只播放一次，需要再次播放时请重播。
 
 [用部件搭建特效](guide.zh-CN.md#parts) · [调整激光或光束的方向](guide.zh-CN.md#beams) · [为图层和相机设置动画](guide.zh-CN.md#motion) · [使用图像、模型和着色器](guide.zh-CN.md#art)<br>
 [混合音效并制作视频](guide.zh-CN.md#audio) · [检查画质与性能](guide.zh-CN.md#quality) · [导出到游戏](guide.zh-CN.md#export) · [保存、分享和使用 AI](guide.zh-CN.md#share)

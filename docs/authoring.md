@@ -386,6 +386,12 @@ Supported files are PNG, JPEG, WebP and browser-decodable MP4, WebM or MOV video
 
 Motion is an estimate of the visible center of light on the X/Z plane. It starts at the local origin and replaces the selected travel path with a cubic curve. The camera, background or several moving objects can skew the trace. Aim the path in 3D with the handles after applying. Motion needs at least four visible samples and detectable displacement. Cast rigs, beams, blades and layers without independent travel keep their paths. No depth or source audio is extracted.
 
+## Gather energy in 3D
+
+Choose **3D gathering** on a particle layer. For a slow wind-up use a lifetime of 1.5 s, 130 sparks, radius and height of 80 cm, 1.2 turns, spread 0.9 and a trail of 0.2 s. Negative turns reverse the spiral. A low spread flattens it toward a disc. Gravity bends the path between its endpoints. The emitter can move along a curve while the particles gather. A looping game event can hold the charge beyond one lifetime. The existing gravitational lens retains its optical projection.
+
+Pair the charge with **Lightning** on a second layer. Give the fork a nonzero trail. Each branch fades to a fine point while the core stays bright near the trunk. Tilt the layer and inspect it from above to judge the spread.
+
 ## Draw with your own image
 
 Open or drop a still PNG, WebP or simple SVG. Try a bold glyph on a transparent background. Drag the preview and pick a shell for a rounded shape, petals for a moving fold, or a plane for a flat mark. Select **Original**, **Scan** or **Ember**, then apply. On a shader layer, **Load PNG, WebP or SVG** can also replace a drawing. Use **Keep material** to retain a custom shader. Removing the image resets the shader, so use Undo to bring both back.
