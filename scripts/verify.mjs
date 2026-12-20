@@ -98,7 +98,11 @@ shifted.layers[3].travel.toZ+=1;
 projects.push(shifted);
 projects[1].effectId='chain_arc-01';
 projects[1].markers=[{name:'A',time:.1,cue:{id:'charge',end:.4,loop:true}},
-  {name:'B',time:.5,cue:{id:'release',end:1.25,loop:false}}];
+  {name:'B',time:.5,cue:{id:'release',end:1.25,loop:false}},
+  {name:'C',time:.4,cue:{id:'splash',end:.7,loop:false}}];
+projects[1].skill={seconds:2,intensity:2,radius:1.25,volume:.8,routes:{
+  charge:'charge',release:'release',hit:'splash',guard:'release',ground:'splash',cancel:'splash'
+}};
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});
 writeFileSync('.build/TsubuNovaLibrary.h',library(projects));
