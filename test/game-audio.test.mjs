@@ -4,6 +4,7 @@ import {exportPackage,planExport} from '../lib/export.mjs';
 import {soundBank} from '../lib/game-audio.mjs';
 import {gameSettings,gameBytes,gamePcm} from '../web/game-sound.mjs';
 import {editProject} from '../web/edit-commands.mjs';
+import {skillSample} from '../web/skill-samples.mjs';
 import {buildShot} from '../web/action.mjs';
 import {mixSound,waveBuffer} from '../web/mix.mjs';
 import {presets} from '../web/presets.mjs';
@@ -68,6 +69,20 @@ test('Spatial game assets match the mixed soundtrack, Cast event offsets and man
     assert.ok(out.manifest.files[clip.file]);
     for(const [key,value] of off.files)
       if(!['TsubuNova.manifest.json','README.txt','Framing.cs'].includes(key)) assert.deepEqual(out.files.get(key),value);
+  }
+});
+
+test('skill bindings select the same named 48 kHz segment across game packages',()=>{
+  const p=skillSample('thunder-lance');
+  p.skill.routes.guard='ground';
+  for(const engine of ['unreal','unity','godot']) {
+    const out=render([p],spatial,engine);
+    const {events}=sheet(out).clips[0];
+    assert.deepEqual(events.skill,p.skill);
+    const ground=events.named.find(c=>c.id===events.skill.routes.guard);
+    assert.equal(ground.startSample,frames(p.markers[4].time));
+    assert.equal(ground.endSample,frames(p.markers[4].cue.end));
+    assert.match(out.files.get('README.txt').toString(),/TriggerSkill\("guard"\) -> ground/);
   }
 });
 
