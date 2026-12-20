@@ -74,6 +74,8 @@ WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어
 | Godot 4.8 .NET | 재사용 가능한 3D 씬, 공간 셰이더 및 회전 미리 보기(.NET 10 SDK) | [Godot 안내](../godot/INSTALL.txt) |
 | 플립북 | 고정 시점의 투명 PNG 시트와 프레임 시간 정보가 담긴 JSON | [제작 가이드](guide.ko.md#export) |
 
+**발사**로 만든 궤적을 편집하고 **내보내기**에서 `ChargeComplete()`와 `Hit()` 연동을 확인하세요. 발사체를 마법진의 종료 시점에 연결하세요. 빗나가면 발사 이벤트만 있습니다.
+
 ## 직접 편집할 수 있는 예제
 
 ![청록색과 금빛 띠가 보랏빛 별을 감싸는 Aurora Weave](../examples/AuroraWeave.tsubunova.png)

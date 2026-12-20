@@ -74,6 +74,8 @@ TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需�
 | Godot 4.8 .NET | 可复用的 3D 场景、空间着色器和环绕预览（.NET 10 SDK） | [Godot 指南](../godot/INSTALL.txt) |
 | 序列图集 | 固定视角的透明 PNG 图集和 JSON 帧时间信息 | [制作指南](guide.zh-CN.md#export) |
 
+用**发射**创建效果，编辑尾迹后在**导出**中检查 `ChargeComplete()` 和 `Hit()`。请将弹体连接到法阵结束事件。未命中时只有发射事件。
+
 ## 可以直接编辑的示例
 
 ![青色与金色的光带环绕紫色星光，构成 Aurora Weave](../examples/AuroraWeave.tsubunova.png)
