@@ -71,6 +71,19 @@ public partial class GodotProbe : Node3D
                     !effect.ChargeComplete() || !Mathf.IsEqualApprox(effect.Seconds, cast.Layers[2].Delay) ||
                     !effect.Hit() || !Mathf.IsEqualApprox(effect.Seconds, cast.Layers[2].Delay + cast.Layers[2].Life))
                     throw new Exception("Cast events did not select their authored times.");
+                if (!effect.TriggerEvent("charge")) throw new Exception("Missing charge event.");
+                effect._Process(.73);
+                if (!Mathf.IsEqualApprox(effect.Seconds,.23f) || effect.TriggerEvent("missing") ||
+                    !Mathf.IsEqualApprox(effect.Seconds,.23f)) throw new Exception("Event loop or no-op failed.");
+                if (!effect.TriggerEvent("release") || effect.Seconds != .5f)
+                    throw new Exception("Could not leave the event loop.");
+                effect._Process(.76);
+                if (effect.Visible) throw new Exception("Release should stop at the authored out point.");
+                effect.Play();
+                effect._Process(.51);
+                if (!effect.Visible || !Mathf.IsEqualApprox(effect.Seconds,.51f))
+                    throw new Exception("Ordinary replay retained a range.");
+                GD.Print("Verified named event loop, release, stop and ordinary replay.");
                 effect.Cancel();
                 effect._Process(.2);
                 if (effect.Visible || effect.IsQueuedForDeletion()) throw new Exception("Cancel did not hold.");

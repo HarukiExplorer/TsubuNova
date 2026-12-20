@@ -133,6 +133,12 @@ void CheckFrame(UWorld* World)
         if (Index == 3)
         {
             if (!Actor->ChargeComplete() || !Actor->Hit()) return false;
+            if (Actor->TriggerEvent(TEXT("missing")) || !Actor->TriggerEvent(TEXT("charge"))) return false;
+            Actor->Tick(.73f);
+            Actor->Tick(0.f);
+            if (!Actor->TriggerEvent(TEXT("release"))) return false;
+            Actor->Tick(1.f);
+            Actor->Tick(0.f);
             Actor->Cancel();
             Actor->Play();
             return true;

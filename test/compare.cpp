@@ -10,6 +10,12 @@ int main() {
     static_assert(TsubuNova::FindEffectIndex("chain_arc-012") == -1);
     static_assert(TsubuNova::FindEffectIndex(nullptr) == -1);
     const auto& cast=TsubuNova::Library[1];
+    static_assert(TsubuNova::Library[1].FindEvent("charge")->Loop);
+    static_assert(TsubuNova::Library[1].FindEvent("release")->End==1.25f);
+    static_assert(!TsubuNova::Library[1].FindEvent("char"));
+    static_assert(!TsubuNova::Library[1].FindEvent("charge-2"));
+    static_assert(!TsubuNova::Library[0].FindEvent("charge"));
+    static_assert(!TsubuNova::Library[1].FindEvent(nullptr));
     assert(cast.EventTime(false)==cast.Layers[2].Delay);
     assert(cast.EventTime(true)==cast.EventTime(false)+cast.Layers[2].Life);
     auto miss=cast;miss.Impact=false;
