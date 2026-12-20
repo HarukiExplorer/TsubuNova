@@ -9,7 +9,9 @@ export function advanceClock(clock,project,elapsed,moveEnd) {
   if(range) {
     const {start,end}=range;
     if(clock.time<start||clock.time>=end) clock.time=start;
-    clock.time=start+(clock.time-start+elapsed)%(end-start);
+    if(range.once&&clock.time+elapsed>=end) {
+      clock.time=end;clock.playing=false;
+    } else clock.time=start+(clock.time-start+elapsed)%(end-start);
     return;
   }
   clock.time+=elapsed;

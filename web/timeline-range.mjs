@@ -4,12 +4,21 @@ export function previewRange(clock,p,end) {
   const r=clock.range;
   if(end!=null||!r||!Number.isFinite(r.start)||!Number.isFinite(r.end)||
     r.start<0||r.end>p.duration||r.end-r.start<step-1e-8) return;
+  if(r.cueId&&!p.markers?.some(({time,cue})=>cue?.id===r.cueId&&time===r.start&&
+    cue.end===r.end&&cue.loop===!r.once)) return;
   return r;
 }
 export function setBoundary(range,side,time,duration) {
   if(!Number.isFinite(time)||time<0||time>duration||!['start','end'].includes(side)) return;
   const next={start:0,end:duration,...range,[side]:+time.toFixed(5)};
+  delete next.once;
+  delete next.cueId;
   return previewRange({range:next},{duration});
+}
+// Plain editing notes never create a runtime entry point. Export only
+// validated cue fields. Keep labels, including arbitrary Unicode, local.
+export function gameCues(project) {
+  return (project.markers??[]).filter(m=>m.cue).map(({time,cue:{id,end,loop}})=>({id,start:time,end,loop}));
 }
 export function changeMarker(p,index,entry) {
   const markers=(p.markers??[]).slice();
