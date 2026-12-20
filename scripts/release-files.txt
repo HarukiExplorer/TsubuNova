@@ -207,6 +207,7 @@ test/part-pack.test.mjs
 test/part-reuse.test.mjs
 test/parts.test.mjs
 test/performance.test.mjs
+test/pose.test.mjs
 test/providers.test.mjs
 test/recording.test.mjs
 test/review.test.mjs

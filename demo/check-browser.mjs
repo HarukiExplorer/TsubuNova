@@ -84,6 +84,17 @@ try {
   await page.click('#path-clear');
   await page.click('#path-handles summary');
   assert.equal(await bend.inputValue(),'0');
+  await page.click('#layer-transform summary');
+  const rotation=page.locator('[data-pose=rz] input[type=number]');
+  await rotation.fill('35');await rotation.press('Enter');
+  assert.equal(await rotation.inputValue(),'35');
+  await page.click('#undo');
+  await page.click('#layer-transform summary');
+  assert.equal(await rotation.inputValue(),'0');
+  await page.click('#redo');
+  await page.click('#layer-transform summary');
+  assert.equal(await rotation.inputValue(),'35');
+  await page.click('#reset-transform');
   await page.click('#export');
   assert.match(await page.textContent('#handoff-note'),/4\.7\.0/);
   await page.click('#close');

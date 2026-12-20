@@ -3,8 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {buildShot} from '../web/action.mjs';
-import {composeParts} from '../web/parts.mjs';
-import {colliderFixture,modelFixtures,textureFixture} from '../test/fixtures.mjs';
+import {placedBeamFixture,colliderFixture,modelFixtures,textureFixture} from '../test/fixtures.mjs';
 import {materialNames,materialStudy} from '../web/materials.mjs';
 import {exportPackage} from '../lib/export.mjs';
 import {liveFrame,liveKey,liveName,receiptName,receiptBytes} from '../web/live.mjs';
@@ -29,7 +28,7 @@ const depthTest={...gas,name:'Depth fade',effectId:'depth-test',focus:0,look:{..
   layers:[makeLayer('Flash','burst','#ffcc88','#ff9955',{count:6,life:1,shape:'spark',size:16,glow:.45,
     trail:0,radius:0,height:0,spread:0,turns:0,gravity:0,offset:0})]};
 const clips=[...examples,gas,lens,depthTest,...presets,...modelFixtures(),textureFixture(),colliderFixture(),
-  {...composeParts([{id:'helix-beam'}],{name:'Helix Beam'}),effectId:'helix-beam'},
+  {...placedBeamFixture(),effectId:'helix-beam'},
   {...buildShot({element:'storm'}).project,effectId:'storm-bolt'},{...presets[0],name:'Distance test',lod:{start:1,end:3}}];
 // The combined gallery can exceed the runtime limit of 32 shader slots.
 if(process.argv.includes('--materials')) {

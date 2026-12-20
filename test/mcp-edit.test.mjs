@@ -193,7 +193,9 @@ test('MCP aims a beam, discovers the catalog and exports all three engine target
   assert.equal(project.layers[0].life,1.5);
   assert.deepEqual((await call('validate',{project})).warnings,[]);
   const travel={x:-60,y:12,z:0,toX:93,toY:-62,toZ:38,lift:34};
-  const aimed=await call('edit',{id,changes:[{index:0,shape:'star',travel}]});
+  const pose={x:10,y:0,z:14,rx:0,ry:-7,rz:32,scale:1.2};
+  const aimed=await call('edit',{id,changes:[{index:0,shape:'star',travel,pose}]});
+  assert.deepEqual((await call('get',{id:aimed.id})).project.layers[0].pose,pose);
   assert.deepEqual((await call('get',{id:aimed.id})).project.layers[0].travel,travel);
   assert.deepEqual(aimed.viewCheck.warnings,[]);
   assert.equal((await raw('preview',{id:aimed.id,size:256,time:1})).content[1].mimeType,'image/png');
