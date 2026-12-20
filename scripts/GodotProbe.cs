@@ -3,7 +3,7 @@ using TsubuNova;
 using System;
 using System.Threading.Tasks;
 
-// Compiled only by verify-godot.mjs in a temporary export.
+// Compiled by the managed check and run only in a temporary Godot export.
 public partial class GodotProbe : Node3D
 {
     public override async void _Ready()

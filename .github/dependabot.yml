@@ -20,6 +20,16 @@ updates:
       time: "09:15"
       timezone: Asia/Tokyo
     open-pull-requests-limit: 2
+  - package-ecosystem: nuget
+    directory: "/test/managed"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:20"
+      timezone: Asia/Tokyo
+    groups:
+      godot-references:
+        patterns: ["Godot*"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

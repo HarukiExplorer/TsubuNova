@@ -106,6 +106,7 @@ scripts/GodotProbe.cs
 scripts/UnrealProbe.cpp
 scripts/benchmark.mjs
 scripts/build-demo.mjs
+scripts/build-managed.mjs
 scripts/build-mcp.mjs
 scripts/build.mjs
 scripts/catalog.mjs
@@ -171,6 +172,11 @@ test/live.cpp
 test/live.cs
 test/live.test.mjs
 test/lod.test.mjs
+test/managed/TsubuNova.Managed.csproj
+test/managed/generated/Framing.cs
+test/managed/generated/TsubuNovaLibrary.cs
+test/managed/generated/TsubuNovaLive.cs
+test/managed/packages.lock.json
 test/materials.test.mjs
 test/mcp-client.mjs
 test/mcp-edit.test.mjs

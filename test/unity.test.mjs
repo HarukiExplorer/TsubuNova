@@ -16,6 +16,10 @@ test('Unity bundles one matching pass, with the same project shaders, sprites an
   const clips=[p,presets[0]];
   const original=entries(clips,'unity');
   assert.deepEqual(entries(clips,'unity',{pipeline:'builtin'}),original);
+  const component='Assets/TsubuNova/TsubuNovaEffect.cs';
+  const player=original.get(component).toString();
+  assert.match(player,/^namespace TsubuNova\s*\{/m);
+  assert.match(player,/class TsubuNovaEffect : MonoBehaviour/);
   assert.match(read(original,'TsubuNovaParticle.shader'),/GrabPass/);
   for(const pipeline of ['urp','hdrp']) {
     const data=entries(clips,'unity',{pipeline});
@@ -33,7 +37,7 @@ test('Unity bundles one matching pass, with the same project shaders, sprites an
     assert.match(read(data,'TsubuNovaSlice.cginc'),/SAMPLE_TEXTURE2D_LOD/);
     assert.doesNotMatch(read(data,'TsubuNovaSlice.cginc'),/tex2Dlod|sampler2D/);
     assert.match(data.get('README.txt').toString(),new RegExp(pipeline.toUpperCase()));
-    assert.match(data.get('Assets/TsubuNova/TsubuNovaEffect.cs').toString(),/^#define TSUBUNOVA_SRP/);
+    assert.equal(data.get(component).toString(),'#define TSUBUNOVA_SRP\n'+player);
     for(const file of ['TsubuNovaOptics.cginc','TsubuNovaSprite.cginc'])
       assert.equal(read(data,file),read(original,file));
     const volume='Assets/TsubuNova/Resources/TsubuNova/Volume0.bytes';

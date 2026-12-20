@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace TsubuNova
+namespace TsubuNova.UnityTemplate
 {
     [DisallowMultipleComponent, AddComponentMenu("TsubuNova/TsubuNova Effect")]
     public sealed class TsubuNovaEffect : MonoBehaviour

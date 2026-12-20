@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Real references for C# tooling, including CodeQL's no-build extractor.
+       Compile the shared simulation and Godot scripts in their own assembly. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);TOOLS</DefineConstants>
+    <GodotProjectDir>$(MSBuildProjectDirectory)/../../</GodotProjectDir>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GodotSharp" Version="[4.8.0]" />
+    <PackageReference Include="Godot.SourceGenerators" Version="[4.8.0]" PrivateAssets="all" />
+    <CompilerVisibleProperty Include="GodotProjectDir" />
+    <Compile Include="../../godot/*.cs" />
+    <Compile Include="../../scripts/GodotProbe.cs" />
+    <Compile Include="../../unity/TsubuNovaSimulation.cs" />
+    <Compile Include="../../unity/TsubuNovaSpatial.cs" />
+    <Compile Include="../../unity/TsubuNovaBake.cs" />
+    <Compile Include="../compare.cs;../live.cs;../volume.cs" />
+    <Compile Include="generated/*.cs" />
+  </ItemGroup>
+</Project>

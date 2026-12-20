@@ -1,4 +1,4 @@
-using UnrealBuildTool;
+namespace UnrealBuildTool.Rules;
 
 public class TsubuNovaEditor : ModuleRules
 {

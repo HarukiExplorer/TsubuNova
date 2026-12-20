@@ -33,6 +33,14 @@ Install Chrome and run `npm ci --prefix demo --ignore-scripts`, then `node demo/
 
 Add public browser files to the [editor allowlist](lib/editor-assets.mjs) once. The local HTTP server and release builder both use it. Run `node --test test/editor-assets.test.mjs` to follow imports, literal dynamic imports and CSS references from the desktop page and workers. Check computed asset paths separately. Keep source-only files in the [release inventory](scripts/release-files.txt).
 
+## Check the managed export
+
+With the .NET 10 SDK, run `dotnet build test/managed/TsubuNova.Managed.csproj -p:RestoreLockedMode=true`. The project compiles the simulation shared by Unity and Godot, the Godot preview, Live Link and the C# test probes. It uses the official GodotSharp and Godot.SourceGenerators packages from NuGet.org. If you already use a local Godot feed, add `--source https://api.nuget.org/v3/index.json --packages .build/managed-packages` to isolate the signed packages.
+
+After changing the C# export, run `npm run build:managed` and commit any fixture changes. The small fixture comes from an actual preset export so tools that inspect the checkout before a build can also see the generated types. Keep the two locked packages aligned with the [exported SDK](godot/TsubuNovaPreview.csproj.in). Update their versions together and run `dotnet restore test/managed/TsubuNova.Managed.csproj --force-evaluate` when upgrading.
+
+This checks compilation only. The Unity component still needs UnityEngine and the Unreal module rules need UnrealBuildTool. Keep those rules in `UnrealBuildTool.Rules` so the module class leaves the `TsubuNova` namespace available to the C# exports. Use the engine checks below for runtime behavior. The test project and its NuGet dependencies are not part of the editor downloads or game exports.
+
 ## Check the web demo
 
 Run `npm ci --ignore-scripts`, then `npm run build:demo`. Each build prints a fresh directory under `.build`. Serve only the printed `public` folder at the root of a local HTTP server. Open `/#weave`, orbit the preview and export an editable PNG. The checked bundle contains just the browser editor, public examples, media and notices. It has no local API, hosted AI or storage service.
