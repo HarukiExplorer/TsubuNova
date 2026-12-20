@@ -323,6 +323,14 @@ try {
     const input=page.locator('#cast-lateral input[type=number]');
     await input.fill(String(v));await input.press('Enter');
   };
+  const drift=page.locator('#cast-drift input[type=number]');
+  await drift.fill('60');await drift.press('Enter');
+  await setOffset(32);
+  assert.ok(await page.isVisible('#cast-marks .miss'));
+  await page.check('#cast-lead');
+  assert.ok(await page.isVisible('#cast-marks .hit'));
+  await page.uncheck('#cast-lead');
+  await drift.fill('0');await drift.press('Enter');
   await setOffset(78);
   assert.ok(await page.isVisible('#cast-marks .miss'));
   await page.check('#cast-attach');

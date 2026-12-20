@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {positionAt,timeline} from '../web/timing.mjs';
-import {buildShot,solveShot,elements} from '../web/action.mjs';
+import {buildShot,solveShot,targetAt,elements} from '../web/action.mjs';
 import {validate,serializeProject,parseProject,requestText} from '../web/project.mjs';
 import {camera,kernel} from '../web/renderer.mjs';
 import {textureFixture,spatialFixture} from './fixtures.mjs';
@@ -12,6 +12,37 @@ import {localPart} from '../web/parts.mjs';
 import {mergeEdit} from '../web/editing.mjs';
 import {entries,castRig,castImpact,library,unityLibrary} from '../lib/export.mjs';
 const near=(a,b,e=.00001)=>assert.ok(Math.abs(a-b)<e,a+' != '+b);
+test('A target crossing the shot can be hit and leave again before the end plane',()=>{
+  const settings={distance:168,speed:192,drift:56,arc:0,radius:48};
+  const tangent=solveShot({...settings,lateral:1});
+  assert.ok(tangent.hit);
+  near(tangent.length,168*.92,.00002);
+  near(Math.hypot(...targetAt(tangent,tangent.end)),48,.0001);
+  assert.ok(!solveShot({...settings,lateral:2}).hit);
+  const before=solveShot({...settings,lateral:0});
+  assert.ok(before.hit&&before.length<tangent.length);
+  near(targetAt(before,0)[1],0,.0001);
+  assert.deepEqual(targetAt(before,before.end+3),before.target);
+  assert.throws(()=>solveShot({drift:61}));assert.throws(()=>solveShot({lead:'true'}));
+});
+
+test('Leading a moving target keeps launch, projectile and burst in one 3D frame',()=>{
+  for(const drift of [-60,-30,0,30,60]) for(const lateral of [-100,-16,55,100]) {
+    for(const speed of [160,640]) for(const arc of [0,120]) {
+      const {project,shot}=buildShot({distance:420,drift,lateral,speed,arc,lead:true});
+      const layers=timeline(project.layers),path=layers[2];
+      assert.equal(shot.hit,true);assert.ok(castImpact(project));
+      near(Math.hypot(...shot.target),shot.radius,.0001);
+      const gap=t=>Math.hypot(...positionAt(path,t).map((x,i)=>x-targetAt(shot,t)[i]));
+      assert.ok(gap(shot.end-shot.flight*.01)>shot.radius);
+      near(gap(shot.end),shot.radius,.0001);
+      assert.deepEqual(positionAt(layers[0],0),positionAt(path,shot.launch));
+      assert.deepEqual(parseProject(serializeProject(project)),project);
+      near(layers[5].delay,shot.end);
+    }
+  }
+});
+
 const wasm=readFileSync(new URL('../web/tsubunova.wasm',import.meta.url));
 
 test('Solve the first sphere contact analytically along a path independently of frame rate',()=>{

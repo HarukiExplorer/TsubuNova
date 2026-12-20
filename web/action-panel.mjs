@@ -1,14 +1,14 @@
 import {tr} from './i18n.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
-import {shotLimits,shotDefaults,buildShot,elements} from './action.mjs';
+import {shotLimits,shotDefaults,buildShot,targetAt,elements} from './action.mjs';
 import {positionAt,previewStep,travelKeys,handleKeys,beamRoute} from './timing.mjs';
 import {validate} from './project.mjs';
 
 const $=id=>document.getElementById(id);
-function guides(ctx,cam,shot,path,time,pan) {
+function guides(ctx,cam,shot,path,time,pan,panY) {
   const {width:w,height:h}=ctx.canvas;
   const map=([x,y,z])=>{
-    x+=pan;
+    x+=pan;y+=panY;
     const dot=axis=>x*axis[0]+y*axis[1]+z*axis[2];
     const factor=h/(cam.span-dot(cam.eye)*cam.perspective);
     return [w*.5+factor*dot(cam.right),h*.5-factor*dot(cam.up)];
@@ -21,15 +21,31 @@ function guides(ctx,cam,shot,path,time,pan) {
   draw(t=>positionAt(path,(path.delay??0)+t*shot.flight),'#9db9da85',1.6,[5,7]);
   // Fade the guide as the impact takes over the view.
   ctx.globalAlpha=shot.hit&&time>shot.end?.24:1;
+  const target=targetAt(shot,time);
+  if(shot.drift) {
+    draw(t=>targetAt(shot,shot.launch+t*shot.flight),'#69e6f2bd',1.35,[6,5]);
+    const [x,y]=map(shot.target);
+    const [a,b]=map(targetAt(shot,0));
+    ctx.setLineDash([]);ctx.strokeStyle='#66dbe0';
+    ctx.beginPath();ctx.arc(a,b,3.5,0,Math.PI*2);ctx.stroke();
+    if(Math.hypot(x-a,y-b)>12) {
+      const angle=Math.atan2(y-b,x-a);
+      ctx.beginPath();
+      for(const d of [-.48,.48]) {
+        ctx.moveTo(x,y);ctx.lineTo(x-10*Math.cos(angle+d),y-10*Math.sin(angle+d));
+      }
+      ctx.lineWidth=2.2;ctx.stroke();
+    }
+  }
   const active=shot.hit&&time>=shot.end&&time<=shot.end+.32;
   const color=active?'#ffeab8':shot.hit?'#78d9c5ab':'#ff9c80cd';
   for(let axis=0;axis<3;axis++) draw(t=>{
-    const c=shot.target.slice();
+    const c=target.slice();
     c[(axis+1)%3]+=Math.sin(t*2*Math.PI)*shot.radius;
     c[(axis+2)%3]+=Math.cos(t*2*Math.PI)*shot.radius;
     return c;
   },color,active?2:1.15,[]);
-  const [x,y]=map(shot.target);
+  const [x,y]=map(target);
   ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.beginPath();
   ctx.moveTo(x-5,y);ctx.lineTo(x+5,y);ctx.moveTo(x,y-5);ctx.lineTo(x,y+5);ctx.stroke();ctx.globalAlpha=1;
 }
@@ -108,6 +124,7 @@ export function bindCast({bytes,modal,button,el,slider,current,apply,audition,bi
         <section class="cast-right">
           <div id="cast-options"></div>
           <div id="cast-params"></div>
+          <label><input id="cast-lead" type="checkbox"> ${tr('action.lead')}</label>
           <label><input id="cast-attach" type="checkbox"> ${tr('action.attach')}</label>
           <div id="cast-note" role="status"></div>
           <div id="cast-actions"></div>
@@ -115,9 +132,10 @@ export function bindCast({bytes,modal,button,el,slider,current,apply,audition,bi
       </div>`);
     const dialog=$('dialog'),view=$('cast-view'),ctx=view.getContext('2d',{alpha:false});
     const marks=$('cast-marks'),scrub=$('cast-time'),play=$('cast-play'),note=$('cast-note');
-    const guide=$('cast-guide'),attach=$('cast-attach');
+    const guide=$('cast-guide'),attach=$('cast-attach'),lead=$('cast-lead');
+    lead.checked=options.lead;
     const alive=()=>view.isConnected&&dialog.open;
-    let scene,shot,revision=0,yaw=-.13,pitch=.25,drag;
+    let scene,shot,revision=0,yaw=-.13,pitch=.25,drag,customView=false;
     let time=0,last,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true;
     const submit=button(tr('action.apply'),()=>{
       if(!scene||current()!==base) return;
@@ -159,7 +177,9 @@ export function bindCast({bytes,modal,button,el,slider,current,apply,audition,bi
         const {project}=result;
         render.prepare(project);core.set(project);revision++;
         scene=project;shot=result.shot;dirty=true;
-        note.textContent=tr('action.help');submit.disabled=false;
+        // Expose sideways motion in the default view, keeping hand-set angles.
+        if(!customView) {yaw=shot.drift?-.32:-.13;pitch=shot.drift?.67:.25;}
+        note.textContent=tr(options.drift||options.lead?'action.moving':'action.help');submit.disabled=false;
         scrub.max=scene.duration;
         marks.replaceChildren();
         for(const [name,t,length] of [['charge',0,shot.launch],['flight',shot.launch,shot.flight],
@@ -179,7 +199,7 @@ export function bindCast({bytes,modal,button,el,slider,current,apply,audition,bi
       option.value=element;$('cast-options').append(option);
     }
     for(const [k,range] of Object.entries(shotLimits)) {
-      const suffix=k==='speed'?'cm/s':k==='charge'?'s':'cm';
+      const suffix=k==='speed'||k==='drift'?'cm/s':k==='charge'?'s':'cm';
       const row=slider(options,k,[tr('action.'+k),...range,suffix],refresh);
       row.id='cast-'+k;$('cast-params').append(row);
     }
@@ -187,10 +207,11 @@ export function bindCast({bytes,modal,button,el,slider,current,apply,audition,bi
     play.onclick=()=>seek(scene&&time>=scene.duration?0:time,!playing);
     bindSound($('cast-sound'),()=>seek(0,true));
     scrub.oninput=()=>seek(+scrub.value);
+    lead.onchange=()=>{options.lead=lead.checked;refresh();};
     attach.onchange=refresh;guide.onchange=()=>{dirty=true;};
     view.onpointerdown=e=>{drag=[yaw,pitch,e.clientX,e.clientY];view.setPointerCapture(e.pointerId);};
     view.onlostpointercapture=()=>{drag=null;};
-    function rotate(x,y) {yaw=x;pitch=Math.max(-1.57,Math.min(1.57,y));dirty=true;}
+    function rotate(x,y) {customView=true;yaw=x;pitch=Math.max(-1.57,Math.min(1.57,y));dirty=true;}
     view.onpointermove=e=>{
       if(drag) rotate(drag[0]+.01*(drag[2]-e.clientX),drag[1]+.01*(e.clientY-drag[3]));
     };
@@ -210,14 +231,18 @@ export function bindCast({bytes,modal,button,el,slider,current,apply,audition,bi
           // Centre the full throw between the caster and the widest burst.
           // Attached projects retain their own framing, including baked volumes.
           const pan=attach.checked?0:Math.max(0,(shot.length-86)*.5);
-          const span=Math.max(305,(shot.length+246)*.61,2*(pan+145)*Math.abs(Math.sin(yaw)*Math.sin(pitch)));
+          const panY=attach.checked?0:(shot.side??0)*.5;
+          const cross=Math.max(Math.abs(panY),Math.abs(targetAt(shot,0)[1]+panY),Math.abs(shot.target[1]+panY));
+          const framing=shot.drift||shot.side?Math.max(320,cross*2+shot.radius*2+54):0;
+          const span=Math.max(305,framing,(Math.hypot(shot.length,shot.side??0)+246)*.61,
+            2*(pan+145)*Math.abs(Math.sin(yaw)*Math.sin(pitch)));
           const zoom=attach.checked?1:scene.span/span;
           const cam=camera({yaw,pitch,zoom,ortho:!attach.checked},scene,view.width,view.height);
           const frame=core.frame(scene.seed,time,cam);
-          if(pan) for(let i=0;i<frame.length;i+=10) frame[i]+=pan;
+          if(pan||panY) for(let i=0;i<frame.length;i+=10) {frame[i]+=pan;frame[i+1]+=panY;}
           render(frame,cam,view.width,view.height,false);
           ctx.drawImage(surface,0,0);
-          if(guide.checked) guides(ctx,cam,shot,scene.layers[2],time,pan);
+          if(guide.checked) guides(ctx,cam,shot,scene.layers[2],time,pan,panY);
           dirty=false;
         }
         if(scene&&audition.enabled) audition.sync(scene,revision,time,1,playing&&!document.hidden,yaw);

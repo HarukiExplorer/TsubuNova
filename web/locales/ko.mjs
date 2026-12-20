@@ -1,4 +1,7 @@
 export default {
+  "action.drift": "표적 이동 속도 Y",
+  "action.lead": "표적의 이동 위치 조준",
+  "action.moving": "발사 후 표적이 옆으로 움직입니다. 청록색 선은 이동 경로입니다. 계산된 궤적과 접촉 시점이 저장되며 실제 충돌은 게임에서 처리합니다.",
   "cue.title": "게임 이벤트",
   "cue.new": "＋ 재생 위치에서 만들기",
   "cue.id": "이벤트 ID",

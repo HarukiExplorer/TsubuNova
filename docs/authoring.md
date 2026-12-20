@@ -243,7 +243,11 @@ Locked layers are always fixed. If a fixed layer inherits motion or timing, the 
 
 Click **Cast**, pick **Ember shot**, **Frost lance** or **Storm bolt** and select **Flight**. Use the time slider to inspect the trail, drag the preview to orbit, and choose **Fire again** to start over. The three time buttons show when the charge, flight and impact or miss begin. The **SE** button follows this timeline. The sphere and path are preview guides. Uncheck **Show target and path** to hide them.
 
-Try **Range** 300 cm, **Speed** 400 cm/s, **Arc height** 0, **Target radius** 40 cm and **Charge** 0.5 s. At zero offset the point projectile touches the near side at 1.15 s. Change **Target offset** to 41 cm to miss. The solver finds the first contact of a parabolic path with one stationary sphere. Speed is horizontal. A miss has no impact layers. The shot ends its flight at the target's horizontal distance.
+Try **Range** 300 cm, **Speed** 400 cm/s, **Arc height** 0, **Target radius** 40 cm and **Charge** 0.5 s. At zero offset the point projectile touches the near side at 1.15 s. Change **Target offset** to 41 cm to miss. The solver finds the first contact of a parabolic path with one sphere. Speed is the forward speed along X. A miss has no impact layers. The shot ends its flight at the target's horizontal distance.
+
+A moving target starts at **Target offset** and travels along Y after launch. Try offset 32 cm and **Target speed Y** 60 cm/s with the other settings at their defaults. In the preview, cyan marks the path. Switch on **Aim ahead of the target** and replay the hit from above. Speed along Y can range from −60 to 60 cm/s. Set it to zero to keep the sphere still.
+
+The aim point is the predicted center when the projectile reaches the target plane. The solver stops at the first contact, including a graze before the sphere moves clear. The path stays fixed once launched. Apply to bake the timing and direction into the editable layers. A game can use its own hit test to fire a different impact event.
 
 Use **Use current effect on hit** to copy your project as the impact. The shot adds five layers and links root delays to the end of the projectile. Inner links stay intact. Unlock all layers first and leave room within 24 layers, 8,192 particles, eight different shaders, 30 seconds and 64 KiB. This option requires a hit. **Use this shot** creates editable layers and Undo brings your work back. The target and collision solver are only for authoring. Exported clips replay the resolved shot.
 

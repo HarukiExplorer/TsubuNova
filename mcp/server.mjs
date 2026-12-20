@@ -238,10 +238,11 @@ function buildServer() {
     [key,{type:step>=1?'integer':'number',minimum,maximum,default:shotDefaults[key]}]));
   tool('cast','Build a projectile effect',
     'Create a linked charge, flight and impact. Distance, lateral offset, arc and target radius are cm. Speed is horizontal cm/s and charge is seconds. '+
+    'Set drift to the target speed across Y in cm/s after launch. With lead=true, steer toward its predicted location at the target plane. '+
     'A miss omits the impact. Optionally supply impactId for an unlocked effect on contact. '+
     'Returns the revision, shot.launch and shot.end in seconds, hit flag and target relative to contact. '+
     'No game scene objects are added.',
-    object({element:{type:'string',enum:Object.keys(elements)},impactId:id,...castFields}),
+    object({element:{type:'string',enum:Object.keys(elements)},impactId:id,lead:{type:'boolean',default:false},...castFields}),
     false,async({impactId,...options})=>{
       const {project,shot}=buildShot(options,impactId?store.read(impactId):undefined);
       return {...await saveWithCheck(store,project),shot};
