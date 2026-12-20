@@ -12,7 +12,7 @@ namespace TsubuNova
 {
 // BEGIN GENERATED RUNTIME
 // Generated from web/runtime-schema.mjs.
-enum class Motion : int { Vortex, Orbit, Burst, Fountain, Rain, Drift, Infall, Horizon, Wave, Nova, Fireball, Ground, Ice, Bolt, Arc, Surge, Shader, Rock, Volume, Debris, Beam, Blade };
+enum class Motion : int { Vortex, Orbit, Burst, Fountain, Rain, Drift, Infall, Horizon, Wave, Nova, Fireball, Ground, Ice, Bolt, Arc, Surge, Shader, Rock, Volume, Debris, Beam, Blade, Gather };
 enum class Shape : int { Spark, Star, Mist, Shard, Dust, Petal };
 namespace ProfileId {
     constexpr int Shell = 0;
@@ -519,6 +519,22 @@ inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
         }
     }
 
+    // Keep the particle centres in emitter space as the camera moves.
+    // Age samples the same path for a sprite and every section of its tail.
+    inline Vec GatherPoint(float age,float life,float radius,float height,float offset,float spread,
+                         float turns,float gravity,float direction,float radial,float noise,float phase) {
+        float inward=1.0f-age*age;
+        float range=(0.64f+0.36f*radial)*inward;
+        float spin=turns*age*(0.29f+0.71f*age);
+        float wobble=0.17f*spread*Sin(Tau*(phase+age));
+        float angle=Tau*(direction+spin)+wobble;
+        float latitude=noise*spread;
+        float distance=radius*range*Root(1.0f-latitude*latitude);
+        float z=height*range*(latitude+0.24f*Sin(2.0f*angle+phase*Tau));
+        z+=0.5f*gravity*life*life*age*(1.0f-age);
+        return Vec{Cos(angle)*distance,Sin(angle)*distance,z+offset};
+    }
+
     // Use a common trunk, then separate toward persistent 3D fork endpoints.
     // All movement is continuous in time, even during a bright return stroke.
     inline Vec BoltPoint(float t,float clock,float radius,float height,float offset,float spread,
@@ -560,7 +576,7 @@ inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
     // distances. Fade one sixth of the transition at a time, retiring the tail
     // first. Small accents, authored meshes, surfaces and gas are preserved.
     inline float ParticleWeight(int path,int count,int index,float lod) {
-        if(!(lod>0.0f)||count<=12||!(path<=static_cast<int>(Motion::Infall)||path==static_cast<int>(Motion::Nova)||path==static_cast<int>(Motion::Arc)||path==static_cast<int>(Motion::Surge))) return 1.0f;
+        if(!(lod>0.0f)||count<=12||!(path<=static_cast<int>(Motion::Infall)||path==static_cast<int>(Motion::Nova)||path==static_cast<int>(Motion::Gather)||path==static_cast<int>(Motion::Arc)||path==static_cast<int>(Motion::Surge))) return 1.0f;
         int floorCount=(count+3)/4;
         if(floorCount<12) floorCount=12;
         if(index<floorCount) return 1.0f;
@@ -851,6 +867,8 @@ struct Particle {
             R = L.Radius * (Root(Radial) + S * .14f * Sin(T*9.f + Noise*4.f));
             Z += Noise * L.Height * S * .2f;
             break;
+        case Motion::Gather:
+            return GatherPoint(T,L.Life,L.Radius,L.Height,L.Offset,S,L.Turns,L.Gravity,Direction,Radial,Noise,Phase);
         case Motion::Infall: {
             // Project an inclined spiral through a point lens. The outer image
             // bends around the Einstein radius instead of crossing the origin.
@@ -1089,7 +1107,7 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
     const Layer L=source.Animated(Time);
     const bool Ribbon = L.Trail > 0.f;
     const bool Burst = L.Path == Motion::Burst || L.Path == Motion::Nova;
-    const bool Infall = L.Path == Motion::Infall;
+    const bool Infall = L.Path == Motion::Infall || L.Path == Motion::Gather;
     const float Local = Time-L.Delay;
     const float Clock = Clamp01(Local/L.Life);
     const float Mass = Fade(Clock*6.f)*(1.f-Fade((Clock-.745f)/.255f));

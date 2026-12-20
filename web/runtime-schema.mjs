@@ -2,7 +2,7 @@
 // existing ones. scripts/runtime.mjs generates the C++ and C# equivalents.
 export const motionId=Object.freeze({
   vortex:0,orbit:1,burst:2,fountain:3,rain:4,drift:5,infall:6,horizon:7,wave:8,nova:9,
-  fireball:10,ground:11,ice:12,bolt:13,arc:14,surge:15,shader:16,rock:17,volume:18,debris:19,beam:20,blade:21
+  fireball:10,ground:11,ice:12,bolt:13,arc:14,surge:15,shader:16,rock:17,volume:18,debris:19,beam:20,blade:21,gather:22
 });
 export const shapeId=Object.freeze({spark:0,star:1,mist:2,shard:3,dust:4,petal:5});
 export const profileId=Object.freeze({shell:0,petals:1,plane:2});

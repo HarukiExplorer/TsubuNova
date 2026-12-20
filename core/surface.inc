@@ -230,6 +230,22 @@
         }
     }
 
+    // Keep the particle centres in emitter space as the camera moves.
+    // Age samples the same path for a sprite and every section of its tail.
+    static V GatherPoint(float age,float life,float radius,float height,float offset,float spread,
+                         float turns,float gravity,float direction,float radial,float noise,float phase) {
+        float inward=1.0f-age*age;
+        float range=(0.64f+0.36f*radial)*inward;
+        float spin=turns*age*(0.29f+0.71f*age);
+        float wobble=0.17f*spread*Sin(Tau*(phase+age));
+        float angle=Tau*(direction+spin)+wobble;
+        float latitude=noise*spread;
+        float distance=radius*range*Root(1.0f-latitude*latitude);
+        float z=height*range*(latitude+0.24f*Sin(2.0f*angle+phase*Tau));
+        z+=0.5f*gravity*life*life*age*(1.0f-age);
+        return VECTOR(Cos(angle)*distance,Sin(angle)*distance,z+offset);
+    }
+
     // Use a common trunk, then separate toward persistent 3D fork endpoints.
     // All movement is continuous in time, even during a bright return stroke.
     static V BoltPoint(float t,float clock,float radius,float height,float offset,float spread,
@@ -271,7 +287,7 @@
     // distances. Fade one sixth of the transition at a time, retiring the tail
     // first. Small accents, authored meshes, surfaces and gas are preserved.
     static float ParticleWeight(int path,int count,int index,float lod) {
-        if(!(lod>0.0f)||count<=12||!(path<=MotionId.Infall||path==MotionId.Nova||path==MotionId.Arc||path==MotionId.Surge)) return 1.0f;
+        if(!(lod>0.0f)||count<=12||!(path<=MotionId.Infall||path==MotionId.Nova||path==MotionId.Gather||path==MotionId.Arc||path==MotionId.Surge)) return 1.0f;
         int floorCount=(count+3)/4;
         if(floorCount<12) floorCount=12;
         if(index<floorCount) return 1.0f;
