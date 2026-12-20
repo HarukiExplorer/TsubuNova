@@ -225,6 +225,25 @@ test('Cut ice allocates eight quads per crystal even outside its time window',()
   assert.ok(full.every(Number.isFinite));
 });
 
+test('Bolt filaments and their halos taper at the free end of the ribbon',()=>{
+  // Integrate over the width because the illuminated centerline wanders.
+  function light(kind,v) {
+    let sum=0;
+    for(let i=-48;i<=48;i++) {
+      const j=sim.shade(i/48,v,kind,1,.2,.65,1)/4;
+      assert.equal(sim.memory[j+3],0);
+      sum+=sim.memory[j+2];
+    }
+    return sum;
+  }
+  for(const kind of [13,13.17,13.44,13.86]) {
+    assert.equal(light(kind,0),0);
+    const tip=light(kind,.04),near=light(kind,.15),stem=light(kind,.86);
+    assert.ok(tip>0&&tip<near*.3);
+    assert.ok(near<stem&&stem>6);
+  }
+});
+
 test('Bolt shape and intensity remain continuous across former step boundaries',()=>{
   const bolt=makeLayer('Fork','bolt','#bb96ff','#60baff',{count:7,height:180,offset:-90,life:1,trail:.3,spread:.8});
   const p=clip(bolt);sim.set(p);
