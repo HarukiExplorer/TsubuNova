@@ -104,6 +104,20 @@ Use `tsubunova_edit` with `contact` on its own. For example, `{"id":"my-shot","c
 
 For a charge visible from any angle, use `motion: "gather"` on a particle layer with `radius` 80, `height` 80, `spread` 0.9 and `trail` 0.2. The 3D spiral completes once per lifetime. Query `tsubunova_capabilities` for `gather` before passing the project to another editor.
 
+## Try a playable skill
+
+Call `tsubunova_list` with `{}` and choose a key from `skills`. Call `tsubunova_skill` with `{"sample":"thunder-lance"}` to save a complete, editable project. The ten sample keys are stable across languages. Reconnect the client after an upgrade.
+
+Use the returned revision in `tsubunova_get`. For example, replace the placeholder ID below with the actual saved ID.
+
+```json
+{"id":"fx-0123456789abcdef0000","sequence":["charge","release","guard"],"held":0.55}
+```
+
+Read `trace` in order. The last cue contains the range to sample with `tsubunova_preview`. Hold time is in seconds and defaults to the full charge for this skill. Each release locks in the light, size and audio multipliers for that shot. A sequence can contain up to 12 signals and uses one holding time. The preview never judges collisions.
+
+Send the complete `project.skill` under `settings.skill` to `tsubunova_edit`. For a water spell that splashes on a shield, set `routes.guard` to `ground`. Try the two versions side by side. Keep the marker and route names in sync. Only the charge can loop. Set `settings.skill` to `null` to remove the bindings in a new revision and keep all markers and layers.
+
 ## Build a projectile and attach an impact
 
 Call `tsubunova_cast` with `{"element":"frost","impactId":"frost-nova","charge":0.5,"distance":300,"speed":400,"radius":40,"arc":0}`. The new id contains a five-layer cast and a copy of the source impact. Preview it at `shot.launch` and just after `shot.end` (1.15 s in this example). The source stays unchanged.
@@ -276,6 +290,7 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 | `tsubunova_preview_multiview` | Shows one `time` from up to six `angles`, each with `yaw` and `pitch`. |
 | `tsubunova_analyze_quality` | Renders six times and six principal angles. Optional `time` pins the angles to one instant. Use `detailed:true` instead for 36 views and per-frame flags. Returns the sheet, statistics and warnings. `performance` includes a 32×18 overdraw heatmap, per-layer peak screen coverage, reserved quads and raw gas cache bytes. These are estimates, independent of hardware timings. |
 | `tsubunova_material` | Use `{"material":"lava","mode":"rock"}` for a new study or `{"id":"fx-…","index":0,"material":"ice","keepColors":true}` to restyle an unlocked shader or rock. Other choices include metal, glass, liquid, corona, dissolve, current, lattice and nebula. On procedural surfaces, corona and nebula use the new `facing` input. On solid meshes they use light. Optional controls are `detail` (0.5–3), `cycles` (0–4 whole cycles) and `power` (0.1–3). Image layers are excluded. |
+| `tsubunova_skill` | Saves a playable skill from the ten samples listed by `tsubunova_list`. |
 | `tsubunova_cast` | Creates a charge, projectile and optional impact with first contact time and an angle check. |
 | `tsubunova_variations` | Compares nine local alternatives in a 3 × 3 PNG. Keeps the source and workspace unchanged. |
 | `tsubunova_apply_variation` | Saves a chosen slot as an editable revision with a six-axis check. |
