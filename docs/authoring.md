@@ -145,6 +145,12 @@ Try [Moon Cut](http://127.0.0.1:4317/#blade) or add a **Weapon trail** to the cu
 - **Persistence** trims the history in seconds. Zero uses one quarter of the lifetime. **Blade coverage** controls how far the sheet reaches toward the grip. **Edge width** controls the glowing strips.
 - Choose **Fine**, **Woven**, **Vapor** or **Pulses** for the edge. Change the attack plane with **3D transform**, then duplicate and stagger the layers to create a combo. The exported clip repeats the authored motion.
 
+#### Play a slash on a moving weapon
+
+Attach two sockets to the animated weapon and call `SetWeaponEndpoints` once per frame. Examples are in each exported README. The first position initializes an empty trail. After the second position the layer draws a strip through up to 96 samples, clipped to its persistence. World samples replace authored endpoints, translation and rotation on **Weapon trail** layers. Blade coverage, edge width, colour and fade are still editable. Try **Silver Fang** for a single layer.
+
+A single pair drives the instance. Use a separate instance for an off-hand weapon. An attached weapon must keep supplying positions. If the tip stops, its older trail fades. A replay or wrap clears history and keeps the binding. Call `Play()` after a teleport, or `ClearWeaponEndpoints()` to return to the authored arc. The Web demo shows the authored swing.
+
 ### Lasers and beams
 
 Open [Ion Gate](http://127.0.0.1:4317/#beam) in the running editor or use **Parts → Lasers & beams**. The eight starting points are Crimson Laser, Helix Beam, Plasma Beam, Pulse Rail, Orbital Lance, Crossfire Lasers, Jade Arc and Prism Cannon. In **Combinations**, search for a part to find a layered example. Try **Dawn Strike** to see a beam, sparks and a shockwave arrive together.
@@ -699,7 +705,9 @@ Export a fresh ZIP and follow its `README.txt` to install the player and matchin
 | `Hit()` | Start at contact, using the linked impact branch. A miss returns false. |
 | `Cancel()` | Hide the effect without destroying it. Call Play to reuse the instance. |
 | `ClearTargetLocation()` | Restore the authored path while keeping the other changes. |
-| `ResetParameters()` | Clear the target and reset the color, intensity and radius multipliers to 1. |
+| `SetWeaponEndpoints(grip, tip)` | Feed two world positions to all weapon trails on the instance, after animation and before the effect tick. Use centimetres in Unreal and metres in Unity or Godot. |
+| `ClearWeaponEndpoints()` | Drop the recorded movement and return to the preview swing. |
+| `ResetParameters()` | Clear the target and weapon bindings and reset the color, intensity and radius multipliers to 1. |
 
 For a charged attack, play the Cast, then call `ChargeComplete()` when your game releases the projectile. On a collision set the target and call `Hit()`. On an interruption call `Cancel()`. The two phase controls return false for unrelated clips. They jump to authored times and do not wait for game input by themselves. A paused Live Link frame takes priority. The game owns collision detection and sound playback.
 

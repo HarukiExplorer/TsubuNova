@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Bind weapon trails to animated world-space grip and tip positions in Unreal, Unity and Godot. The player keeps up to 96 samples per instance and reprojects them when the parent moves.
+
 - Add weapon trails to the editor, MCP and game players. Use Moon Cut to try a 3D sweep, then tune the edge and persistence. The offline library now includes 256 parts and 88 combinations.
 
 - Drag 3D handles in perspective or orthographic view. Transform marked tracks around a shared pivot, snap points to a grid, ground or another layer, and correct a gesture with one undo.

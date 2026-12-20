@@ -70,8 +70,8 @@ before reusing a pooled instance with the original settings.
 
 SetTargetLocation takes a world position in centimetres. For clips marked [Cast]
 in the effect list, the projectile starts at the instance origin and follows
-its arc to that position. Keep the five Cast layers in their original order
-and preserve their paths and links.
+its arc to that position. Preserve the five Cast role bindings, paths
+and timing links.
 
 In other clips, each laser or beam runs straight from the instance origin
 to the target. SetRadius scales its thickness. All beams in one instance
@@ -80,6 +80,20 @@ Other layers place their focus at the target. Update the point each frame
 to track a moving object. ClearTargetLocation() restores the original paths,
 including any beam bends. Timing and hit or miss effects stay as authored.
 Your game handles collisions, damage and sound playback.
+
+Weapon trails (optional)
+For a blade layer, pass two world positions in centimetres after animation
+and before the effect updates each frame. For example:
+
+    Fx->SetWeaponEndpoints(Grip->GetComponentLocation(), Tip->GetComponentLocation());
+
+One pair drives all blade layers on that instance. Give each independent
+weapon its own instance. The first sample starts an empty history. Keep
+sending both points while the effect plays. The strip retains at most
+96 samples and fades over the layer's persistence. Its world positions
+take priority over the preview swing and authored transforms. Use Play()
+to clear previous positions when teleporting. ClearWeaponEndpoints()
+returns to the authored swing. ResetParameters() also clears the binding.
 
 Live Link (optional, game editor only)
 For Play in Editor, put TsubuNova.tnlive beside the .uproject file
