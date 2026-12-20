@@ -145,9 +145,16 @@ export function partSearch(query) {
     return words.every(word=>text.includes(word));
   };
 }
+// Prefer the entry itself over hits in translations and ingredients.
+export function exactOrder(query) {
+  const q=normalize(query).trim();
+  if(!q) return ()=>2;
+  const labels=Object.values(catalogs);
+  return id=>normalize(id)===q?0:labels.some(c=>normalize(c['part.'+id]??'')===q)?1:2;
+}
 export function matchingParts({group,query=''}={}) {
-  const match=partSearch(query);
-  return parts.filter(p=>(!group||group===p.group)&&match(p));
+  const match=partSearch(query),rank=exactOrder(query);
+  return parts.filter(p=>(!group||group===p.group)&&match(p)).sort((a,b)=>rank(a.id)-rank(b.id));
 }
 export const listParts=options=>matchingParts(options).map(({id,group,layers,particles,motions,duration,maxScale,recipe})=>
   ({id,name:tr('part.'+id),group,layers,particles,motions:[...motions],duration,maxScale,

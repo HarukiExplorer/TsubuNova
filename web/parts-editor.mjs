@@ -1,5 +1,5 @@
 import {tr,language} from './i18n.mjs';
-import {parts,partAtlas,partControls,composeParts,localPart,partById} from './parts.mjs';
+import {parts,exactOrder,partAtlas,partControls,composeParts,localPart,partById} from './parts.mjs';
 import {camera,kernel,createRenderer} from './renderer.mjs';
 import {icon} from './icons.mjs';
 import {previewStep} from './timing.mjs';
@@ -260,6 +260,7 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
     const pageSize=24;
     $('mine-back').onclick=()=>{page--;filter(false);};
     $('mine-next').onclick=()=>{page++;filter(false);};
+    let tiles;
     function filter(reset=true) {
       if(!active()) return;
       thumbnails.reset();
@@ -267,6 +268,12 @@ export function bindParts({bytes,audition,bindSound,modal,button,el,current,sele
       const mine=group==='mine',matches=library.matcher(group,search.value);
       $('reuse-mine').setAttribute('aria-pressed',mine);
       $('reuse-info').hidden=!mine;
+      // Restore catalog order on clear. Moving the original tiles keeps
+      // keyboard order and thumbnail callbacks aligned with the results.
+      tiles??=Array.from(gallery.children);
+      const rank=exactOrder(search.value);
+      const sorted=tiles.slice().sort((a,b)=>rank(a.dataset.part)-rank(b.dataset.part));
+      if(sorted.some((tile,i)=>gallery.children[i]!==tile)) gallery.append(...sorted);
       let count=0;
       for(const tile of gallery.children) {
         tile.hidden=!matches(tile.dataset.part);
