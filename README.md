@@ -199,5 +199,6 @@ Made a spell, a weather effect or something unexpected? Share a short clip with 
 
 - [Authoring, shaders and rendering](docs/authoring.md) · [Azure Helix example](examples/AzureHelix.tsubunova.json)
 - Working from source? Run `npm run test:coverage` after setup to find modules missed by Node tests. The [Chrome check](CONTRIBUTING.md#check-the-local-editor) exercises the desktop UI separately.
+- To check the shared C# simulation and Godot scripts from source, [build the test project](CONTRIBUTING.md#check-the-managed-export) with .NET 10. It does not launch an engine.
 - [MCP setup and tool reference](mcp/README.md) · [Development and testing](CONTRIBUTING.md)
 - [MIT license](LICENSE) · [Bundled dependency notices](mcp/THIRD-PARTY.txt) · [Editor sound credits](web/SOUND-CREDITS.md)

@@ -199,5 +199,6 @@ TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线�
 
 - [制作、着色器与渲染](authoring.md) · [Azure Helix 示例](../examples/AzureHelix.tsubunova.json)
 - 从源码运行时，完成开发环境设置后执行 `npm run test:coverage`，即可查看 Node 测试未覆盖的模块。本地版界面可另行[使用 Chrome 检查](../CONTRIBUTING.md#check-the-local-editor)。
+- 使用 .NET 10 [编译测试项目](../CONTRIBUTING.md#check-the-managed-export)，即可从源码检查共用的 C# 模拟代码和 Godot 脚本，无需启动引擎。
 - [MCP 设置和工具列表](../mcp/README.md) · [开发与测试](../CONTRIBUTING.md)
 - [MIT 许可证](../LICENSE) · [第三方依赖许可声明](../mcp/THIRD-PARTY.txt) · [预览音效来源](../web/SOUND-CREDITS.md)
