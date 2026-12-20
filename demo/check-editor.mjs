@@ -43,6 +43,12 @@ try {
   await page.click('#mode-full');
   await page.click('#mcp');
   await page.getByText('Study <b>1',{exact:true}).waitFor();
+  await page.click('#mcp-diagnostics summary');
+  await page.fill('#mcp-code','TN1-312');
+  assert.match(await page.textContent('#mcp-result'),/Different/);
+  await page.fill('#mcp-code',await page.textContent('#mcp-diagnostics code'));
+  assert.match(await page.textContent('#mcp-result'),/match/);
+  await page.click('#mcp-diagnostics summary');
   await page.click('#refresh');
   await page.getByText('Study <b>2',{exact:true}).waitFor();
   assert.equal(await page.locator('#shared .shared-row').count(),1);
