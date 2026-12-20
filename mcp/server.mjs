@@ -91,7 +91,7 @@ function complete(l,{duration=6,focus=75,span}) {
     l.motion==='volume'?{count:1000,size:26,radius:0,height:0,offset:75,...l}:l);
 }
 async function saveWithCheck(store,project) {
-  const revision=store.save(project);
+  const revision=await store.save(project);
   // A render budget failure must not hide the ID of a successfully saved clip.
   try {return {...revision,viewCheck:await checkAngles(project)};}
   catch(error) {return {...revision,viewCheck:{error:error.message}};}
@@ -381,7 +381,7 @@ function buildServer() {
       const p=store.read(id),a=await inspect(p);
       const candidate=tune(p,a.meta,maxParticles,profile,corrections);
       const b=await inspect(candidate,{time:profile?a.meta.views.time:undefined});
-      return {...store.save(candidate),baseId:id,before:a.meta.summary,after:b.meta.summary,warnings:b.meta.warnings};
+      return {...await store.save(candidate),baseId:id,before:a.meta.summary,after:b.meta.summary,warnings:b.meta.warnings};
     });
   tool('plan_export','Estimate game export work',
     'Read-only. Check target, IDs and optional previous manifest before exporting. '+

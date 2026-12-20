@@ -113,6 +113,8 @@ Try this request in an MCP client, or use the editor’s AI panel to generate an
 
 Direct generation sends the prompt and selected inputs to the provider. AI review also sends rendered frames and can incur additional charges. You can edit, run local checks and export offline without a key.
 
+On Windows, save a revision or export a ZIP as usual. If hard links are unavailable, TsubuNova tries a same-directory move using Windows PowerShell. If both methods are blocked, saving fails without replacing an existing file. MCP can handle other requests during this fallback. Each file may take up to 10 seconds to move, and a game ZIP and its manifest are saved separately.
+
 ## Show us what you made
 
 **Send the original PNG as a file.** It contains your complete project, including hidden layers, names, shader code and one camera angle. Resizing or reposting can remove the project. API settings, reference media and local history stay on your computer.
