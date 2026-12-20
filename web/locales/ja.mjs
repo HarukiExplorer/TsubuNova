@@ -1,4 +1,13 @@
 export default {
+  "review.inspect": "差分を見る",
+  "review.watch": "この一覧を開いている間は先頭ページを自動更新",
+  "review.before": "編集中",
+  "review.after": "保存版",
+  "review.delta": "順番に比較したレイヤーの差分 · {n} 件",
+  "review.back": "一覧に戻る",
+  "review.apply": "保存版を適用",
+  "review.note": "同じ時刻と角度で比較します。画角は各作品の設定です。適用すると作品全体を置き換え、1回の取り消しで元に戻せます。",
+  "review.changed": "編集内容が変わりました。差分を開き直してください。",
   "contact.title": "接地エフェクト",
   "contact.seal": "魔法陣",
   "contact.cracks": "焦げ跡",

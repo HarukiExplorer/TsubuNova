@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {appendFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {chromium} from 'playwright-core';
+import {presets} from '../web/presets.mjs';
 import {server} from '../server.mjs';
 import {checkPanels} from './check-panels.mjs';
 import {checkSound} from './check-sound.mjs';
 import {editorAssets} from '../lib/editor-assets.mjs';
 
 let refreshes=0;
-const store={list:()=>({
+const store={read:()=>({...presets[0],name:'Study <b>3'}),list:()=>({
   saved:[{name:'Study <b>'+(++refreshes),id:'fx-0123456789abcdef0000'}],
   totalSaved:1,nextOffset:null
 })};
@@ -53,6 +54,32 @@ try {
   await page.getByText('Study <b>2',{exact:true}).waitFor();
   assert.equal(await page.locator('#shared .shared-row').count(),1);
   assert.equal(await page.locator('#shared b').count(),0);
+  assert.equal(await page.isChecked('#mcp-watch'),false);
+  await page.check('#mcp-watch');
+  await page.clock.fastForward(3600);
+  await page.getByText('Study <b>3',{exact:true}).waitFor();
+  await page.click('.mcp-inspect');
+  await page.waitForSelector('#mcp-apply:enabled');
+  assert.equal(await page.locator('#mcp-pair b').count(),0);
+  assert.equal(await page.locator('#mcp-pair canvas').count(),2);
+  assert.ok(await page.locator('#mcp-delta li').count());
+  await page.fill('#mcp-time','0.5');
+  await page.click('#mcp-turn');
+  await page.clock.runFor(32);
+  assert.equal(await page.textContent('#mcp-stamp'),'0.50 s');
+  await page.clock.fastForward(4000);
+  assert.equal(refreshes,3);
+  await page.click('#mcp-back');
+  assert.equal(await page.inputValue('#name'),'Aurora Weave');
+  await page.click('.mcp-inspect');
+  await page.click('#mcp-apply');
+  assert.equal(await page.inputValue('#name'),'Study <b>3');
+  await page.click('#undo');
+  assert.equal(await page.inputValue('#name'),'Aurora Weave');
+  await page.clock.fastForward(4000);
+  assert.equal(refreshes,3);
+  await page.click('#mcp');
+  assert.equal(await page.isChecked('#mcp-watch'),false);
   await page.click('#close');
 
   await page.click('#cast');

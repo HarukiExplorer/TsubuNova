@@ -393,3 +393,23 @@ dialog:has(#shader-editor){scroll-padding-bottom:70px}
 .simple-view #inspector .color-row{margin-top:4px}
 @media(max-width:1100px){.workspace-mode{margin-inline:12px}.simple-view #quick-guide{padding:14px}}
 @media(min-width:881px){.workspace-mode{position:sticky;top:0;z-index:2}}
+#mcp-auto{display:flex;align-items:center;gap:6px;margin:12px 0;color:#b7bdcc}
+#mcp-watch{width:auto}
+dialog:has(#mcp-review:not([hidden])){width:min(940px,96vw)}
+#mcp-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+#mcp-pair>div{min-width:0;display:grid;gap:7px}
+#mcp-pair strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mcp-pair canvas{width:100%;border-radius:7px}
+#mcp-pair span,#mcp-delta li{color:#b7bdcc;font-size:12px}
+#mcp-scrub{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+#mcp-scrub output{width:64px;font-family:var(--mono)}
+#mcp-scrub input{min-width:70px;flex:1}
+#mcp-delta{overflow-wrap:anywhere}
+#mcp-delta ul{margin:5px 0;padding-left:18px;line-height:1.6;max-height:16vh;overflow:auto}
+#mcp-review .buttons{position:sticky;bottom:0;background:#1d1e24;padding:6px 0}
+@media(max-width:550px){
+  #mcp-list .shared-row{flex-wrap:wrap}
+  #mcp-list .shared-info{flex-basis:100%}
+  #mcp-pair{grid-template-columns:1fr}
+  #mcp-pair canvas{max-height:24vh;object-fit:contain;background:#07080e}
+}
