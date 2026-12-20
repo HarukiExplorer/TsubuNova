@@ -10,7 +10,7 @@
 
 *TsubuNova의 셰이더와 파티클로 만든 작품 5개입니다. 직접 작업해 보고 싶다면 [편집할 수 있는 예제](#직접-편집할-수-있는-예제)를 내려받으세요.*
 
-TsubuNova는 내 컴퓨터에서 실행됩니다. 생성형 AI, 코딩, API 키, 게임 엔진, Blender 없이 파츠 240개와 조합 예제 72개를 모두 오프라인으로 사용할 수 있습니다. [MCP](../mcp/README.md)로 Codex나 Claude에서 작업할 수도 있습니다.
+TsubuNova는 내 컴퓨터에서 실행됩니다. 생성형 AI, 코딩, API 키, 게임 엔진, Blender 없이 오프라인으로 파츠를 조합하고 예제를 편집할 수 있습니다. [MCP](../mcp/README.md)로 Codex나 Claude에서 작업할 수도 있습니다.
 
 ## 시작하기
 
@@ -21,11 +21,13 @@ TsubuNova는 내 컴퓨터에서 실행됩니다. 생성형 AI, 코딩, API 키,
 
 WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어입니다. 화면 상단의 **English** 메뉴에서 한국어, 日本語, 简体中文으로 바꿀 수 있습니다. 작업하는 동안 터미널을 열어 두고 종료할 때 Ctrl+C를 누르세요.
 
+**[이온 게이트 체험하기](https://tsubunova-demo.h72067341.workers.dev/#beam)** · **빔 유형**을 **나선**에서 **펄스**로 바꾸고 [시작점과 끝점](guide.ko.md#beams)을 지정해 보세요. 웹 체험판과 최신 소스에서 레이저 및 빔 파츠 8개와 조합 예제 8개를 쓸 수 있습니다. v4.6.1 다운로드에는 아직 포함되지 않아 게임용 내보내기에는 최신 소스를 사용하세요.
+
 **편집기를 실행하셨나요?** 이 컴퓨터에서 예제를 열고 화면을 드래그해 시점을 돌려 보세요.
 
-[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)
 
-**소재만 필요하신가요?** 두 버전 모두 모든 파츠와 조합 예제를 포함합니다. [예제 72개를 한눈에 보거나](media/combinations.png) [편집 가능한 작품 312개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)를 내려받아 `index.ko.html`에서 골라 보세요. 이미지가 필요하면 각각 64프레임으로 구성된 [투명 PNG 시트 72개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 바로 쓸 수 있습니다.
+**소재만 필요하신가요?** [조합 예제 80개를 한눈에 보세요](media/combinations.png). v4.6.1에서는 `index.ko.html`에서 고를 수 있는 [편집 가능한 작품 312개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)와 각각 64프레임으로 구성된 [투명 PNG 시트 72개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
 
 [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)로 [다운로드한 파일을 확인](../CONTRIBUTING.md#verify-a-download)하세요. v4.6.1부터는 각 파일을 만든 GitHub Actions 워크플로와 소스 커밋도 확인할 수 있습니다.
 

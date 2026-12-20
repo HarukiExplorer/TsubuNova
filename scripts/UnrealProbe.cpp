@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "Containers/Ticker.h"
 #include "TsubuNovaEffectActor.h"
+#include "TsubuNovaCore.h"
 #include "ProceduralMeshComponent.h"
 #include "AssetCompilingManager.h"
 #include "Camera/PlayerCameraManager.h"
@@ -47,14 +48,18 @@ void CheckFrame(UWorld* World)
         ATsubuNovaEffectActor* Actor = Weak.Get();
         const int32 Index = Step / 5;
         const int32 Frame = Step++ % 5;
-        const float Distance[] = { 575.f, 425.f, 920.f };
-        const float Height[] = { 120.f, 55.f, 84.f };
-        const float Time[] = { 1.4f, .41f, 1.48f };
+        const float Distance[] = { 575.f, 425.f, 495.f, 920.f };
+        const float Height[] = { 120.f, 55.f, 54.f, 84.f };
+        const float Time[] = { 1.4f, .41f, .85f, 1.48f };
+        const bool Beam = Index == 2;
+        const FVector Aim(15., 181., 108.);
         const FRotator Rot = Camera->GetCameraRotation();
         if (Frame == 0)
         {
             View->SetWorldLocationAndRotation(
-                FVector(0.,0.,Height[Index]) - Rot.Vector() * Distance[Index], Rot);
+                (Beam ? Aim * .5 : FVector(0.,0.,Height[Index])) - Rot.Vector() * Distance[Index], Rot);
+            if (Beam) Actor->SetTargetLocation(Aim);
+            else Actor->ClearTargetLocation();
             Actor->EffectIndex = Index;
             Actor->RestartEffect();
             Actor->Tick(Time[Index]);
@@ -65,6 +70,15 @@ void CheckFrame(UWorld* World)
         if (Frame != 4) return true;
         FProcMeshSection* Section = Actor->Surface->GetProcMeshSection(0);
         if (!Section || Section->ProcVertexBuffer.Num() < 4) return false;
+        if (Beam)
+        {
+            const auto& Vertices = Section->ProcVertexBuffer;
+            if (Vertices.Num() != 4 * TsubuNova::BeamQuads) return false;
+            const int32 Last = (TsubuNova::BeamSections - 1) * (1 + TsubuNova::BeamSides) * 4;
+            const FVector Start = (Vertices[0].Position + Vertices[1].Position) * .5;
+            const FVector End = (Vertices[Last + 2].Position + Vertices[Last + 3].Position) * .5;
+            if (!Start.IsNearlyZero(.001) || !Actor->GetActorTransform().TransformPosition(End).Equals(Aim, .001)) return false;
+        }
         World->SendAllEndOfFrameUpdates();
         View->CaptureScene();
         TArray<FColor> Pixels;
@@ -83,7 +97,7 @@ void CheckFrame(UWorld* World)
         if (!FFileHelper::SaveArrayToFile(Png,*Path)) return false;
         UE_LOG(LogTemp, Display, TEXT("TSUBUNOVA_FRAME %d vertices %d lit %d cyan %d"),
             Index, Section->ProcVertexBuffer.Num(), Lit, Cyan);
-        if (Index < 2) return true;
+        if (Index < 3) return true;
         if (!Actor->ChargeComplete() || !Actor->Hit()) return false;
         Actor->Cancel();
         Actor->Play();

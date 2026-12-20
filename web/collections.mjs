@@ -568,3 +568,35 @@ rhythm('tap-flash',219,.63,glow('flare','ffda94 ff6935',73,1.32,{life:.56}),
   burst('ffac4b f33963',125,78,72,.86,{trigger:0,event:'start',delay:.22,trail:.18,offset:-16,size:2.51,gravity:-49}));
 rhythm('offbeat-stars',249,1.31,orbit('ff915d fa4652',86,.72,61,5.43,{...star,height:74,life:2,spread:.21,keys:fourBeats()}),
   orbit('ffe497 d043ac',53,-1.6,23,2.43,{height:51,life:2,spread:.3,trail:.45}));
+
+// A beam keeps both endpoints in the scene. The first four entries expose
+// the profiles individually. The others demonstrate aiming and layering.
+const beams=pack('beams');
+const ray=(name,palette,shape,size,opts)=>l(name,'beam',palette,{shape,size,radius:224,life:2,...opts});
+beams('crimson-laser',264,.63,
+  ray('Laser','fa092c ff5507','spark',3.2,{height:20,turns:0,spread:.25,trail:.04,glow:1.24}));
+beams('helix-beam',276,.74,
+  ray('Helix','084fff 29ffff','star',5.5,{height:32,turns:3,spread:.9,trail:.22}));
+beams('plasma-beam',280,.88,
+  ray('Plasma','8e12f8 fe47bf','mist',8,{height:12,turns:1,spread:1,trail:.18,life:2.4}));
+beams('pulse-rail',265,.7,
+  ray('Pulse','ffa31a ff4917','shard',6,{height:-22,turns:2,spread:.8,trail:.12,life:1.75}));
+beams('orbital-lance',306,.52,
+  ray('Lance','fff6bd ff740b','mist',8.6,{radius:0,height:-204,turns:-2,spread:.85,trail:.16,life:1.39,
+    keys:smoothKeys('scale',[0,.14],[.12,1.31],[.26,.85],[.66,.63],[1,.06])}),
+  wave('ffe4a3 ff631c',96,.47,{offset:-102,trigger:0,event:'start',delay:.16,life:1.03,glow:2.65}),
+  burst('fff6c0 f7420b',164,102,92,1.3,{offset:-102,trigger:0,event:'start',delay:.16,trail:.16,gravity:-68}));
+beams('crossfire-lasers',285,.76,
+  ray('Magenta','ff0787 ffbacc','spark',4.5,{height:-116,spread:.5,turns:-3,trail:.13}),
+  ray('Cyan','1b5bff 35fafc','spark',4.5,{delay:.14,spread:.5,turns:3,trail:.13,
+    travel:{x:-107,y:-52,z:-60,toX:107,toY:52,toZ:60,lift:0}}));
+beams('jade-arc',268,1.02,
+  ray('Arc','0bdbc3 bcff42','star',5.2,{turns:-4,spread:.78,trail:.48,life:2.6,
+    travel:{x:-104,y:30,z:-47,toX:101,toY:-32,toZ:-48,lift:99}}));
+beams('prism-cannon',308,.85,
+  ...[['Ruby','ff142b ff7885',0,-51],['Azure','005fff 0bfffd',-44,25],
+    ['Gold','ffae04 fff452',44,25]].map(([name,palette,y,z],i)=>
+    ray(name,palette,'star',3.6,{delay:.08*i,trail:.42-.08*i,spread:.67,turns:2,life:2.2-.08*i,
+      travel:{x:-115,y,z,toX:99,toY:0,toZ:0,lift:-z*.45}})),
+  burst('ffffee 3ebeff',98,49,54,.87,{delay:.42,trail:.14,size:1.4,
+    travel:{x:99,y:0,z:0,toX:99,toY:0,toZ:0,lift:0}}));

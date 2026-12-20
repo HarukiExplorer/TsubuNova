@@ -1,7 +1,7 @@
 import {tr} from './i18n.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {shotLimits,shotDefaults,buildShot,elements} from './action.mjs';
-import {positionAt,previewStep,travelKeys} from './timing.mjs';
+import {positionAt,previewStep,travelKeys,beamRoute} from './timing.mjs';
 import {validate} from './project.mjs';
 
 const $=id=>document.getElementById(id);
@@ -35,9 +35,21 @@ function guides(ctx,cam,shot,path,time,pan) {
 }
 
 export function editTravel(root,layer,p,{button,slider,el,sync,record,refresh,notice}) {
+  const beam=layer.motion==='beam';
+  if(beam&&!layer.travel) {
+    const aim=button(tr('beam.aim'),()=>{
+      layer.travel=beamRoute(layer);
+      try {validate(p);sync();record();refresh();}
+      catch(e) {delete layer.travel;notice(e.message);}
+    },'code-edit','beam');
+    aim.id='beam-aim';
+    root.append(aim);
+    return;
+  }
   const block=el('details','path-block');
+  if(beam) {block.id='beam-endpoints';block.open=true;}
   const working=layer.travel??Object.fromEntries(travelKeys.map(k=>[k,0]));
-  block.append(el('summary','',tr('travel.title')));
+  block.append(el('summary','',tr(beam?'beam.endpoints':'travel.title')));
   const state={...working};
   function edit() {
     const old=layer.travel;
@@ -53,7 +65,7 @@ export function editTravel(root,layer,p,{button,slider,el,sync,record,refresh,no
     const label=key==='lift'?tr('action.arc'):tr(key.startsWith('to')?'travel.to':'travel.from')+' '+key.at(-1).toUpperCase();
     block.append(slider(state,key,[label,-1000,1000,.1,'cm'],edit,record));
   }
-  block.append(button(tr('travel.remove'),()=>{
+  block.append(button(tr(beam?'beam.center':'travel.remove'),()=>{
     delete layer.travel;sync();record();refresh();
   },'code-edit','undo'));
   root.append(block);

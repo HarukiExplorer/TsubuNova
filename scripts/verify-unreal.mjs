@@ -5,6 +5,7 @@ import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync
 import {dirname,isAbsolute,join,resolve} from 'node:path';
 import {exportPackage} from '../lib/export.mjs';
 import {buildShot} from '../web/action.mjs';
+import {composeParts} from '../web/parts.mjs';
 import {lookDefaults,parseProject} from '../web/project.mjs';
 import {spatialFixture} from '../test/fixtures.mjs';
 
@@ -22,7 +23,8 @@ const bloom=parseProject(readFileSync(new URL('../examples/AstralBloom.tsubunova
 const smoke=spatialFixture();
 smoke.look={...lookDefaults,...smoke.look,contactFade:8,quality:'medium'};
 smoke.duration=.8;
-const clips=[bloom,smoke,buildShot({element:'storm'}).project];
+const beam=composeParts([{id:'helix-beam'}],{name:'Helix Beam'});
+const clips=[bloom,smoke,beam,buildShot({element:'storm'}).project];
 const {files}=exportPackage(clips,'unreal',undefined,undefined,{gameAudio:{mode:'spatial'}});
 const material=files.get('README.txt').toString().match(/M_TsubuNovaOptics_[0-9a-f]+/)?.[0];
 if(!material) throw Error('Missing generated material name.');

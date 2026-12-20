@@ -10,7 +10,7 @@
 
 *TsubuNova のシェーダーと粒子で制作した5作品です。手元で試せるプロジェクトは[自分で編集できるサンプル](#自分で編集できるサンプル)に掲載しています。*
 
-TsubuNova は自分のPCで動きます。240種類のパーツと72種類の組み合わせ作例をオフラインで使えます。生成AI、コードの記述、API キー、ゲームエンジン、Blender は不要です。[MCP](../mcp/README.md) で Codex や Claude からも操作できます。
+TsubuNova は自分のPCで動きます。パーツの組み合わせや作例の編集はオフラインででき、生成AI、コードの記述、API キー、ゲームエンジン、Blender は不要です。[MCP](../mcp/README.md) で Codex や Claude からも操作できます。
 
 ## 使い始める
 
@@ -21,11 +21,13 @@ TsubuNova は自分のPCで動きます。240種類のパーツと72種類の組
 
 WebGL 2 対応ブラウザを使用してください。初期表示は英語です。画面上部の **English** から日本語・简体中文・한국어 に切り替えられます。作業中はターミナルを開いたままにし、終了するときは Ctrl+C を押します。
 
+**[イオンゲートを試す](https://tsubunova-demo.h72067341.workers.dev/#beam)** · **ビームの種類** を **螺旋** から **パルス** に変え、[始点と終点を指定](guide.ja.md#beams)してみましょう。レーザー・ビームの8パーツと8作例はWeb体験版と最新のソースで使えます。v4.6.1の配布版には含まれないため、ゲーム用の書き出しには最新のソースをお使いください。
+
 **エディターを起動済みの方へ**　このPCで作例を開き、ドラッグして視点を回してみてください。
 
-[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)
 
-**素材だけ使いたいときは？** どちらのアプリにもすべての素材と作例が入っています。[72作例の一覧を見る](media/combinations.png)ことも、[編集用プロジェクト312件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)を展開して `index.ja.html` から選ぶこともできます。画像だけ使いたい方には、[各64コマの透過PNGシート72件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)も用意しています。
+**素材だけ使いたいときは？** [80作例の一覧](media/combinations.png)から探せます。v4.6.1の配布物には、`index.ja.html` から選べる[編集用プロジェクト312件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)と[各64コマの透過PNGシート72件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)があります。
 
 [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt) を使って[ダウンロードしたファイルを確認](../CONTRIBUTING.md#verify-a-download)できます。v4.6.1 からは、各ファイルを作成した GitHub Actions のワークフローと元のコミットも検証できます。
 
