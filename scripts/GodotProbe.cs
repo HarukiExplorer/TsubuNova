@@ -89,6 +89,23 @@ public partial class GodotProbe : Node3D
             effect.Scale = Vector3.One * 1.5f;
             Vector3 target = new Vector3(.4f, 1.6f, -2f);
             Vector3 moved = target + new Vector3(1f, -.2f, .3f);
+            int beam = Library.FindEffectIndex("helix-beam");
+            if (beam >= 0) {
+                effect.EffectIndex = beam;
+                effect.ResetParameters();
+                effect.SetRadius(.35f);
+                foreach (Vector3 point in new[] { target, moved }) {
+                    effect.SetTargetLocation(point);
+                    effect.Seek(.8f);
+                    Aabb bounds = ((ArrayMesh)effect.Mesh).CustomAabb;
+                    if (!bounds.HasPoint(Vector3.Zero) || !bounds.HasPoint(effect.ToLocal(point)))
+                        throw new Exception("Beam lost its origin or world target.");
+                    if ((bounds.GetCenter() - effect.ToLocal(point) * .5f).Length() > .13f)
+                        throw new Exception("Beam translated instead of spanning its endpoints.");
+                }
+                effect.ResetParameters();
+                GD.Print("Verified a beam from the transformed effect origin to two world targets.");
+            }
             foreach (var index in new[] { 0, Math.Min(5, effect.EffectCount - 1), effect.EffectCount - 2 }) {
                 effect.EffectIndex = index;
                 effect.ResetParameters();

@@ -146,6 +146,7 @@ scripts/verify.mjs
 server.mjs
 test/action.test.mjs
 test/animation.test.mjs
+test/beam.test.mjs
 test/benchmark.test.mjs
 test/bundle.test.mjs
 test/card.test.mjs
