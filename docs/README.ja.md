@@ -4,7 +4,7 @@
 
 **ブラウザでゲーム用の3Dエフェクトを作れます。** 火花や煙、アニメーションするシェーダーを組み合わせ、視点を回して仕上がりを確認。Unreal Engine・Unity・Godot や透過PNGシートに書き出せます。
 
-**[ブラウザで試す](https://tsubunova-demo.h72067341.workers.dev/#weave)** · **[Windows x64 版をダウンロード](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS・Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [配布ファイル一覧](https://github.com/HarukiExplorer/tsubunova/releases/latest)
+**[雷槍を試し撃ち](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** · **[Windows x64 版をダウンロード](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS・Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [配布ファイル一覧](https://github.com/HarukiExplorer/tsubunova/releases/latest)
 
 ![ブラックホールを回り込むカメラ、雷と氷の結晶、紅い花、光る2匹の鯉、不死鳥](media/showcase.gif)
 
@@ -21,7 +21,7 @@
 
 WebGL 2対応ブラウザを使い、編集中はターミナルを開いたままにします。終了はCtrl+Cです。
 
-**素材だけ使いたいときは？** [88作例の一覧](media/combinations.png)から探せます。v4.7.0の配布物には、`index.ja.html` から選べる[編集用プロジェクト344件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)と[各64コマの透過PNGシート88件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)があります。
+**素材だけ使いたいときは？** [88作例の一覧](media/combinations.png)から探せます。v5.0.0の配布物には、`index.ja.html` から選べる[編集用パーツ256種・組み合わせ88作例・試し撃ちできる技10種](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)と[各64コマの透過PNGシート88件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)があります。
 
 [ダウンロードの検証](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
@@ -33,7 +33,7 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 
 **ブラウザで試せる作例** · [イオンゲート](https://tsubunova-demo.h72067341.workers.dev/#beam) · [月光斬](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**開発版** · **[雷槍を試し撃ち](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**。10種類から技を選び、画面を長押しして狙い、離すと発射します。**ガード**や**地面**も試せます。**この技を編集**でレイヤーと割り当てを引き継げます。SEは初期状態で消音です。
+**試し撃ち** · 技を選び、画面を長押しして狙い、離すと発射します。**ガード**や**地面**を試したら、**この技を編集**でレイヤーとイベント設定を引き継げます。SEは初期状態で消音です。
 
 [10種類の技を試し撃ち](guide.ja.md#playtest) · [パーツから組み立てる](guide.ja.md#parts) · [レーザーやビームを狙った位置に向ける](guide.ja.md#beams) · [レイヤーとカメラを動かす](guide.ja.md#motion) · [画像・モデル・シェーダーを使う](guide.ja.md#art)<br>
 [音を付けて動画を作る](guide.ja.md#audio) · [品質と描画負荷を確認する](guide.ja.md#quality) · [ゲームに書き出す](guide.ja.md#export) · [作品を保存・共有する、AIを使う](guide.ja.md#share)

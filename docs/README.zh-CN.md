@@ -4,7 +4,7 @@
 
 **在浏览器中制作游戏用的 3D 特效。** 组合火花、烟雾与动态着色器，旋转视角检查效果，然后导出到 Unreal Engine、Unity、Godot，或生成透明 PNG 序列图集。
 
-**[在浏览器中试用](https://tsubunova-demo.h72067341.workers.dev/#weave)** · **[下载 Windows x64 版](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 和 Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [全部下载](https://github.com/HarukiExplorer/tsubunova/releases/latest)
+**[试射雷霆之枪](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** · **[下载 Windows x64 版](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 和 Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [全部下载](https://github.com/HarukiExplorer/tsubunova/releases/latest)
 
 ![环绕黑洞的视角、闪电与冰晶、绯红花朵、两条发光的锦鲤和凤凰](media/showcase.gif)
 
@@ -21,7 +21,7 @@
 
 请使用支持 WebGL 2 的浏览器。编辑时保持终端开启，按 Ctrl+C 退出。
 
-**只需要素材？** [预览全部 88 个组合示例](media/combinations.png)。v4.7.0 提供 [344 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [88 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
+**只需要素材？** [预览全部 88 个组合示例](media/combinations.png)。v5.0.0 提供 [256 个部件、88 个组合示例和 10 个可试玩的技能](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [88 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
 
 [验证下载文件](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
@@ -33,7 +33,7 @@
 
 **在线试用** · [离子门](https://tsubunova-demo.h72067341.workers.dev/#beam) · [月光斩](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**开发版** · **[试射雷霆之枪](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**，也可以任选十种技能之一。长按画面瞄准，松开发射。切换格挡或地面，选择**编辑此技能**即可保留图层和事件绑定。音效默认静音。
+**试玩技能** · 选择技能，长按蓄力并瞄准，松开发射。尝试格挡或地面落点，选择**编辑此技能**保留图层和事件绑定。音效默认静音。
 
 [试玩全部十种技能](guide.zh-CN.md#playtest) · [用部件搭建特效](guide.zh-CN.md#parts) · [调整激光或光束的方向](guide.zh-CN.md#beams) · [为图层和相机设置动画](guide.zh-CN.md#motion) · [使用图像、模型和着色器](guide.zh-CN.md#art)<br>
 [混合音效并制作视频](guide.zh-CN.md#audio) · [检查画质与性能](guide.zh-CN.md#quality) · [导出到游戏](guide.zh-CN.md#export) · [保存、分享和使用 AI](guide.zh-CN.md#share)
