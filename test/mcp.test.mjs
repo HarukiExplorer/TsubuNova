@@ -24,7 +24,7 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
     'export_ue','export_unity','extract_part','get',
     'list','list_parts','material','optimize',
     'plan_export','preview','preview_multiview','render_sequence',
-    'validate','variations'
+    'skill','validate','variations'
   ];
   assert.deepEqual(tools.map(t=>t.name).sort(),expected.map(name=>'tsubunova_'+name));
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
@@ -35,6 +35,34 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
   assert.equal((await call('list')).presets.length,6);
   assert.deepEqual((await call('get',{id:'solar-vortex'})).project,presets[0]);
 });
+test('MCP builds and traces skills without a provider or game engine',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const {skills}=await call('list');
+  assert.equal(skills.length,10);
+  const {id,skill}=await call('skill',{sample:skills[0].sample});
+  const sequence=['charge','release','guard'];
+  const {trace,project}=await call('get',{id,sequence,held:skill.seconds/2});
+  assert.deepEqual(trace.map(s=>s.signal),sequence);
+  assert.equal(trace.at(-1).power,.5);
+  assert.equal(trace.at(-1).cue.id,'guard');
+  assert.equal(project.effectId,skills[0].sample);
+  skill.routes.guard='ground';
+  const next=await call('edit',{id,settings:{skill}});
+  assert.equal((await call('get',{id:next.id,sequence})).trace.at(-1).cue.id,'ground');
+  assert.equal((await call('get',{id,sequence})).trace.at(-1).cue.id,'guard');
+  const detached=await call('edit',{id,settings:{skill:null}});
+  const simple=(await call('get',{id:detached.id})).project;
+  assert.ok(!Object.hasOwn(simple,'skill'));
+  assert.deepEqual(simple.markers,project.markers);
+  assert.deepEqual(simple.layers,project.layers);
+  assert.ok((await raw('get',{id:detached.id,sequence})).isError);
+  assert.equal((await call('get',{id,sequence})).trace.at(-1).cue.id,'guard');
+  assert.ok((await raw('skill',{sample:'constructor'})).isError);
+  assert.ok((await raw('get',{id,sequence:['charge','hit']})).isError);
+  assert.ok((await raw('get',{id,held:2})).isError);
+  assert.ok((await raw('get',{id:'solar-vortex',sequence})).isError);
+});
+
 test('MCP can narrow the offline catalog using multilingual names and recipe ingredients',async t=>{
   const {call,raw}=await connect(t,temp());
   const filter={group:'recipes',query:'クラゲの傘 ＰＬＡＮＫＴＯＮ'};

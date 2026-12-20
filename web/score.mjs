@@ -1,5 +1,6 @@
 import {continuous,timeline} from './timing.mjs';
-import {recordings} from './foley.mjs';
+import {recordings,sampleRate} from './foley.mjs';
+import {gameCues} from './timeline-range.mjs';
 
 // Each gesture has its own transient, body and optional detail. The second
 // and third rows can arrive later and pan independently of the first strike.
@@ -102,7 +103,21 @@ export function suggestVoice(l,{leaves=false,fire=false}={}) {
 
 const weight=['thunder','ice','fireball','explosion','flight','charge','leaves','stone','nova','water','rain','sparkle','impact','bloom','rush','swirl','flame','wind','orbit','embers'];
 const sustain=new Set(['rain','leaves','water','flame','embers','orbit','wind','swirl','bloom','charge','flight','electric']);
+// Independent skill regions can be played in any order. Only split gaps
+// or touching intervals. Overlapping named cues share the same audio.
+export function skillCuts(project) {
+  if(!project.skill) return [];
+  const ranges=gameCues(project);
+  const cuts=new Set(ranges.flatMap(c=>[c.start,c.end]));
+  return [...cuts].filter(t=>t>0&&t<project.duration&&!ranges.some(c=>c.start<t&&t<c.end)).sort((a,b)=>a-b);
+}
+function edge(cuts,start) {
+  const sample=Math.round(start*sampleRate);
+  return cuts.find(t=>Math.round(t*sampleRate)>sample)??Infinity;
+}
+
 export function cueSheet(project,solo) {
+  const cuts=skillCuts(project);
   const layers=timeline(project.layers);
   const enabled=layers.filter(l=>l.enabled);
   const leaves=enabled.some(l=>l.shape==='petal');
@@ -117,12 +132,13 @@ export function cueSheet(project,solo) {
     const skip=kind==='sample'?Math.max(0,-at):0;
     if(start>=project.duration) return;
     const loop=kind==='sample'?!!s?.repeat:sustain.has(kind);
-    const end=continuous(l)&&loop?project.duration:Math.min(project.duration,start+l.life+(l.linger??0));
+    const until=continuous(l)&&loop?project.duration:start+l.life+(l.linger??0);
+    const end=Math.min(project.duration,until,edge(cuts,start));
     events.push({index,start,end,kind,loop,...(skip?{skip}:{}),gain:10**((s?.gain??0)/20),explicit:!!s,rank:weight.indexOf(kind)});
   });
   const cues=[];
   for(const c of events.sort((a,b)=>a.start-b.start)) {
-    const twin=!c.explicit&&cues.find(x=>!x.explicit&&x.kind===c.kind&&x.end>=c.start&&(x.loop||c.start-x.start<.085));
+    const twin=!c.explicit&&cues.find(x=>!x.explicit&&x.kind===c.kind&&x.end>=c.start&&edge(cuts,x.start)===edge(cuts,c.start)&&(x.loop||c.start-x.start<.085));
     if(twin) twin.end=Math.max(twin.end,c.end);
     else cues.push(c);
   }
@@ -130,7 +146,7 @@ export function cueSheet(project,solo) {
   // material cut through a large stack of generic flash and debris layers.
   for(const c of cues) {
     if(c.explicit) continue;
-    const earlier=cues.filter(x=>!x.explicit&&x.rank<c.rank&&Math.abs(x.start-c.start)<.115);
+    const earlier=cues.filter(x=>!x.explicit&&x.rank<c.rank&&edge(cuts,x.start)===edge(cuts,c.start)&&Math.abs(x.start-c.start)<.115);
     if(earlier.length) c.gain*=.41/earlier.length;
     if(c.kind==='impact'&&earlier.some(x=>['ice','thunder','fireball','explosion','nova'].includes(x.kind))) c.gain=0;
     if(c.kind==='swirl'&&earlier.some(x=>x.kind==='charge')) c.gain=0;
@@ -155,6 +171,7 @@ const profile={
 export function score(project,mix={},solo) {
   const options={...mixDefaults,...project.audio,...mix};
   const [a,b,d,tune,space]=profile[options.style];
+  const cuts=skillCuts(project);
   const result=[];
   for(const c of cueSheet(project,solo)) {
     const l=project.layers[c.index],s={...cueDefaults,...l.sfx};
@@ -182,7 +199,7 @@ export function score(project,mix={},solo) {
       // decay after it while always respecting the end of the project.
       const tail=custom?(loop?c.end:project.duration):c.loop||loop?c.end:
         Math.max(c.end,start+(options.style==='game'?.67:recordings[name][1]/(48000*stretch)));
-      result.push({name,custom,...(c.skip?{skip:c.skip}:{}),index:c.index,start,end:Math.min(tail,project.duration),loop,
+      result.push({name,custom,...(c.skip?{skip:c.skip}:{}),index:c.index,start,end:Math.min(tail,project.duration,edge(cuts,c.start)),loop,
         rate:stretch,gain:custom?vol:vol*limit(1+rand*(i===2?.29:.09),.8,1.2),
         pan:pan+s.pan+(custom?0:rand*(i===2?.48:.13)),sweep,role:layers[i],
         room:space*options.space*(i===0?.71:1)*(s.tone?.send??1),seed});

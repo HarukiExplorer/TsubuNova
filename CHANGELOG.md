@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Start from ten editable skills with a looping charge, a projectile, three contacts and a cancel. Inspect a signal sequence and its light, size and audio response offline with MCP.
+
 - Soften the tips of lightning filaments while keeping the glowing trunk continuous. The included thumbnails and flipbook preview use the same shading.
 - Gather particles toward a moving source in 3D. Set the radius, depth, spin and tail length and keep the same particle centers while orbiting in the editor or a game.
 

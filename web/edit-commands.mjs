@@ -63,6 +63,7 @@ export function editProject(base,{settings={},changes=[],remove=[],addLayers=[]}
   if(Object.keys(settings).some(k=>k==='layers'||k==='version'||!Object.hasOwn(schema.properties,k)))
     throw Error(tr('tracks.selection'));
   const project=structuredClone({...base,...settings});
+  if(settings.skill===null) delete project.skill;
   const indices=[...remove,...changes.map(c=>c.index)];
   if(indices.length) selection(base,indices,{allowLocked:true});
   for(const index of remove) if(base.layers[index].locked) throw Error(tr('tracks.protected'));

@@ -100,8 +100,8 @@ export function bindTimeStrip({modal,button,updatePlay,$,panel,clock,current,el,
         if(current()!==project) throw Error(tr('cue.changed'));
         commit(next);
         selected=i;markers();
-        const {time,cue}=next.markers[i];
         if(play) {
+          const {time,cue}=next.markers[i];
           clock.range={start:time,end:cue.end,once:!cue.loop,cueId:cue.id};
           seek(time);clock.playing=true;updatePlay();
         }
@@ -111,7 +111,10 @@ export function bindTimeStrip({modal,button,updatePlay,$,panel,clock,current,el,
   };
   drop.onclick=()=>{
     const next=changeMarker(current(),selected);
-    if(next) {selected=-1;commit(next);}
+    if(next) {
+      try {commit(next);selected=-1;markers();}
+      catch(e) {notice(e.message);}
+    }
   };
   strip.onclick=e=>seek((e.clientX-strip.getBoundingClientRect().left)/strip.clientWidth*current().duration);
   return {

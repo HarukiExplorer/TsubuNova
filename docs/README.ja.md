@@ -33,7 +33,7 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 
 **ブラウザで試せる作例** · [イオンゲート](https://tsubunova-demo.h72067341.workers.dev/#beam) · [月光斬](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**開発版** · 粒子レイヤーを **立体収束** に変更し、半径と高さを80 cm、軌跡を0.2秒にします。視点を回しても粒は同じ中心に集まります。1回で止まるので、もう一度見るにはリプレイしてください。
+**開発版** · **MCPで10種類の技を作成。** `tsubunova_skill` に `{"sample":"thunder-lance"}` を渡し、返ったIDと `sequence` に `["charge","release","guard"]` を指定して `tsubunova_get` で溜めの強さを確認できます。保存版を開くとトラックで6区間を編集できます。サーバーの更新が必要です。
 
 [パーツから組み立てる](guide.ja.md#parts) · [レーザーやビームを狙った位置に向ける](guide.ja.md#beams) · [レイヤーとカメラを動かす](guide.ja.md#motion) · [画像・モデル・シェーダーを使う](guide.ja.md#art)<br>
 [音を付けて動画を作る](guide.ja.md#audio) · [品質と描画負荷を確認する](guide.ja.md#quality) · [ゲームに書き出す](guide.ja.md#export) · [作品を保存・共有する、AIを使う](guide.ja.md#share)

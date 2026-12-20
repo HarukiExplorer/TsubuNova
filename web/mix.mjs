@@ -5,7 +5,7 @@ import {trimmedSource} from './clip.mjs';
 import {voiceProcessor} from './tone.mjs';
 import {sampleRate as rate} from './foley.mjs';
 import {positionAt,timeline} from './timing.mjs';
-import {layouts,score} from './score.mjs';
+import {layouts,score,skillCuts} from './score.mjs';
 import {movieView} from './movie.mjs';
 
 const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
@@ -224,7 +224,15 @@ export function mixSound(project,bank,{layout='stereo',mix={},yaw=0,move,samples
     const l=layers[e.index];
     voice(output,roomInput,e.custom?trimmedSource(src,l.sfx.trim):src,l,e,cam,project.span??320);
   }
-  room(output,roomInput);
+  // Reset room delays and the subwoofer filter at each independent
+  // cue. Subarrays share the original PCM allocation. Each room pass
+  // fades the final 10 ms to silence, including the end of charge.
+  let from=0;
+  for(const until of [...skillCuts(project).map(frames),n]) {
+    if(until<=from) continue;
+    room(output.map(ch=>ch.subarray(from,until)),roomInput.subarray(from,until));
+    from=until;
+  }
   const measured=loudness(output);
   const scale=match&&Number.isFinite(measured)?clamp(10**((-21-measured)/20),.015,2.4):.48;
   finish(output,scale);

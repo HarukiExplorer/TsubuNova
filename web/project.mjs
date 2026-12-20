@@ -2,6 +2,7 @@ import {canPose,poseSchema} from './pose.mjs';
 import {castRoles} from './cast.mjs';
 import {motionId,shapeId,profileId,choices,runtime,scalarFields,defaultLook} from './runtime-schema.mjs';
 import {formats} from './formats.mjs';
+import {skillSchema,checkSkill} from './skill.mjs';
 import {effectPattern} from './effect-id.mjs';
 import {minClip} from './clip.mjs';
 import {toneLimits} from './tone.mjs';
@@ -115,6 +116,7 @@ export const generationSchema = object({look,version:{type:'integer',enum:[forma
 
 // Older projects omit the start time. Keep their serialized representation and IDs stable.
 export const schema=structuredClone(generationSchema);
+schema.properties.skill=skillSchema(object);
 schema.properties.markers={type:'array',maxItems:markerLimit,minItems:1,
   items:object({name,time:{type:'number',minimum:0,maximum:30}})};
 schema.properties.markers.items.properties.cue=object({
@@ -212,6 +214,7 @@ export function validatedSnapshot(p) {
     if(ids.has(cue.id)) throw Error(tr('cue.duplicate'));
     ids.add(cue.id);
   }
+  checkSkill(p);
   for(const {sfx} of p.layers) if(sfx) {
     const linked=sfx.voice==='sample';
     if(sfx.trim&&(!linked||sfx.trim.end-sfx.trim.start<minClip-1e-8)) throw Error(tr('sound.badTrim'));
@@ -292,7 +295,7 @@ export function requireShader(p,required) {
 export function requestText(prompt,base,custom=false,targets) {
   const scope=targets?{editableLayerIndices:targets,editRule:'Zero-based indices. Return the complete project with the same layer count, order and names. Only edit the listed layers. Do not change global settings or timing inherited by other layers. Omit group and locked metadata in the response.'}:{};
   if(base?.markers) {
-    const {markers,...project}=base;
+    const {markers,skill,...project}=base;
     base=project;
   }
   if(base?.audio||base?.layers.some(l=>l.sfx)) {
