@@ -42,6 +42,17 @@ test('MCP can narrow the offline catalog using multilingual names and recipe ing
   assert.ok((await raw('list_parts',{query:'x'.repeat(121)})).isError);
 });
 
+test('MCP can compare a moving miss with a led shot and edit a game event',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const options={drift:60,lateral:65};
+  const miss=await call('cast',options),hit=await call('cast',{...options,lead:true});
+  assert.equal(miss.shot.hit,false);assert.equal(hit.shot.hit,true);
+  const markers=[{name:'Test',time:0,cue:{id:'test_hit',end:.5,loop:false}}];
+  const next=await call('edit',{id:hit.id,settings:{markers}});
+  assert.deepEqual((await call('get',{id:next.id})).project.markers,markers);
+  assert.ok((await raw('cast',{drift:-61})).isError);
+});
+
 test('MCP material studies and retints are immutable and use the same shader source',async t=>{
   const {call,raw}=await connect(t,temp());
   const {id}=await call('material',{material:'lava',mode:'rock',cycles:2});

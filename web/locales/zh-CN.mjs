@@ -1,4 +1,7 @@
 export default {
+  "action.drift": "目标横向速度 Y",
+  "action.lead": "预判目标位置",
+  "action.moving": "发射后目标横向移动，青色线表示移动路径。作品会保存计算出的弹道和接触时间，游戏负责实时碰撞检测。",
   "cue.title": "游戏事件",
   "cue.new": "＋ 从当前时间新建",
   "cue.id": "事件 ID",

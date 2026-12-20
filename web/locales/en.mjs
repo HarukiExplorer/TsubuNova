@@ -1,4 +1,7 @@
 export default {
+  "action.drift": "Target speed Y",
+  "action.lead": "Aim ahead of the target",
+  "action.moving": "The target moves sideways after launch. Cyan shows its path. The cast keeps the computed trajectory and contact timing. The game handles live collisions.",
   "cue.title": "Game events",
   "cue.new": "+ New at playhead",
   "cue.id": "Event ID",
