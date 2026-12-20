@@ -23,6 +23,8 @@ WebGL 2 対応ブラウザを使用してください。初期表示は英語で
 
 **v4.7.0 の新機能** · [イオンゲート](https://tsubunova-demo.h72067341.workers.dev/#beam)でビームを曲げ、[月光斬](https://tsubunova-demo.h72067341.workers.dev/#blade)で斬撃の向きを変えられます。**発射** では動く標的を狙えます。フルモードに切り替えて[3Dハンドルでの編集](guide.ja.md#beams)を試してください。
 
+**シェーダーを追加 → 光輪** を選び、視点を回すと、輪郭に沿って縁が光ります。同じ画面で **消散・水流・光格子・星雲** も試せます。不透明なメッシュでは、表面の色と光り方が変わります。
+
 **エディターを起動済みの方へ**　このPCで作例を開き、ドラッグして視点を回してみてください。
 
 [Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam) · [Moon Cut](http://127.0.0.1:4317/#blade)

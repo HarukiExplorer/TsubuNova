@@ -23,6 +23,8 @@ TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需�
 
 **v4.7.0 新功能** · 在[离子门](https://tsubunova-demo.h72067341.workers.dev/#beam)中弯曲光束，在[月光斩](https://tsubunova-demo.h72067341.workers.dev/#blade)中反转挥刀方向，或在**发射**中瞄准移动目标。切换到完整模式，试试[拖动 3D 手柄](guide.zh-CN.md#beams)。
 
+选择**添加着色器 → 光冕**，旋转视角观察高光如何沿轮廓移动。同一面板还有**溶解、水流、光栅、星云**。在不透明网格上，这些材质会改变表面颜色与光照。
+
 **已启动编辑器？** 在本机打开示例，拖动画面旋转视角。
 
 [Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam) · [Moon Cut](http://127.0.0.1:4317/#blade)

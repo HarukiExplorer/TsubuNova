@@ -514,9 +514,13 @@ These are starting points. Fixed meshes, locks and overlapping surfaces may keep
 
 ## Try a material
 
-Use **Add a shader** in Layers or edit the shader on a rock or imported model. Pick **Metal**, **Glass**, **Lava**, **Ice** or **Liquid**. Drag the preview to inspect the back and poles. The grain and paths follow model coordinates. Try **Detail** 1.4, **Cycles** 2 and **Highlights** 1.2. **Use my layer colors** keeps your gradient. **Restore draft** recovers the shader and colors from before you chose a swatch.
+Use **Add a shader** in Layers or edit the shader on a rock or imported model. Try **Metal**, **Glass**, **Lava**, **Ice**, **Liquid**, **Corona**, **Dissolve**, **Current**, **Lattice** or **Nebula**. Drag the preview to inspect the back and poles. The grain and paths follow model coordinates. Try **Detail** 1.4, **Cycles** 2 and **Highlights** 1.2. **Use my layer colors** keeps your gradient. **Restore draft** recovers the shader and colors from before you chose a swatch.
 
-Apply the result and save. When you reopen an unchanged material its sliders are available again. Editing its code or nodes turns it into a regular custom shader. All five materials use the existing shader language and export paths. A project still has room for eight different shader programs. Image layers and volumes use their own editors. Glass and liquid are stylized shading effects. A rock remains opaque, and the material does not simulate fluid motion or refract the game scene.
+Apply the result and save. When you reopen an unchanged material its sliders are available again. Editing its code or nodes turns it into a regular custom shader. All ten materials use the existing shader language and export paths. A project still has room for eight different shader programs. Image layers and volumes use their own editors. Glass and liquid are stylized shading effects. A rock remains opaque, and the material does not simulate fluid motion or refract the game scene.
+
+**Corona** and **Nebula** use the `facing` input on procedural shader surfaces. On a shell or folded petals it measures the absolute dot product of the local normal and the viewing direction. An edge is near 0 and a face looking straight at the camera is near 1. The players interpolate the signed value first, using one view direction across the object. Camera-facing cards read 1. A plane has a single normal. Try `float rim=pow(1-facing,3);` and orbit the preview. The tint remains independent.
+
+**Dissolve** animates a noisy boundary over a cycle. On an opaque rock or imported mesh the material shades a dark crust. Its geometry and collision shape stay intact. Mesh studies use surface light instead of `facing`. Texture layers and gas have separate inputs. Projects using the new angle input need a player exported with 5.0 or later.
 
 From MCP, call `tsubunova_material` with `{"material":"liquid","cycles":2}` to create a study, then try `{"material":"ice","id":"fx-…","index":0}` with the returned ID. Each call saves a separate revision. For a standalone rock, pass `"mode":"rock"` without an ID.
 
@@ -553,7 +557,7 @@ Drag the isolated shader preview or focus it and use the arrow keys to orbit. Th
 
 | Layer | Inputs | Return value |
 | --- | --- | --- |
-| Shader | Chart x and y from −1 to 1, signed local depth z in radii (0 on planes), chart radius r, angle a in radians, normalized time t and interpolated red, green and blue | Additive RGB plus occlusion. Set the fourth component to 0 for pure light. |
+| Shader | Chart x and y from −1 to 1, signed local depth z in radii (0 on planes), chart radius r, angle a in radians, view alignment facing, normalized time t and interpolated red, green and blue | Additive RGB plus occlusion. Set the fourth component to 0 for pure light. |
 | Rock | Local x, y and z in rock radii, horizontal r and a, surface light, glow, t and tint | Opaque surface color. Use light for shading and multiply emission by glow. |
 | Volume | x, y and z relative to the emitter in units of layer size, r, a, heat, density, t and tint | Particle RGB from 0 to 2 and a density multiplier from 0 to 1. Choose Low, Medium or High in Look. |
 

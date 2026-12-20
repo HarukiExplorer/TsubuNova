@@ -98,9 +98,11 @@ Want the petals to appear gradually? Select their layer, open **Timing & curves 
 
 **Change the lighting.** In **Ember Cascade**, press **Pin A** and choose **Look → Backlight → Compare**. Lights affect rocks, debris and volumetric gas. In **Export → Flipbook**, try **Edge smoothing** at 2×2 and **Motion blur** at 2×. This samples each pixel eight times and takes longer. Both are optional.
 
-### Try five materials
+### Try ten materials
 
-![Metal, glass, lava, ice and liquid on shells and rocks](../web/materials.png)
+![Ten materials on procedural shells and solid rocks](../web/materials.png)
+
+Choose **Add a shader → Corona**. Orbit the effect to see highlights follow its silhouette. Try **Dissolve**, **Current**, **Lattice** and **Nebula** in the same panel. On opaque meshes these materials change the surface color and light.
 
 Choose **Add a shader → Lava** or edit a rock shader. Rotate the preview and tune detail, cycles and highlights. The result stays editable as code and nodes. Use `tsubunova_material` from MCP. The top row shows shells and the bottom row shows opaque rocks. Glass and liquid are stylized shaders.
 
