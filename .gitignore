@@ -12,6 +12,8 @@ node_modules/
 /.build/
 /output/
 /coverage/
+/test/managed/bin/
+/test/managed/obj/
 *.log
 *.tmp
 *.tsbuildinfo
