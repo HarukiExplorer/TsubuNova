@@ -27,6 +27,8 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 
 **Just want the assets?** Both downloads include all parts and combinations. You can also browse [all 72 examples](docs/media/combinations.png), download [312 editable projects](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) and open `index.html`, or get [72 ready-to-use PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
 
+[Verify your download](CONTRIBUTING.md#verify-a-download) with [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt). Releases after v4.6.0 built by GitHub Actions also include verifiable build provenance.
+
 **New in v4.6.0** · Start with **Simple → Browse combinations**. Switch to **Full** to shape several keys at once, line up flashes with sound and send a mix with your game export. [Try it with Moon Garden](#make-your-first-effect).
 
 **[Browse the guide](docs/guide.md)** · [All changes](CHANGELOG.md)

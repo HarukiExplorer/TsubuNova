@@ -1,6 +1,6 @@
 // Build the four public downloads from checked sources. The runtime is
 // fetched only by the release command and is never loaded by this process.
-import {createHash} from 'node:crypto';
+import {archiveName,checksumFile,sha256 as sha} from './verify-downloads.mjs';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -15,7 +15,6 @@ const runtime=[
   ['LICENSE','https://raw.githubusercontent.com/nodejs/node/'+nodeVersion+'/LICENSE',
     '0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b']
 ];
-const sha=body=>createHash('sha256').update(body).digest('hex');
 
 export function checkRuntime(name,body) {
   if(!body||sha(body)!==runtime.find(row=>row[0]===name)?.[2])
@@ -124,7 +123,7 @@ async function distribute() {
   mkdirSync(output,{recursive:true});
   const checksums=[];
   function save(kind,files) {
-    const name='TsubuNova-'+kind+'.zip';
+    const name=archiveName(kind);
     const body=bundle(files,'TsubuNova-'+release.version+'-'+kind);
     writeFileSync(new URL(name,output),body);
     checksums.push(sha(body)+'  '+name);
@@ -134,7 +133,7 @@ async function distribute() {
   save('Parts',partFiles(release));
   save('Windows-x64',editorFiles(release,await loadRuntime()));
   save('Flipbooks',await sheetFiles(release));
-  writeFileSync(new URL('SHA256SUMS.txt',output),checksums.join('\n')+'\n');
+  writeFileSync(new URL(checksumFile,output),checksums.join('\n')+'\n');
   console.log(fileURLToPath(output));
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) await distribute();

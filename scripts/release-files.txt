@@ -4,6 +4,7 @@
 .github/dependabot.yml
 .github/workflows/ci.yml
 .github/workflows/owner-review.yml
+.github/workflows/release.yml
 .gitignore
 AGENTS.md
 CHANGELOG.md
@@ -133,6 +134,7 @@ scripts/release-files.txt
 scripts/render.mjs
 scripts/runtime.mjs
 scripts/spatial.mjs
+scripts/verify-downloads.mjs
 scripts/verify-godot.mjs
 scripts/verify-gpu.mjs
 scripts/verify-live.mjs
@@ -154,6 +156,7 @@ test/contact.test.mjs
 test/demo.test.mjs
 test/detail.test.mjs
 test/distribute.test.mjs
+test/downloads.test.mjs
 test/drafts.test.mjs
 test/editing.test.mjs
 test/editor-assets.test.mjs

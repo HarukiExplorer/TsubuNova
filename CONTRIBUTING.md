@@ -135,17 +135,42 @@ Summarize changes for users under **Unreleased** in the [changelog](CHANGELOG.md
 
 Project, view, card, portable project, pack, game manifest and runtime formats are versioned independently of application releases. Preserve existing payloads and IDs on read. When a format changes, add a compatibility test with a previous export and a rejection test for unsupported data.
 
+## Verify a download
+
+Download [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt) and the ZIP from the **same** [GitHub release](https://github.com/HarukiExplorer/tsubunova/releases). For an older release, use its own checksum file. Before extracting, compare the full SHA-256 value with the line for that filename.
+
+| System | Example |
+| --- | --- |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\TsubuNova-Windows-x64.zip` |
+| macOS | `shasum -a 256 TsubuNova-Node.zip` |
+| Linux | `sha256sum TsubuNova-Node.zip` |
+
+For releases built by [Release downloads](.github/workflows/release.yml), you can also check which repository, workflow and tag produced each file. With a current, authenticated [GitHub CLI](https://cli.github.com/), replace `vX.Y.Z` with the release tag and use the name of the ZIP or `SHA256SUMS.txt`.
+
+```sh
+gh attestation verify TsubuNova-Node.zip --repo HarukiExplorer/tsubunova --signer-workflow HarukiExplorer/tsubunova/.github/workflows/release.yml --source-ref refs/tags/vX.Y.Z
+```
+
+If a digest differs or an expected verification fails, stop and check the release and filename. Releases through v4.6.0 predate this workflow and have no build attestations from it.
+
 ## Prepare downloads for GitHub Releases
 
 Before tagging, update the package and lockfile, [runtime version](lib/version.mjs) and Unreal plugin descriptor together. Update the short release highlights in all four READMEs, including the new `v<version>`. The release check verifies version numbers, download links and gallery references.
 
-Run `npm run package:release` from the reviewed commit. It writes four ZIPs and `SHA256SUMS.txt` under `output/release/`. The command renders 72 flipbooks locally, which can take several minutes. Only the Windows bundle needs external files. The release script downloads the official Node.js executable and its license on first use, verifies their pinned SHA-256 values and rechecks cached files on every build. An offline build can prepopulate `.build/node-v24.24.0-win-x64/` with `node.exe` and `LICENSE`.
+For a local rehearsal, use a clean checkout of the reviewed commit and run `npm run package:release`, then `npm run verify:downloads`. The builder replaces matching files in its output folder. The verifier rejects unexpected files, invalid archive paths, incorrect versions and checksum differences. The builder writes four ZIPs and `SHA256SUMS.txt` under `output/release/`. The command renders 72 flipbooks locally, which can take several minutes. Only the Windows bundle needs external files. The release script downloads the official Node.js executable and its license on first use, verifies their pinned SHA-256 values and rechecks cached files on every build. An offline build can prepopulate `.build/node-v24.24.0-win-x64/` with `node.exe` and `LICENSE`.
 
 When upgrading Node.js, update the version and both hashes in [the build script](scripts/distribute.mjs). Compare the Windows x64 binary against [Node.js checksums](https://nodejs.org/dist/v24.24.0/SHASUMS256.txt) for the chosen version. On Windows verify the OpenJS Foundation signature with `Get-AuthenticodeSignature`. Include the matching [Node.js license](https://github.com/nodejs/node/blob/v24.24.0/LICENSE).
 
 1. Extract to empty folders. Start the Windows download with `TsubuNova.cmd` and the Node download with `node server.mjs`. Confirm Parts, MCP and each export work without installing dependencies. Set `TSUBUNOVA_NO_OPEN=1` to keep the Windows launcher from opening a browser during a smoke test.
 2. Open the parts catalog, load a JSON file and check the flipbook timing, transparency and grid against the included manifests. The flipbook ZIP includes a contact sheet in `Preview.png`. When the combinations change, copy the regenerated sheet to [docs/media/combinations.png](docs/media/combinations.png) and review it before merging.
-3. After PR checks and merge, target the verified commit on `main` in a draft release named `v<version>`. Upload the four ZIPs and checksum file, verify the digests and publish. Keep asset filenames stable for the README download links. Never upload a used installation or a local settings folder.
+
+### Build and review a draft
+
+- **Before tagging**, move the release notes from Unreleased into a dated `## [vX.Y.Z](https://github.com/HarukiExplorer/tsubunova/releases/tag/vX.Y.Z)` heading in [CHANGELOG.md](CHANGELOG.md). Merge the version PR and wait for the full **Test** run on the resulting tip of `main`, including the demo check.
+- **To rehearse**, run [Release downloads](https://github.com/HarukiExplorer/tsubunova/actions/workflows/release.yml) manually. Changes to this workflow, the catalog, the download builder or its verifier also trigger a rehearsal on a PR. Both paths build and transfer the four ZIPs and checksum file with read-only permissions. The Actions artifact expires after one day. Neither path creates a release or an attestation.
+- **To prepare a draft**, the owner pushes a new `vX.Y.Z` tag at that tested commit. The workflow checks the tag against the package version and changelog, runs the release checks, builds from a fresh checkout and tests every ZIP. Separate jobs attest all five files, verify the provenance and create a **draft** with generated notes. They download the same artifact by ID and never execute project code.
+- **Before publishing**, check the draft's tag, notes and five asset names, [verify the downloads](#verify-a-download) and repeat the smoke tests above on the actual downloads. Publish manually on GitHub. Keep the asset names stable for README links.
+- **If a run fails**, inspect its logs. For a transient failure before draft creation, rerun the failed job while the artifact is available, or rerun all jobs after it expires. Check that the tag and tested `main` tip still match. A moved tag or an existing draft or release stops creation. Inspect any incomplete draft before deciding how to recover. Never overwrite a published release, move a public tag or upload a used installation.
 
 ## Prepare a source ZIP
 
