@@ -12,7 +12,7 @@ namespace TsubuNova
 {
 // BEGIN GENERATED RUNTIME
 // Generated from web/runtime-schema.mjs.
-enum class Motion : int { Vortex, Orbit, Burst, Fountain, Rain, Drift, Infall, Horizon, Wave, Nova, Fireball, Ground, Ice, Bolt, Arc, Surge, Shader, Rock, Volume, Debris, Beam };
+enum class Motion : int { Vortex, Orbit, Burst, Fountain, Rain, Drift, Infall, Horizon, Wave, Nova, Fireball, Ground, Ice, Bolt, Arc, Surge, Shader, Rock, Volume, Debris, Beam, Blade };
 enum class Shape : int { Spark, Star, Mist, Shard, Dust, Petal };
 namespace ProfileId {
     constexpr int Shell = 0;
@@ -26,6 +26,8 @@ namespace ChannelId {
     constexpr int Progress = 3;
     constexpr int Heat = 4;
 }
+constexpr int BladeSteps = 48;
+constexpr int BladeQuads = 144;
 constexpr int BeamSections = 32;
 constexpr int BeamSides = 16;
 constexpr int BeamRings = 3;
@@ -639,6 +641,71 @@ inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
             Emit(a,b,c,d);
         }
     }
+
+    // Base and tip at one instant of a preview swing, in local centimetres.
+    // The surface spans both points at each sample, independent of the eye.
+    inline Vec BladePoint(const Layer& l,float age,float radial) {
+        float u=age/l.Life;
+        float t=u*u*(3.0f-2.0f*u);
+        float angle=Tau*l.Turns*(t-0.5f);
+        float x=Sin(angle),y=Cos(angle);
+        float arm=l.Radius*radial;
+        float rise=l.Height*(t-0.5f);
+        float arc=0.5f*l.Gravity*age*(age-l.Life);
+        float z=l.Offset+rise+arc+arm*(0.31f*y+0.13f*Sin(angle*2.0f));
+        return Vec{arm*x,arm*y*0.95f-l.Radius*0.31f,z};
+    }
+
+    // One continuous sheet and two soft edge strips. The latter remain
+    // visible at grazing angles and use the same tangent as the moving edge.
+    template<class Sink> inline void BladeMesh(const Layer& l,int mode,float clock,Vec right,Vec up,Sink& Emit) {
+        float head=clock*l.Life;
+        float span=l.Trail>0.0f?l.Trail:0.25f*l.Life;
+        float strength=l.Glow*Fade(clock*14.0f)*Fade(6.0f*(1.0f-clock));
+        float inner=0.92f-l.Spread*0.84f;
+        float phase=clock*0.875f;
+        Vec oldRoot=BladePoint(l,head,inner);
+        Vec oldTip=BladePoint(l,head,1.0f);
+        Vec oldSide=right;
+        for(int i=0;i<BladeSteps;i++) {
+            float v=(float)i/BladeSteps;
+            float w=(float)(i+1)/BladeSteps;
+            float age=head-span*w;
+            Vec root=BladePoint(l,age>0.0f?age:0.0f,inner);
+            Vec tip=BladePoint(l,age>0.0f?age:0.0f,1.0f);
+            Vec motion=oldTip-tip;
+            Vec side=BeamSide(motion,right,up);
+            if(i==0) oldSide=side;
+            if(side.Dot(oldSide)<0.0f) side=side*(-1.0f);
+            float power=motion.Dot(motion)>0.0000001f?strength:0.0f;
+            float fade=1.0f-Fade(v);
+            Vec tint=l.Start*fade+l.End*(1.0f-fade);
+            float style=59.0f+phase;
+            float body=power*(mode==0?0.75f:mode==2?1.28f:1.0f);
+            Vertex a=Vertex{oldRoot,0.0f,v,tint,body,style};
+            Vertex b=Vertex{oldTip,1.0f,v,tint,body,style};
+            Vertex c=Vertex{tip,1.0f,w,tint,body,style};
+            Vertex d=Vertex{root,0.0f,w,tint,body,style};
+            Emit(a,b,c,d);
+            for(int j=0;j<2;j++) {
+                float drift=mode==1?0.15f*Sin(Tau*(3.0f*v-clock)):0.0f;
+                float driftNext=mode==1?0.15f*Sin(Tau*(3.0f*w-clock)):0.0f;
+                float radius=l.Size*(j==0?3.6f:1.8f);
+                Vec p=oldTip+(oldRoot-oldTip)*(j==0?0.0f:0.29f+drift);
+                Vec q=tip+(root-tip)*(j==0?0.0f:0.29f+driftNext);
+                Vec edge=oldSide*(radius*(1.0f-v));
+                Vec next=side*(radius*(1.0f-w));
+                float energy=power*fade*(j==0?1.16f:mode==0?0.16f:0.65f);
+                style=48.0f+mode+phase;
+                a=Vertex{p-edge,-1.0f,v,tint,energy,style};
+                b=Vertex{p+edge,1.0f,v,tint,energy,style};
+                c=Vertex{q+next,1.0f,w,tint,energy,style};
+                d=Vertex{q-next,-1.0f,w,tint,energy,style};
+                Emit(a,b,c,d);
+            }
+            oldSide=side;oldRoot=root;oldTip=tip;
+        }
+    }
     // END GENERATED SURFACES
 
 struct Particle {
@@ -701,6 +768,7 @@ struct Particle {
             return Camera.Right*((X*Cos(Tilt)-Y*Sin(Tilt))*M)
                  + Camera.Up*((X*Sin(Tilt)+Y*Cos(Tilt))*M) + Vec{0,0,L.Offset};
         }
+        case Motion::Blade:
         case Motion::Beam:
         case Motion::Debris:
         case Motion::Rock:
@@ -931,13 +999,18 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
     const bool Curved = (Custom || Wave) && L.Profile != ProfileId::Plane;
     const bool Crystal = L.Path==Motion::Ice && L.Sprite==Shape::Shard;
     const bool Beam = L.Path==Motion::Beam;
-    const int Quads = Beam ? (L.Count>0?BeamQuads:0) : L.Texture && L.Count>0 ? TextureQuads*(Curved?2:1) :
+    const bool Blade = L.Path==Motion::Blade;
+    const int Quads = Blade ? (L.Count>0?BladeQuads:0) : Beam ? (L.Count>0?BeamQuads:0) : L.Texture && L.Count>0 ? TextureQuads*(Curved?2:1) :
                       Curved && L.Count>0 ? QuadsForSurface(L.Profile) : L.Count*((Ribbon||Crystal)?TrailSteps:1);
     if (!Quads) return;
     const bool Ground=L.Path==Motion::Ground, Fire=L.Path==Motion::Fireball, Ice=L.Path==Motion::Ice;
     const bool Bolt=L.Path==Motion::Bolt, Flight=L.Path==Motion::Arc || L.Path==Motion::Surge;
-    if (Local<0.f || ((Infall||Custom||Horizon||Wave||Ground||Fire||Ice||Bolt||Flight||Beam) && Clock>=1.f)) {
+    if (Local<0.f || ((Infall||Custom||Horizon||Wave||Ground||Fire||Ice||Bolt||Flight||Beam||Blade) && Clock>=1.f)) {
         for(int Q=0;Q<Quads;++Q) Emit(Vertex{},Vertex{},Vertex{},Vertex{});
+        return;
+    }
+    if (Blade) {
+        BladeMesh(L,static_cast<int>(L.Sprite),Clock,Camera.Right,Camera.Up,Emit);
         return;
     }
     if (Beam) {

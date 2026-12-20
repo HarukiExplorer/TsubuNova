@@ -157,7 +157,7 @@ Call `tsubunova_list_parts` with `{}` or a category such as `{"group":"magic"}`.
 
 Use `query` to narrow the results before composing. The search accepts up to 120 characters and matches all words across IDs, names, categories, motions and recipe ingredients in the four editor languages. For example, `{"group":"recipes","query":"クラゲの傘 plankton"}` finds **Lantern Jelly**. Try `{"group":"ocean"}` to browse its 15 underwater parts. Other new groups are `healing`, `status`, `travel`, `tech`, `festival`, `alchemy` and `rhythm`.
 
-Use `{"group":"recipes"}` for the 80 combinations. Send `{"parts":[{"id":"storm-engine","scale":0.85}]}` to transform the entire effect. For separate control, copy the entry’s `recipe` array into `parts` and change individual values.
+Use `{"group":"recipes"}` for the 88 combinations. Send `{"parts":[{"id":"storm-engine","scale":0.85}]}` to transform the entire effect. For separate control, copy the entry’s `recipe` array into `parts` and change individual values.
 
 ```json
 {
@@ -241,7 +241,7 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 | Tool | Inputs and result |
 | --- | --- |
 | `tsubunova_capabilities` | Show the running build version, feature code and catalog counts without opening a project. |
-| `tsubunova_list_parts` | Lists 248 offline parts and 80 combinations. Filter by `group`, `query` or both. |
+| `tsubunova_list_parts` | Use `group: "blades"` for weapon trails or find `moon-cut` in recipes. Lists 256 offline parts and 88 combinations. Filter by `group`, `query` or both. |
 | `tsubunova_extract_part` | [Copies a graph branch or layer selection](#extract-a-branch-or-selection) as a reusable revision. |
 | `tsubunova_compose` | Combines `parts` with optional `name` and `baseId`. Each item takes `id` and optional `start` in seconds, `lift` in cm, `scale`, `intensity`, `hue` (−180° to 180°) and `speed` (0.5× to 2×). Can also [reuse a group](#reuse-an-edited-layer-group) with `sourceId` or `replaceIndex`. |
 | `tsubunova_list` | Lists presets and shared revisions. Use `offset` and `limit` to page. |

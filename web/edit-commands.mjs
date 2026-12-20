@@ -3,7 +3,7 @@ import {tr} from './i18n.mjs';
 import {checkEdit,selection} from './editing.mjs';
 import {continuous,carriesTravel,removeLayers} from './timing.mjs';
 import {carriesForces} from './forces.mjs';
-import {centeredBeam,canTessellate,hasSurface,depthOf,lookDefaults,total,schema} from './project.mjs';
+import {centeredBlade,centeredBeam,canTessellate,hasSurface,depthOf,lookDefaults,total,schema} from './project.mjs';
 
 // Start from existing values, discard attributes that cannot survive a
 // motion change, and apply explicit values last. Never repair invalid input
@@ -21,6 +21,7 @@ function changeLayer(project,layer,patch) {
     if(replacement.motion!=='shader') delete replacement.texture;
     if(!carriesTravel(replacement)) delete replacement.travel;
     if(!carriesForces(replacement)) delete replacement.physics;
+    if(replacement.motion==='blade') Object.assign(replacement,centeredBlade(project));
     if(replacement.motion==='beam') {
       const route=replacement.travel;
       if(route&&route.x===route.toX&&route.y===route.toY&&route.z===route.toZ) delete replacement.travel;

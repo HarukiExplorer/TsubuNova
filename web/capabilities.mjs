@@ -6,6 +6,7 @@ import {parts} from './parts.mjs';
 import {tr} from './i18n.mjs';
 
 const requirements=[
+  ['blade','motion.blade','4.7.0',layer=>layer.motion==='blade'],
   ['beam','motion.beam','4.7.0',layer=>layer.motion==='beam'],
   ['cast','cast.binding','4.7.0',layer=>!!layer.castRole],
   ['path','path.cubic','4.7.0',layer=>hasHandles(layer.travel)],

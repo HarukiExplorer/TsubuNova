@@ -5,8 +5,8 @@ import {composeParts,listParts,parts} from '../web/parts.mjs';
 import {catalogs} from '../web/i18n.mjs';
 import {parseProject,serializeProject} from '../web/project.mjs';
 
-test('The desktop handoff flags all 16 beam entries and includes hidden layers',()=>{
-  let beams=0;
+test('The desktop handoff flags all beam and blade entries and includes hidden layers',()=>{
+  let beams=0,blades=0;
   for(const {id} of parts) {
     const p=composeParts([{id}]),text=serializeProject(p);
     assert.equal(serializeProject(parseProject(text)),text);
@@ -14,9 +14,14 @@ test('The desktop handoff flags all 16 beam entries and includes hidden layers',
       assert.match(handoffHint(p),/4\.7\.0/);
       beams++;
     }
+    if(p.layers.some(l=>l.motion==='blade')) {
+      assert.ok(projectFeatures(p).some(f=>f.key==='blade'));
+      blades++;
+    }
     assert.equal(serializeProject(p),text);
   }
   assert.equal(beams,16);
+  assert.equal(blades,16);
   const gate=composeParts([{id:'ion-gate'}]);
   for(const l of gate.layers) l.enabled=false;
   assert.ok(projectFeatures(gate).some(f=>f.key==='beam'));

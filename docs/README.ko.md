@@ -23,13 +23,15 @@ WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어
 
 **[이온 게이트 체험하기](https://tsubunova-demo.h72067341.workers.dev/#beam)** · **빔 유형**을 **나선**에서 **펄스**로 바꾸고 [시작점과 끝점](guide.ko.md#beams)을 지정해 보세요. 웹 체험판과 최신 소스에서 레이저 및 빔 파츠 8개와 조합 예제 8개를 쓸 수 있습니다. v4.6.1 다운로드에는 아직 포함되지 않아 게임용 내보내기에는 최신 소스를 사용하세요.
 
+[월광참](https://tsubunova-demo.h72067341.workers.dev/#blade)을 열고 회전 수를 음수로 바꾸면 반대로 휘두릅니다. **파츠 → 무기 잔상**에서 8가지 궤적과 조합 예제 8개를 사용해 보세요. 게임 내보내기에는 4.7 버전이 필요합니다.
+
 **파츠**에서 `ion-gate`를 검색하면 정확한 결과가 먼저 표시됩니다. 웹 데모의 **내보내기**에서 빔에 필요한 버전을 확인하세요. PC 버전의 **MCP → MCP 기능 확인**에 `tsubunova_capabilities`가 반환하는 `code`를 붙여 넣으세요. 이전 서버를 업데이트한 뒤 다시 연결하세요.
 
 **편집기를 실행하셨나요?** 이 컴퓨터에서 예제를 열고 화면을 드래그해 시점을 돌려 보세요.
 
 [Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)
 
-**소재만 필요하신가요?** [조합 예제 80개를 한눈에 보세요](media/combinations.png). v4.6.1에서는 `index.ko.html`에서 고를 수 있는 [편집 가능한 작품 312개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)와 각각 64프레임으로 구성된 [투명 PNG 시트 72개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
+**소재만 필요하신가요?** [조합 예제 88개를 한눈에 보세요](media/combinations.png). v4.6.1에서는 `index.ko.html`에서 고를 수 있는 [편집 가능한 작품 312개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)와 각각 64프레임으로 구성된 [투명 PNG 시트 72개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
 
 [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)로 [다운로드한 파일을 확인](../CONTRIBUTING.md#verify-a-download)하세요. v4.6.1부터는 각 파일을 만든 GitHub Actions 워크플로와 소스 커밋도 확인할 수 있습니다.
 

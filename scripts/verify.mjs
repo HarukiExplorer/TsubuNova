@@ -12,6 +12,7 @@ import { kernel } from '../web/renderer.mjs';
 import {rockStarter,shaderPlan} from '../web/shader.mjs';
 import {editProject} from '../web/edit-commands.mjs';
 import {buildShot} from '../web/action.mjs';
+import {composeParts} from '../web/parts.mjs';
 import {beamFixture,colliderFixture,forceFixture,spatialFixture,textureFixture} from '../test/fixtures.mjs';
 const ore=spatialFixture();
 ore.layers[1].shader=rockStarter;
@@ -64,6 +65,8 @@ for(const p of [placed,posedArt,posedMesh]) {
 }
 tube.layers[0].pose=pose;
 projects.push(curved,tube,placed,posedArt,posedMesh);
+projects.push(composeParts([{id:'silver-fang'}],{name:'Steel sweep'}),
+  composeParts([{id:'sun-combo'}],{name:'Triple sweep'}));
 const shifted=editProject(projects[1],{remove:[1]});
 shifted.layers[3].travel.toZ+=1;
 projects.push(shifted);

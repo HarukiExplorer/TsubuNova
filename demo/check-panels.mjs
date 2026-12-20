@@ -15,6 +15,15 @@ export async function checkPanels(page) {
   const save=async()=>parseProject((await download('#save')).toString());
   const original=await save();
   await page.click('#mode-simple');
+  await page.click('#add-blade');
+  assert.equal(await page.inputValue('#blade-profile'),'spark');
+  await page.selectOption('#blade-profile','star');
+  const blade=(await save()).layers.at(-1);
+  assert.equal(blade.motion,'blade');
+  assert.equal(blade.shape,'star');
+  assert.equal(blade.count,1);
+  await page.click('#undo');
+  await page.click('#undo');
   await page.click('#add-beam');
   assert.equal(await page.inputValue('#beam-profile'),'spark');
   await page.selectOption('#beam-profile','star');

@@ -23,13 +23,15 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 
 **[Try Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam)** · Switch **Beam style** from **Helix** to **Pulse**, then [set the endpoints](docs/guide.md#beams). The web demo and current source include eight laser and beam parts and eight combinations. Use the source checkout for game exports. The v4.6.1 downloads predate beams.
 
+Open [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade) and reverse the swing with a negative turn value. **Parts → Weapon trails** adds eight editable sweeps and eight combinations. Game export needs the 4.7 build.
+
 Search **Parts** for `ion-gate` to see the exact match first. **Export** in the demo lists the desktop version needed for beams. In **MCP → Check MCP features**, paste the `code` returned by `tsubunova_capabilities`. Reconnect older servers after updating.
 
 **Already running the editor?** Open a sample on this computer and drag to orbit.
 
 [Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)
 
-**Just want the assets?** [Preview all 80 combinations](docs/media/combinations.png). The v4.6.1 archives contain [312 editable projects](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) with an offline `index.html` and [72 transparent PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
+**Just want the assets?** [Preview all 88 combinations](docs/media/combinations.png). The v4.6.1 archives contain [312 editable projects](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) with an offline `index.html` and [72 transparent PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
 
 [Verify your download](CONTRIBUTING.md#verify-a-download) with [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt). From v4.6.1, you can also check which GitHub Actions workflow and source commit produced each file.
 

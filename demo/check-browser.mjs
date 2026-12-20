@@ -106,7 +106,7 @@ try {
   await page.clock.resume();
   await page.click('#parts');
   await page.waitForSelector('.part-tile');
-  assert.equal(await page.locator('.part-tile').count(),328);
+  assert.equal(await page.locator('.part-tile').count(),344);
   await page.selectOption('#parts-filters','recipes');
   await page.fill('#part-search','ion-gate');
   assert.equal(await page.locator('.part-card:visible').first().getAttribute('data-part'),'ion-gate');
@@ -117,6 +117,8 @@ try {
   await page.click('#parts-cancel');
   await page.click('#parts');
   await page.click('#parts-mode [value="new"]');
+  await page.selectOption('#parts-filters','blades');
+  assert.equal(await page.locator('.part-tile:visible').count(),8);
   await page.selectOption('#parts-filters','beams');
   assert.equal(await page.locator('.part-tile:visible').count(),8);
   await page.fill('#part-search','螺旋ビーム');
