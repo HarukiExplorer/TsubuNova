@@ -55,7 +55,7 @@ test('Triggers use the effective end, suppress duplicate impacts and preserve ga
 });
 
 function device() {
-  const sources=[];
+  const sources=[],levels=[];
   const node={connect(){},disconnect(){}};
   const ctx={
     currentTime:2,state:'running',async resume(){},
@@ -63,10 +63,24 @@ function device() {
       const source={...node,playbackRate:{},start(...args){this.started=args;},stop(t){this.stopped=t;}};
       sources.push(source);return source;
     },
-    createGain(){return {...node,gain:{setValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){}}};}
+    createGain(){return {...node,gain:{setValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){},
+      setTargetAtTime(value){levels.push(value);}}};}
   };
-  return {ctx,sources,open:()=>ctx,read:async()=>async p=>({duration:p.duration})};
+  return {ctx,sources,levels,open:()=>ctx,read:async()=>async p=>({duration:p.duration})};
 }
+
+test('charge gain changes never rewind the clip, extend its range or amplify above unity',async()=>{
+  const d=device(),audio=createAudition(d);
+  await audio.toggle();
+  const frame=gain=>audio.sync(presets[0],0,.2,1,true,0,.5,gain);
+  await frame(.3);
+  const end=d.sources[0].stopped;
+  frame(.65);frame(.65);frame(1.5);frame(NaN);
+  assert.deepEqual(d.levels,[.65,1,0]);
+  assert.equal(d.sources.length,1);
+  assert.equal(d.sources[0].stopped,end);
+  audio.stop();
+});
 
 test('Stays muted until a gesture and never starts after a cancelled or failed load',async()=>{
   const d=device();
