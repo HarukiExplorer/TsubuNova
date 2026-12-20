@@ -39,7 +39,7 @@ With the .NET 10 SDK, run `dotnet build test/managed/TsubuNova.Managed.csproj -p
 
 After changing the C# export, run `npm run build:managed` and commit any fixture changes. The small fixture comes from an actual preset export so tools that inspect the checkout before a build can also see the generated types. Keep the two locked packages aligned with the [exported SDK](godot/TsubuNovaPreview.csproj.in). Update their versions together and run `dotnet restore test/managed/TsubuNova.Managed.csproj --force-evaluate` when upgrading.
 
-This checks compilation only. The Unity component still needs UnityEngine and the Unreal module rules need UnrealBuildTool. Use the engine checks below for runtime behavior. The test project and its NuGet dependencies are not part of the editor downloads or game exports.
+This checks compilation only. The Unity component still needs UnityEngine and the Unreal module rules need UnrealBuildTool. Keep those rules in `UnrealBuildTool.Rules` so the module class leaves the `TsubuNova` namespace available to the C# exports. Use the engine checks below for runtime behavior. The test project and its NuGet dependencies are not part of the editor downloads or game exports.
 
 ## Check the web demo
 

@@ -1,4 +1,5 @@
-using UnrealBuildTool;
+// Keep the module name out of the global namespace used by the C# exports.
+namespace UnrealBuildTool.Rules;
 
 public class TsubuNova : ModuleRules
 {

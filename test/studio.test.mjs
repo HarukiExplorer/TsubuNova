@@ -91,6 +91,13 @@ test('UE ZIP contains a complete template and JSON, with valid offsets and CRCs'
   }
   assert.equal(i,end);
   assert.equal(JSON.parse(expected.get('TsubuNova/TsubuNova.uplugin')).Modules.length,2);
+  // A global class named TsubuNova would shadow the shared C# namespace
+  // when repository-wide tools inspect the engine sources together.
+  for(const name of ['TsubuNova','TsubuNovaEditor']) {
+    const rules=expected.get('TsubuNova/Source/'+name+'/'+name+'.Build.cs').toString();
+    assert.match(rules,/^namespace UnrealBuildTool\.Rules;/m);
+    assert.ok(rules.includes('public class '+name+' : ModuleRules'));
+  }
   assert.ok(expected.has('TsubuNova/Source/TsubuNova/Private/TsubuNovaLibrary.h'));
 });
 test('Direct AI generation uses strict schema and keeps API key out of prompt',async()=>{
