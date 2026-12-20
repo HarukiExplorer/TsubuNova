@@ -197,6 +197,7 @@ struct Layer {
 // Local centimetres, with Z pointing up. Never mutate the shared library.
 // A targeted Cast starts at the instance origin. Its impact and the focus
 // of any other effect follow the target even when the radius changes.
+enum class CastBinding { Fixed, Origin, Projectile, Trail };
 struct Placement {
     float Radius, Pivot;
     Vec Offset, Launch{}, Side{};
@@ -211,7 +212,7 @@ struct Placement {
         }
     }
     Vec Point(Vec P) const {return P*Radius+Offset;}
-    Layer Bind(Layer L,int Index) const {
+    Layer Bind(Layer L,CastBinding Binding) const {
         // Only a standalone beam spans origin to target. Beams attached
         // to a Cast impact stay in the impact's local coordinate system.
         if(AimBeam&&L.Path==Motion::Beam) {
@@ -219,10 +220,10 @@ struct Placement {
             L.Route={true,Launch,Vec{},0.f};
             return L;
         }
-        if(!Aim||Index>=5) return L;
-        if(Index<3) {
+        if(!Aim||Binding==CastBinding::Fixed) return L;
+        if(Binding!=CastBinding::Trail) {
             L.Route.From=Launch;
-            L.Route.To=Index<2?Launch:Vec{};
+            L.Route.To=Binding==CastBinding::Origin?Launch:Vec{};
         } else {
             // Trail samples each have their own age. Bend the centreline
             // before building camera-facing edges to keep their width.
