@@ -7,6 +7,7 @@ import {rigDefaults,rigLimits,rigs} from './lighting.mjs';
 import {carriesForces} from './forces.mjs';
 import {forcePanel} from './force-panel.mjs';
 import {lockLayers} from './editing.mjs';
+import {flowPanel} from './flow-panel.mjs';
 import {posePanel} from './pose-panel.mjs';
 import {castMessage} from './cast.mjs';
 import {editTravel} from './action-panel.mjs';
@@ -211,9 +212,11 @@ export function bindInspector({workspace,bytes,button,el,slider,notice,download,
         input.onchange=()=>{openAsset(input.files[0],selected);input.value='';};
         root.append(input,button(tr('tex.replace'),()=>input.click(),'code-edit','open'));
         if(layer.texture) {
+          flowPanel(root,project,selected,{button,el,slider,sync,record,commit,notice});
           root.append(el('div','spatial-help',tr('tex.vars')),button(tr('tex.remove'),()=>{
             const next=structuredClone(project);
             delete next.layers[selected].texture;
+            delete next.layers[selected].flow;
             next.layers[selected].shader=starter;
             commit(next);
           },'code-edit','undo'));
