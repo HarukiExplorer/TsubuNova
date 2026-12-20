@@ -1,4 +1,5 @@
 export default {
+  "trim.enable": "Trim transparent borders equally on every frame",
   "study.open": "Sample light from a photo or video",
   "study.size": "Use up to 128 MiB and 40 megapixels per frame.",
   "study.privacy": "Only the selected layer receives the settings you choose. The media stays on this device and is never attached to AI requests.",

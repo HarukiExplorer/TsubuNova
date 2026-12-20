@@ -92,6 +92,9 @@ try {
   await page.selectOption('#game-mix','');
   assert.ok(await page.isHidden('#game-distance'));
   await page.click('.target[value=flipbook]');
+  assert.ok(!await page.isChecked('#flip-trim'));
+  await page.check('#flip-trim');
+  assert.match(await page.textContent('#flip-info'),/^≤ /);
   await page.fill('#flip-end','0');
   assert.ok(await page.isDisabled('#flip-download'));
   await page.fill('#flip-end','1');
