@@ -134,6 +134,8 @@ Windows で通常どおりリビジョンを保存するか ZIP を書き出し�
 
 [ブラウザ試験の準備](../CONTRIBUTING.md#check-the-local-editor)が済んだら、`node demo/check-editor.mjs` で各パネルのテスト結果を確認できます。試験には一時プロファイルと合成した音を使います。
 
+Node 24 と[指定バージョンの Wrangler](../demo/package.json) で[Web 体験版をローカルで起動](../CONTRIBUTING.md#check-the-web-demo)し、ローカルサーバーの `/#beam` を開くと、イオンゲートを試せます。Cloudflare のアカウントやデプロイは不要です。
+
 [JavaScriptの検査](../CONTRIBUTING.md#check-javascript) · [C#のビルド](../CONTRIBUTING.md#check-the-managed-export)
 
 </details>

@@ -134,6 +134,8 @@ Install the development dependencies to run `npm run lint`, `npm run typecheck` 
 
 After [setting up the browser tests](CONTRIBUTING.md#check-the-local-editor), run `node demo/check-editor.mjs` for a panel-by-panel report. Chrome uses temporary profiles and synthetic audio.
 
+[Preview the web demo locally](CONTRIBUTING.md#check-the-web-demo) with Node 24 and the [pinned version of Wrangler](demo/package.json). Open `/#beam` on the local server to try Ion Gate without a Cloudflare account or a deployment.
+
 [JavaScript checks](CONTRIBUTING.md#check-javascript) · [C# build](CONTRIBUTING.md#check-the-managed-export)
 
 </details>
