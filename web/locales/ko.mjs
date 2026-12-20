@@ -1,4 +1,9 @@
 export default {
+  "path.cubic": "3차 베지어 경로",
+  "path.offsets": "기존 곡선을 기준으로 두 제어점을 cm 단위로 옮깁니다. 시작 Y를 60, 끝 Y를 −60으로 설정하면 S자 곡선이 됩니다.",
+  "path.start": "시작",
+  "path.end": "끝",
+  "path.clear": "제어점 초기화",
   "cast.binding": "발사 연동",
   "cast.hit": "발사가 연동되었습니다. ChargeComplete()로 발사하고 Hit()로 충돌 효과를 재생합니다.",
   "cast.launch": "발사만 가능합니다. Hit()를 사용하려면 활성 충돌 레이어를 발사체의 종료 시점에 연결하세요.",

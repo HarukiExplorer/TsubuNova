@@ -1,4 +1,9 @@
 export default {
+  "path.cubic": "Cubic Bézier path",
+  "path.offsets": "Shift the two control points in cm relative to the arc. Try +60 on Start Y and −60 on End Y for an S curve.",
+  "path.start": "Start",
+  "path.end": "End",
+  "path.clear": "Reset control points",
   "cast.binding": "Cast bindings",
   "cast.hit": "Cast · ChargeComplete() launches the projectile. Hit() plays the impact.",
   "cast.launch": "Cast · ChargeComplete() only. To enable Hit(), link an active impact to the end of the projectile.",
