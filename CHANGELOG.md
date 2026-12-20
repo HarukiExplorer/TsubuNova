@@ -6,27 +6,20 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
-- Try a moving target in Cast or `tsubunova_cast`. Set a sideways speed, compare fixed and predictive aim, and bake first contact into ordinary layers.
+## [v4.7.0](https://github.com/HarukiExplorer/tsubunova/releases/tag/v4.7.0) · 2026-12-20
 
-- Bind named game events to timeline markers. Preview a one-shot or loop, call TriggerEvent from Unreal, Unity or Godot, and match optional game audio by sample range.
+### Create and aim
 
-- Bind weapon trails to animated world-space grip and tip positions in Unreal, Unity and Godot. The player keeps up to 96 samples per instance and reprojects them when the parent moves.
+- Open [Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam) for a laser or [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade) for a weapon trail. Try 256 parts and 88 combinations, including 16 beam designs and 16 sword sweeps. Each combination has a transparent 64-frame atlas.
+- Drag the 3D handles in perspective or orthographic view. Move, rotate and scale selected tracks around a shared pivot. Snap to a grid, the ground or another layer, and undo each gesture in one step.
+- Bend paths and beams with two XYZ Bézier handles. Layer transforms carry through to fields, spatial audio and baked smoke.
+- Aim ahead of a moving target in Cast or `tsubunova_cast`. The editor finds the first contact and saves the flight as editable layers. You can reorder the layers or remove a secondary trail without losing the binding.
 
-- Add weapon trails to the editor, MCP and game players. Use Moon Cut to try a 3D sweep, then tune the edge and persistence. The offline library now includes 256 parts and 88 combinations.
+### Connect to a game
 
-- Drag 3D handles in perspective or orthographic view. Transform marked tracks around a shared pivot, snap points to a grid, ground or another layer, and correct a gesture with one undo.
-
-- Place layers in local 3D space. Paths, fields, spatial sound and baked smoke follow position, rotation and uniform scale in the editor and game exports.
-
-- Shape emitter paths and beam tubes with two independent XYZ Bézier handles. The editor, spatial audio and all three game exports use the same curve.
-
-- Preserve Cast targeting, launch and hit times after trail edits, reordering or removing a secondary layer. Inspect the bindings before exporting to all three engines.
-
-- Check required desktop features before reopening a web project. Compare MCP capabilities and find exact part IDs and names first.
-
-- Add a laser, helix, plasma stream or pulse train from the Layers toolbar. Set the width, colors, reach time, XYZ endpoints and arc. [Try Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam).
-- Browse eight new laser and beam parts and eight editable combinations. The library now has 248 parts and 80 combinations. MCP can list the `beams` group or create a `beam` layer directly.
-- Aim a beam from an effect instance to a world position in Unreal Engine, Unity or Godot with `SetTargetLocation`. The game supplies the target and handles collisions.
+- Call `SetTargetLocation` with a hit point or update `SetWeaponEndpoints(grip, tip)` each frame. Each player keeps up to 96 blade samples and reprojects them when the parent moves.
+- Create a loop or a one-shot under **Tracks → Game events**. Call `TriggerEvent("release")` from Unreal Engine, Unity or Godot. Optional game audio includes the matching sample ranges. Your game controls input, collision and audio playback.
+- Check desktop compatibility before reopening web projects. Use `tsubunova_capabilities` from MCP and search by exact part ID or localized name.
 
 ## [v4.6.1](https://github.com/HarukiExplorer/tsubunova/releases/tag/v4.6.1) · 2026-12-20
 
