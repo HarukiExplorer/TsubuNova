@@ -12,12 +12,16 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: owner-review-${{ github.event.pull_request.number }}
+  # An edit to the PR description must not cancel a submitted review.
+  group: owner-review-${{ github.event.pull_request.number }}-${{ github.event_name }}-${{ github.event.pull_request.head.sha }}
   cancel-in-progress: true
 
 jobs:
   owner:
-    name: Owner approval
+    # A required job skipped with "if" would count as success. For other
+    # authors, reserve the required name for the review event. Otherwise a
+    # failed opening check can remain alongside a successful approval.
+    name: ${{ (github.event_name == 'pull_request_review' || github.event.pull_request.user.id == github.event.repository.owner.id) && 'Owner approval' || 'Review instructions' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -26,16 +30,19 @@ jobs:
       - name: Identify owner-authored changes
         if: env.OWNER_PR == 'true'
         run: echo "The repository owner opened this pull request. All other checks still apply."
+      - name: Explain the pending review
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.id != github.event.repository.owner.id
+        run: echo "Owner approval is required on the latest commit. GitHub will run that check when a review is submitted." >> "$GITHUB_STEP_SUMMARY"
       # Never run the proposed branch's scripts to decide whether it is approved.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: env.OWNER_PR != 'true'
+        if: env.OWNER_PR != 'true' && (github.event_name == 'pull_request_review' || github.event.pull_request.user.id == github.event.repository.owner.id)
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
           sparse-checkout: scripts/check-owner-review.mjs
           sparse-checkout-cone-mode: false
       - name: Require a current owner review
-        if: env.OWNER_PR != 'true'
+        if: env.OWNER_PR != 'true' && (github.event_name == 'pull_request_review' || github.event.pull_request.user.id == github.event.repository.owner.id)
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/check-owner-review.mjs
