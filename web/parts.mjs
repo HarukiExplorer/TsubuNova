@@ -168,6 +168,7 @@ export function localPart(id,project) {
   for(const layer of layers) {
     layer.offset-=p.focus;
     delete layer.group;
+    delete layer.castRole;
   }
   const at=Math.min(p.duration,Math.min(...timeline(layers).map(l=>(l.delay??0)+l.life*.38)));
   return {id,name:p.name,span:p.span,at,layers,maxScale:maxScale(layers),color:layers[0].color};

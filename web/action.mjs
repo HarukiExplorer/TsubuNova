@@ -76,21 +76,22 @@ export function buildShot(options={},impact) {
   const flightPath={trigger:0,event:'end',life:flight,group:tr('action.flight')};
   const glow=keys('glow',[0,0],[.23,.78],[.83,1.24],[1,0]);
   const layers=[
-    add('seal','shader',hot,white,{...charge,shader:sigil,radius:42,depth:.78,turns:.24,glow:1.35,
+    add('seal','shader',hot,white,{...charge,castRole:'launch',shader:sigil,radius:42,depth:.78,turns:.24,glow:1.35,
       keys:[...glow,...keys('scale',[0,.12],[.7,1],[1,.39])]}),
-    add('pull','infall',cold,white,{...charge,count:86,size:1.8,radius:71,height:58,
+    add('pull','infall',cold,white,{...charge,castRole:'charge',count:86,size:1.8,radius:71,height:58,
       trail:.21,turns:.42,glow:1.14,keys:glow}),
-    add('core','shader',white,hot,{...flightPath,travel:route,radius:19,shader:orb,glow:1.64,turns:.71,
+    add('core','shader',white,hot,{...flightPath,castRole:'flight',travel:route,radius:19,shader:orb,glow:1.64,turns:.71,
       keys:keys('scale',[0,.74],[.12,1.14],[.34,.9],[1,1])}),
-    add('tail','arc',white,cold,{...flightPath,count:34,radius:Math.round(length),height:Math.round(lift),
+    add('tail','arc',white,cold,{...flightPath,castRole:'trail',count:34,radius:Math.round(length),height:Math.round(lift),
       size:2.8,trail:.52,spread:.17,glow:.9,travel:{...route,x:0,lift:0}}),
-    add('dust','arc',hot,white,{...flightPath,count:68,radius:Math.round(length),height:Math.round(lift),
+    add('dust','arc',hot,white,{...flightPath,castRole:'trail',count:68,radius:Math.round(length),height:Math.round(lift),
       size:2,trail:0,spread:.43,glow:1.32,travel:{...route,x:0,lift:0}})
   ];
   const first=layers.length;
   const contact={group:tr('action.hit'),trigger:2,event:'end'};
   if(impact) {
     for(const l of structuredClone(impact.layers)) {
+      delete l.castRole;
       if(l.trigger>=0) l.trigger+=first;
       else {l.trigger=contact.trigger;l.event=contact.event;}
       layers.push(l);
