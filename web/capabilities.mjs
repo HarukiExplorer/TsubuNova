@@ -7,6 +7,7 @@ import {parts} from './parts.mjs';
 import {tr} from './i18n.mjs';
 
 const requirements=[
+  ['skill','skill.title','5.0.0',(_,p)=>!!p.skill],
   ['gather','motion.gather','5.0.0',l=>l.motion==='gather'],
   ['flow','uv.title','5.0.0',l=>!!l.flow],
   ['facing','material.facing','5.0.0',l=>l.motion==='shader'&&!l.texture&&l.shader&&compileShader(l.shader).facing],

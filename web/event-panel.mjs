@@ -1,3 +1,4 @@
+import {bindSkill} from './skill.mjs';
 import {tr} from './i18n.mjs';
 import {validEffectId} from './effect-id.mjs';
 import {castEventTime} from './cast.mjs';
@@ -37,6 +38,16 @@ export function eventPanel({project,index,now,modal,el,button,accept}) {
   const apply=button(tr('main.apply'),()=>save('apply'),'primary','check');
   drop.id='cue-clear';test.id='cue-test';apply.id='cue-save';
   actions.append(drop,test,apply);root.append(actions);
+  if(project.skill) {
+    const detach=button(tr('skill.detach'),()=>{
+      try {
+        accept(validate(bindSkill(project,null)),index,false);
+        dialog.close();
+      } catch(e) {message.textContent=e.message;}
+    });
+    detach.id='cue-detach';
+    root.append(el('p','hint',tr('skill.keepEvents')),detach);
+  }
   const launch=castEventTime(project,false),hit=castEventTime(project,true);
   const suggestions=[];
   if(launch>=.05&&launch!==null) suggestions.push(['charge',0,launch,true]);
@@ -89,7 +100,13 @@ export function eventPanel({project,index,now,modal,el,button,accept}) {
       if(m) markers[i]=entry;
       else markers.push(entry);
       markers.sort((a,b)=>a.time-b.time);
-      const next=validate({...project,markers});
+      const draft={...project,markers};
+      if(m?.cue&&entry.cue&&draft.skill&&m.cue.id!==entry.cue.id) {
+        const routes={...draft.skill.routes};
+        for(const key of Object.keys(routes)) if(routes[key]===m.cue.id) routes[key]=entry.cue.id;
+        draft.skill={...draft.skill,routes};
+      }
+      const next=validate(draft);
       accept(next,markers.indexOf(entry),action==='play');
       dialog.close();
     } catch(e) {message.textContent=e.message;}
