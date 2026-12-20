@@ -126,6 +126,8 @@ MCP에 연결된 클라이언트에서 이렇게 요청해 보세요. 편집기�
 
 개발 의존성을 설치한 후 `npm run lint`, `npm run typecheck`, `npm run test:coverage`를 실행하세요. 브라우저와 C# 검사에는 Chrome과 .NET이 별도로 필요합니다.
 
-[JavaScript 검사](../CONTRIBUTING.md#check-javascript) · [브라우저 테스트와 커버리지](../CONTRIBUTING.md#check-the-local-editor) · [C# 빌드](../CONTRIBUTING.md#check-the-managed-export)
+[브라우저 테스트 준비](../CONTRIBUTING.md#check-the-local-editor)를 마친 후 `node demo/check-editor.mjs`를 실행하면 패널별 결과를 볼 수 있습니다. Chrome은 임시 프로필과 합성 오디오를 사용합니다.
+
+[JavaScript 검사](../CONTRIBUTING.md#check-javascript) · [C# 빌드](../CONTRIBUTING.md#check-the-managed-export)
 
 </details>

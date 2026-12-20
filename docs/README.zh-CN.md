@@ -126,6 +126,8 @@ TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线�
 
 安装开发依赖后可运行 `npm run lint`、`npm run typecheck` 和 `npm run test:coverage`。浏览器与 C# 检查另需 Chrome 和 .NET。
 
-[JavaScript 检查](../CONTRIBUTING.md#check-javascript) · [浏览器测试和覆盖率](../CONTRIBUTING.md#check-the-local-editor) · [C# 构建](../CONTRIBUTING.md#check-the-managed-export)
+完成[浏览器测试准备](../CONTRIBUTING.md#check-the-local-editor)后，运行 `node demo/check-editor.mjs` 查看各面板的测试结果。Chrome 使用临时配置和合成音频。
+
+[JavaScript 检查](../CONTRIBUTING.md#check-javascript) · [C# 构建](../CONTRIBUTING.md#check-the-managed-export)
 
 </details>

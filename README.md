@@ -126,6 +126,8 @@ Made a spell, a weather effect or something unexpected? Share a short clip with 
 
 Install the development dependencies to run `npm run lint`, `npm run typecheck` and `npm run test:coverage`. Chrome and .NET checks need separate tools.
 
-[JavaScript checks](CONTRIBUTING.md#check-javascript) · [Browser tests and coverage](CONTRIBUTING.md#check-the-local-editor) · [C# build](CONTRIBUTING.md#check-the-managed-export)
+After [setting up the browser tests](CONTRIBUTING.md#check-the-local-editor), run `node demo/check-editor.mjs` for a panel-by-panel report. Chrome uses temporary profiles and synthetic audio.
+
+[JavaScript checks](CONTRIBUTING.md#check-javascript) · [C# build](CONTRIBUTING.md#check-the-managed-export)
 
 </details>
