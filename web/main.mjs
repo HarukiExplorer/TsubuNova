@@ -34,7 +34,7 @@ import {bindDialogs} from './dialogs.mjs';
 import {icon,decorate} from './icons.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {presets,makeLayer} from './presets.mjs';
-import {centeredBeam,lookDefaults,globalLimits,total,validate,validatedSnapshot} from './project.mjs';
+import {centeredBlade,centeredBeam,lookDefaults,globalLimits,total,validate,validatedSnapshot} from './project.mjs';
 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{
@@ -68,6 +68,7 @@ const examples={
   shader:['AstralBloom','main.shaderPrompt'],
   helix:['AzureHelix','main.helixPrompt'],
   garden:['MoonGarden','main.gardenPrompt'],
+  blade:[()=>composeParts([{id:'moon-cut'}],{name:'Moon Cut'}),'blade.prompt'],
   beam:[()=>composeParts([{id:'ion-gate'}],{name:'Ion Gate'}),'beam.prompt']
 };
 if(import.meta.webDemo) {
@@ -176,7 +177,7 @@ const {seek,updatePlay,renderTimeline,tickTime,tick}=bindPlayback({
 function replace(p) {
   const next=validatedSnapshot(p);draw.prepare(p);
   tracks.reset();clock.repeatPreview=false;project=p;lodDistance=0;
-  selected=Math.max(0,p.layers.findIndex(l=>l.enabled&&(l.motion==='shader'||l.motion==='beam')));
+  selected=Math.max(0,p.layers.findIndex(l=>l.enabled&&(l.motion==='shader'||l.motion==='beam'||l.motion==='blade')));
   clock.time=0;clock.playing=true;
   resetCamera();
   publish(next);update();
@@ -283,7 +284,7 @@ function renderLayers() {
   $('remove').disabled=project.layers.length===1||!!project.layers[selected].locked;
   $('duplicate').disabled=project.layers.length>=24||total(project)+project.layers[selected].count>8192;
   $('add').disabled=project.layers.length>=24||total(project)>=8192;
-  $('add-beam').disabled=$('add-shader').disabled=$('add').disabled;
+  $('add-blade').disabled=$('add-beam').disabled=$('add-shader').disabled=$('add').disabled;
   const max3d=project.layers.filter(l=>['rock','volume','debris'].includes(l.motion)).length>=6;
   $('add-rock').disabled=$('add-volume').disabled=$('add').disabled||max3d;
   project.layers.forEach((layer,i)=>{
@@ -324,10 +325,14 @@ function addSpatial(motion) {
   } catch(e) {notice(e.message);return;}
   $('layers').scrollTop=$('layers').scrollHeight;
 }
-$('add-beam').onclick=()=>{
-  const layer=makeLayer(tr('motion.beam'),'beam','#2985ff','#77faff',{
-    ...centeredBeam(project),life:Math.min(project.duration,20)
-  });
+$('add-beam').onclick=()=>addRibbon('beam');
+$('add-blade').onclick=()=>addRibbon('blade');
+function addRibbon(motion) {
+  const layer=motion==='blade'?
+    makeLayer(tr('motion.blade'),motion,'#c4ffff','#275aff',centeredBlade(project)):
+    makeLayer(tr('motion.beam'),motion,'#2985ff','#77faff',{
+      ...centeredBeam(project),life:Math.min(project.duration,20)
+    });
   try {
     const next=editProject(project,{addLayers:[layer]});
     details.select('basic');
@@ -335,7 +340,7 @@ $('add-beam').onclick=()=>{
     commit(next,next.layers.length-1);
     $('layers').scrollTop=$('layers').scrollHeight;
   } catch(e) {notice(e.message);}
-};
+}
 $('add-rock').onclick=()=>addSpatial('rock');
 $('add-volume').onclick=()=>addSpatial('volume');
 $('add').onclick=()=>addLayer(false);
