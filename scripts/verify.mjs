@@ -11,7 +11,7 @@ import { kernel } from '../web/renderer.mjs';
 
 import {rockStarter,shaderPlan} from '../web/shader.mjs';
 import {buildShot} from '../web/action.mjs';
-import {colliderFixture,forceFixture,spatialFixture,textureFixture} from '../test/fixtures.mjs';
+import {beamFixture,colliderFixture,forceFixture,spatialFixture,textureFixture} from '../test/fixtures.mjs';
 const ore=spatialFixture();
 ore.layers[1].shader=rockStarter;
 const hidden=structuredClone(presets[0]);
@@ -50,7 +50,7 @@ imported.layers[1].mesh=packMesh([[0,0,1],[.8,.6,0],[-.8,.6,0],[0,-1,.1]],
 const solid=structuredClone(imported);
 delete solid.layers[1].shader;
 solid.look.rig=illuminated.look.rig;
-const projects=[textureFixture(),buildShot({element:'storm'}).project,textureFixture("plane"),textureFixture("petals"),imported,solid,ore,...presets,...examples,profiles,grids,bezier,hidden,forceFixture(),colliderFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
+const projects=[textureFixture(),buildShot({element:'storm'}).project,textureFixture("plane"),textureFixture("petals"),imported,solid,ore,...presets,...examples,profiles,grids,bezier,hidden,beamFixture(),forceFixture(),colliderFixture(),illuminated,{...forceFixture(),lod:{start:3,end:27}}];
 projects[1].effectId='chain_arc-01';
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});

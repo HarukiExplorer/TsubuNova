@@ -1,10 +1,11 @@
 import {patterns} from './patterns.mjs';
 import {smoothKeys as curve} from './timing.mjs';
-import {depthOf,hasSurface,lookDefaults,validate} from './project.mjs';
+import {beamDefaults,depthOf,hasSurface,lookDefaults,validate} from './project.mjs';
 
 export const makeLayer = (name, motion, color, endColor, settings) => ({
   name,enabled:true,motion,shape:'spark',color,endColor,
   count:100,size:3,glow:1,life:3,radius:80,height:150,turns:0,spread:.5,trail:0,gravity:0,offset:0,
+  ...(motion==='beam'?beamDefaults:{}),
   ...(hasSurface({motion})?{count:1,surface:'shell',depth:depthOf({motion})}:{}),...settings
 });
 const project = (name,focus,span,layers,duration=6,seed=6401) =>

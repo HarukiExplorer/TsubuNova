@@ -10,7 +10,7 @@
 
 *Five custom effects made in TsubuNova with shaders and particles. Scroll to [Examples you can edit](#examples-you-can-edit) for downloadable projects.*
 
-TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
+TsubuNova runs locally. Combine parts and edit examples offline, with no AI, code, API key, game engine or Blender required. You can also use Codex or Claude through [MCP](mcp/README.md).
 
 ## Start the editor
 
@@ -21,13 +21,17 @@ TsubuNova runs locally. All 240 parts and 72 combinations work offline, with no 
 
 Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+C to stop the server. The language menu switches between English, 日本語, 简体中文 and 한국어.
 
+**[Try Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam)** · Switch **Beam style** from **Helix** to **Pulse**, then [set the endpoints](docs/guide.md#beams). The web demo and current source include eight laser and beam parts and eight combinations. Use the source checkout for game exports. The v4.6.1 downloads predate beams.
+
 **Already running the editor?** Open a sample on this computer and drag to orbit.
 
-[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)
 
-**Just want the assets?** Both downloads include all parts and combinations. You can also browse [all 72 examples](docs/media/combinations.png), download [312 editable projects](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) and open `index.html`, or get [72 ready-to-use PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
+**Just want the assets?** [Preview all 80 combinations](docs/media/combinations.png). The v4.6.1 archives contain [312 editable projects](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) with an offline `index.html` and [72 transparent PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
 
-**New in v4.6.0** · Start with **Simple → Browse combinations**. Switch to **Full** to shape several keys at once, line up flashes with sound and send a mix with your game export. [Try it with Moon Garden](#make-your-first-effect).
+[Verify your download](CONTRIBUTING.md#verify-a-download) with [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt). From v4.6.1, you can also check which GitHub Actions workflow and source commit produced each file.
+
+**Fixed in v4.6.1** · In the downloaded editor, choose [Export → Flipbook](docs/guide.md#export) and shorten the range. `Atlas.json` now sets `loop: false` for that clip. A full-length export keeps your project’s loop setting.
 
 **[Browse the guide](docs/guide.md)** · [All changes](CHANGELOG.md)
 

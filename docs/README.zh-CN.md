@@ -10,7 +10,7 @@
 
 *这五个特效使用 TsubuNova 的着色器和粒子制作。想动手试试？请下载[可以直接编辑的示例](#可以直接编辑的示例)。*
 
-TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线使用，无需使用生成式 AI、编写代码、配置 API 密钥或安装游戏引擎和 Blender。也可以通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude。
+TsubuNova 在本机运行。你可以离线组合部件、编辑示例，无需使用生成式 AI、编写代码、配置 API 密钥或安装游戏引擎和 Blender。也可以通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude。
 
 ## 开始使用
 
@@ -21,13 +21,17 @@ TsubuNova 在本机运行。240 个部件和 72 个组合示例都可以离线�
 
 请使用支持 WebGL 2 的浏览器。默认界面为英文。点击顶部的 **English** 可切换到简体中文、日本語或 한국어。编辑时保持终端开启，按 Ctrl+C 停止服务。
 
+**[试用离子门](https://tsubunova-demo.h72067341.workers.dev/#beam)** · 将**光束样式**从**螺旋**切换到**脉冲**，再[设置起点和终点](guide.zh-CN.md#beams)。网页版和最新源码提供 8 个激光与光束部件以及 8 个组合示例。v4.6.1 下载版尚未包含这些内容，导出到游戏引擎请使用最新源码。
+
 **已启动编辑器？** 在本机打开示例，拖动画面旋转视角。
 
-[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix)
+[Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam)
 
-**只需要素材？** 两个版本都内置了全部部件和组合示例。你还可以[预览全部 72 个示例](media/combinations.png)，下载[312 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)并打开 `index.zh-CN.html` 挑选作品，或直接使用[72 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
+**只需要素材？** [预览全部 80 个组合示例](media/combinations.png)。v4.6.1 提供 [312 个可编辑项目](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [72 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
 
-**v4.6.0 新功能** · 选择**简洁 → 浏览组合**开始创作。切回**完整**后，可同时编辑多个关键帧，让闪光对准音效，并随游戏资源一起导出混音。[用月之庭试一试](#制作第一个特效)。
+使用 [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt) [校验下载文件](../CONTRIBUTING.md#verify-a-download)。从 v4.6.1 开始，还可验证每个文件的构建来源，包括 GitHub Actions 工作流和源代码提交。
+
+**v4.6.1 修复** · 在下载版中选择[导出 → 序列图集](guide.zh-CN.md#export)，缩短导出范围后，`Atlas.json` 会写入 `loop: false`。导出完整时间轴时仍沿用项目的循环设置。
 
 **[使用指南](guide.zh-CN.md)** · [更新日志](../CHANGELOG.md)
 

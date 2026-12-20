@@ -22,7 +22,12 @@ export function buildSpatial() {
     const args='V center,V axisX,V axisY,V axisZ,V tint,float energy,float style,\n            int profile,float depth,float phase,float spin,bool shader,';
     const pixels=args.replace('bool shader','PIXEL_BUFFER pixels');
     const spike='V basePoint,V rise,V axis,float width,float phase,V tint,float energy,V right,V up,';
-    let surface=readFileSync('core/surface.inc','utf8').replaceAll('\r','').trimEnd()
+    const beam='Layer l,int mode,float clock,float seed,V right,V up,';
+    let surface=['surface','beam'].map(name=>readFileSync('core/'+name+'.inc','utf8')
+      .replaceAll('\r','').trimEnd()).join('\n\n')
+      .replace('BEAM_SIGNATURE',cs?
+        'static void BeamMesh('+beam+'Vertex[] vertices,ref int n)':
+        'template<class Sink> inline void BeamMesh(const '+beam.replace('Layer l','Layer& l')+'Sink& Emit)')
       .replaceAll('SURFACE_CONSTANT',cs?'internal const':'constexpr')
       .replaceAll('SURFACE_HELPER',cs?'internal static':'inline')
       .replaceAll('EMPTY_SURFACE',cs?'Array.Clear(vertices,n,padding*4);n+=padding*4;':

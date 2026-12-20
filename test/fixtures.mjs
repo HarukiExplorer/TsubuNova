@@ -4,6 +4,22 @@ import {finishes} from '../web/model-panel.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {lookDefaults,validate} from '../web/project.mjs';
 
+// Include both ends of a beam, a curved route and a hidden layer when
+// comparing native C++, WebAssembly and the managed engine players.
+export function beamFixture() {
+  const beam=(shape,options)=>makeLayer(shape,'beam','#75ffff','#3c18ff',
+    {shape,offset:62,life:2,radius:228,height:32,trail:.25,...options});
+  return validate({version:1,name:'Beam paths',duration:3,loop:true,span:340,focus:75,seed:351,
+    layers:[
+      beam('spark',{}),
+      beam('star',{travel:{x:-89,y:12,z:35,toX:107,toY:-39,toZ:43,lift:38},turns:-2.5}),
+      beam('mist',{radius:0,height:-218,delay:.5,trail:0}),
+      beam('shard',{keys:[{channel:'scale',at:0,value:.3,ease:'linear'},
+        {channel:'scale',at:1,value:1.7,ease:'linear'}]}),
+      beam('star',{enabled:false})
+    ]});
+}
+
 export function meshFixture() {
   return {name:'example.obj',mimeType:'text/plain',
     buffer:Buffer.from('v 0 0 1\nv 0 -1 0\nv 1 0 0\nv -1 1 0\nf 1 2 3\nf 1 3 4\nf 1 4 2\nf 2 4 3')};

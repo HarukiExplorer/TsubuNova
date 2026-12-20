@@ -1,11 +1,11 @@
 import {version as appVersion} from '../lib/version.mjs';
 import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
-import {schema,validate,instructions,lookDefaults} from '../web/project.mjs';
+import {schema,validate,instructions,lookDefaults,centeredBeam} from '../web/project.mjs';
 import {editProject} from '../web/edit-commands.mjs';
 import {shiftLayers} from '../web/editing.mjs';
 import {buildShot,elements,shotLimits,shotDefaults} from '../web/action.mjs';
 import {editLink,flowLayout} from '../web/effect-graph.mjs';
-import {timeline} from '../web/timing.mjs';
+import {continuous,timeline} from '../web/timing.mjs';
 import {parts,listParts,composeParts,localPart} from '../web/parts.mjs';
 import {extractPart,branchIndices,extractSelection} from '../web/part-reuse.mjs';
 import {materialNames,materialStudy,withMaterial} from '../web/materials.mjs';
@@ -79,9 +79,11 @@ const guide=
   'Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++, tsubunova_export_unity '+
   'for Unity C# or tsubunova_export_godot for a Godot 4.8 .NET scene. '+
   'For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.\n'+design;
-function complete(l,{duration=6,focus=75}) {
-  if(l.motion==='shader') {
+function complete(l,{duration=6,focus=75,span}) {
+  if(l.motion==='shader'||l.motion==='beam') {
     const life=Math.max(.1,Math.min(20,duration-(l.delay??0)));
+    if(l.motion==='beam') return makeLayer(l.name,l.motion,l.color??'#2985ff',l.endColor??l.color??'#77faff',
+      {...centeredBeam({span,focus}),life,...l});
     return makeLayer(l.name,l.motion,l.color??'#ffb74f',l.endColor??l.color??'#ffb74f',{life,offset:focus,...l});
   }
   return makeLayer(l.name,l.motion,l.color??'#ffb74f',l.endColor??'#ff5522',l.motion==='rock'?{count:1,size:35,radius:0,height:0,offset:75,...l}:
@@ -99,7 +101,7 @@ function create(store,input) {
   if(Boolean(preset)===Boolean(layers)) throw Error('Supply either preset or layers.');
   const base=preset?store.read(preset):{version:1,seed:6401,duration:6,span:300,focus:75,loop:true,layers:layers.map(l=>complete(l,settings))};
   const p={...base,...settings};
-  if(!p.look&&p.layers.some(l=>l.motion==='volume')) p.look={...lookDefaults};
+  if(!p.look&&p.layers.some(l=>l.motion==='volume'||l.motion==='beam')) p.look={...lookDefaults};
   return saveWithCheck(store,p);
 }
 async function edit(store,{id,settings={},changes=[],remove=[],addLayers=[],shift,link}) {
@@ -245,7 +247,9 @@ function buildServer() {
     'Save a new version by supplying a name and either preset or layers. Accepts a full TsubuNova JSON project too. '+
     'For procedural effects set motion to shader, rock or volume and provide a scalar shader body per layer. '+
     'See the shader guide in server instructions. Shader and wave default to a 3D shell, count 1. '+
-    'A shader defaults to the project focus height and remaining duration (max 20 s). '+
+    'Use beam for a laser (spark), helix (star), plasma (mist) or pulse train (shard). Count 1. '+
+    'Use radius for full length along X, height for rise or travel for fixed XYZ endpoints. Trail sets reach time. '+
+    'Shader and beam default to the project focus height and remaining duration (max 20 s). '+
     'Use petals to fold from the center, plane only for intentionally flat marks. '+
     'Other new layers only require name and motion. Defaults: spark, warm orange, count 100, size 3 cm, glow '+
     '1, life 3 s, radius 80 cm, height 150 cm, spread 0.5, turns/trail/gravity/offset/delay 0. '+
@@ -280,9 +284,7 @@ function buildServer() {
       timeline(project.layers).forEach((l,i)=>{
         if(l.enabled&&(l.delay??0)>=project.duration) warnings.push('Layer '+i+': starts outside the clip.');
         const cycles=project.duration/l.life;
-        if(l.enabled&&project.loop&&
-           !['burst','wave','horizon','infall','nova','fireball','ground','ice','bolt','arc','surge',
-             'shader','rock','volume','debris'].includes(l.motion)&&
+        if(l.enabled&&project.loop&&continuous(l)&&
            Math.abs(cycles-Math.round(cycles))>1e-5)
           warnings.push('Layer '+i+': life does not divide duration. Loop may jump.');
       });

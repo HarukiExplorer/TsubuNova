@@ -4,6 +4,7 @@
 .github/dependabot.yml
 .github/workflows/ci.yml
 .github/workflows/owner-review.yml
+.github/workflows/release.yml
 .gitignore
 AGENTS.md
 CHANGELOG.md
@@ -13,6 +14,7 @@ README.md
 SECURITY.md
 TsubuNova.cmd
 core/animation.inc
+core/beam.inc
 core/fog.inc
 core/forces.inc
 core/preview.cpp
@@ -133,6 +135,7 @@ scripts/release-files.txt
 scripts/render.mjs
 scripts/runtime.mjs
 scripts/spatial.mjs
+scripts/verify-downloads.mjs
 scripts/verify-godot.mjs
 scripts/verify-gpu.mjs
 scripts/verify-live.mjs
@@ -143,6 +146,7 @@ scripts/verify.mjs
 server.mjs
 test/action.test.mjs
 test/animation.test.mjs
+test/beam.test.mjs
 test/benchmark.test.mjs
 test/bundle.test.mjs
 test/card.test.mjs
@@ -154,6 +158,7 @@ test/contact.test.mjs
 test/demo.test.mjs
 test/detail.test.mjs
 test/distribute.test.mjs
+test/downloads.test.mjs
 test/drafts.test.mjs
 test/editing.test.mjs
 test/editor-assets.test.mjs
