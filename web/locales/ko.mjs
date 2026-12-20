@@ -1,4 +1,13 @@
 export default {
+  "contact.title": "표면 효과",
+  "contact.seal": "마법진",
+  "contact.cracks": "그을린 균열",
+  "contact.ripple": "물결 고리",
+  "contact.heat": "아지랑이",
+  "contact.add": "재생 위치에 추가",
+  "contact.help": "선택한 방출 위치에 고정 레이어를 추가합니다. 3D 핸들로 방향을 바꾸세요. 아지랑이는 껍질 표면에서 일렁입니다.",
+  "contact.end": "끝나기 최소 0.1초 전으로 이동하세요.",
+  "contact.invalid": "레이어, 시간, 표면 효과를 확인하세요.",
   "uv.title": "텍스처 흐름",
   "uv.add": "텍스처 애니메이션",
   "uv.clear": "텍스처 흐름 제거",

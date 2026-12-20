@@ -1,4 +1,13 @@
 export default {
+  "contact.title": "地表标记",
+  "contact.seal": "符文圆环",
+  "contact.cracks": "灼烧裂纹",
+  "contact.ripple": "水波纹",
+  "contact.heat": "热浪",
+  "contact.add": "在播放头处添加",
+  "contact.help": "在所选发射器处添加固定图层。用三维手柄旋转标记。热浪在壳体表面起伏。",
+  "contact.end": "请将播放头移到距离结尾至少 0.1 秒的位置。",
+  "contact.invalid": "请检查图层、时间和地表标记。",
   "uv.title": "纹理流动",
   "uv.add": "添加纹理动画",
   "uv.clear": "移除纹理流动",

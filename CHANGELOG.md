@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Pause a moving emitter or beam to add a rune, scorch mark, ripple or heat shimmer. Edit and rotate the resulting shader layer independently of the original path. The same operation is available in MCP.
+
 - Shorten the four READMEs. Keep the demo, downloads, example GIFs and engine requirements together, with step-by-step editing instructions in the localized guides.
 
 - Animate PNG, WebP and simple SVG drawings on shells, petals and planes. Adjust tile count, mirrored edges, two scroll speeds and ripple in the inspector or MCP. Keep the same imagery and motion in the three game players.

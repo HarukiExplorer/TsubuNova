@@ -55,6 +55,17 @@ export async function checkPanels(page) {
   assert.deepEqual((await save()).layers.at(-1),centered);
   // Multiple transforms must keep the same marked subset until an undo.
   const base=await save();
+  await page.locator('#scrub').evaluate(input=>{
+    input.value=.1;input.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  await page.locator('.param-tabs button').last().click();
+  await page.selectOption('#mark-kind','ripple');await page.click('#mark-add');
+  const mark=(await save()).layers.at(-1);
+  assert.equal(mark.surface,'plane');
+  assert.equal(mark.shape,'star');
+  assert.equal(mark.delay,.1);
+  await page.click('#undo');
+  assert.deepEqual(await save(),base);
   await page.click('#tracks');await advance();
   await page.click('#marker-events');
   await page.fill('#cue-id','charge');

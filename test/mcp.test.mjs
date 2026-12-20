@@ -43,6 +43,19 @@ test('MCP can narrow the offline catalog using multilingual names and recipe ing
   assert.ok((await raw('list_parts',{query:'x'.repeat(121)})).isError);
 });
 
+test('MCP adds a contact mark at an emitter without changing the source',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const {id}=await call('cast',{});
+  const contact={index:2,time:.6,style:'ripple'};
+  const {id:copy}=await call('edit',{id,contact});
+  assert.notEqual(copy,id);
+  const stamped=(await call('get',{id:copy})).project.layers.at(-1);
+  assert.equal(stamped.surface,'plane');assert.equal(stamped.delay,.6);
+  assert.equal((await call('get',{id})).project.layers.length,10);
+  assert.ok((await raw('edit',{id,contact,settings:{name:'Mixed'}})).isError);
+  assert.ok((await raw('edit',{id,contact:{...contact,style:'custom'}})).isError);
+});
+
 test('MCP can compare a moving miss with a led shot and edit a game event',async t=>{
   const {call,raw}=await connect(t,temp());
   const options={drift:60,lateral:65};

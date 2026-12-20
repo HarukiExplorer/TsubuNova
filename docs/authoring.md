@@ -419,6 +419,12 @@ For fast playback or close views at 1.5× zoom and above, the WebGL instancing p
 - This path starts at 128 eligible quads. Solid meshes, debris, gas, diagnostics and CPU rendering keep the expanded buffer. Rendering automatically falls back if instancing is unavailable. Engine exports retain their own players.
 - Try **Storm Engine** (`storm-engine`) for smoke. Set **Look → High** and render a short video around a bright frame. When the clip contains a volume, its summary also shows the last active smoke grid. WebGPU supports 32³, 64³ and 128³ depending on quality. Without WebGPU, a high-quality movie uses a 64³ Wasm grid. The live portable preview and other movie quality levels use 32³. A larger grid takes more memory and time.
 
+### Leave a surface mark
+
+Pause a shot just before impact and select the moving layer. Under **Look**, choose **Surface mark** and **Add at playhead**. For a beam the editor samples the front of the beam. For another path it samples the emitter, including parent timing and the layer's transform. A layer without a path uses its pivot. The mark stays fixed when the source moves. Change its size, tilt it with the rotation handles or adjust its material in the shader editor.
+
+**Rune circle**, **Scorch cracks** and **Water rings** start as horizontal XY planes 0.4 cm above the sampled point. They do not raycast or conform to a mesh. **Heat shimmer** is an animated 3D surface with view-dependent highlights. The pattern bends within the shell and leaves the camera background unchanged. Each mark uses one silent shader layer, up to 1.5 s or the time left in the clip. Leave at least 0.1 s. Undo removes the added layer.
+
 ### Soften contact with geometry
 
 Open **Look** and try **Soft particles** at 8 cm on sparks passing through a rock. Increase the distance to hide a hard intersection. Zero keeps the original edge. The preview uses solid mesh depth. In a game, check the result against a wall or floor that writes opaque depth.

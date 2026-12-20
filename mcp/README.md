@@ -94,6 +94,10 @@ On a shader layer with a drawing, send `tsubunova_edit` the saved project ID and
 
 Use 1–4 repeats, −4 to 4 whole cycles per lifetime on each axis, ripple from 0 to 1 and a Boolean mirror flag. A mirrored cycle is a round trip. The editor's **Stop texture flow** removes the movement.
 
+## Stamp a surface at a point in time
+
+Use `tsubunova_edit` with `contact` on its own. For example, `{"id":"my-shot","contact":{"index":2,"time":0.8,"style":"ripple"}}` returns a new project with one silent shader layer. Choose `seal`, `cracks`, `ripple` or `heat`. The zero-based index determines the emitter or beam whose position is sampled. The mark stays fixed. Leave at least 0.1 seconds before the end of the clip.
+
 ## Build a projectile and attach an impact
 
 Call `tsubunova_cast` with `{"element":"frost","impactId":"frost-nova","charge":0.5,"distance":300,"speed":400,"radius":40,"arc":0}`. The new id contains a five-layer cast and a copy of the source impact. Preview it at `shot.launch` and just after `shot.end` (1.15 s in this example). The source stays unchanged.

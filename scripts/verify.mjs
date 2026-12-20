@@ -11,6 +11,7 @@ import { kernel } from '../web/renderer.mjs';
 
 import {rockStarter,shaderPlan} from '../web/shader.mjs';
 import {editProject} from '../web/edit-commands.mjs';
+import {addContact} from '../web/contact.mjs';
 import {buildShot} from '../web/action.mjs';
 import {materialStudy} from '../web/materials.mjs';
 import {composeParts} from '../web/parts.mjs';
@@ -69,6 +70,10 @@ for(const [surface,mirror] of [['petals',true],['plane',false]]) {
   }
   projects.push(painted);
 }
+const stampSource=buildShot().project;
+const stamp=addContact(stampSource,{style:'heat',index:2,time:.9});
+stamp.name='Thermal wake';
+projects.push(stamp);
 const curved=buildShot().project;
 Object.assign(curved.layers[2].travel,{outY:65,inX:8,inY:-42,inZ:22});
 const tube=beamFixture();
