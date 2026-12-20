@@ -137,6 +137,17 @@ Star any built-in or personal part. In **Folders & tags**, select the pencil on 
 
 The library contains 256 parts in 24 categories and 88 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
 
+### Game events
+
+In **Tracks → Game events**, choose an existing marker or create one at the playhead. Give it an ID such as `charge`, an end time and a loop setting. **Save and play** previews only that range. Use **Clear range** to go back to the whole timeline. **Unlink event** keeps the marker as a private editing note. Ordinary marker labels never become calls in game code.
+
+For a Cast, the dialog can fill timing from its charge, release and hit. Apply each shortcut you need. A missed projectile has no hit shortcut. Preview ranges are stored as times and remain editable if you later change the Cast. You can also mark a separate miss animation.
+
+- `fx.TriggerEvent("charge")` plays the named interval. Give it a loop to sustain a spell until the next input.
+- `fx.TriggerEvent("release")` restarts at a different marker. One-shot events stop at their own end even on a looping clip. Use `Play()` for ordinary playback, or `Cancel()` to hide the instance. Unreal C++ uses `Fx->TriggerEvent(TEXT("release"))`.
+- A missing ID returns false with no change. IDs must be unique in each clip, start with a lowercase ASCII letter, then contain only lowercase letters, digits, hyphens or underscores, up to 48 characters. Each range must span at least 0.05 s within the clip. The 32-marker limit includes notes.
+- Export again after changing a marker's binding. The ZIP includes the call list and optional game audio includes sample-accurate ranges in `events.named`. The game triggers playback of the matching sound.
+
 ### Weapon trails
 
 Try [Moon Cut](http://127.0.0.1:4317/#blade) or add a **Weapon trail** to the current effect. Scrub through the slash and rotate the camera. The sheet connects the grip and tip at 48 successive positions. Two thin strips catch the light at grazing angles. Each active layer uses 144 quads and one simulation slot. A stationary edge leaves no trail.
