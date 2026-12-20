@@ -23,10 +23,11 @@ export function buildSpatial() {
     const pixels=args.replace('bool shader','PIXEL_BUFFER pixels');
     const spike='V basePoint,V rise,V axis,float width,float phase,V tint,float energy,V right,V up,';
     const beam='Layer l,int mode,float clock,float seed,V right,V up,';
-    const blade='Layer l,int mode,float clock,V right,V up,';
+    const blade='Layer l,int mode,float clock,V right,V up,BladePath path,float time,';
     let surface=['surface','beam','blade'].map(name=>readFileSync('core/'+name+'.inc','utf8')
       .replaceAll('\r','').trimEnd()).join('\n\n')
-      .replace('BLADE_LAYER',cs?'ref Layer l':'const Layer& l')
+      .replaceAll('BladePosition(l,',cs?'BladePosition(ref l,':'BladePosition(l,')
+      .replaceAll('BLADE_LAYER',cs?'ref Layer l':'const Layer& l')
       .replaceAll('BladePoint(l,',cs?'BladePoint(ref l,':'BladePoint(l,')
       .replace('BLADE_SIGNATURE',cs?
         'static void BladeMesh('+blade+'Vertex[] vertices,ref int n)':

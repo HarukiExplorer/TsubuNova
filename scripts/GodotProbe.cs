@@ -89,6 +89,33 @@ public partial class GodotProbe : Node3D
             effect.Scale = Vector3.One * 1.5f;
             Vector3 target = new Vector3(.4f, 1.6f, -2f);
             Vector3 moved = target + new Vector3(1f, -.2f, .3f);
+            int blade = Library.FindEffectIndex("blade-test");
+            if (blade >= 0) {
+                effect.EffectIndex = blade;
+                effect.ResetParameters();
+                effect.SetRadius(.55f);
+                effect.SetTargetLocation(moved);
+                Vector3 tipA = new Vector3(-1.6f,1.4f,-1f);
+                Vector3 tipB = new Vector3(1.7f,1.1f,-1f);
+                Vector3 parent = effect.Position;
+                effect.SetWeaponEndpoints(target,tipA);
+                effect.Seek(.3f);
+                effect.Paused = false;
+                effect.Position += new Vector3(1f,-.06f,0f);
+                effect.SetWeaponEndpoints(moved,tipB);
+                effect._Process(.2);
+                effect.Paused = true;
+                Aabb bounds = ((ArrayMesh)effect.Mesh).CustomAabb.Grow(.02f);
+                if (!bounds.HasPoint(effect.ToLocal(tipA)) || !bounds.HasPoint(effect.ToLocal(tipB)))
+                    throw new Exception("Socket trail did not span both world positions across parent motion.");
+                effect.Position = parent;
+                effect.ClearWeaponEndpoints();
+                effect.ResetParameters();
+                effect.Seek(.6f);
+                if (((ArrayMesh)effect.Mesh).CustomAabb.Size.Length() < .1f)
+                    throw new Exception("Clearing sockets did not restore the swing.");
+                GD.Print("Verified world-space socket history under a changing parent.");
+            }
             int beam = Library.FindEffectIndex("helix-beam");
             if (beam >= 0) {
                 effect.EffectIndex = beam;

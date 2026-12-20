@@ -24,6 +24,48 @@
 
 IMPLEMENT_MODULE(FDefaultModuleImpl, TsubuNova)
 
+// The actor owns the input in world space. Reproject the entire short
+// history each frame, including samples recorded before its parent moved.
+struct FTsubuNovaWeaponTrail
+{
+    static constexpr int32 Capacity = TsubuNova::BladeHistory;
+    struct FSample { float Time; FVector Grip; FVector Tip; };
+    FSample World[Capacity];
+    TsubuNova::BladeMark Local[Capacity];
+    int32 First = 0, Count = 0;
+    FVector Grip = FVector::ZeroVector, Tip = FVector::ZeroVector;
+
+    void Reset() { First = Count = 0; }
+    TsubuNova::BladePath Sample(float Time, const FTransform& Actor, const TsubuNova::Placement& Placement)
+    {
+        if (Count > 0) {
+            const float Gap = Time - World[(First+Count-1)%Capacity].Time;
+            if (Gap < 0.f || Gap > 1.5f) Reset();
+            else if (Gap == 0.f) --Count;
+        }
+        if (Count == Capacity) { First = (First+1)%Capacity; --Count; }
+        World[(First+Count)%Capacity] = {Time, Grip, Tip};
+        ++Count;
+        auto Convert = [&Actor, &Placement](const FVector& Point) {
+            const FVector P = Actor.InverseTransformPosition(Point);
+            return Placement.Unplace({float(P.X),float(P.Y),float(P.Z)});
+        };
+        auto Valid = [](const TsubuNova::Vec& P) {
+            return FMath::Abs(P.X)<=1.e7f && FMath::Abs(P.Y)<=1.e7f && FMath::Abs(P.Z)<=1.e7f;
+        };
+        for (int32 I=0; I<Count; ++I) {
+            const FSample& P = World[(First+I)%Capacity];
+            Local[I] = {P.Time, Convert(P.Grip), Convert(P.Tip)};
+            if (!Valid(Local[I].Grip) || !Valid(Local[I].Tip)) {
+                Reset();
+                Local[0] = {Time, {}, {}};
+                return {Local, 1};
+            }
+        }
+        return {Local, Count};
+    }
+};
+
 #if WITH_EDITOR
 struct FTsubuNovaLiveState
 {
@@ -127,6 +169,7 @@ void ATsubuNovaEffectActor::RestartEffect()
 {
     PendingIndex = INDEX_NONE;
     Elapsed = 0.f;
+    if (WeaponTrail) WeaponTrail->Reset();
     Surface->SetVisibility(true);
     SetActorTickEnabled(EffectMaterial != nullptr);
 }
@@ -191,6 +234,19 @@ void ATsubuNovaEffectActor::SetRadius(float Multiplier)
     if(FMath::IsFinite(Multiplier)) RadiusScale=FMath::Clamp(Multiplier,.01f,100.f);
 }
 
+void ATsubuNovaEffectActor::SetWeaponEndpoints(FVector Grip, FVector Tip)
+{
+    if (Grip.ContainsNaN() || Tip.ContainsNaN()) return;
+    if (!WeaponTrail) WeaponTrail = MakeShared<FTsubuNovaWeaponTrail>();
+    WeaponTrail->Grip = Grip;
+    WeaponTrail->Tip = Tip;
+}
+
+void ATsubuNovaEffectActor::ClearWeaponEndpoints()
+{
+    WeaponTrail.Reset();
+}
+
 void ATsubuNovaEffectActor::SetTargetLocation(FVector Point)
 {
     if(Point.ContainsNaN()) return;
@@ -206,6 +262,7 @@ void ATsubuNovaEffectActor::ClearTargetLocation()
 void ATsubuNovaEffectActor::ResetParameters()
 {
     ClearTargetLocation();
+    ClearWeaponEndpoints();
     SetColor(FLinearColor::White);
     SetIntensity(1.f);
     SetRadius(1.f);
@@ -284,6 +341,7 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
         else Surface->SetMaterial(0,EffectMaterial);
         bParametersDirty=true;
         Elapsed = 0.f;
+        if (WeaponTrail) WeaponTrail->Reset();
     }
     if(bParametersDirty && InstanceMaterial) {
         InstanceMaterial->SetVectorParameterValue(TEXT("TsubuNovaColor"),RuntimeColor);
@@ -296,7 +354,10 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
     if (Held >= 0.f) Elapsed = Held;
     else if (Elapsed >= Effect.Duration)
     {
-        if (bLinked || Effect.Loop) Elapsed = FMath::Fmod(Elapsed, Effect.Duration);
+        if (bLinked || Effect.Loop) {
+            Elapsed = FMath::Fmod(Elapsed, Effect.Duration);
+            if (WeaponTrail) WeaponTrail->Reset();
+        }
         else
         {
             Surface->SetVisibility(false);
@@ -321,6 +382,8 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
     const TsubuNova::Vec Target{float(Local.X),float(Local.Y),float(Local.Z)};
     const bool bValidTarget=bTargeted&&FMath::IsFinite(Target.X)&&FMath::IsFinite(Target.Y)&&FMath::IsFinite(Target.Z);
     const TsubuNova::Placement Placement(RadiusScale,Effect.Focus,Effect.Cast,bValidTarget,Target);
+    const TsubuNova::BladePath Weapon = WeaponTrail ?
+        WeaponTrail->Sample(Elapsed,GetActorTransform(),Placement) : TsubuNova::BladePath{};
     auto Append = [this,Slope,&Placement](TsubuNova::Vertex V) {
         const auto P=Placement.Point(V.Position);
         Positions.Emplace(P.X,P.Y,P.Z);
@@ -372,10 +435,10 @@ void ATsubuNovaEffectActor::Tick(float DeltaSeconds)
                 if(!bCached||(A.Style<61.f&&A.Energy>0.f)) Collect(A,B,C,D);
             });
         }
-        else if(bCached) TsubuNova::Sample(L,Seed,Elapsed,View,Collect,ParticleLod);
+        else if(bCached) TsubuNova::Sample(L,Seed,Elapsed,View,Collect,ParticleLod,Weapon);
         else {
             FlushSpatial();
-            TsubuNova::Sample(L, Seed, Elapsed, View, Emit, ParticleLod);
+            TsubuNova::Sample(L, Seed, Elapsed, View, Emit, ParticleLod, Weapon);
         }
     }
     FlushSpatial();

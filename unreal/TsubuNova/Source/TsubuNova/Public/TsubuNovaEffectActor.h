@@ -9,6 +9,7 @@ class UMaterialInterface;
 class UTexture2D;
 class UMaterialInstanceDynamic;
 struct FTsubuNovaSpatialState;
+struct FTsubuNovaWeaponTrail;
 struct FTsubuNovaLiveState;
 
 UCLASS(Blueprintable)
@@ -83,6 +84,14 @@ public:
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     void SetRadius(float Multiplier);
 
+    /** Update both animated sockets before the effect tick, in world centimetres. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    void SetWeaponEndpoints(FVector Grip, FVector Tip);
+
+    /** Discard socket history and use the authored swing again. */
+    UFUNCTION(BlueprintCallable, Category="TsubuNova")
+    void ClearWeaponEndpoints();
+
     /** World space in cm. Casts launch from this actor. */
     UFUNCTION(BlueprintCallable, Category="TsubuNova")
     void SetTargetLocation(FVector Point);
@@ -115,6 +124,7 @@ private:
     bool bPendingHit = false;
     bool PlayEvent(bool bHit);
     int32 VertexCount = 0;
+    TSharedPtr<FTsubuNovaWeaponTrail> WeaponTrail;
     TSharedPtr<FTsubuNovaSpatialState> SpatialState;
 #if WITH_EDITOR
     TSharedPtr<FTsubuNovaLiveState> LiveState;

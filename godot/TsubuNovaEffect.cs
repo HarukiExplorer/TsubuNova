@@ -45,6 +45,7 @@ namespace TsubuNova
         private static readonly StringName VolumeMap = "volume_map";
 
         private readonly Controls controls = new Controls();
+        private WeaponTrail<Vector3> weapon;
         private bool targeted;
         private Vector3 target;
         private static readonly StringName ContactDistance = "contact_distance";
@@ -61,8 +62,21 @@ namespace TsubuNova
             target = point;
             targeted = true;
         }
+        // Call after animation with the two world-space attachment positions.
+        // One pair drives all weapon-trail layers on this instance.
+        public void SetWeaponEndpoints(Vector3 grip,Vector3 tip)
+        {
+            if(!Controls.Valid(grip.X,grip.Y,grip.Z)||!Controls.Valid(tip.X,tip.Y,tip.Z)) return;
+            if(weapon==null) weapon=new WeaponTrail<Vector3>(LocalSocket);
+            weapon.Set(grip,tip);
+        }
+        private V LocalSocket(Vector3 point)
+        {
+            return Axis(ToLocal(point))*100f;
+        }
+        public void ClearWeaponEndpoints() { weapon?.Clear(); }
         public void ClearTargetLocation() { targeted = false; }
-        public void ResetParameters() { controls.Reset(); ClearTargetLocation(); }
+        public void ResetParameters() { controls.Reset(); ClearTargetLocation(); ClearWeaponEndpoints(); }
         // Choose the same effect across exports, leaving the player untouched on failure.
         public bool SelectEffect(string id)
         {
@@ -120,6 +134,7 @@ namespace TsubuNova
             cancelled = false;
             ResolveClip(out float held);
             finished = false;
+            weapon?.Reset();
             Seconds = held >= 0f ? held : Mathf.Clamp(time, 0f, clip.Duration);
             DrawFrame();
         }
@@ -143,6 +158,7 @@ namespace TsubuNova
             } else link = null;
 #endif
             if (clip != next || wantedCache != UseVolumeCache) {
+                weapon?.Reset();
                 SelectClip(next);
                 if (!continuing || !linked) Seconds = 0f;
                 finished = false;
@@ -226,7 +242,8 @@ namespace TsubuNova
             float distance = GlobalPosition.DistanceTo(camera.GlobalPosition);
             var placement = PrepareFrame();
             Simulation.Sample(clip, Seconds, right, up, frame, states, baked,
-                              UseParticleLod ? clip.DistanceLod(distance) : 0f, placement);
+                              UseParticleLod ? clip.DistanceLod(distance) : 0f, placement,
+                              weapon==null ? default(BladePath) : weapon.Sample(Seconds,placement));
             if (baked && cache.Span > 0f) {
                 atlas.SetData(cache.N, cache.N * cache.N, false, Image.Format.Rgba8, cache.Pixels);
                 volume.Update(atlas);
@@ -268,7 +285,7 @@ namespace TsubuNova
             if (held >= 0f) Seconds = held;
             else if (!Paused && !cacheChanged && previous == clip) Seconds += (float)delta * Mathf.Max(0f, PlayRate);
             if (Seconds >= clip.Duration && !Paused && held < 0f) {
-                if (linked || clip.Loop) Seconds %= clip.Duration;
+                if (linked || clip.Loop) {Seconds %= clip.Duration;weapon?.Reset();}
                 else {
                     finished = true;
                     Visible = false;

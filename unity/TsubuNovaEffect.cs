@@ -49,6 +49,7 @@ namespace TsubuNova.UnityTemplate
         private Color[] colors;
 
         private readonly Controls controls = new Controls();
+        private WeaponTrail<Vector3> weapon;
         private bool targeted;
         private Vector3 target;
         private static readonly int Response = Shader.PropertyToID("_TsubuNovaResponse");
@@ -64,8 +65,22 @@ namespace TsubuNova.UnityTemplate
             target = point;
             targeted = true;
         }
+        // Call after animation with the two world-space attachment positions.
+        // One pair drives all weapon-trail layers on this instance.
+        public void SetWeaponEndpoints(Vector3 grip,Vector3 tip)
+        {
+            if(!Controls.Valid(grip.x,grip.y,grip.z)||!Controls.Valid(tip.x,tip.y,tip.z)) return;
+            if(weapon==null) weapon=new WeaponTrail<Vector3>(LocalSocket);
+            weapon.Set(grip,tip);
+        }
+        private V LocalSocket(Vector3 point)
+        {
+            var p=transform.InverseTransformPoint(point);
+            return new V(p.x,-p.z,p.y)*100f;
+        }
+        public void ClearWeaponEndpoints() { weapon?.Clear(); }
         public void ClearTargetLocation() { targeted = false; }
-        public void ResetParameters() { controls.Reset(); ClearTargetLocation(); }
+        public void ResetParameters() { controls.Reset(); ClearTargetLocation(); ClearWeaponEndpoints(); }
         // Choose the same effect across exports, leaving the player untouched on failure.
         public bool SelectEffect(string id)
         {
@@ -129,11 +144,13 @@ namespace TsubuNova.UnityTemplate
         {
             cancelled = false;
             pendingIndex = -1;
+            weapon?.Reset();
             elapsed=0;
             if (display) display.enabled=false;
         }
         private void SelectClip(Clip value)
         {
+            weapon?.Reset();
             clip=value;elapsed=0;states=new Spatial[clip.Layers.Length];
             cache=null;
             if(atlas) {Destroy(atlas);atlas=null;}
@@ -196,7 +213,7 @@ namespace TsubuNova.UnityTemplate
             pendingIndex = -1;
             if(held>=0f) elapsed=held;
             else if(elapsed>=clip.Duration) {
-                if(linked||clip.Loop) elapsed%=clip.Duration;
+                if(linked||clip.Loop) {elapsed%=clip.Duration;weapon?.Reset();}
                 else {
                     display.enabled=false;
                     if(destroyWhenFinished) Destroy(gameObject);
@@ -221,7 +238,8 @@ namespace TsubuNova.UnityTemplate
             float distance=Vector3.Distance(transform.position,cam.transform.position);
             var placement = PrepareFrame();
             Simulation.Sample(clip, elapsed, right, up, frame, states, baked,
-                              useParticleLod ? clip.DistanceLod(distance) : 0f, placement);
+                              useParticleLod ? clip.DistanceLod(distance) : 0f, placement,
+                              weapon==null ? default(BladePath) : weapon.Sample(elapsed,placement));
             if(baked&&cache.Span>0f) {
                 atlas.LoadRawTextureData(cache.Pixels);atlas.Apply(false,false);
                 int step=volumeLodDistance>0f&&distance>volumeLodDistance?2:1;

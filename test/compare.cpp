@@ -44,6 +44,32 @@ int main() {
     // A targeted beam joins the instance origin to its target, including
     // vertical shots. A coincident target must not generate a spurious ray.
     using namespace TsubuNova;
+    bool testedBlade=false;
+    for(const auto& Clip:Library) if(Clip.Layers[0].Path==Motion::Blade) {
+        testedBlade=true;
+        const Placement P(1.5f,Clip.Focus,false,true,Vec{0,-12,27});
+        const Vec Tip{150,-23,60};
+        const BladeMark Points[]={{.25f,P.Unplace(Vec{}),P.Unplace(Vec{12,0,90})},
+                                  {.6f,P.Unplace(Vec{26,-16,0}),P.Unplace(Tip)}};
+        auto Blade=Clip.Layers[0];
+        Blade.Pose.Active=true;
+        Blade.Pose.Center={200,0,0};
+        Blade.Route.Active=true;
+        Blade.Route.To={80,30,0};
+        for(int Count:{1,2}) {
+            int Q=0;
+            Sample(Blade,Clip.Seed,.6f,Camera,[&](Vertex A,Vertex B,Vertex,Vertex) {
+                if(Count==1) assert(A.Energy==0.f);
+                else if(Q==0) {
+                    const Vec Delta=P.Point(B.Position)-Tip;
+                    assert(A.Energy>0.f && Delta.Dot(Delta)<.00001f);
+                }
+                ++Q;
+            },0.f,{Points,Count});
+            assert(Q==BladeQuads);
+        }
+    }
+    assert(testedBlade);
     bool testedBeam=false;
     for(const auto& Clip:Library) if(Clip.Layers[0].Path==Motion::Beam) {
         const Travel Original=Clip.Layers[0].Route;

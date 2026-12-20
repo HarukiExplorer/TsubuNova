@@ -51,6 +51,7 @@ internal static class ChannelId {
     internal const int Heat = 4;
 }
 internal static class RuntimeLimits {
+    internal const int BladeHistory = 96;
     internal const int BladeSteps = 48;
     internal const int BladeQuads = 144;
     internal const int BeamSections = 32;
@@ -133,6 +134,63 @@ internal static class RuntimeLimits {
             Active=true;AimedArc=false;From=new V(x,y,z);To=new V(tx,ty,tz);Lift=lift;
         }
     }
+    internal struct BladeMark
+    {
+        public float Time;
+        public V Grip, Tip;
+        public BladeMark(float time,V grip,V tip) {Time=time;Grip=grip;Tip=tip;}
+    }
+    internal struct BladePath
+    {
+        public BladeMark[] Marks;
+        public int Count;
+    }
+    // Keep joint positions in world space until draw time. Recomputing
+    // through the current transform prevents a moving parent dragging the tail.
+    internal sealed class WeaponTrail<T> where T : struct
+    {
+        const int Capacity=RuntimeLimits.BladeHistory;
+        readonly Func<T,V> toLocal;
+        readonly float[] times=new float[Capacity];
+        readonly T[] roots=new T[Capacity],tips=new T[Capacity];
+        readonly BladeMark[] projected=new BladeMark[Capacity];
+        int first,count;
+        T grip,tip;
+        bool attached;
+        public WeaponTrail(Func<T,V> convert) {toLocal=convert;}
+        public void Set(T root,T end) {grip=root;tip=end;attached=true;}
+        public void Reset() {first=count=0;}
+        public void Clear() {attached=false;Reset();}
+        static bool WithinBounds(V v)
+        {
+            return Math.Abs(v.X)<=1e7f&&Math.Abs(v.Y)<=1e7f&&Math.Abs(v.Z)<=1e7f;
+        }
+        public BladePath Sample(float time,Placement placement)
+        {
+            if(!attached) return default(BladePath);
+            if(count>0) {
+                float gap=time-times[(first+count-1)%Capacity];
+                if(gap<0f||gap>1.5f) Reset();
+                else if(gap==0f) count--;
+            }
+            if(count==Capacity) {first=(first+1)%Capacity;count--;}
+            int current=(first+count++)%Capacity;
+            times[current]=time;roots[current]=grip;tips[current]=tip;
+            for(int i=0;i<count;i++) {
+                int index=(first+i)%Capacity;
+                V a=placement.Unplace(toLocal(roots[index]));
+                V b=placement.Unplace(toLocal(tips[index]));
+                if(!WithinBounds(a)||!WithinBounds(b)) {
+                    Reset();
+                    projected[0]=new BladeMark(time,default(V),default(V));
+                    return new BladePath{Marks=projected,Count=1};
+                }
+                projected[i]=new BladeMark(times[index],a,b);
+            }
+            return new BladePath{Marks=projected,Count=count};
+        }
+    }
+
     internal struct LayerPose {
         public bool Active;
         public V Center,X,Y,Z;
@@ -339,6 +397,7 @@ internal static class RuntimeLimits {
             side=d>.001f?new V(-target.Y/d,target.X/d,0):new V(0,1,0);
         }
         public V Point(V p) {return p*radius+offset;}
+        public V Unplace(V p) {return (p-offset)*(1f/radius);}
         public Layer Bind(Layer l,CastBinding binding)
         {
             if(aimBeam&&l.Path==MotionId.Beam) {
@@ -1045,24 +1104,47 @@ internal static class RuntimeLimits {
         return new V(arm*x,arm*y*0.95f-l.Radius*0.31f,z);
     }
 
+    // Bind the same 3D cross-section to a history of world-space sockets.
+    // History is measured on the game clock, independently of time remapping.
+    static V BladePosition(ref Layer l,BladePath path,float age,float radial) {
+        if(path.Count==0) return BladePoint(ref l,age,radial);
+        float at=l.Delay+age;
+        int lo=0,hi=path.Count-1;
+        while(hi-lo>1) {
+            int mid=(lo+hi)/2;
+            if(path.Marks[mid].Time<at) lo=mid;
+            else hi=mid;
+        }
+        BladeMark a=path.Marks[lo],b=path.Marks[hi];
+        float dt=b.Time-a.Time;
+        float blend=dt>0.000001f?(at-a.Time)/dt:0.0f;
+        if(blend<0.0f) blend=0.0f;
+        if(blend>1.0f) blend=1.0f;
+        V root=a.Grip+(b.Grip-a.Grip)*blend;
+        V tip=a.Tip+(b.Tip-a.Tip)*blend;
+        return root+(tip-root)*radial;
+    }
+
     // One continuous sheet and two soft edge strips. The latter remain
     // visible at grazing angles and use the same tangent as the moving edge.
-    static void BladeMesh(Layer l,int mode,float clock,V right,V up,Vertex[] vertices,ref int n) {
-        float head=clock*l.Life;
+    static void BladeMesh(Layer l,int mode,float clock,V right,V up,BladePath path,float time,Vertex[] vertices,ref int n) {
+        float head=path.Count>0?time-l.Delay:clock*l.Life;
         float span=l.Trail>0.0f?l.Trail:0.25f*l.Life;
         float strength=l.Glow*Fade(clock*14.0f)*Fade(6.0f*(1.0f-clock));
         float inner=0.92f-l.Spread*0.84f;
         float phase=clock*0.875f;
-        V oldRoot=BladePoint(ref l,head,inner);
-        V oldTip=BladePoint(ref l,head,1.0f);
+        V oldRoot=BladePosition(ref l,path,head,inner);
+        V oldTip=BladePosition(ref l,path,head,1.0f);
         V oldSide=right;
         for(int i=0;i<RuntimeLimits.BladeSteps;i++) {
             float v=(float)i/RuntimeLimits.BladeSteps;
             float w=(float)(i+1)/RuntimeLimits.BladeSteps;
             float age=head-span*w;
-            V root=BladePoint(ref l,age>0.0f?age:0.0f,inner);
-            V tip=BladePoint(ref l,age>0.0f?age:0.0f,1.0f);
+            V root=BladePosition(ref l,path,age>0.0f?age:0.0f,inner);
+            V tip=BladePosition(ref l,path,age>0.0f?age:0.0f,1.0f);
             V motion=oldTip-tip;
+            V handle=oldRoot-root;
+            if(path.Count>0&&handle.Dot(handle)>motion.Dot(motion)) motion=handle;
             V side=BeamSide(motion,right,up);
             if(i==0) oldSide=side;
             if(side.Dot(oldSide)<0.0f) side=side*(-1.0f);
@@ -1098,12 +1180,15 @@ internal static class RuntimeLimits {
     // END GENERATED SURFACES
 
         [ThreadStatic] static V[] forcePoints;
-        public static void Sample(Clip clip,float time,V cameraRight,V cameraUp,Vertex[] vertices,Spatial[] states=null,bool baked=false,float lod=0f,Placement placement=default(Placement))
+        public static void Sample(Clip clip,float time,V cameraRight,V cameraUp,Vertex[] vertices,Spatial[] states=null,bool baked=false,float lod=0f,Placement placement=default(Placement),BladePath weapon=default(BladePath))
         {
+            if(weapon.Marks==null||weapon.Count<0||weapon.Count>RuntimeLimits.BladeHistory||weapon.Count>weapon.Marks.Length)
+                weapon=default(BladePath);
             int n=0;
             for(int k=0;k<clip.Layers.Length;k++)
             {
                 Layer l=placement.Bind(clip.Layers[k],clip.Binding(k));
+                if(weapon.Count>0&&l.Path==MotionId.Blade) l.Pose=default(LayerPose);
                 V right=l.Pose.Active?l.Pose.Local(cameraRight):cameraRight;
                 V up=l.Pose.Active?l.Pose.Local(cameraUp):cameraUp;
                 uint seed=clip.Seed+(uint)k*1000003u;
@@ -1129,7 +1214,7 @@ internal static class RuntimeLimits {
                     Array.Clear(vertices,n,slots);n+=slots;continue;
                 }
                 if(l.Path==MotionId.Blade) {
-                    BladeMesh(l,l.Sprite,clock,right,up,vertices,ref n);
+                    BladeMesh(l,l.Sprite,clock,right,up,weapon,time,vertices,ref n);
                     continue;
                 }
                 if(l.Path==MotionId.Beam) {
@@ -1255,6 +1340,7 @@ internal static class RuntimeLimits {
             for(int k=0;k<clip.Layers.Length;k++) {
                 Layer layer=placement.Bind(clip.Layers[k],clip.Binding(k));
                 int end=first+4*layer.QuadCount;
+                if(weapon.Count>0&&layer.Path==MotionId.Blade) {first=end;continue;}
                 if(layer.Route.Active&&layer.Path!=MotionId.Beam) {
                     V move=layer.Translation(time);
                     for(int i=first;i<end;i+=4)
