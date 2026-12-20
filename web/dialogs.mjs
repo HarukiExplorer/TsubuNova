@@ -1,4 +1,5 @@
 import {gameAudioForm,bindGameAudio} from './game-audio-panel.mjs';
+import {castMessage} from './cast.mjs';
 import {exportSummary} from './export-estimate.mjs';
 import {effectId,levelId} from './effect-id.mjs';
 import {moviePanel,movieButton} from './movie-panel.mjs';
@@ -180,6 +181,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     const p=structuredClone(current()),view=camera(),mark=shot();
     modal(tr('export.choose'),`
       <p id="export-name"></p>
+      <p id="export-cast" class="hint" hidden></p>
       <label class="export-detail"><input type="checkbox" id="export-levels" aria-describedby="export-detail-note"> ${tr('detail.include')}</label>
       ${gameAudioForm()}
       <details id="export-plan">
@@ -238,6 +240,11 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       <p class="hint" id="export-info"></p>
       <div id="export-state" hidden><span id="export-progress" role="status"></span><button id="export-stop">${tr('export.stop')}</button></div>`);
     $('export-name').textContent=p.name+'  ·  '+tr('export.layers',{count:p.layers.filter(l=>l.enabled).length});
+    const binding=castMessage(p);
+    if(binding) {
+      $('export-cast').textContent=binding;
+      $('export-cast').hidden=false;
+    }
     const issue=$('export-issue'),buttons=[...dialog.querySelectorAll('.target')];
     const sheet=$('flip-options'),info=$('export-info'),save=$('flip-download');
     const unity=$('unity-options'),pipeline=$('unity-pipeline'),saveUnity=$('unity-download');

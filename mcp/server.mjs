@@ -1,4 +1,5 @@
 import {version as appVersion} from '../lib/version.mjs';
+import {castStatus} from '../web/cast.mjs';
 import {capabilities} from '../web/capabilities.mjs';
 import {McpServer,fromJsonSchema,serveStdio} from './sdk.mjs';
 import {schema,validate,instructions,lookDefaults,centeredBeam} from '../web/project.mjs';
@@ -92,7 +93,8 @@ function complete(l,{duration=6,focus=75,span}) {
     l.motion==='volume'?{count:1000,size:26,radius:0,height:0,offset:75,...l}:l);
 }
 async function saveWithCheck(store,project) {
-  const revision=await store.save(project);
+  const status=castStatus(project);
+  const revision={...await store.save(project),...(status?{castStatus:status}:{})};
   // A render budget failure must not hide the ID of a successfully saved clip.
   try {return {...revision,viewCheck:await checkAngles(project)};}
   catch(error) {return {...revision,viewCheck:{error:error.message}};}

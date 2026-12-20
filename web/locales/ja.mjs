@@ -1,4 +1,9 @@
 export default {
+  "cast.binding": "発射と着弾の連動",
+  "cast.hit": "発射と着弾が連動しています。ChargeComplete() で発射し、Hit() で着弾します。",
+  "cast.launch": "発射のみ有効です。Hit() を使うには、有効な着弾レイヤーを発射体の終了に接続してください。",
+  "cast.disconnected": "発射の連動が外れています。軌道を復元し、発射体と尾を魔法陣の終了に接続してください。",
+  "cast.outside": "発射または着弾が再生範囲外です。作品の長さを延ばしてください。",
   "compat.title": "MCP の機能を確認",
   "compat.check": "チャットで tsubunova_capabilities を実行し、結果の code だけを貼り付けます。ツールがない場合は、起動先を確認し、更新して再接続してください。",
   "compat.enter": "接続先のコード",

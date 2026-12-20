@@ -10,6 +10,7 @@ import {bindCamera} from './camera-controller.mjs';
 import {bindPreviewBudget,previewSize,previewCamera} from './preview-budget.mjs';
 import {previewRange} from './timeline-range.mjs';
 import {bindPlayback} from './playback.mjs';
+import {castMessage} from './cast.mjs';
 import {handoffHint} from './capabilities.mjs';
 import {saveFile,bindFiles} from './project-io.mjs';
 import {createAngleCheck,bindGeneration} from './generation.mjs';
@@ -263,6 +264,12 @@ function update() {
   sync();renderLayers();inspector();renderTimeline();updatePlay();
 }
 function timing() {
+  const binding=$('cast-binding');
+  if(binding) {
+    const message=castMessage(project);
+    if(binding.textContent!==message) binding.textContent=message;
+    binding.hidden=!message;
+  }
   const l=timeline(project.layers)[selected], start=l.delay??0;
   const oneShot=!['vortex','orbit','drift','rain','fountain'].includes(l.motion);
   const length=Math.max(0,Math.min(project.duration-start,oneShot?l.life+(l.motion==='volume'?l.linger??0:0):project.duration));
@@ -297,7 +304,7 @@ function renderLayers() {
 function addLayer(copy) {
   const l=copy ? structuredClone(project.layers[selected]) :
     makeLayer(tr('main.newLayer'),'drift','#ffc172','#ff6542',{count:Math.min(8192-total(project),120)});
-  if(copy) {l.name=tr('main.copy',{name:l.name.slice(0,43)});delete l.locked;}
+  if(copy) {l.name=tr('main.copy',{name:l.name.slice(0,43)});delete l.locked;delete l.castRole;}
   try {commit(editProject(project,{addLayers:[l]}),project.layers.length);}
   catch(e) {notice(e.message);return;}
   $('layers').scrollTop=$('layers').scrollHeight;

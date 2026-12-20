@@ -1,4 +1,9 @@
 export default {
+  "cast.binding": "Cast bindings",
+  "cast.hit": "Cast · ChargeComplete() launches the projectile. Hit() plays the impact.",
+  "cast.launch": "Cast · ChargeComplete() only. To enable Hit(), link an active impact to the end of the projectile.",
+  "cast.disconnected": "Cast disconnected. Restore the launch and flight paths and link the projectile and trails to the end of the seal.",
+  "cast.outside": "The clip ends before a Cast event. Extend its duration to include the event.",
   "compat.title": "Check MCP features",
   "compat.check": "Ask your client to call tsubunova_capabilities. Paste only the code. If the tool is missing, check the server path and reconnect after updating.",
   "compat.enter": "Server code",

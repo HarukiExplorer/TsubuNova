@@ -1,4 +1,9 @@
 export default {
+  "cast.binding": "발사 연동",
+  "cast.hit": "발사가 연동되었습니다. ChargeComplete()로 발사하고 Hit()로 충돌 효과를 재생합니다.",
+  "cast.launch": "발사만 가능합니다. Hit()를 사용하려면 활성 충돌 레이어를 발사체의 종료 시점에 연결하세요.",
+  "cast.disconnected": "발사 연동이 끊겼습니다. 경로를 복구하고 발사체와 궤적을 마법진의 종료 시점에 연결하세요.",
+  "cast.outside": "발사 이벤트가 재생 범위를 벗어났습니다. 재생 시간을 늘리세요.",
   "compat.title": "MCP 기능 확인",
   "compat.check": "클라이언트에서 tsubunova_capabilities를 호출하고 결과의 code만 붙여 넣으세요. 도구가 없다면 실행 경로를 확인하고 업데이트한 뒤 다시 연결하세요.",
   "compat.enter": "서버 코드",
