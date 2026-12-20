@@ -174,11 +174,18 @@ extern "C" {
         return total;
     }
     int frame(unsigned Seed, float Time, float RX, float RY, float RZ, float UX, float UY, float UZ, float Lod, int Compact,
-              float EX,float EY,float EZ,float Span,float Focus,float Perspective,float Aspect,float Pixel) {
+              float EX,float EY,float EZ,float Span,float Focus,float Perspective,float Aspect,float Pixel,
+              float Scale,float Strength,float Pivot,int Targeted,float TX,float TY,float TZ,
+              float CX,float CY,float CZ,int Projectile,int Anchors,int Trails) {
         BatchCount=0;
         if(Compact&&!canInstance()) Compact=0;
         int N = 0, Total = 0, Index=0;
         GasCount=0;
+        // Per-call state avoids leaking a game preview into an ordinary
+        // render, including the CPU fallback immediately after a GPU loss.
+        const bool Placed=Scale>=.01f && Scale<=100.f && Strength>=0.f && Strength<=16.f;
+        Placement P(Placed?Scale:1.f,Placed?Pivot:0.f,Projectile>=0,Placed&&Targeted,{TX,TY,TZ});
+        if(Placed) P.Offset=P.Offset-Vec{CX,CY,CZ};
         const View Camera{{RX,RY,RZ}, {UX,UY,UZ}};
         Slope=DiskSlope(Camera);
         const bool cull=Compact && Span>0.f && Aspect>0.f && Pixel>0.f;
@@ -186,9 +193,21 @@ extern "C" {
         for (int I=0; I<Slots; ++I) {
             Total += Layers[I].Count;
             if (Total > MaxParticles) return 0;
-            const Layer& L=Layers[I];
+            const CastBinding Bind=I==Projectile?CastBinding::Projectile :
+                Anchors&(1<<I)?CastBinding::Origin : Trails&(1<<I)?CastBinding::Trail : CastBinding::Fixed;
+            // Keep the ordinary preview on its original layer. Aimed casts
+            // and beams reuse the exact game placement before sampling.
+            const bool Aimed=Placed&&Targeted;
+            Layer Bound;
+            if(Aimed) Bound=P.Bind(Layers[I],Bind);
+            const Layer& L=Aimed?Bound:Layers[I];
             const int Mode=Compact?InstanceMode(L):0,Begin=N;
             auto emit=[&](Vertex A,Vertex B,Vertex C,Vertex D) {
+                if(Placed) {
+                    A.Position=P.Point(A.Position); B.Position=P.Point(B.Position);
+                    C.Position=P.Point(C.Position); D.Position=P.Point(D.Position);
+                    A.Energy*=Strength; B.Energy*=Strength; C.Energy*=Strength; D.Energy*=Strength;
+                }
                 if(cull && (!Mode || A.Energy>0.f) && clip.Reject(A.Position,B.Position,C.Position,D.Position))
                     return;
                 if(!Mode) {

@@ -139,7 +139,13 @@ for(const p of projects) {
 let extra=0;
 for(const shot of [projects[1],shifted]) {
   wasm.set(shot,sharedPlan);
-  extra+=20*wasm.frame(shot.seed,.65,{right:[1,0,0],up:[0,-.6,.8]}).length;
+  for(const target of [[40,315,143],[-165,174,-75],[0,0,245],[0,0,0]]) for(const time of [.25,.65,.95,1.2,1.5]) {
+    const frame=wasm.frame(shot.seed,time,{right:[1,0,0],up:[0,-.6,.8],placement:{target,radius:1.5}});
+    for(const value of frame) {
+      const delta=Math.abs(value-cpp[offset+extra++]);
+      if(!(delta<.005)) throw Error('Aimed Cast differs at '+target+' '+time+' s by '+delta);
+    }
+  }
 }
 assert.equal(offset+extra,cpp.length);
 assert.ok(cpp.subarray(offset).every(Number.isFinite));
