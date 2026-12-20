@@ -12,6 +12,60 @@ import {mergeEdit} from '../web/editing.mjs';
 import {requestText,quadCount,parseProject,serializeProject,validate} from '../web/project.mjs';
 const wasm=readFileSync(new URL('../web/tsubunova.wasm',import.meta.url));
 
+test('Texture movement is bounded, specific to images and preserved across edits',()=>{
+  const p=textureFixture(),layer=p.layers[0];
+  layer.flow={tiles:3,u:-4,v:3,ripple:.24,mirror:true};
+  const parsed=parseProject(serializeProject(p));
+  assert.deepEqual(parsed,p);
+  const prompt=JSON.parse(requestText('more light',p));
+  assert.equal(prompt.currentProject.layers[0].flow,undefined);
+  assert.deepEqual(mergeEdit(p,prompt.currentProject),p);
+  for(const patch of [{u:5},{v:-5},{u:1.2},{tiles:0},{tiles:5},{ripple:Infinity},{ripple:-.1},{mirror:0},{path:'a'}])
+    assert.throws(()=>validate({...p,layers:[{...layer,flow:{...layer.flow,...patch}}]}));
+  const detached=structuredClone(p);delete detached.layers[0].texture;
+  assert.throws(()=>validate(detached));
+  for(const target of ['unreal','unity','godot']) {
+    const files=entries([p],target);
+    const code=[...files].find(([key])=>/TsubuNovaLibrary\.(cs|h)$/.test(key))[1].toString();
+    assert.match(code,/TextureFlow[{(]3, -4, 3, .*true/);
+  }
+});
+
+test('Flow interpolates premultiplied pixels across a repeat or reflected edge without moving geometry',async()=>{
+  const renderer=await kernel(wasm);
+  const p=textureFixture('plane'),layer=p.layers[0];
+  const rgba=new Uint8ClampedArray(textureLength);
+  for(let row=0;row<65;row++) for(let col=0;col<65;col++)
+    rgba.set([3*col,3*row,0,255],(row*65+col)*4);
+  Object.assign(layer,{texture:storePixels(rgba),life:2,turns:0,color:'#ffffff',endColor:'#ffffff'});
+  const cam=camera({yaw:.1,pitch:.25,zoom:1},p,128,128);
+  const render=(time,flow)=>{
+    if(flow) layer.flow=flow;
+    else delete layer.flow;
+    renderer.set(validate(p));
+    return renderer.frame(p.seed,time,cam).slice();
+  };
+  const flow={tiles:1,u:1,v:1,ripple:0,mirror:false};
+  const still=render(0);
+  assert.deepEqual(render(0,flow),still);
+  const moving=render(.5,flow);
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<.0001,a+' vs '+b);
+  // Top-left samples at x = -16.25, y = 16.25 in a 65-sample period.
+  near(moving[35],3*48.75/255);near(moving[36],3*16.25/255);
+  const reflected=render(.5,{...flow,mirror:true});
+  near(reflected[35],3*32/255);near(reflected[36],3*32/255);
+  const ripple=render(.94,{...flow,tiles:4,ripple:1});
+  const almost=render(1.999999,flow);
+  for(let i=0;i<still.length;i+=10) {
+    for(const j of [0,1,2,3,4,8]) near(ripple[i+j],still[i+j]);
+    for(const j of [5,6,7]) {
+      assert.ok(ripple[i+j]>=0&&ripple[i+j]<=1);
+      near(almost[i+j],still[i+j]);
+    }
+  }
+  assert.deepEqual(render(0),still);
+});
+
 test('RGB and alpha masks are premultiplied and have a fixed canonical layout',()=>{
   const pixels=new Uint8ClampedArray(textureLength);
   assert.throws(()=>storePixels(pixels));

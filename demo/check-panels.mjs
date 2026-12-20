@@ -149,6 +149,19 @@ export async function checkPanels(page) {
   await page.locator('#model-actions').getByRole('button',{name:'Cancel'}).click();
   assert.deepEqual(await save(),original);
 
+  const glyph='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="33" fill="#fff"/></svg>';
+  await page.setInputFiles('#file',{name:'orb.svg',mimeType:'image/svg+xml',buffer:Buffer.from(glyph)});
+  await page.waitForSelector('#texture-surface');
+  await page.click('#model-apply');
+  await page.click('#uv-flow-toggle');
+  const painted=(await save()).layers.at(-1);
+  assert.deepEqual(painted.flow,{tiles:1,u:1,v:0,ripple:.25,mirror:true});
+  await page.click('#undo');
+  assert.equal((await save()).layers.at(-1).texture,painted.texture);
+  assert.equal((await save()).layers.at(-1).flow,undefined);
+  await page.click('#undo');
+  assert.deepEqual(await save(),original);
+
   const open=async name=>{
     const buffer=readFileSync(new URL('../examples/'+name+'.tsubunova.json',import.meta.url));
     await page.setInputFiles('#file',{name:name+'.json',mimeType:'application/json',buffer});
