@@ -1,4 +1,5 @@
 export default {
+  "motion.gather": "3D gathering",
   "trim.enable": "Trim transparent borders equally on every frame",
   "study.open": "Sample light from a photo or video",
   "study.size": "Use up to 128 MiB and 40 megapixels per frame.",

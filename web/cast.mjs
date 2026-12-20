@@ -33,7 +33,7 @@ function taggedRig(layers) {
         anchors|=1<<i;
         break;
       case 'charge':
-        if(l.motion!=='infall') return null;
+        if(l.motion!=='infall'&&l.motion!=='gather') return null;
         anchors|=1<<i;
         break;
       case 'flight':

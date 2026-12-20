@@ -279,10 +279,17 @@ float4 fxSurface(float u,float v,float kind,float energy,float red,float green,f
         return float4(e*red*(1.0f+.62f*x),e*green,e*blue*(1.0f-.62f*x),0.0f);
     }
     if(kind>=13.0f) {
-        float center=.9f*(fxCloud(v*37.0f,kind*33.7f)-.5f);
+        // v runs from the free tip to the common trunk. Let the filament and
+        // halo die together and coalesce at the fork, even on a wide ribbon.
+        float fork=1.0f-fxS(.48f,.92f,v);
+        float center=(.16f+.6f*fork)*(fxCloud(v*24.0f,kind*33.7f)-.5f);
         float delta=u-center;
-        float e=energy*(1.0f-fxS(.65f,.99f,abs(u)))*(.86f/(1.0f+fxSq(delta*16.0f))+.089f/(1.0f+fxSq(delta*2.6f)));
-        return float4(e*red,e*green,e*blue,0.0f);
+        float width=.56f+.44f*fxS(.0f,.32f,v);
+        float filament=1.0f/(1.0f+fxSq(delta*12.8f/width));
+        float halo=.109f/(1.0f+fxSq(delta*2.64f));
+        float e=energy*fxS(.0f,.15f,v)*(1.0f-fxS(.65f,.99f,abs(u)))*(.95f*filament+halo);
+        float hot=.082f*filament*max(red,max(green,blue));
+        return float4(e*(red+hot),e*(green+hot),e*(blue+hot),0.0f);
     }
     // Faceted ice: narrow tip, edge highlights, inclusions and a refractive seam.
     float k=v*.5f+.5f;

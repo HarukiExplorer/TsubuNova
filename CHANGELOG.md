@@ -6,6 +6,9 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Soften the tips of lightning filaments while keeping the glowing trunk continuous. The included thumbnails and flipbook preview use the same shading.
+- Gather particles toward a moving source in 3D. Set the radius, depth, spin and tail length and keep the same particle centers while orbiting in the editor or a game.
+
 - Optionally crop transparent flipbook borders in the editor or MCP with a stable pivot and the same crop on every frame.
 
 - Sample a color pair from a photo or video in the browser. Preview nine brightness samples and an optional X/Z motion estimate, then apply only the controls you choose. The source stays on your device.

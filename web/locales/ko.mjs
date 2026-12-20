@@ -1,4 +1,5 @@
 export default {
+  "motion.gather": "입체 응집",
   "trim.enable": "모든 프레임의 공통 투명 여백 자르기",
   "study.open": "사진이나 영상에서 빛 추출",
   "study.size": "128 MiB 이하, 프레임당 4천만 화소 이하인 파일을 사용하세요.",

@@ -36,7 +36,7 @@ namespace {
     int InstanceMode(const Layer& l) {
         const auto path=l.Path;
         if(l.Sprite==Shape::Petal || (path>Motion::Infall && path!=Motion::Nova &&
-           path!=Motion::Bolt && path!=Motion::Arc && path!=Motion::Surge)) return 0;
+           path!=Motion::Bolt && path!=Motion::Gather && path!=Motion::Arc && path!=Motion::Surge)) return 0;
         return l.Trail>0.f?2:1;
     }
     Key Curves[MaxLayers][MaxKeys];

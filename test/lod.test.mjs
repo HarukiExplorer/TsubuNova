@@ -36,8 +36,29 @@ test('optional meter ranges validate, export and persist through whole-project A
   assert.match(unityLibrary([p]),/8\.0f, 28\.0f/);
 });
 
+test('Gather centres keep the same world positions through an orbit and stop after one charge',()=>{
+  const p=scene(layer('gather',{radius:90,height:80,turns:-1.35,spread:.98,life:2}));
+  core.set(p);
+  const sample=(yaw,pitch,t=1)=>core.frame(p.seed,t,camera({yaw,pitch,zoom:1},p,214,158)).slice();
+  const first=sample(0,0),centre=(frame,i,axis)=>(frame[i+axis]+frame[i+20+axis])/2;
+  const points=[[],[],[]];
+  for(const [yaw,pitch] of [[Math.PI,.01],[Math.PI/2,.22],[0,1.49],[-1.1,-1.12]]) {
+    const frame=sample(yaw,pitch);
+    for(let i=0;i<first.length;i+=40) if(first[i+8]>0) {
+      for(const axis of [0,1,2]) {
+        const v=centre(first,i,axis);
+        assert.ok(Math.abs(v-centre(frame,i,axis))<.00002);
+        points[axis].push(v);
+      }
+    }
+  }
+  for(const axis of points) assert.ok(Math.max(...axis)-Math.min(...axis)>50);
+  assert.deepEqual(sample(0,0),first);
+  assert.ok(sample(.4,.4,2).every(n=>n===0));
+});
+
 test('distance fades complete trails while keeping the same surviving IDs and geometry',()=>{
-  for(const path of ['vortex','orbit','burst','fountain','rain','drift','infall','nova','arc','surge']) {
+  for(const path of ['vortex','orbit','burst','fountain','rain','drift','infall','gather','nova','arc','surge']) {
     const p=scene(layer(path,{trail:.15}));
     const near=snapshot(p,0),mid=snapshot(p,18),far=snapshot(p,28);
     assert.equal(core.lodCount(8),80);
