@@ -11,6 +11,23 @@ class CompareTsubuNova {
            cast.FindEvent("char")!=null || cast.FindEvent("Charge")!=null ||
            Library.Clips[0].FindEvent("charge")!=null || cast.FindEvent(null)!=null)
             throw new System.Exception("Named cue lookup failed");
+        var skill=new SkillState();
+        var other=new SkillState();
+        if(Library.Clips[0].EnterSkill(ref skill,"charge",0f)!=null ||
+           cast.EnterSkill(ref skill,"hit",0f)!=null || cast.EnterSkill(ref skill,null,0f)!=null ||
+           !cast.EnterSkill(ref skill,"charge",0f).Loop || cast.EnterSkill(ref skill,"charge",0f)!=null ||
+           cast.EnterSkill(ref skill,"release",float.NaN)!=null || cast.EnterSkill(ref skill,"release",-1f)!=null ||
+           !cast.UpdateCharge(ref skill,1f) || skill.Power!=.5f ||
+           System.Math.Abs(skill.Intensity-1.52f)>.0001f || System.Math.Abs(skill.Radius-1.075f)>.0001f ||
+           System.Math.Abs(skill.Volume-.592f)>.0001f || other.Power!=0f ||
+           cast.EnterSkill(ref skill,"release",1f).Start!=.5f || !skill.Waiting ||
+           cast.UpdateCharge(ref skill,2f) || cast.EnterSkill(ref skill,"Guard",0f)!=null ||
+           cast.EnterSkill(ref skill,"guard",0f).Start!=.5f || skill.Power!=.5f ||
+           cast.EnterSkill(ref skill,"hit",0f)!=null || cast.EnterSkill(ref skill,"charge",0f)==null ||
+           cast.EnterSkill(ref skill,"cancel",3f).Start!=.4f || skill.Power!=1f ||
+           cast.EnterSkill(ref other,"charge",0f)==null || cast.EnterSkill(ref other,"release",.2f)==null ||
+           cast.EnterSkill(ref other,"ground",0f).Start!=.4f || skill.Power!=1f)
+            throw new System.InvalidOperationException("Skill route, isolation or gain failed.");
         if(cast.EventTime(false)!=cast.Layers[2].Delay||cast.EventTime(true)!=cast.EventTime(false)+cast.Layers[2].Life||
             Library.Clips[0].EventTime(false)>=0f) throw new System.InvalidOperationException("Invalid Cast event");
         using(var output=new BinaryWriter(File.Create(".build/managed.bin"))) {

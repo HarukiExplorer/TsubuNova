@@ -342,6 +342,61 @@ internal static class RuntimeLimits {
         internal float Wrap(float time) {return Start+(time-Start)%(End-Start);}
     }
 
+    // See web/skill.mjs and TsubuNovaCore.h. A default state is idle with
+    // neutral gain and scale. No heap allocations on a game signal.
+    internal struct SkillState
+    {
+        internal int Stage;
+        internal float Power,Strength,Size,Gain;
+        internal bool Waiting {get{return Stage==2;}}
+        internal float Intensity {get{return Stage==0?1f:Strength;}}
+        internal float Radius {get{return Stage==0?1f:Size;}}
+        internal float Volume {get{return Stage==0?1f:Gain;}}
+    }
+    internal sealed class SkillBinding
+    {
+        readonly float seconds,intensity,radius,volume;
+        readonly int[] routes;
+        internal SkillBinding(float seconds,float intensity,float radius,float volume,params int[] routes) {
+            this.seconds=seconds;this.intensity=intensity;this.radius=radius;this.volume=volume;
+            this.routes=routes;
+        }
+        void Mix(ref SkillState state,float held) {
+            state.Power=Math.Min(1f,held/seconds);
+            state.Strength=intensity*(.52f+.48f*state.Power);
+            state.Size=radius*(.72f+.28f*state.Power);
+            state.Gain=volume*(.48f+.52f*state.Power);
+        }
+        static bool Valid(float held) {return held>=0f&&!float.IsInfinity(held);}
+        internal bool Update(ref SkillState state,float held) {
+            if(state.Stage!=1||!Valid(held)) return false;
+            Mix(ref state,held);
+            return true;
+        }
+        internal GameCue Enter(ref SkillState state,string signal,float held,GameCue[] cues) {
+            if(!Valid(held)) return null;
+            int stage;
+            switch(signal) {
+                case "charge": stage=1;break;
+                case "release": stage=2;break;
+                case "hit": stage=3;break;
+                case "guard": stage=4;break;
+                case "ground": stage=5;break;
+                case "cancel": stage=6;break;
+                default: return null;
+            }
+            int prev=state.Stage;
+            bool valid=stage==1 ? prev==0||prev>=3 :
+                prev==1 ? stage==2||stage==6 : prev==2&&stage>=3;
+            if(!valid||cues==null||routes.Length!=6) return null;
+            int index=routes[stage-1];
+            if(index<0||index>=cues.Length) return null;
+            if(stage==1||prev==1) Mix(ref state,stage==1?0f:held);
+            state.Stage=stage;
+            return cues[index];
+        }
+    }
+
     internal sealed class Clip
     {
         public readonly uint Seed;
@@ -361,6 +416,13 @@ internal static class RuntimeLimits {
             return (trails & (1<<i))!=0?CastBinding.Trail:CastBinding.Fixed;
         }
         readonly GameCue[] events;
+        readonly SkillBinding skill;
+        internal GameCue EnterSkill(ref SkillState state,string signal,float held) {
+            return skill==null?null:skill.Enter(ref state,signal,held,events);
+        }
+        internal bool UpdateCharge(ref SkillState state,float held) {
+            return skill!=null&&skill.Update(ref state,held);
+        }
         public GameCue FindEvent(string id) {
             if(events!=null) foreach(var cue in events) if(cue.Id==id) return cue;
             return null;
@@ -375,9 +437,9 @@ internal static class RuntimeLimits {
         }
         public readonly Spatial[] Fields;
         public Clip(uint seed,float duration,bool loop,Layer[] layers,bool baked=false,float turbulence=1f,float lodStart=0f,float lodEnd=0f,float focus=0f,bool cast=false,bool impact=false,float contactFadeCm=0f,
-            int projectile=-1,int anchors=0,int trails=0,GameCue[] events=null)
+            int projectile=-1,int anchors=0,int trails=0,GameCue[] events=null,SkillBinding skill=null)
         {
-            this.events=events;
+            this.events=events;this.skill=skill;
             Focus=focus;Cast=cast;Impact=impact;ContactFadeCm=contactFadeCm;
             this.projectile=projectile;this.anchors=anchors;this.trails=trails;
             Baked=baked;Turbulence=turbulence;LodStart=lodStart;LodEnd=lodEnd;

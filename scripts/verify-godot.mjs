@@ -4,7 +4,7 @@ import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync
 import {dirname,join,resolve} from 'node:path';
 import {buildShot} from '../web/action.mjs';
 import {composeParts} from '../web/parts.mjs';
-import {placedBeamFixture,colliderFixture,modelFixtures,textureFixture} from '../test/fixtures.mjs';
+import {placedBeamFixture,colliderFixture,godotSkillFixtures,modelFixtures,textureFixture} from '../test/fixtures.mjs';
 import {materialNames,materialStudy} from '../web/materials.mjs';
 import {exportPackage} from '../lib/export.mjs';
 import {liveFrame,liveKey,liveName,receiptName,receiptBytes} from '../web/live.mjs';
@@ -39,7 +39,13 @@ if(process.argv.includes('--materials')) {
   for(const id of materialNames) clips.push(materialStudy(id),materialStudy(id,'rock'));
 }
 const allLevels=process.argv.includes('--levels');
-if(allLevels&&process.argv.includes('--materials')) throw Error('Choose one Godot fixture set.');
+const skills=process.argv.includes('--skills');
+if([allLevels,skills,process.argv.includes('--materials')].filter(Boolean).length>1)
+  throw Error('Choose one Godot fixture set.');
+if(skills) {
+  clips.length=0;
+  clips.push(...godotSkillFixtures());
+}
 const gameAudio=process.argv.includes('--materials')?undefined:{mode:allLevels?'stereo':'spatial'};
 const {files}=exportPackage(allLevels?[presets[0]]:clips,'godot',undefined,{allLevels},{gameAudio});
 const count=allLevels?5:clips.length;
@@ -83,10 +89,11 @@ run(engine,[...options,'--headless','--quit-after','5']);
 const check=run(engine,[...options,...(render?[]:['--headless']),'--quit-after','500','res://Probe.tscn']);
 if(!readFileSync(join(dir,receiptName)).equals(Buffer.from(receiptBytes(key,packet))))
   throw Error('The game did not acknowledge the current Live Link request.');
-if(render&&!allLevels&&!process.argv.includes('--materials')&&(check.match(/Petal coverage /g)??[]).length!==3)
+if(render&&!skills&&!allLevels&&!process.argv.includes('--materials')&&(check.match(/Petal coverage /g)??[]).length!==3)
   throw Error('Missing a Sakura Drift coverage check.');
-if(render&&!allLevels&&!process.argv.includes('--materials')&&!check.includes('Verified opaque contact'))
+if(render&&!skills&&!allLevels&&!process.argv.includes('--materials')&&!check.includes('Verified opaque contact'))
   throw Error('The contact probe did not run.');
+if(skills&&!check.includes('Verified 10 playable skills')) throw Error('Missing skill checks.');
 if(gameAudio&&!check.includes('Verified game sound on '+count+' clips'))
   throw Error('The game sound probe did not run.');
 if(!check.includes('TSUBUNOVA_VERIFIED '+count+' clips')) throw Error('The scene did not finish verification');

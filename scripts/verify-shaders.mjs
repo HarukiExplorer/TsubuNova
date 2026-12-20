@@ -1,5 +1,6 @@
 // Compile the actual embedded and Unity fragment sources outside either engine.
 // Assets and engine-specific importer code still need a host project test.
+import {skillIds,skillSample} from '../web/skill-samples.mjs';
 import {buildShot} from '../web/action.mjs';
 import {modelFixtures,textureFixture} from '../test/fixtures.mjs';
 import {materialNames,materialStudy} from '../web/materials.mjs';
@@ -17,7 +18,10 @@ const clips=['Stone','AstralBloom','AzureHelix','MoonGarden','AuroraWeave'].map(
 clips[0].layers.find(l=>l.motion==='rock').shader=rockStarter;
 clips.push(...presets,...modelFixtures(),textureFixture(),buildShot({element:'storm'}).project);
 // The combined gallery can exceed the runtime limit of 32 shader slots.
-if(process.argv.includes('--materials')) {
+if(process.argv.includes('--skills')) {
+  clips.length=0;
+  clips.push(...skillIds.map(skillSample));
+} else if(process.argv.includes('--materials')) {
   clips.length=0;
   for(const id of materialNames) clips.push(materialStudy(id),materialStudy(id,'rock'));
 }

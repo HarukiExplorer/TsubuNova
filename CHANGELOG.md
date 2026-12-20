@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Drive skill signals, charge response and late contacts from Unreal C++, Blueprints, Unity or Godot. Exports include per-engine examples and optional 48 kHz audio routes.
+
 - Start from ten editable skills with a looping charge, a projectile, three contacts and a cancel. Inspect a signal sequence and its light, size and audio response offline with MCP.
 
 - Soften the tips of lightning filaments while keeping the glowing trunk continuous. The included thumbnails and flipbook preview use the same shading.

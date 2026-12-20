@@ -33,7 +33,7 @@
 
 **在线试用** · [离子门](https://tsubunova-demo.h72067341.workers.dev/#beam) · [月光斩](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**开发版** · **通过 MCP 创建十种技能。** 向 `tsubunova_skill` 传入 `{"sample":"thunder-lance"}`。在 `tsubunova_get` 中使用返回的 ID，并将 `sequence` 设为 `["charge","release","guard"]` 查看蓄力强度。打开保存版本即可在轨道上编辑六个区间。需要更新 MCP 服务器。
+**开发版** · 将技能导出到 **Unreal Engine、Unity 或 Godot** 后，在同一实例调用 `TriggerSkill("charge")`、`TriggerSkill("release", 0.8)` 和 `TriggerSkill("hit")`。各引擎的示例见导出包的 README。碰撞检测与音频播放由游戏处理。
 
 [用部件搭建特效](guide.zh-CN.md#parts) · [调整激光或光束的方向](guide.zh-CN.md#beams) · [为图层和相机设置动画](guide.zh-CN.md#motion) · [使用图像、模型和着色器](guide.zh-CN.md#art)<br>
 [混合音效并制作视频](guide.zh-CN.md#audio) · [检查画质与性能](guide.zh-CN.md#quality) · [导出到游戏](guide.zh-CN.md#export) · [保存、分享和使用 AI](guide.zh-CN.md#share)

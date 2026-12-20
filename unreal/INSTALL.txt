@@ -83,6 +83,37 @@ Your game handles collisions, damage and sound playback.
 
 Game events (optional)
 Use Tracks > Game events in the editor to add named playback ranges.
+Playable skills
+Only clips with TriggerSkill entries below have a skill binding. Use the same
+instance throughout one shot. Call these from separate game events.
+
+    // On press
+    Fx->SetTargetLocation(Location + FVector(240.f, 0.f, 30.f));
+    Fx->TriggerSkill(TEXT("charge"));
+
+    // Each frame while held. Use total elapsed seconds since the press.
+    Fx->UpdateSkillCharge(heldSeconds);
+
+    // On release
+    Fx->TriggerSkill(TEXT("release"), heldSeconds);
+
+    // On confirmed contact. Choose one of hit, guard or ground.
+    Fx->TriggerSkill(TEXT("guard"));
+
+For a fizzle, send TriggerSkill(TEXT("cancel"), heldSeconds) while charging or
+in flight. Cancel() stops immediately and clears state. Play() resets the
+state and plays the entire authored timeline for inspection. No hit is
+inferred. When the flight ends the mesh hides and waits for a result, even
+with automatic destruction enabled. Send cancel on a miss or recycle the
+instance. Unknown or out-of-order signals return false without a restart.
+
+GetSkillPower() returns 0 to 1. Multiply the game's own audio volume by
+GetSkillVolume(). For a WAV export, read events.skill.routes from the clip
+in TsubuNova.audio.json, then play that ID in events.named from startSample
+inclusive to endSample exclusive. The game supplies audio and hit detection.
+Disable Live Link for gameplay.
+
+Named events
 Run Fx->TriggerEvent(TEXT("charge")); using an ID listed under the clip below.
 It returns false for an unknown ID and leaves playback unchanged. A range
 loops only when requested. Trigger another ID to leave the loop, Cancel()

@@ -48,9 +48,9 @@ void CheckFrame(UWorld* World)
         ATsubuNovaEffectActor* Actor = Weak.Get();
         const int32 Index = Step / 5;
         const int32 Frame = Step++ % 5;
-        const float Distance[] = { 575.f, 425.f, 495.f, 920.f, 415.f, 450.f };
-        const float Height[] = { 120.f, 55.f, 54.f, 84.f, 0.f, 0.f };
-        const float Time[] = { 1.4f, .41f, .85f, 1.48f, .23f, .81f };
+        const float Distance[] = { 575.f, 425.f, 495.f, 920.f, 415.f, 450.f, 642.f };
+        const float Height[] = { 120.f, 55.f, 54.f, 84.f, 0.f, 0.f, 48.f };
+        const float Time[] = { 1.4f, .41f, .85f, 1.48f, .23f, .81f, .29f };
         const bool Beam = Index == 2;
         const FVector Aim(15., 181., 108.);
         const FRotator Rot = Camera->GetCameraRotation();
@@ -77,6 +77,22 @@ void CheckFrame(UWorld* World)
                     Actor->SetWeaponEndpoints(Socket(T,14.), Socket(T,105.));
                     Actor->Tick(I < 16 ? Time[Index] / 8.f : 0.f);
                 }
+            }
+            else if (Index == 6)
+            {
+                if (Actor->TriggerSkill(TEXT("hit")) || !Actor->TriggerSkill(TEXT("charge"))) return false;
+                Actor->Tick(.36f);
+                if (!Actor->UpdateSkillCharge(.55f) || !FMath::IsNearlyEqual(Actor->GetSkillPower(),.5f)) return false;
+                if (!Actor->TriggerSkill(TEXT("release"),.55f) || Actor->UpdateSkillCharge(.82f)) return false;
+                Actor->Tick(.52f);
+                Actor->Tick(0.f);
+                if (!Actor->TriggerSkill(TEXT("guard")) || Actor->TriggerSkill(TEXT("hit"))) return false;
+                if (!FMath::IsNearlyEqual(Actor->GetSkillVolume(),.94f*.74f)) return false;
+                if (!Actor->TriggerSkill(TEXT("charge")) || !Actor->TriggerSkill(TEXT("cancel"),.34f)) return false;
+                if (!Actor->TriggerSkill(TEXT("charge")) || !Actor->TriggerSkill(TEXT("release"),2.f)) return false;
+                if (!Actor->TriggerSkill(TEXT("hit")) || Actor->GetSkillPower()!=1.f) return false;
+                Actor->Tick(Time[Index]);
+                UE_LOG(LogTemp, Display, TEXT("TSUBUNOVA_SKILL_OK"));
             }
             else Actor->Tick(Time[Index]);
             Actor->SetActorTickEnabled(false);
@@ -129,7 +145,7 @@ void CheckFrame(UWorld* World)
         if (!FFileHelper::SaveArrayToFile(Png,*Path)) return false;
         UE_LOG(LogTemp, Display, TEXT("TSUBUNOVA_FRAME %d vertices %d lit %d cyan %d"),
             Index, Section->ProcVertexBuffer.Num(), Lit, Cyan);
-        if (Index < 3) return true;
+        if (Index < 3 || Index == 5) return true;
         if (Index == 3)
         {
             if (!Actor->ChargeComplete() || !Actor->Hit()) return false;

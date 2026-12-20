@@ -227,6 +227,50 @@ struct Layer {
 // A targeted Cast starts at the instance origin. Its impact and the focus
 // of any other effect follow the target even when the radius changes.
 enum class CastBinding { Fixed, Origin, Projectile, Trail };
+#if !defined(__wasm__)
+// Indices match web/skill.mjs. Bindings are immutable clip data. Each
+// actor owns a separate state, even if its flight has already ended.
+struct SkillState {
+    int Stage=0;
+    float Power=0.f, Intensity=1.f, Radius=1.f, Volume=1.f;
+    bool Waiting() const {return Stage==2;}
+};
+struct SkillBinding {
+    float Seconds=0.f, Intensity=1.f, Radius=1.f, Volume=1.f;
+    int Routes[6]{};
+    void Mix(SkillState& State,float Held) const {
+        State.Power=Clamp01(Held/Seconds);
+        State.Intensity=Intensity*(.52f+.48f*State.Power);
+        State.Radius=Radius*(.72f+.28f*State.Power);
+        State.Volume=Volume*(.48f+.52f*State.Power);
+    }
+    bool Update(SkillState& State,float Held) const {
+        if (State.Stage!=1 || Seconds<=0.f || !std::isfinite(Held) || Held<0.f) return false;
+        Mix(State,Held);
+        return true;
+    }
+    int Enter(SkillState& State,const char* Signal,float Held,int Count) const {
+        if (!Signal || Seconds<=0.f || Held<0.f || !std::isfinite(Held)) return -1;
+        const char* Names[]={"charge","release","hit","guard","ground","cancel"};
+        int Stage=0;
+        for (int I=0;I<6;++I) {
+            int J=0;
+            while (Names[I][J] && Signal[J]==Names[I][J]) ++J;
+            if (!Names[I][J] && !Signal[J]) {Stage=I+1;break;}
+        }
+        const int Prev=State.Stage;
+        const bool Valid=Stage==1 ? Prev==0||Prev>=3 :
+            Prev==1 ? Stage==2||Stage==6 : Prev==2&&Stage>=3;
+        if (!Valid) return -1;
+        const int Index=Routes[Stage-1];
+        if (Index<0 || Index>=Count) return -1;
+        if (Stage==1 || Prev==1) Mix(State,Stage==1?0.f:Held);
+        State.Stage=Stage;
+        return Index;
+    }
+};
+#endif
+
 struct Placement {
     float Radius, Pivot;
     Vec Offset, Launch{}, Side{};

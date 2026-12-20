@@ -33,7 +33,7 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 
 **웹에서 체험하기** · [이온 게이트](https://tsubunova-demo.h72067341.workers.dev/#beam) · [월광참](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**개발 버전** · **MCP로 스킬 10종 만들기.** `tsubunova_skill`에 `{"sample":"thunder-lance"}`를 보내세요. 반환된 ID와 `sequence` 값 `["charge","release","guard"]`로 `tsubunova_get`을 호출하면 충전 강도를 확인할 수 있습니다. 저장본의 트랙에서 여섯 구간을 편집하세요. MCP 서버 업데이트가 필요합니다.
+**개발 버전** · 스킬을 **Unreal Engine, Unity, Godot**로 내보내고 같은 인스턴스에 `TriggerSkill("charge")`, `TriggerSkill("release", 0.8)`, `TriggerSkill("hit")`를 보내세요. 엔진별 코드는 패키지 README에 있습니다. 충돌 판정과 사운드 재생은 게임에서 처리합니다.
 
 [파츠로 효과 만들기](guide.ko.md#parts) · [레이저와 빔 조준하기](guide.ko.md#beams) · [레이어와 카메라 움직이기](guide.ko.md#motion) · [이미지, 모델과 셰이더 사용하기](guide.ko.md#art)<br>
 [효과음 믹싱과 동영상 만들기](guide.ko.md#audio) · [품질과 렌더링 성능 확인하기](guide.ko.md#quality) · [게임으로 내보내기](guide.ko.md#export) · [저장, 공유 및 AI 활용하기](guide.ko.md#share)

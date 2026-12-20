@@ -98,6 +98,7 @@ Include generated files when their source changes. If you change the surface tes
 ```sh
 npm run verify
 npm run verify:shaders
+npm run verify:shaders -- --skills
 ```
 
 The Linux Node 22 and Windows Node 24 jobs run `npm run verify` on every pull request. The first command compares native C++ and WebAssembly simulation output and checks baked volume playback. On Windows it also checks C# using the .NET Framework compiler. The second command uses DirectX Shader Compiler. Set `DXC` to its executable if necessary. These checks do not launch Unreal Engine or Unity. When testing in an engine, report the version, render pipeline and any differences in exposure or bloom.
