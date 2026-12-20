@@ -33,7 +33,7 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Try in the demo** · [Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam) · [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**In development** · **Ten playable skills via MCP.** Run `tsubunova_skill` with `{"sample":"thunder-lance"}`. Use its saved ID in `tsubunova_get` with `sequence` set to `["charge","release","guard"]`. Read the charge strength and open the saved project to edit the six ranges in Tracks. Requires an updated MCP server.
+**In development** · Export a skill to **Unreal Engine, Unity or Godot**. Set a target and call `TriggerSkill("charge")`, `TriggerSkill("release", 0.8)` and `TriggerSkill("hit")` on the same instance. See the package README for each engine. Your game supplies collisions and audio.
 
 [Build from parts](docs/guide.md#parts) · [Aim a laser or beam](docs/guide.md#beams) · [Animate layers and the camera](docs/guide.md#motion) · [Use images, meshes and shaders](docs/guide.md#art)<br>
 [Mix sound and share video](docs/guide.md#audio) · [Check quality and performance](docs/guide.md#quality) · [Export to a game](docs/guide.md#export) · [Save, share and use AI](docs/guide.md#share)

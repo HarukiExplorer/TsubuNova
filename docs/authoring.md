@@ -137,6 +137,25 @@ Star any built-in or personal part. In **Folders & tags**, select the pencil on 
 
 The library contains 256 parts in 24 categories and 88 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
 
+### Play a skill in a game
+
+Export one of the ten skill projects or a project with its own signal bindings. The package README lists the six routes and includes sample code for the chosen engine. Keep the same effect instance until the shot resolves. A single instance tracks one shot.
+
+| Game input | Player call | Effect |
+| --- | --- | --- |
+| Press | `TriggerSkill("charge")` | Start the looping range, reset power. |
+| Hold | `UpdateSkillCharge(elapsed)` | Adjust size and light without rewinding. Use total held seconds. |
+| Release | `TriggerSkill("release", elapsed)` | Lock the power and play the flight once. |
+| Resolve | `TriggerSkill("hit")`, `TriggerSkill("guard")` or `TriggerSkill("ground")` | Interrupt a flight or resolve it later, once. |
+| Interrupt | `TriggerSkill("cancel", elapsed)` | Play the cancel range during charge or flight. |
+| Reset | `Cancel()` or `Play()` | Hide immediately or replay the complete authoring timeline. |
+
+Use `TEXT("charge")` and the other text literals in Unreal C++. The game handles collision, damage and audio. Use `SetTargetLocation` to aim a Cast. A finished flight hides until the game supplies a terminal signal. Auto-destroy waits too, so send cancel on a miss or return the player to a pool. Unknown and out-of-order signals return false without mutating the active state. Disable Live Link during the test.
+
+Power is the held time divided by the authored duration, clamped to 0–1. From a tap to full charge, the multipliers interpolate from 52% to 100% of the authored intensity, 72% to 100% of the radius and 48% to 100% of the volume. Existing per-player radius and intensity controls multiply the result within their normal bounds. Use `GetSkillPower()` and `GetSkillVolume()` to read the live response.
+
+For optional 48 kHz game sound, look up the signal in `clips[i].events.skill.routes` in `TsubuNova.audio.json`, then select that entry by ID in `events.named`. Play from `startSample` to just before `endSample`. Loop only the charge, stop the previous voice on a transition and apply the volume multiplier once. The audio file remains one ordinary timeline for editing. For a skill with non-overlapping game cues, each boundary stops the previous voice and resets the room tail. Overlapping cues share a mix.
+
 ### Game events
 
 In **Tracks → Game events**, choose an existing marker or create one at the playhead. Give it an ID such as `charge`, an end time and a loop setting. **Save and play** previews only that range. Use **Clear range** to go back to the whole timeline. **Unlink event** keeps the marker as a private editing note. Ordinary marker labels never become calls in game code.

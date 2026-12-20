@@ -33,7 +33,7 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 
 **ブラウザで試せる作例** · [イオンゲート](https://tsubunova-demo.h72067341.workers.dev/#beam) · [月光斬](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**開発版** · **MCPで10種類の技を作成。** `tsubunova_skill` に `{"sample":"thunder-lance"}` を渡し、返ったIDと `sequence` に `["charge","release","guard"]` を指定して `tsubunova_get` で溜めの強さを確認できます。保存版を開くとトラックで6区間を編集できます。サーバーの更新が必要です。
+**開発版** · 技を **Unreal Engine・Unity・Godot** に書き出し、同じインスタンスに `TriggerSkill("charge")`、`TriggerSkill("release", 0.8)`、`TriggerSkill("hit")` を送れます。エンジン別のコードは同梱のREADMEにあります。衝突判定と音声再生はゲーム側で行います。
 
 [パーツから組み立てる](guide.ja.md#parts) · [レーザーやビームを狙った位置に向ける](guide.ja.md#beams) · [レイヤーとカメラを動かす](guide.ja.md#motion) · [画像・モデル・シェーダーを使う](guide.ja.md#art)<br>
 [音を付けて動画を作る](guide.ja.md#audio) · [品質と描画負荷を確認する](guide.ja.md#quality) · [ゲームに書き出す](guide.ja.md#export) · [作品を保存・共有する、AIを使う](guide.ja.md#share)
