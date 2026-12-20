@@ -46,13 +46,21 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: npm ci --ignore-scripts
+      - name: Check JavaScript names and opted-in types
+        if: runner.os == 'Linux' && matrix.node == 24
+        run: |
+          npm run lint
+          npm run typecheck
       - name: Check the bundled MCP SDK and license notices
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: |
           npm run build:mcp
           git diff --exit-code --stat -- mcp/sdk.mjs mcp/THIRD-PARTY.txt
       - run: npm test
-        if: runner.os != 'Windows'
+        if: runner.os == 'Linux' && matrix.node == 22
+      - name: Report Node coverage and modules absent from the report
+        if: runner.os == 'Linux' && matrix.node == 24
+        run: npm run test:coverage
       # Start the same desktop PowerShell used by DPAPI before the test
       # process starts its normal timeout on a fresh Windows runner.
       - name: Run Windows tests with Windows PowerShell
@@ -62,6 +70,19 @@ jobs:
           Add-Type -AssemblyName System.Security
           node --test --test-concurrency=1 test/*.test.mjs
       - run: npm run test:mcp
+      - name: Set up .NET for the shared C# and Godot compile check
+        if: runner.os == 'Linux' && matrix.node == 22
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Compile shared C#, Godot scripts and probes with the exported types
+        if: runner.os == 'Linux' && matrix.node == 22
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          npm run build:managed
+          git diff --exit-code --stat -- test/managed/generated
+          dotnet build test/managed/TsubuNova.Managed.csproj -p:RestoreLockedMode=true -warnaserror
       - name: Compare native and WASM simulations and baked volumes (C# on Windows)
         if: (matrix.os == 'ubuntu-latest' && matrix.node == 22) || (matrix.os == 'windows-latest' && matrix.node == 24)
         run: npm run verify
@@ -70,6 +91,11 @@ jobs:
         run: npm run verify:parts
       - run: npm run check:release
       - run: npm run package
+      - name: Check the local editor in Chrome and report UI coverage
+        if: (runner.os == 'Linux' && matrix.node == 22) || (runner.os == 'Windows' && matrix.node == 24)
+        run: |
+          npm ci --prefix demo --ignore-scripts
+          node demo/check-editor.mjs
       - name: Check the static demo in Chrome
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: |

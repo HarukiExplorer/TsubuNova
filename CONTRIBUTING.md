@@ -10,7 +10,7 @@ The repository owner can merge their own pull requests once the checks pass. Eve
 
 Dependabot checks npm and GitHub Actions weekly. Keep actions pinned to a verified full commit SHA with a release comment. The editor ships a bundled MCP server. If an npm update changes its contents, run `npm ci --ignore-scripts` and `npm run build:mcp`, then include the updated `mcp/sdk.mjs` and `mcp/THIRD-PARTY.txt` in the same PR. CI checks both generated files against the lockfile.
 
-For each update, revise [English](README.md), [日本語](docs/README.ja.md), [简体中文](docs/README.zh-CN.md) and [한국어](docs/README.ko.md) in the same PR. Explain what a player or artist can do, give a short example and mention limitations. Match the labels in each interface. Use the same downloads, examples and artwork across languages. Keep promotional videos and production files outside this repository and its releases.
+For each update, revise [English](README.md), [日本語](docs/README.ja.md), [简体中文](docs/README.zh-CN.md) and [한국어](docs/README.ko.md) in the same PR. Explain what a player or artist can do, give a short example and mention limitations. Keep the quick starts short. Link to a task in the [English](docs/guide.md), [Japanese](docs/guide.ja.md), [Simplified Chinese](docs/guide.zh-CN.md) and [Korean](docs/guide.ko.md) guides for detailed instructions. Keep the same section IDs across languages. Match the labels in each interface. Use the same downloads, examples and artwork across languages. Keep promotional videos and production files outside this repository and its releases.
 
 ## Development setup
 
@@ -24,6 +24,34 @@ npm run check:release
 ```
 
 The MCP test launches a local stdio server with the official client, enumerates its tools and checks a PNG preview. It does not register the server in your AI clients. To work on the editor, run `npm start`, open [the local page](http://127.0.0.1:4317/) and reload after source changes.
+
+## Check JavaScript
+
+Run `npm run lint` and `npm run typecheck` after installing the locked development dependencies. CI runs both on Linux with Node 24. Neither command changes the editor or adds a build step for users.
+
+Oxlint catches undefined names and unused bindings in `lib/`, `web/`, `demo/`, `scripts/`, `test/`, the local server and the handwritten MCP entry points. Prefix an intentionally unused positional argument with `_`. Keep the generated SDK out of lint.
+
+TypeScript checks JavaScript without emitting code. Start with the editor asset list, export cache, performance reports and sample planning in `lib/`. To cover another library module, put `// @ts-check` on its first line, describe input and return types in JSDoc, and run the two checks and its tests. The remaining modules are not yet type-checked.
+
+## Check the local editor
+
+After the development setup, run `npm run test:coverage` to run the Node suite with V8 coverage. See `coverage/lcov.info` for line data and `coverage/summary.md` for application modules that never appeared in the report. Percentages only cover measured files. These checks exclude the generated MCP bundle and translation catalogs.
+
+Install Chrome and run `npm ci --prefix demo --ignore-scripts`, then `node demo/check-editor.mjs`. CI runs this on Linux with Node 22 and Windows with Node 24. The separate [static demo test](#check-the-web-demo) runs on Linux with Node 24.
+
+The desktop test uses two temporary browser profiles. One checks the MCP list, projectile and flipbook controls, shader cancellation, editable PNGs, collision surfaces and reusable parts. The other checks sound with synthetic audio, Live Link, camera views, quality levels and game updates. Both block off-site requests. No personal library or provider key is needed.
+
+See `coverage/editor.md` for Chrome function counts in each profile. The denominators describe the functions V8 reported for that run. A call confirms that a panel ran, without proving that every control or branch works. If you add a new `*-panel.mjs`, exercise it in one of these sessions and assert a visible result or inspect a saved file. CI requires at least one function call in the main module and each served panel.
+
+Add public browser files to the [editor allowlist](lib/editor-assets.mjs) once. The local HTTP server and release builder both use it. Run `node --test test/editor-assets.test.mjs` to follow imports, literal dynamic imports and CSS references from the desktop page and workers. Check computed asset paths separately. Keep source-only files in the [release inventory](scripts/release-files.txt).
+
+## Check the managed export
+
+With the .NET 10 SDK, run `dotnet build test/managed/TsubuNova.Managed.csproj -p:RestoreLockedMode=true`. The project compiles the simulation shared by Unity and Godot, the Godot preview, Live Link and the C# test probes. It uses the official GodotSharp and Godot.SourceGenerators packages from NuGet.org. If you already use a local Godot feed, add `--source https://api.nuget.org/v3/index.json --packages .build/managed-packages` to isolate the signed packages.
+
+After changing the C# export, run `npm run build:managed` and commit any fixture changes. The small fixture comes from an actual preset export so tools that inspect the checkout before a build can also see the generated types. Keep the two locked packages aligned with the [exported SDK](godot/TsubuNovaPreview.csproj.in). Update their versions together and run `dotnet restore test/managed/TsubuNova.Managed.csproj --force-evaluate` when upgrading.
+
+This checks compilation only. The Unity component still needs UnityEngine and the Unreal module rules need UnrealBuildTool. Keep those rules in `UnrealBuildTool.Rules` so the module class leaves the `TsubuNova` namespace available to the C# exports. Use the engine checks below for runtime behavior. The test project and its NuGet dependencies are not part of the editor downloads or game exports.
 
 ## Check the web demo
 
@@ -103,7 +131,7 @@ Edit [English](web/locales/en.mjs), [Japanese](web/locales/ja.mjs), [Simplified 
 
 ## Release cadence
 
-Use small commits and reviewable feature PRs. Group related improvements into one release. Keep the current release number during development and describe the changes for main in all four READMEs. After the combined checks, update the version and the release highlights once in a dedicated PR. An urgent fix may warrant its own release.
+Summarize changes for users under **Unreleased** in the [changelog](CHANGELOG.md). When preparing a release, move those notes under its version heading and add the release date in UTC. Use small commits and reviewable feature PRs. Group related improvements into one release. Keep the current release number during development and describe the changes for main in all four READMEs. After the combined checks, update the version and the release highlights once in a dedicated PR. An urgent fix may warrant its own release.
 
 Project, view, card, portable project, pack, game manifest and runtime formats are versioned independently of application releases. Preserve existing payloads and IDs on read. When a format changes, add a compatibility test with a previous export and a rejection test for unsupported data.
 
@@ -126,6 +154,6 @@ npm run check:release
 npm run package
 ```
 
-Only paths in [the release inventory](scripts/release-files.txt) go into `output/TsubuNova-<version>.zip`. Add new public files to the inventory and check the extracted copy. The package command prints its size and SHA-256 digest. Keep credentials, local revisions, caches and exports out of commits. Review the actual staged changes separately before publishing to GitHub.
+Only paths in [the release inventory](scripts/release-files.txt) and [the editor allowlist](lib/editor-assets.mjs) go into `output/TsubuNova-<version>.zip`. Check the extracted copy. The package command prints its size and SHA-256 digest. Keep credentials, local revisions, caches and exports out of commits. Review the actual staged changes separately before publishing to GitHub.
 
 When submitting a change, explain the visible behavior and include the checks you ran. For a visual change, include a reproducible project and the camera settings. See [Security](SECURITY.md) before sharing a sample or reporting a sensitive issue.

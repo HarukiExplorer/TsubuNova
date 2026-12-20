@@ -1,0 +1,45 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [],
+  "categories": {
+    "correctness": "off"
+  },
+  "env": {
+    "browser": false,
+    "node": true
+  },
+  "rules": {
+    "no-undef": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        "args": "all",
+        "argsIgnorePattern": "^_",
+        "ignoreRestSiblings": true
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "web/**/*.mjs",
+        "demo/editor.mjs",
+        "demo/card-worker.mjs"
+      ],
+      "env": {
+        "node": false,
+        "browser": true,
+        "worker": true
+      }
+    },
+    {
+      "files": [
+        "demo/check-*.mjs"
+      ],
+      "env": {
+        "browser": true,
+        "node": true
+      }
+    }
+  ]
+}

@@ -10,9 +10,13 @@
     "start": "node server.mjs",
     "mcp": "node mcp/server.mjs",
     "build:demo": "node scripts/build-demo.mjs",
+    "build:managed": "node scripts/build-managed.mjs",
     "build:mcp": "node scripts/build-mcp.mjs",
     "build": "node scripts/build.mjs",
+    "lint": "oxlint --config oxlint.json --max-warnings=0 lib web demo scripts test server.mjs mcp/server.mjs mcp/preview.mjs",
+    "typecheck": "tsc --project jsconfig.json",
     "test": "node --test test/*.test.mjs",
+    "test:coverage": "node scripts/coverage.mjs",
     "test:mcp": "node scripts/check-mcp.mjs",
     "benchmark": "node scripts/benchmark.mjs",
     "verify": "node scripts/verify.mjs",
@@ -32,7 +36,10 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "2.5.0",
     "@modelcontextprotocol/server": "2.5.0",
-    "esbuild": "0.28.2"
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "oxlint": "1.98.0",
+    "typescript": "7.1.2"
   },
   "description": "A local 3D VFX editor with MCP tools and Unreal Engine, Unity, Godot and flipbook exports.",
   "license": "MIT"

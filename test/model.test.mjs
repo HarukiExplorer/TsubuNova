@@ -62,7 +62,7 @@ test('Reject bad geometry, unsupported resources and unbounded scene work before
     d=>d.skins=[{}],d=>d.meshes[0].primitives[0].mode=5,d=>d.asset.version='1.0',
     d=>d.accessors[0].sparse={},d=>d.accessors[0].count=1e9,d=>d.accessors[0].count=5,
     d=>d.accessors[1].byteOffset=1,d=>d.bufferViews[0].byteStride=10,d=>d.bufferViews[1].byteLength=13,
-    (d,data)=>data.writeFloatLE(NaN,4),(d,data)=>data.writeUInt16LE(9,64)
+    (_d,data)=>data.writeFloatLE(NaN,4),(_d,data)=>data.writeUInt16LE(9,64)
   ]) assert.throws(()=>importModel(glb(edit),'glb'));
   for(const bad of [new ArrayBuffer(modelBytes+1),bytes('f 1 2 3'),bytes('v 0 0 0\n'.repeat(2049)),bytes('v NaN 0 0\nv 1 0 0\nv 0 0 0\nf 1 2 3')])
     assert.throws(()=>importModel(bad,'obj'));
