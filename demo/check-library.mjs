@@ -48,16 +48,18 @@ export async function checkLibrary(page) {
   await page.click('#parts-organize');
   await page.click(tile+' .part-organize');
   await page.fill('#library-name-folder','Spell & <dust>');
-  await page.fill('#library-name-tags','Burst, 炎、burst');
+  await page.fill('#library-name-tags','Burst, 炎の試作、burst');
   await page.click('#library-save');
   await page.waitForSelector('#library-edit',{state:'hidden'});
   assert.equal(await page.locator('#library-tag option').count(),3);
   await page.selectOption('#library-folder','spell & <dust>');
-  await page.selectOption('#library-tag','炎');
+  await page.selectOption('#library-tag','炎の試作');
   assert.equal(await find(),1);
   await page.click('#parts-cancel');
   await page.click('#parts');
-  await page.fill('#part-search','炎 solar');
+  // A distinct user tag keeps this query independent of translated catalog names.
+  await page.fill('#part-search','炎の試作 solar');
+  assert.ok(await page.isVisible(tile));
   assert.equal(await find(),1);
   await page.click('#parts-saved');
   assert.equal(await find(),1);
