@@ -15,6 +15,7 @@ SECURITY.md
 TsubuNova.cmd
 core/animation.inc
 core/beam.inc
+core/blade.inc
 core/fog.inc
 core/forces.inc
 core/preview.cpp
@@ -148,6 +149,7 @@ test/action.test.mjs
 test/animation.test.mjs
 test/beam.test.mjs
 test/benchmark.test.mjs
+test/blade.test.mjs
 test/bundle.test.mjs
 test/capabilities.test.mjs
 test/card.test.mjs
