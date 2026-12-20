@@ -26,6 +26,7 @@ namespace ChannelId {
     constexpr int Progress = 3;
     constexpr int Heat = 4;
 }
+constexpr int BladeHistory = 96;
 constexpr int BladeSteps = 48;
 constexpr int BladeQuads = 144;
 constexpr int BeamSections = 32;
@@ -113,6 +114,8 @@ struct Travel {
     bool AimedArc=false;
     Vec Outgoing{},Incoming{};
 };
+struct BladeMark { float Time; Vec Grip, Tip; };
+struct BladePath { const BladeMark* Marks=nullptr; int Count=0; };
 struct LayerPose {
     bool Active=false;
     Vec Center{};
@@ -231,6 +234,7 @@ struct Placement {
         }
     }
     Vec Point(Vec P) const {return P*Radius+Offset;}
+    Vec Unplace(Vec P) const {return (P-Offset)*(1.f/Radius);}
     Layer Bind(Layer L,CastBinding Binding) const {
         // Only a standalone beam spans origin to target. Beams attached
         // to a Cast impact stay in the impact's local coordinate system.
@@ -656,24 +660,47 @@ inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
         return Vec{arm*x,arm*y*0.95f-l.Radius*0.31f,z};
     }
 
+    // Bind the same 3D cross-section to a history of world-space sockets.
+    // History is measured on the game clock, independently of time remapping.
+    inline Vec BladePosition(const Layer& l,BladePath path,float age,float radial) {
+        if(path.Count==0) return BladePoint(l,age,radial);
+        float at=l.Delay+age;
+        int lo=0,hi=path.Count-1;
+        while(hi-lo>1) {
+            int mid=(lo+hi)/2;
+            if(path.Marks[mid].Time<at) lo=mid;
+            else hi=mid;
+        }
+        BladeMark a=path.Marks[lo],b=path.Marks[hi];
+        float dt=b.Time-a.Time;
+        float blend=dt>0.000001f?(at-a.Time)/dt:0.0f;
+        if(blend<0.0f) blend=0.0f;
+        if(blend>1.0f) blend=1.0f;
+        Vec root=a.Grip+(b.Grip-a.Grip)*blend;
+        Vec tip=a.Tip+(b.Tip-a.Tip)*blend;
+        return root+(tip-root)*radial;
+    }
+
     // One continuous sheet and two soft edge strips. The latter remain
     // visible at grazing angles and use the same tangent as the moving edge.
-    template<class Sink> inline void BladeMesh(const Layer& l,int mode,float clock,Vec right,Vec up,Sink& Emit) {
-        float head=clock*l.Life;
+    template<class Sink> inline void BladeMesh(const Layer& l,int mode,float clock,Vec right,Vec up,BladePath path,float time,Sink& Emit) {
+        float head=path.Count>0?time-l.Delay:clock*l.Life;
         float span=l.Trail>0.0f?l.Trail:0.25f*l.Life;
         float strength=l.Glow*Fade(clock*14.0f)*Fade(6.0f*(1.0f-clock));
         float inner=0.92f-l.Spread*0.84f;
         float phase=clock*0.875f;
-        Vec oldRoot=BladePoint(l,head,inner);
-        Vec oldTip=BladePoint(l,head,1.0f);
+        Vec oldRoot=BladePosition(l,path,head,inner);
+        Vec oldTip=BladePosition(l,path,head,1.0f);
         Vec oldSide=right;
         for(int i=0;i<BladeSteps;i++) {
             float v=(float)i/BladeSteps;
             float w=(float)(i+1)/BladeSteps;
             float age=head-span*w;
-            Vec root=BladePoint(l,age>0.0f?age:0.0f,inner);
-            Vec tip=BladePoint(l,age>0.0f?age:0.0f,1.0f);
+            Vec root=BladePosition(l,path,age>0.0f?age:0.0f,inner);
+            Vec tip=BladePosition(l,path,age>0.0f?age:0.0f,1.0f);
             Vec motion=oldTip-tip;
+            Vec handle=oldRoot-root;
+            if(path.Count>0&&handle.Dot(handle)>motion.Dot(motion)) motion=handle;
             Vec side=BeamSide(motion,right,up);
             if(i==0) oldSide=side;
             if(side.Dot(oldSide)<0.0f) side=side*(-1.0f);
@@ -973,16 +1000,18 @@ inline Vec Side(Vec Delta, View Camera) {
 // A fixed number of vertices per layer lets the UE renderer reuse the index buffer.
 // U spans the width. V is [-1,1] for billboards or [0,1] for the whole ribbon.
 template<class Sink>
-inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, Sink&& Draw, float Lod=0.f) {
-    if(source.Pose.Active) Camera={source.Pose.Local(Camera.Right),source.Pose.Local(Camera.Up)};
-    const bool Translate=source.Route.Active && source.Path!=Motion::Beam;
+inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, Sink&& Draw, float Lod=0.f, BladePath Weapon={}) {
+    if(!Weapon.Marks || Weapon.Count<0 || Weapon.Count>BladeHistory) Weapon={};
+    const bool Attached=source.Path==Motion::Blade && Weapon.Count>0;
+    if(!Attached&&source.Pose.Active) Camera={source.Pose.Local(Camera.Right),source.Pose.Local(Camera.Up)};
+    const bool Translate=!Attached && source.Route.Active && source.Path!=Motion::Beam;
     const Vec Move=Translate?source.Translation(Time):Vec{};
     auto Emit=[&](Vertex A,Vertex B,Vertex C,Vertex D) {
         if(Translate && A.Energy!=0.f) {
             A.Position=A.Position+Move; B.Position=B.Position+Move;
             C.Position=C.Position+Move; D.Position=D.Position+Move;
         }
-        PlaceQuad(source,A,B,C,D);
+        if(!Attached) PlaceQuad(source,A,B,C,D);
         Draw(A,B,C,D);
     };
     const float TimeBeforeKeys=Time;
@@ -1010,7 +1039,7 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
         return;
     }
     if (Blade) {
-        BladeMesh(L,static_cast<int>(L.Sprite),Clock,Camera.Right,Camera.Up,Emit);
+        BladeMesh(L,static_cast<int>(L.Sprite),Clock,Camera.Right,Camera.Up,Weapon,TimeBeforeKeys,Emit);
         return;
     }
     if (Beam) {

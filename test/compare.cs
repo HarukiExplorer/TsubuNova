@@ -22,6 +22,39 @@ class CompareTsubuNova {
                     }
                 }
             }
+            bool testedBlade=false;
+            foreach(var clip in Library.Clips) if(clip.Layers[0].Path==MotionId.Blade) {
+                testedBlade=true;
+                var p=new Placement(1.5f,clip,true,new V(0,-12,27));
+                var tip=new V(150,-23,60);
+                V shift=new V();
+                var recorder=new WeaponTrail<V>(v=>v-shift);
+                recorder.Set(new V(),new V(12,0,90));
+                var path=recorder.Sample(.25f,p);
+                var frame=new Vertex[clip.VertexCount];
+                var right=new V(1,0,0);
+                var up=new V(0,-.6f,.8f);
+                Simulation.Sample(clip,.6f,right,up,frame,null,false,0f,p,path);
+                if(frame[0].Energy!=0f) throw new System.Exception("First socket sample emitted a phantom trail");
+                shift=new V(62,15,-4);
+                recorder.Set(new V(26,-16,0)+shift,tip+shift);
+                path=recorder.Sample(.6f,p);
+                Simulation.Sample(clip,.6f,right,up,frame,null,false,0f,p,path);
+                var delta=p.Point(frame[1].Position)-tip;
+                var root=p.Point(path.Marks[0].Grip)+shift;
+                if(frame[0].Energy<=0f||delta.Dot(delta)>.00001f||root.Dot(root)>.00001f)
+                    throw new System.Exception("Animated tip or historic grip moved with the parent");
+                if(recorder.Sample(.6f,p).Count!=2 || recorder.Sample(.2f,p).Count!=1)
+                    throw new System.Exception("Duplicate samples or stale points after seeking");
+                for(int i=1;i<200;i++) path=recorder.Sample(.2f+i*.01f,p);
+                if(path.Count!=RuntimeLimits.BladeHistory||path.Marks[0].Time<=1f)
+                    throw new System.Exception("Expected bounded socket history");
+                recorder.Clear();
+                if(recorder.Sample(.7f,p).Count!=0) throw new System.Exception("Socket history still attached");
+                Simulation.Sample(clip,.6f,right,up,frame,null,false,0f,p);
+                if(frame[0].Energy<=0f) throw new System.Exception("Authored preview did not resume");
+            }
+            if(!testedBlade) throw new System.Exception("Missing weapon trail fixture");
             bool testedBeam=false;
             foreach(var clip in Library.Clips) if(clip.Layers[0].Path==MotionId.Beam) {
                 var original=clip.Layers[0].Route;

@@ -15,7 +15,7 @@ export const scalarFields=Object.freeze([
 const bladeSteps=48;
 const beam={BeamSections:32,BeamSides:16,BeamRings:3,BeamSparks:24};
 export const runtime=Object.freeze({
-  BladeSteps:bladeSteps,BladeQuads:3*bladeSteps,
+  BladeHistory:96,BladeSteps:bladeSteps,BladeQuads:3*bladeSteps,
   ...beam,BeamQuads:beam.BeamSections*(1+beam.BeamSides)+2+beam.BeamRings+beam.BeamSparks,
   MaxLayers:24,MaxParticles:8192,MaxKeys:32,MaxSpatial:6,MaxTextures:3,
   MaxSpatialQuads:3072,RockQuads:1536,TrailSteps:8,SurfaceSectors:96,SurfaceRings:12,

@@ -12,24 +12,47 @@
         return VECTOR(arm*x,arm*y*0.95f-l.Radius*0.31f,z);
     }
 
+    // Bind the same 3D cross-section to a history of world-space sockets.
+    // History is measured on the game clock, independently of time remapping.
+    static V BladePosition(BLADE_LAYER,BladePath path,float age,float radial) {
+        if(path.Count==0) return BladePoint(l,age,radial);
+        float at=l.Delay+age;
+        int lo=0,hi=path.Count-1;
+        while(hi-lo>1) {
+            int mid=(lo+hi)/2;
+            if(path.Marks[mid].Time<at) lo=mid;
+            else hi=mid;
+        }
+        BladeMark a=path.Marks[lo],b=path.Marks[hi];
+        float dt=b.Time-a.Time;
+        float blend=dt>0.000001f?(at-a.Time)/dt:0.0f;
+        if(blend<0.0f) blend=0.0f;
+        if(blend>1.0f) blend=1.0f;
+        V root=a.Grip+(b.Grip-a.Grip)*blend;
+        V tip=a.Tip+(b.Tip-a.Tip)*blend;
+        return root+(tip-root)*radial;
+    }
+
     // One continuous sheet and two soft edge strips. The latter remain
     // visible at grazing angles and use the same tangent as the moving edge.
     BLADE_SIGNATURE {
-        float head=clock*l.Life;
+        float head=path.Count>0?time-l.Delay:clock*l.Life;
         float span=l.Trail>0.0f?l.Trail:0.25f*l.Life;
         float strength=l.Glow*Fade(clock*14.0f)*Fade(6.0f*(1.0f-clock));
         float inner=0.92f-l.Spread*0.84f;
         float phase=clock*0.875f;
-        V oldRoot=BladePoint(l,head,inner);
-        V oldTip=BladePoint(l,head,1.0f);
+        V oldRoot=BladePosition(l,path,head,inner);
+        V oldTip=BladePosition(l,path,head,1.0f);
         V oldSide=right;
         for(int i=0;i<RuntimeLimits.BladeSteps;i++) {
             float v=(float)i/RuntimeLimits.BladeSteps;
             float w=(float)(i+1)/RuntimeLimits.BladeSteps;
             float age=head-span*w;
-            V root=BladePoint(l,age>0.0f?age:0.0f,inner);
-            V tip=BladePoint(l,age>0.0f?age:0.0f,1.0f);
+            V root=BladePosition(l,path,age>0.0f?age:0.0f,inner);
+            V tip=BladePosition(l,path,age>0.0f?age:0.0f,1.0f);
             V motion=oldTip-tip;
+            V handle=oldRoot-root;
+            if(path.Count>0&&handle.Dot(handle)>motion.Dot(motion)) motion=handle;
             V side=BeamSide(motion,right,up);
             if(i==0) oldSide=side;
             if(side.Dot(oldSide)<0.0f) side=side*(-1.0f);
