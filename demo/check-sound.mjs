@@ -38,6 +38,7 @@ export async function checkSound(browser) {
       if(new URL(route.request().url()).origin===origin) return route.continue();
       issues.push('Unexpected network request');return route.abort();
     });
+    await page.coverage.startJSCoverage();
     await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
     await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
     await page.goto(origin+'/');
@@ -107,6 +108,13 @@ export async function checkSound(browser) {
     assert.ok(await page.isDisabled('#sfx-run'));
     await page.click('#sfx-use');
     await page.waitForSelector('#mix-loop:visible');
+    await page.click('#clip-edit summary');
+    await page.click('#trim-all');
+    assert.equal(Number(await page.inputValue('#trim-end')),.5);
+    await page.click('#clip-edit summary');
+    await page.click('#tone-edit summary');
+    assert.ok(await page.isEnabled('#tone-treble input[type=number]'));
+    await page.click('#tone-edit summary');
     await page.waitForSelector('#mix-save:enabled');
     await page.click('#mix-apply');
     const json=(await download('#save')).toString();
@@ -125,6 +133,7 @@ export async function checkSound(browser) {
     await page.click('#var-cancel');
     assert.deepEqual(issues,[]);
     console.log('Chrome verified private sound generation, original WAV download and linking with synthetic audio.');
+    return {origin,scripts:await page.coverage.stopJSCoverage()};
   } finally {
     await page.close();
     app.close();
