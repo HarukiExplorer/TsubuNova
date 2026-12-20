@@ -19,6 +19,14 @@ For the full technical reference, see [Authoring in TsubuNova](authoring.md).
 
 ## Build from parts
 
+*Three parts become five editable layers. [Get the Moon Garden project](../examples/MoonGarden.tsubunova.json).*
+
+1. Choose **Simple → Browse combinations → Moon Garden**. In Full, use **Parts → New effect → Combinations** to reach the same card.
+2. Turn on **SE** and drag the preview to see the petals curl around the glowing center. For a quieter trail of sparks, choose **Stardust**, set **Start** to **0.8 s** and **Brightness** to **0.4×**.
+3. Select **Apply**. The three parts become five editable layers. Pick the petals and change their colors. Switch to **Full → Timing & curves** to animate a value.
+4. Press Space to pause. Drag to orbit and inspect the petals from the side or above. In the download, open **Check quality** to compare six moments from six angles.
+5. **Save** downloads an editable `.tsubunova.json` file. Save a copy before switching projects. **Open** also accepts older `.flux.json` files.
+
 **Try Lantern Jelly.** Open **Parts → New effect → Combinations** and search for `jelly-bell`. Select **Lantern Jelly**, lower **Blue Plankton** to **0.4×** brightness and drag the preview to look underneath. Select **Apply** to edit the bell, tentacles and plankton as separate layers. Search matches ingredient names in all four languages, even when the editor is in English.
 
 You can mix categories. Each project has room for 24 layers and 8,192 particles. A single part can use several layers. The rhythm effects use editable timing curves with a fixed beat.
@@ -87,6 +95,10 @@ Want the petals to appear gradually? Select their layer, open **Timing & curves 
 <a id="art"></a>
 
 ## Use images, meshes and shaders
+
+Open a PNG, WebP or simple SVG, apply it, then choose **Animate texture**. Try two repeats and a small ripple. Motion uses the same 65 × 65 grid in the editor and games. Only image layers support it.
+
+Open **Help → Open Aurora Weave** for an eight-second loop. Select **Silk → Edit shader → Nodes**. In the menu below the graph, choose `wave` and change its first input from `0.49` to `0.22` to soften the folds.
 
 **Bring in a 3D model.** Drop an OBJ or static GLB onto the editor to add a 3D model. Try **Prism**, **Alloy** or **Lava** and drag to inspect the shape. To replace a rock, select it and choose **Load OBJ or GLB**. Geometry only, up to 4 MiB, 2,048 vertices and 3,072 triangles per model. The project still needs to fit in 64 KiB.
 
@@ -170,6 +182,12 @@ Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakur
 <a id="share"></a>
 
 ## Save, share and use AI
+
+**Send the original PNG as a file.** It contains your complete project, including hidden layers, names, shader code and one camera angle. Resizing or reposting can remove the project. API settings, reference media and local history stay on your computer.
+
+- **Codex or Claude via [MCP](../mcp/README.md)** — Your client’s model can create, preview, compare and export projects through the local server. TsubuNova needs no provider API key for this workflow. Use **MCP** in the editor to share a revision with the client on the same computer.
+
+Direct generation sends the prompt and selected inputs to the provider. AI review also sends rendered frames and can incur additional charges. You can edit, run local checks and export offline without a key.
 
 **Web demo** · Drag to orbit [Aurora Weave](https://tsubunova-demo.h72067341.workers.dev/#weave), or open [Astral Bloom](https://tsubunova-demo.h72067341.workers.dev/#shader) and change the petals. Press **Space** to pause the effect. Click the preview to stop the camera, then drag to frame your shot. Choose **Save** for JSON or **Export → Editable PNG**. Both files reopen in the downloaded editor.
 
