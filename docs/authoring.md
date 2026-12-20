@@ -2,6 +2,8 @@
 
 [Start the editor](../README.md) · [MCP tools](../mcp/README.md) · [Development](../CONTRIBUTING.md)
 
+For shorter task guides, choose [English](guide.md), [日本語](guide.ja.md), [简体中文](guide.zh-CN.md) or [한국어](guide.ko.md).
+
 ## Save a branch or selection
 
 1. Open Pulse Relay, choose **Graph**, select **Crown** and press **Save part**. Crown and its child Arc are selected. For a custom range, mark the layers in **Tracks** and choose **Save part** there.
