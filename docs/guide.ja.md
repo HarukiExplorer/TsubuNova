@@ -6,6 +6,7 @@
 
 さらに詳しい仕様は[制作リファレンス](authoring.md)にあります。このページからリファレンスへのリンクは英語です。
 
+- [技を試し撃ちする](#playtest)
 - [パーツから組み立てる](#parts)
 - [レーザーやビームを狙った位置に向ける](#beams)
 - [レイヤーとカメラを動かす](#motion)
@@ -15,9 +16,26 @@
 - [ゲームに書き出す](#export)
 - [作品を保存・共有する、AIを使う](#share)
 
+<a id="playtest"></a>
+
+## 技を試し撃ちする
+
+**[雷槍を試し撃ち](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**。10種類から技を選び、画面を長押しして狙い、離すと発射します。**ガード**や**地面**も試せます。**この技を編集**でレイヤーと割り当てを引き継げます。SEは初期状態で消音です。
+
+**Space** を長押しし、離すと発射します。発射前に **1・2・3** で命中・ガード・地面を選択。**Esc** で中断します。右ドラッグか回転ボタンを有効にしてドラッグすると、背後から見られます。**自動発射**で最大まで溜めて1回再生します。
+
+ガードの再生区間を `ground` に変えて撃ち比べてみましょう。溜め時間・発光・大きさ・SE音量を調整できます。閉じると試した変更を破棄し、適用後も1回で元に戻せます。自作の技は **トラック → ゲームイベント** で溜め用のループ区間と単発区間を1つ以上追加します。照準を動かすには連動した投射演出が必要です。
+
+![10種類の技を試し撃ち](../web/skills.png)
+
+[雷槍](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance) · [氷晶の矢](https://tsubunova-demo.h72067341.workers.dev/#play-rime-arrow) · [焔星弾](https://tsubunova-demo.h72067341.workers.dev/#play-flare-seed) · [風の刃](https://tsubunova-demo.h72067341.workers.dev/#play-gale-crescent) · [潮騒の鈴](https://tsubunova-demo.h72067341.workers.dev/#play-tide-bell)<br>
+[光晶砲](https://tsubunova-demo.h72067341.workers.dev/#play-prism-rail) · [翠蓮の種](https://tsubunova-demo.h72067341.workers.dev/#play-lotus-bloom) · [岩砕き](https://tsubunova-demo.h72067341.workers.dev/#play-fault-hammer) · [星音環](https://tsubunova-demo.h72067341.workers.dev/#play-echo-ring) · [宵の裂け目](https://tsubunova-demo.h72067341.workers.dev/#play-night-rift)
+
 <a id="parts"></a>
 
 ## パーツから組み立てる
+
+オフラインでは `TsubuNova-Parts.zip` を展開し、`index.ja.html` を開きます。カードを選ぶと編集用のコピーを保存できます。保存したJSONをエディタにドラッグするか、フォルダー内の原本を開いてください。10種類の技は `skills/` に入っています。
 
 3つのパーツが、個別に編集できる5つのレイヤーになります。[月の庭のプロジェクトを入手](../examples/MoonGarden.tsubunova.json)
 

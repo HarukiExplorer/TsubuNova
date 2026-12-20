@@ -33,9 +33,9 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Try in the demo** · [Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam) · [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**In development** · Export a skill to **Unreal Engine, Unity or Godot**. Set a target and call `TriggerSkill("charge")`, `TriggerSkill("release", 0.8)` and `TriggerSkill("hit")` on the same instance. See the package README for each engine. Your game supplies collisions and audio.
+**In development** · **[Fire Thunder Lance](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** or pick one of ten skills. Hold on the stage, aim and release. Try **Guard** and **Ground**, then select **Edit this skill** to keep the layers and event bindings. SE starts muted.
 
-[Build from parts](docs/guide.md#parts) · [Aim a laser or beam](docs/guide.md#beams) · [Animate layers and the camera](docs/guide.md#motion) · [Use images, meshes and shaders](docs/guide.md#art)<br>
+[Try all ten skills](docs/guide.md#playtest) · [Build from parts](docs/guide.md#parts) · [Aim a laser or beam](docs/guide.md#beams) · [Animate layers and the camera](docs/guide.md#motion) · [Use images, meshes and shaders](docs/guide.md#art)<br>
 [Mix sound and share video](docs/guide.md#audio) · [Check quality and performance](docs/guide.md#quality) · [Export to a game](docs/guide.md#export) · [Save, share and use AI](docs/guide.md#share)
 
 With [MCP](mcp/README.md), Codex or Claude can create, preview and export locally using your client’s model. Direct OpenAI, Claude or Gemini requests send selected data to the provider and may incur charges.
@@ -54,6 +54,16 @@ With [MCP](mcp/README.md), Codex or Claude can create, preview and export locall
 **Aurora Weave** · [Editable PNG](examples/AuroraWeave.tsubunova.png) · [Project JSON](examples/AuroraWeave.tsubunova.json) · [Azure Helix example](examples/AzureHelix.tsubunova.json)
 
 Open the original JSON or editable PNG in TsubuNova. Editable PNGs include all layers, even hidden ones.
+
+<details>
+<summary>Try all ten skills</summary>
+
+![Try all ten skills](web/skills.png)
+
+[Thunder Lance](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance) · [Rime Arrow](https://tsubunova-demo.h72067341.workers.dev/#play-rime-arrow) · [Solar Ember](https://tsubunova-demo.h72067341.workers.dev/#play-flare-seed) · [Gale Crescent](https://tsubunova-demo.h72067341.workers.dev/#play-gale-crescent) · [Tide Bell](https://tsubunova-demo.h72067341.workers.dev/#play-tide-bell)<br>
+[Prism Rail](https://tsubunova-demo.h72067341.workers.dev/#play-prism-rail) · [Jade Lotus](https://tsubunova-demo.h72067341.workers.dev/#play-lotus-bloom) · [Fault Hammer](https://tsubunova-demo.h72067341.workers.dev/#play-fault-hammer) · [Echo Ring](https://tsubunova-demo.h72067341.workers.dev/#play-echo-ring) · [Night Rift](https://tsubunova-demo.h72067341.workers.dev/#play-night-rift)
+
+</details>
 
 <details>
 <summary>Editable projects and GIFs</summary>

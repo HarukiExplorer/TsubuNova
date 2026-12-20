@@ -6,6 +6,7 @@
 
 For the full technical reference, see [Authoring in TsubuNova](authoring.md).
 
+- [Playtest a skill](#playtest)
 - [Build from parts](#parts)
 - [Aim a laser or beam](#beams)
 - [Animate layers and the camera](#motion)
@@ -15,9 +16,26 @@ For the full technical reference, see [Authoring in TsubuNova](authoring.md).
 - [Export to a game](#export)
 - [Save, share and use AI](#share)
 
+<a id="playtest"></a>
+
+## Playtest a skill
+
+**[Fire Thunder Lance](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** or pick one of ten skills. Hold on the stage, aim and release. Try **Guard** and **Ground**, then select **Edit this skill** to keep the layers and event bindings. SE starts muted.
+
+**Space** holds a charge. Release it to fire. **1**, **2** and **3** choose the contact before firing. Cancel with **Esc**. To see the shot from behind, drag with the right button or turn on the orbit control and drag. **Demo shot** plays once at full charge.
+
+Try routing **Guard** to `ground` and compare two shots. Adjust the charge time, intensity, size and SE volume. Close to discard the session. Applying is one undo. For your own project, add a looping cue for charging and one or more single-play cues under **Tracks → Game events**. Aim is fixed unless the project has a linked Cast.
+
+![Try all ten skills](../web/skills.png)
+
+[Thunder Lance](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance) · [Rime Arrow](https://tsubunova-demo.h72067341.workers.dev/#play-rime-arrow) · [Solar Ember](https://tsubunova-demo.h72067341.workers.dev/#play-flare-seed) · [Gale Crescent](https://tsubunova-demo.h72067341.workers.dev/#play-gale-crescent) · [Tide Bell](https://tsubunova-demo.h72067341.workers.dev/#play-tide-bell)<br>
+[Prism Rail](https://tsubunova-demo.h72067341.workers.dev/#play-prism-rail) · [Jade Lotus](https://tsubunova-demo.h72067341.workers.dev/#play-lotus-bloom) · [Fault Hammer](https://tsubunova-demo.h72067341.workers.dev/#play-fault-hammer) · [Echo Ring](https://tsubunova-demo.h72067341.workers.dev/#play-echo-ring) · [Night Rift](https://tsubunova-demo.h72067341.workers.dev/#play-night-rift)
+
 <a id="parts"></a>
 
 ## Build from parts
+
+To browse offline, extract `TsubuNova-Parts.zip` and open `index.html`. Choose a card to save an editable copy. Drag the JSON into the editor, or open an original directly from its folder. The ten skill projects are in `skills/`.
 
 *Three parts become five editable layers. [Get the Moon Garden project](../examples/MoonGarden.tsubunova.json).*
 

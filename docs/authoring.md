@@ -137,6 +137,14 @@ Star any built-in or personal part. In **Folders & tags**, select the pencil on 
 
 The library contains 256 parts in 24 categories and 88 combinations. Select **Combinations** in the category menu, then choose **Storm Engine** to load four parts. Move the lightning start time or adjust the size of the central crystal before applying. Each component keeps its own controls. The same part can appear more than once. **Scale** respects the motion's travel limits. **Start** delays the roots of an event chain, preserving child timings. Adding a one-shot can extend the project duration. The normal project limits still apply, including a maximum of 24 layers and 8,192 particles. See the [MCP workflow](../mcp/README.md#combine-local-parts) for local scripting.
 
+### Playtest before export
+
+Open **Playtest 10 skills** in Simple or Full, or link directly to a sample with `#play-thunder-lance`. Pick a shot and hold the pointer over the stage to charge and aim. Release to fire. You can also hold Space over the stage, move the pointer, then release Space. Keys **1**, **2** and **3** select a hit, guard or ground contact before launch. **Esc** interrupts charging or flight. **Demo shot** charges fully and fires once. **SE** is optional. Right-drag to orbit, turn on the orbit tool for touch, or focus the stage and use the arrow keys. Scroll to zoom.
+
+**Event routes** maps each input to a named timeline interval. Try changing Guard to `ground` and fire at the shield again. Turn down **Size** to see how the full-power controls affect even a short tap. The range chooses one contact at the end of the flight for rehearsal. The game decides what actually happened at runtime.
+
+**Edit this skill** replaces the current project with editable layers, sound settings and routes. **Current project** uses a detached copy of your project, including any existing bindings. A project needs at least one looping event for charge and one single-play event for the other inputs. Add more under **Tracks → Game events** to give each input a distinct response. To use the effect without skill controls, select **Tracks → Game events → Remove skill bindings**. All saved markers and layers stay in place. Undo restores the bindings. A complete Cast allows movable targets. Other effects play in place. For each sample, the panel remembers draft edits until it closes. Close without applying to discard all drafts. One undo restores the previous project. Camera moves, test targets, temporary power, guide lines and selected contact stay in the range.
+
 ### Play a skill in a game
 
 Export one of the ten skill projects or a project with its own signal bindings. The package README lists the six routes and includes sample code for the chosen engine. Keep the same effect instance until the shot resolves. A single instance tracks one shot.

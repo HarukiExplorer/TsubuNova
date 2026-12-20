@@ -83,6 +83,12 @@ The first deployment reserves `tsubunova-demo`. Later runs check the site's iden
 
 [The library](web/parts.mjs) composes ordinary project layers from presets and [the collections](web/collections.mjs). Author new curved materials in [patterns.mjs](web/patterns.mjs). Use [recipes](web/recipes.mjs) to combine existing parts with independent transforms. Only use base parts in a recipe. Add labels in all four catalogs. Include an editable example for each new part. Keep its silhouette, motion or material distinct from the rest of the collection. Run `npm run docs:parts` after changing presets or parts to regenerate both the preset strip and the parts atlas and `npm run verify:parts` to check each item at its catalog time from six directions and at the editor's sampled times. The same command checks every combination for jumps, loop seams and cropping with the editor's quality checks. The detailed measurements are saved to `.build/part-views.json`.
 
+### Playable skill examples
+
+Start with an original project in **Playtest**. Apply the sample, edit the layers and save a copy. Include a stable lowercase effect ID, an English description, charge duration and a short sequence of inputs in your PR. Use only artwork and audio you can redistribute under the project terms. Leave out private audio references, unpublished layers and provider settings. Do not add promotional clips.
+
+For built-in examples, keep the six event routes editable. Put timing and sound in [the profiles](web/skill-styles.mjs), surfaces in [the shader set](web/skill-surfaces.mjs) and reactions in [the impact layers](web/skill-impact.mjs). Check a tap, a full charge, cancellation and all three contacts from the front, side and above. Test with sound off first. Add translated titles and descriptions, then run `node --test test/skill.test.mjs test/playtest.test.mjs` and `npm run docs:parts -- --skills-only`. The offline Parts download uses the same projects and portraits. Keep its ordinary parts list separate from the skills list.
+
 ### Generated files
 
 - `npm run build` needs Clang with the WebAssembly linker. Set `CXX` to a suitable `clang++` executable if automatic discovery fails. The build synchronizes spatial, [surface](core/surface.inc) and animation sources, derives GLSL and Unreal shader fragments from the Unity includes, and compiles both Wasm kernels.

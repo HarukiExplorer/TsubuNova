@@ -6,6 +6,7 @@
 
 자세한 사양은 [제작 참고서](authoring.md)를 확인하세요. 이 페이지에서 참고서로 이어지는 링크는 영어로 제공됩니다.
 
+- [스킬 테스트하기](#playtest)
 - [파츠로 효과 만들기](#parts)
 - [레이저와 빔 조준하기](#beams)
 - [레이어와 카메라 움직이기](#motion)
@@ -15,9 +16,26 @@
 - [게임으로 내보내기](#export)
 - [저장, 공유 및 AI 활용하기](#share)
 
+<a id="playtest"></a>
+
+## 스킬 테스트하기
+
+**[뇌창을 발사해 보세요](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**. 스킬 10개 중 하나를 선택하고 화면을 길게 눌러 조준한 뒤 놓으세요. 방어와 지면 충돌을 시험하고 **스킬 편집**으로 레이어와 이벤트 연결을 가져올 수 있습니다. 효과음은 기본 음소거입니다.
+
+**스페이스바**를 길게 눌렀다 놓으면 발사합니다. 발사 전 **1, 2, 3**으로 명중, 방어, 지면을 선택하세요. **Esc**로 중단합니다. 마우스 오른쪽 버튼으로 드래그하거나 회전 버튼을 켜고 드래그하면 뒤에서도 볼 수 있습니다. **자동 발사**로 완전히 충전한 뒤 한 번 재생합니다.
+
+방어를 `ground`에 연결해 두 번 발사해 비교하세요. 충전 시간, 밝기, 크기, 효과음 볼륨을 조정할 수 있습니다. 창을 닫으면 변경 사항이 사라지며 적용 후에는 한 번에 취소할 수 있습니다. 내 작품에는 **트랙 → 게임 이벤트**에서 충전용 반복 구간 한 개와 단발 구간 한 개 이상을 추가하세요. 조준점을 움직이려면 투사체가 연결되어야 합니다.
+
+![스킬 10종 체험하기](../web/skills.png)
+
+[뇌창](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance) · [빙정 화살](https://tsubunova-demo.h72067341.workers.dev/#play-rime-arrow) · [태양 불씨](https://tsubunova-demo.h72067341.workers.dev/#play-flare-seed) · [바람 칼날](https://tsubunova-demo.h72067341.workers.dev/#play-gale-crescent) · [파도 방울](https://tsubunova-demo.h72067341.workers.dev/#play-tide-bell)<br>
+[프리즘 레일](https://tsubunova-demo.h72067341.workers.dev/#play-prism-rail) · [비취 연꽃](https://tsubunova-demo.h72067341.workers.dev/#play-lotus-bloom) · [단층 망치](https://tsubunova-demo.h72067341.workers.dev/#play-fault-hammer) · [별의 울림](https://tsubunova-demo.h72067341.workers.dev/#play-echo-ring) · [밤의 균열](https://tsubunova-demo.h72067341.workers.dev/#play-night-rift)
+
 <a id="parts"></a>
 
 ## 파츠로 효과 만들기
+
+오프라인에서 보려면 `TsubuNova-Parts.zip`의 압축을 풀고 `index.ko.html`을 여세요. 카드를 선택해 편집할 사본을 저장한 뒤 JSON 파일을 편집기로 끌어 놓으세요. 폴더의 원본 파일을 바로 열 수도 있습니다. 스킬 10개는 `skills/`에 있습니다.
 
 파츠 3개가 개별 편집이 가능한 레이어 5개로 펼쳐집니다. [달의 정원 프로젝트 받기](../examples/MoonGarden.tsubunova.json)
 
