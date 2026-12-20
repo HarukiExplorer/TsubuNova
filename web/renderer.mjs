@@ -3,6 +3,7 @@ import {readMesh} from './geometry.mjs';
 import {tr} from './i18n.mjs';
 import {shaderPlan,shaderKey,interpreter} from './shader.mjs';
 import {volumetric,portableField,browserSolver} from './volume.mjs';
+import {poseValues,layerSpace} from './pose.mjs';
 import {phase,curve,timeline,keyArgs,travelValues} from './timing.mjs';
 import {lightValues} from './lighting.mjs';
 import {colliderData} from './colliders.mjs';
@@ -59,6 +60,9 @@ function createDrawOrder() {
 export function createKernel(module) {
   const order=createDrawOrder();
   const {exports:core}=new WebAssembly.Instance(module,{env:{tsubunovaSin:Math.sin,tsubunovaCos:Math.cos}});
+  // Run static initializers once. Without an explicit entry, wasm-ld can
+  // insert calls before every export, resetting fields between setters.
+  core.__wasm_call_ctors();
   const data = new Float32Array(core.memory.buffer,core.buffer());
   let programs=[],shaders=[],materials=[],lod,compact=false;
   return {
@@ -76,6 +80,7 @@ export function createKernel(module) {
         if(l.enabled&&l.motion==='volume'&&l.shader) materials.push({index,l,run:interpreter(plan.materials.get(l.shader),core)});
         core.addLayer(...fields(l,plan.slots.get(shaderKey(l)),project.look));
         if(l.travel) core.setTravel(...travelValues(l.travel));
+        if(l.pose) core.setPose(...poseValues(l.pose));
         if(l.texture) {
           const pixels=readTexture(l.texture);
           const offset=core.setTexture();
@@ -130,9 +135,15 @@ function applyMaterial({index,l,run},core,gas,time) {
   if(start===end) return;
   const t=Math.max(0,Math.min(1,phase(l,time))),d=1-t;
   const ox=d*l.radius,oz=d*l.height+l.offset-.5*l.gravity*l.life*l.life*t*d;
+  const space=l.pose?layerSpace(l):null;
   for(let j=start;j<end;j+=12) {
-    const rgba=run((gas[j]-ox)/l.size,gas[j+1]/l.size,t,1,
-      gas[j+4],gas[j+5],gas[j+6],(gas[j+2]-oz)/l.size,gas[j+11],gas[j+7]);
+    let x=gas[j],y=gas[j+1],z=gas[j+2];
+    if(space) {
+      [x,y,z]=space.local([x,y,z]);
+      z+=l.offset;
+    }
+    const rgba=run((x-ox)/l.size,y/l.size,t,1,
+      gas[j+4],gas[j+5],gas[j+6],(z-oz)/l.size,gas[j+11],gas[j+7]);
     for(let k=0;k<3;k++) gas[j+4+k]=Math.min(2,rgba[k]);
     gas[j+7]*=rgba[3];
   }

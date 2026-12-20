@@ -130,6 +130,23 @@ internal static class RuntimeLimits {
             Active=true;AimedArc=false;From=new V(x,y,z);To=new V(tx,ty,tz);Lift=lift;
         }
     }
+    internal struct LayerPose {
+        public bool Active;
+        public V Center,X,Y,Z;
+        public float Scale;
+        public LayerPose(float x,float y,float z,float scale,float ax,float ay,float az,
+                         float bx,float by,float bz,float cx,float cy,float cz) {
+            Active=true;Scale=scale;Center=new V(x,y,z);
+            X=new V(ax,ay,az);Y=new V(bx,by,bz);Z=new V(cx,cy,cz);
+        }
+        public V Local(V d) {return new V(d.Dot(X),d.Dot(Y),d.Dot(Z));}
+        public V World(V p,float offset) {
+            p.Z-=offset;
+            p=Center+(X*p.X+Y*p.Y+Z*p.Z)*Scale;
+            p.Z+=offset;
+            return p;
+        }
+    }
     internal struct Layer
     {
         public int Path, Sprite, Count;
@@ -142,6 +159,7 @@ internal static class RuntimeLimits {
         public int MeshSize, MeshFaces;
         public byte[] Texture;
         public Travel Route;
+        public LayerPose Pose;
         public ForceField Forces;
         public LightRig Lights;
         public int QuadCount {
@@ -225,10 +243,11 @@ internal static class RuntimeLimits {
         public Layer(int motion,int sprite,int count,float r,float g,float b,float r2,float g2,float b2,
             float size,float glow,float life,float radius,float height,float turns,float spread,float trail,float gravity,float offset,float delay,float linger,float detail,float obstacle,
             float depth,int profile,Key[] keys=null,ForceField forces=default(ForceField),LightRig lights=default(LightRig),
-            float[] meshPoints=null,int[] meshIndices=null,byte[] texture=null,Travel route=default(Travel))
+            float[] meshPoints=null,int[] meshIndices=null,byte[] texture=null,Travel route=default(Travel),
+            LayerPose pose=default(LayerPose))
         {
             Forces=forces;Lights=lights;
-            Texture=texture;Route=route;
+            Texture=texture;Route=route;Pose=pose;
             MeshPoints=meshPoints;MeshIndices=meshIndices;
             MeshSize=meshPoints==null?0:meshPoints.Length/3;
             MeshFaces=meshIndices==null?0:meshIndices.Length/3;
@@ -319,11 +338,14 @@ internal static class RuntimeLimits {
         public Layer Bind(Layer l,CastBinding binding)
         {
             if(aimBeam&&l.Path==MotionId.Beam) {
+                if(l.Pose.Active) l.Size*=l.Pose.Scale;
+                l.Pose=default(LayerPose);
                 l.Offset=pivot;
                 l.Route=new Travel {Active=true,From=launch};
                 return l;
             }
             if(!aim||binding==CastBinding.Fixed) return l;
+            l.Pose=default(LayerPose);
             if(binding!=CastBinding.Trail) {
                 l.Route.From=launch;
                 l.Route.To=binding==CastBinding.Origin?launch:new V();
@@ -1007,12 +1029,14 @@ internal static class RuntimeLimits {
     // END GENERATED SURFACES
 
         [ThreadStatic] static V[] forcePoints;
-        public static void Sample(Clip clip,float time,V right,V up,Vertex[] vertices,Spatial[] states=null,bool baked=false,float lod=0f,Placement placement=default(Placement))
+        public static void Sample(Clip clip,float time,V cameraRight,V cameraUp,Vertex[] vertices,Spatial[] states=null,bool baked=false,float lod=0f,Placement placement=default(Placement))
         {
             int n=0;
             for(int k=0;k<clip.Layers.Length;k++)
             {
                 Layer l=placement.Bind(clip.Layers[k],clip.Binding(k));
+                V right=l.Pose.Active?l.Pose.Local(cameraRight):cameraRight;
+                V up=l.Pose.Active?l.Pose.Local(cameraUp):cameraUp;
                 uint seed=clip.Seed+(uint)k*1000003u;
                 if(l.Path==MotionId.Rock||l.Path==MotionId.Volume||l.Path==MotionId.Debris) {
                     if(baked&&l.Path==MotionId.Volume&&l.Sprite!=ShapeId.Spark) {Array.Clear(vertices,n,l.Count*4);n+=l.Count*4;continue;}
@@ -1163,6 +1187,12 @@ internal static class RuntimeLimits {
                     for(int i=first;i<end;i+=4)
                         if(vertices[i].Energy!=0f)
                             for(int j=i;j<i+4;j++) vertices[j].Position+=move;
+                }
+                if(layer.Pose.Active) {
+                    for(int i=first;i<end;i+=4) {
+                        if(vertices[i].Energy==0f&&vertices[i+1].Energy==0f&&vertices[i+2].Energy==0f&&vertices[i+3].Energy==0f) continue;
+                        for(int j=i;j<i+4;j++) vertices[j].Position=layer.Pose.World(vertices[j].Position,layer.Offset);
+                    }
                 }
                 first=end;
             }

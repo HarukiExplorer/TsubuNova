@@ -84,6 +84,13 @@ static float Abs(float v){return v<0.f?-v:v;}
 static int Path(Layer l){return static_cast<int>(l.Path);}
 static int Mode(Layer l){return static_cast<int>(l.Sprite);}
 bool valid=false;
+template<class Sink> void Render(Layer l,U32 seed,float time,V right,V up,Sink emit) {
+  if(!l.Pose.Active) {Draw(l,seed,time,right,up,emit);return;}
+  Draw(l,seed,time,l.Pose.Local(right),l.Pose.Local(up),[&](Vertex a,Vertex b,Vertex c,Vertex d){
+    PlaceQuad(l,a,b,c,d);
+    emit(a,b,c,d);
+  });
+}
 `;
     const managed=`using System;
 using U32=System.UInt32;
@@ -113,7 +120,7 @@ public int Render(Layer l,U32 seed,float time,V right,V up,Vertex[] vertices,int
 `;
     const code=resolveNames(src,cs).replace('ANIMATE_LAYER',cs?'l=l.Animated(ref time);':'l=l.Animated(time);').replace('RENDER_SIGNATURE',cs?
       'void Draw(Layer l,U32 seed,float time,V right,V up)':
-      'template<class Sink> void Render(Layer l,U32 seed,float time,V right,V up,Sink Emit)');
+      'template<class Sink> void Draw(Layer l,U32 seed,float time,V right,V up,Sink Emit)');
     writeFileSync(cs?'unity/TsubuNovaSpatial.cs':'unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaSpatial.h',
       banner+(cs?managed:cpp)+arrays+'\n'+code+(cs?'\n}\n}\n':'\n};\n}\n'));
   }

@@ -1,5 +1,6 @@
 // The editor worker and MCP use the same deterministic 48 kHz renderer.
 // Sources are dry and the room is shared. No codecs, network or file IO here.
+import {layerSpace} from './pose.mjs';
 import {trimmedSource} from './clip.mjs';
 import {voiceProcessor} from './tone.mjs';
 import {sampleRate as rate} from './foley.mjs';
@@ -17,13 +18,15 @@ const locations=[
 
 // Power-normalized panning. The stereo fold keeps the centre in phase.
 // In speaker layouts the fourth channel is a low-pass send only.
-function levels(out,cue,l,now,cam,span) {
+function levels(out,cue,l,now,cam,span,space) {
   const t=clamp((now-cue.start)/(cue.end-cue.start));
   const [x,y,z]=positionAt(l,now);
   const orbit=l.motion==='orbit'||l.motion==='vortex';
   const angle=t*2*Math.PI*l.turns+.43;
-  const px=x+(orbit?l.radius*.68*Math.cos(angle):0);
-  const py=y+(orbit?l.radius*.68*Math.sin(angle):0);
+  let px=x+(orbit?l.radius*.68*Math.cos(angle):0);
+  let py=y+(orbit?l.radius*.68*Math.sin(angle):0);
+  let pz=(l.offset??0)+z+l.height*t;
+  if(space) [px,py,pz]=space.world([px,py,z+l.height*t]);
   const u=cam.move?movieView(cam.move,now).yaw:(cam.yaw??0);
   const pan=clamp(cue.pan+(px*Math.cos(u)+py*Math.sin(u))*2/span+cue.sweep*t,-1,1);
   if(out.length===2) {
@@ -31,7 +34,7 @@ function levels(out,cue,l,now,cam,span) {
   }
   const distance=(px*Math.sin(u)-py*Math.cos(u))/span;
   const front=clamp(.68+distance*2-(cue.sweep?Math.abs(cue.sweep)*t:0),-1,1);
-  const up=clamp(((l.offset??0)-(cam.focus??0)+z+l.height*t)*2/span+
+  const up=clamp((pz-(cam.focus??0))*2/span+
     (l.motion==='bolt'||l.motion==='rain'?.78*(1-t):.14));
   const azimuth=pan*1.48;
   let sum=0;
@@ -61,12 +64,13 @@ function voice(bus,send,source,l,cue,cam,span) {
   const fade=Math.min(frames(cue.loop?.105:.047),duration*.32);
   const prev=new Float32Array(bus.length),next=prev.slice();
   const step=128;
-  levels(prev,cue,l,cue.start,cam,span);
+  const space=l.pose?layerSpace(l):null;
+  levels(prev,cue,l,cue.start,cam,span,space);
   let pos=start+elapsed*cue.rate;
   if(cue.loop&&pos>=length) pos=xfade+(pos-xfade)%(length-xfade);
   for(let i=0;i<duration;i+=step) {
     const end=Math.min(duration,i+step);
-    levels(next,cue,l,cue.start+end/rate,cam,span);
+    levels(next,cue,l,cue.start+end/rate,cam,span,space);
     for(let j=i;j<end;j++,pos+=cue.rate) {
       if(pos>=length) pos-=length-xfade;
       const index=Math.floor(pos),b=index+1===length?0:index+1;

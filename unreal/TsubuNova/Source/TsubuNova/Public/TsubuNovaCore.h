@@ -111,6 +111,20 @@ struct Travel {
     bool AimedArc=false;
     Vec Outgoing{},Incoming{};
 };
+struct LayerPose {
+    bool Active=false;
+    Vec Center{};
+    float Scale=1.f;
+    Vec X{},Y{},Z{};
+    Vec Local(Vec D) const { return {D.Dot(X),D.Dot(Y),D.Dot(Z)}; }
+    Vec Vector(Vec D) const { return (X*D.X+Y*D.Y+Z*D.Z)*Scale; }
+    Vec World(Vec P,float Offset) const {
+        P.Z-=Offset;
+        P=Center+Vector(P);
+        P.Z+=Offset;
+        return P;
+    }
+};
 struct Layer {
     Motion Path;
     Shape Sprite;
@@ -130,6 +144,7 @@ struct Layer {
     int MeshSize=0, MeshFaces=0;
     const unsigned char* Texture=nullptr;
     Travel Route{};
+    LayerPose Pose{};
     // BEGIN GENERATED ANIMATION
     // Normalized layer clock. End keys hold; a key's easing controls its
     // outgoing segment. Playback time is warped without changing the seed.
@@ -218,11 +233,15 @@ struct Placement {
         // Only a standalone beam spans origin to target. Beams attached
         // to a Cast impact stay in the impact's local coordinate system.
         if(AimBeam&&L.Path==Motion::Beam) {
+            if(L.Pose.Active) L.Size*=L.Pose.Scale;
+            L.Pose={};
             L.Offset=Pivot;
             L.Route={true,Launch,Vec{},0.f};
             return L;
         }
         if(!Aim||Binding==CastBinding::Fixed) return L;
+        // A targeted emitter is attached to the game instance.
+        L.Pose={};
         if(Binding!=CastBinding::Trail) {
             L.Route.From=Launch;
             L.Route.To=Binding==CastBinding::Origin?Launch:Vec{};
@@ -246,6 +265,12 @@ struct Vertex {
     Vec Color;
     float Energy, Style;
 };
+inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
+    if(!L.Pose.Active) return;
+    if(A.Energy==0.f&&B.Energy==0.f&&C.Energy==0.f&&D.Energy==0.f) return;
+    A.Position=L.Pose.World(A.Position,L.Offset); B.Position=L.Pose.World(B.Position,L.Offset);
+    C.Position=L.Pose.World(C.Position,L.Offset); D.Position=L.Pose.World(D.Position,L.Offset);
+}
     // BEGIN GENERATED SURFACES
     // Two hemispheres use the same disc chart. The petals profile folds each
     // chart from its root, so a single azimuth can have several depths. There
@@ -881,6 +906,7 @@ inline Vec Side(Vec Delta, View Camera) {
 // U spans the width. V is [-1,1] for billboards or [0,1] for the whole ribbon.
 template<class Sink>
 inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, Sink&& Draw, float Lod=0.f) {
+    if(source.Pose.Active) Camera={source.Pose.Local(Camera.Right),source.Pose.Local(Camera.Up)};
     const bool Translate=source.Route.Active && source.Path!=Motion::Beam;
     const Vec Move=Translate?source.Translation(Time):Vec{};
     auto Emit=[&](Vertex A,Vertex B,Vertex C,Vertex D) {
@@ -888,6 +914,7 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
             A.Position=A.Position+Move; B.Position=B.Position+Move;
             C.Position=C.Position+Move; D.Position=D.Position+Move;
         }
+        PlaceQuad(source,A,B,C,D);
         Draw(A,B,C,D);
     };
     const float TimeBeforeKeys=Time;

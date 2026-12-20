@@ -27,7 +27,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync('unreal/TsubuNova/Source/TsubuNovaEditor/Private/TsubuNovaSlice.inl',
     '// Generated from unity/TsubuNovaSlice.cginc\n'+slice.split('\n').map(l=>JSON.stringify(l+'\n')+',').join('\n')+'\n');
   for(const hd of [false,true]) compile([...(hd?['-DTSUBUNOVA_HD_BAKE']:[]),'--target=wasm32','-mbulk-memory','-nostdlib','-fno-exceptions','-fno-rtti','core/preview.cpp',
-    '-Wl,--no-entry,--allow-undefined,--export=noise,--export=cloud,--export=shade,--export=buffer,--export=batches,--export=batchCount,--export=canInstance,--export=clearLayers,--export=addLayer,--export=setMesh,--export=setTexture,--export=setTravel,--export=setForces,--export=setCollider,--export=setLights,--export=addKey,--export=gasBuffer,--export=gasCount,--export=gasEnd,--export=lodCount,--export=frame,--export=volumeSize,--export=volumeSettings,--export=volumeField,--export=volumeDepth,--export=volumeNoise,--export=solveVolume,--export=rayRow',
+    '-Wl,--no-entry,--export=__wasm_call_ctors,--allow-undefined,--export=noise,--export=cloud,--export=shade,--export=buffer,--export=batches,--export=batchCount,--export=canInstance,--export=clearLayers,--export=addLayer,--export=setMesh,--export=setTexture,--export=setTravel,--export=setPose,--export=setForces,--export=setCollider,--export=setLights,--export=addKey,--export=gasBuffer,--export=gasCount,--export=gasEnd,--export=lodCount,--export=frame,--export=volumeSize,--export=volumeSettings,--export=volumeField,--export=volumeDepth,--export=volumeNoise,--export=solveVolume,--export=rayRow',
     '-o',hd?'web/tsubunova-hd.wasm':'web/tsubunova.wasm']);
   console.log('Built web/tsubunova.wasm');
 }

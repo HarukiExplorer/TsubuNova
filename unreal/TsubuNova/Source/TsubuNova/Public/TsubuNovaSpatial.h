@@ -12,6 +12,13 @@ static float Abs(float v){return v<0.f?-v:v;}
 static int Path(Layer l){return static_cast<int>(l.Path);}
 static int Mode(Layer l){return static_cast<int>(l.Sprite);}
 bool valid=false;
+template<class Sink> void Render(Layer l,U32 seed,float time,V right,V up,Sink emit) {
+  if(!l.Pose.Active) {Draw(l,seed,time,right,up,emit);return;}
+  Draw(l,seed,time,l.Pose.Local(right),l.Pose.Local(up),[&](Vertex a,Vertex b,Vertex c,Vertex d){
+    PlaceQuad(l,a,b,c,d);
+    emit(a,b,c,d);
+  });
+}
 V pos[2048];
 V prev[2048];
 V velocity[2048];
@@ -263,7 +270,7 @@ static float SurfaceLight(LightRig rig,V normal,V eye,V point,float time) {
     }
     return Clamp01(brightness/(0.84f+brightness*0.68f))*0.99f;
 }
-template<class Sink> void Render(Layer l,U32 seed,float time,V right,V up,Sink Emit) {
+template<class Sink> void Draw(Layer l,U32 seed,float time,V right,V up,Sink Emit) {
     float sceneTime=time;
     float rawT=Clamp01((time-l.Delay)/l.Life);
     l=l.Animated(time);
