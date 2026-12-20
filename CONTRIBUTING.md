@@ -10,7 +10,7 @@ The repository owner can merge their own pull requests once the checks pass. Eve
 
 Dependabot checks npm and GitHub Actions weekly. Keep actions pinned to a verified full commit SHA with a release comment. The editor ships a bundled MCP server. If an npm update changes its contents, run `npm ci --ignore-scripts` and `npm run build:mcp`, then include the updated `mcp/sdk.mjs` and `mcp/THIRD-PARTY.txt` in the same PR. CI checks both generated files against the lockfile.
 
-For each update, revise [English](README.md), [日本語](docs/README.ja.md), [简体中文](docs/README.zh-CN.md) and [한국어](docs/README.ko.md) in the same PR. Explain what a player or artist can do, give a short example and mention limitations. Match the labels in each interface. Use the same downloads, examples and artwork across languages. Keep promotional videos and production files outside this repository and its releases.
+For each update, revise [English](README.md), [日本語](docs/README.ja.md), [简体中文](docs/README.zh-CN.md) and [한국어](docs/README.ko.md) in the same PR. Explain what a player or artist can do, give a short example and mention limitations. Keep the quick starts short. Link to a task in the [English](docs/guide.md), [Japanese](docs/guide.ja.md), [Simplified Chinese](docs/guide.zh-CN.md) and [Korean](docs/guide.ko.md) guides for detailed instructions. Keep the same section IDs across languages. Match the labels in each interface. Use the same downloads, examples and artwork across languages. Keep promotional videos and production files outside this repository and its releases.
 
 ## Development setup
 
@@ -127,7 +127,7 @@ Edit [English](web/locales/en.mjs), [Japanese](web/locales/ja.mjs), [Simplified 
 
 ## Release cadence
 
-Use small commits and reviewable feature PRs. Group related improvements into one release. Keep the current release number during development and describe the changes for main in all four READMEs. After the combined checks, update the version and the release highlights once in a dedicated PR. An urgent fix may warrant its own release.
+Summarize changes for users under **Unreleased** in the [changelog](CHANGELOG.md). When preparing a release, move those notes under its version heading and add the release date in UTC. Use small commits and reviewable feature PRs. Group related improvements into one release. Keep the current release number during development and describe the changes for main in all four READMEs. After the combined checks, update the version and the release highlights once in a dedicated PR. An urgent fix may warrant its own release.
 
 Project, view, card, portable project, pack, game manifest and runtime formats are versioned independently of application releases. Preserve existing payloads and IDs on read. When a format changes, add a compatibility test with a previous export and a rejection test for unsupported data.
 
