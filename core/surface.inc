@@ -62,12 +62,13 @@
 
     static Vertex SurfacePoint(V center,V axisX,V axisY,V axisZ,V tint,
             float energy,float style,int profile,float depth,float phase,float spin,
-            float side,int sector,int ring,bool shader,int sectors,int rings,float morph) {
+            float side,int sector,int ring,bool shader,int sectors,int rings,float morph,V eye,bool facing) {
         float uGrid=sector-(sector%2)*morph;
         float vGrid=ring-(ring%2)*morph;
         float a=sector==sectors?0.0f:Tau*uGrid/sectors;
         float f=vGrid/rings;
         float h,r,uv,angle=a+spin;
+        float radial=0.0f,tangent=0.0f,axial=0.0f;
         if(profile==ProfileId.Petals) {
             float wave=Cos(3.0f*(a+0.50f*f)+phase+0.18f*Sin(6.0f*f+phase)+side*0.58f);
             float tilt=depth*(0.55f+0.62f*wave+0.06f*f)*(0.23f+0.77f*Fade(f*3.4f));
@@ -75,10 +76,29 @@
             h=side*f*Sin(tilt);
             r=f*Cos(tilt);
             angle+=side*(0.04f+0.22f*f);
+            if(facing) {
+                // Analytic tangents of the folded sheet in the radial,
+                // angular and axial basis. Divide the angle derivative by
+                // f before crossing so it stays defined at the center.
+                float bend=6.0f*f+phase;
+                float dw=-Sin(3.0f*(a+0.50f*f)+phase+0.18f*Sin(bend)+side*0.58f);
+                float ramp=0.23f+0.77f*Fade(f*3.4f);
+                float k=f*3.4f;
+                float slope=k>=1.0f?0.0f:0.77f*3.4f*6.0f*k*(1.0f-k);
+                float phiA=side*depth*1.86f*dw*ramp;
+                float phiF=side*depth*((0.62f*dw*(1.5f+1.08f*Cos(bend))+0.06f)*ramp
+                             +(0.55f+0.62f*wave+0.06f*f)*slope);
+                float twist=f*(phiF-side*0.22f*phiA);
+                float c=Cos(tilt),s=side*Sin(tilt);
+                radial=-c*(s+twist*c);
+                tangent=-phiA;
+                axial=c*(c-twist*s);
+            }
         } else {
             float latitude=Tau*0.25f*f;
             uv=r=ring==rings?1.0f:Sin(latitude);
             h=ring==rings?0.0f:side*depth*Cos(latitude);
+            if(facing) {radial=r*depth;axial=ring==rings?0.0f:side*Cos(latitude);}
         }
         // A pressure wave rolls out in three dimensions. Displace both
         // halves together to keep a continuous equator at the shock front.
@@ -88,6 +108,14 @@
         // Red carries signed depth in [0,1] on the same channel as a rock's
         // local Z. Blue carries the animated tint blend. Wave uses normal RGB.
         if(shader) tint.X=0.5f+0.25f*h;
+        if(facing) {
+            // Keep the signed dot until after raster interpolation. Taking
+            // the absolute value here would split the rim at the silhouette.
+            float ca=Cos(angle),sa=Sin(angle);
+            V normal=axisX*(ca*radial-sa*tangent)+axisY*(sa*radial+ca*tangent)+axisZ*axial;
+            float nn=normal.Dot(normal);
+            tint.Y=nn>0.00000001f?0.5f+0.5f*normal.Dot(eye)/Root(nn):1.0f;
+        }
         float u=uv*Cos(a),v=uv*Sin(a);
         if(!shader&&style>=14.0f) {
             // The legacy veil shader reads a skewed ellipse. Undo that
@@ -115,11 +143,11 @@
         }
         for(int side=-1;side<=1;side+=2) {
             for(int sector=0;sector<sectors;sector++) {
-                Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader,sectors,rings,morph);
+                Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader,sectors,rings,morph,eye,facing);
                 Vertex b=a;
                 for(int ring=1;ring<=rings;ring++) {
-                    Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader,sectors,rings,morph);
-                    Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader,sectors,rings,morph);
+                    Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader,sectors,rings,morph,eye,facing);
+                    Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader,sectors,rings,morph,eye,facing);
                     EMIT_SURFACE
                     a=d;b=c;
                 }

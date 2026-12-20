@@ -47,6 +47,7 @@ constexpr int SurfaceRings = 12;
 constexpr int TextureSteps = 64;
 constexpr int ShaderSlots = 32;
 constexpr int RockShaderBase = 128;
+constexpr int FacingFlag = 256;
 constexpr int ProfileStride = 4;
 constexpr int MediumSectors = 72;
 constexpr int MediumRings = 12;
@@ -343,12 +344,13 @@ inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
 
     inline Vertex SurfacePoint(Vec center,Vec axisX,Vec axisY,Vec axisZ,Vec tint,
             float energy,float style,int profile,float depth,float phase,float spin,
-            float side,int sector,int ring,bool shader,int sectors,int rings,float morph) {
+            float side,int sector,int ring,bool shader,int sectors,int rings,float morph,Vec eye,bool facing) {
         float uGrid=sector-(sector%2)*morph;
         float vGrid=ring-(ring%2)*morph;
         float a=sector==sectors?0.0f:Tau*uGrid/sectors;
         float f=vGrid/rings;
         float h,r,uv,angle=a+spin;
+        float radial=0.0f,tangent=0.0f,axial=0.0f;
         if(profile==ProfileId::Petals) {
             float wave=Cos(3.0f*(a+0.50f*f)+phase+0.18f*Sin(6.0f*f+phase)+side*0.58f);
             float tilt=depth*(0.55f+0.62f*wave+0.06f*f)*(0.23f+0.77f*Fade(f*3.4f));
@@ -356,10 +358,29 @@ inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
             h=side*f*Sin(tilt);
             r=f*Cos(tilt);
             angle+=side*(0.04f+0.22f*f);
+            if(facing) {
+                // Analytic tangents of the folded sheet in the radial,
+                // angular and axial basis. Divide the angle derivative by
+                // f before crossing so it stays defined at the center.
+                float bend=6.0f*f+phase;
+                float dw=-Sin(3.0f*(a+0.50f*f)+phase+0.18f*Sin(bend)+side*0.58f);
+                float ramp=0.23f+0.77f*Fade(f*3.4f);
+                float k=f*3.4f;
+                float slope=k>=1.0f?0.0f:0.77f*3.4f*6.0f*k*(1.0f-k);
+                float phiA=side*depth*1.86f*dw*ramp;
+                float phiF=side*depth*((0.62f*dw*(1.5f+1.08f*Cos(bend))+0.06f)*ramp
+                             +(0.55f+0.62f*wave+0.06f*f)*slope);
+                float twist=f*(phiF-side*0.22f*phiA);
+                float c=Cos(tilt),s=side*Sin(tilt);
+                radial=-c*(s+twist*c);
+                tangent=-phiA;
+                axial=c*(c-twist*s);
+            }
         } else {
             float latitude=Tau*0.25f*f;
             uv=r=ring==rings?1.0f:Sin(latitude);
             h=ring==rings?0.0f:side*depth*Cos(latitude);
+            if(facing) {radial=r*depth;axial=ring==rings?0.0f:side*Cos(latitude);}
         }
         // A pressure wave rolls out in three dimensions. Displace both
         // halves together to keep a continuous equator at the shock front.
@@ -369,6 +390,14 @@ inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
         // Red carries signed depth in [0,1] on the same channel as a rock's
         // local Z. Blue carries the animated tint blend. Wave uses normal RGB.
         if(shader) tint.X=0.5f+0.25f*h;
+        if(facing) {
+            // Keep the signed dot until after raster interpolation. Taking
+            // the absolute value here would split the rim at the silhouette.
+            float ca=Cos(angle),sa=Sin(angle);
+            Vec normal=axisX*(ca*radial-sa*tangent)+axisY*(sa*radial+ca*tangent)+axisZ*axial;
+            float nn=normal.Dot(normal);
+            tint.Y=nn>0.00000001f?0.5f+0.5f*normal.Dot(eye)/Root(nn):1.0f;
+        }
         float u=uv*Cos(a),v=uv*Sin(a);
         if(!shader&&style>=14.0f) {
             // The legacy veil shader reads a skewed ellipse. Undo that
@@ -381,7 +410,7 @@ inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
     }
 
     template<class Sink> inline void SurfaceMesh(Vec center,Vec axisX,Vec axisY,Vec axisZ,Vec tint,float energy,float style,
-            int profile,float depth,float phase,float spin,bool shader,float lod,Sink& Emit) {
+            int profile,float depth,float phase,float spin,bool shader,float lod,Vec eye,bool facing,Sink& Emit) {
         int grid=profile/ProfileStride;
         int sectors=SectorsFor(grid),rings=RingsFor(grid);
         int allocated=2*sectors*rings;
@@ -397,11 +426,11 @@ inline void PlaceQuad(const Layer& L,Vertex& A,Vertex& B,Vertex& C,Vertex& D) {
         }
         for(int side=-1;side<=1;side+=2) {
             for(int sector=0;sector<sectors;sector++) {
-                Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader,sectors,rings,morph);
+                Vertex a=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,0,shader,sectors,rings,morph,eye,facing);
                 Vertex b=a;
                 for(int ring=1;ring<=rings;ring++) {
-                    Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader,sectors,rings,morph);
-                    Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader,sectors,rings,morph);
+                    Vertex d=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector,ring,shader,sectors,rings,morph,eye,facing);
+                    Vertex c=SurfacePoint(center,axisX,axisY,axisZ,tint,energy,style,profile,depth,phase,spin,side,sector+1,ring,shader,sectors,rings,morph,eye,facing);
                     Emit(a,b,c,d);
                     a=d;b=c;
                 }
@@ -1049,7 +1078,9 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
     if (Custom || Horizon || Wave || Ground) {
         const float D = 1.f-Clock;
         const float R = L.Radius*(Custom ? 1.f : Horizon ? 3.95f*Mass : Ground ? .52f+.48f*Fade(Clock*6.f) : 1.12f*(1.f-D*D*D));
-        const int Mount=Custom?static_cast<int>(L.Sprite)/ShaderSlots:0;
+        const bool Facing=Custom && (static_cast<int>(L.Sprite)&FacingFlag)!=0;
+        const int Mount=Custom?(static_cast<int>(L.Sprite)%FacingFlag)/ShaderSlots:0;
+        const Vec Eye=Facing?BeamCross(Camera.Right,Camera.Up):Vec{};
         Vec X{R,0,0}, Y{0,0,R}, C{0,0,L.Offset};
         if(Ground||Mount==1||(Wave&&L.Sprite!=Shape::Mist)) Y=Vec{0,R,0};
         if(Mount==3) X=Vec{0,R,0};
@@ -1063,7 +1094,8 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
         }
         const float E = L.Glow*(Custom ? 1.f : Horizon ? Fade(Mass*8.f) : Ground ? Fade(Clock*9.f)*Fade(D*1.6f) : Fade(Clock*45.f)*D*D);
         const float TintTime = Custom ? L.Curve(ChannelId::Color,Clamp01((TimeBeforeKeys-L.Delay)/L.Life),Clock) : Clock;
-        const Vec Tint = Custom ? Vec{.5f,0,TintTime} : L.Start*D+L.End*Clock;
+        Vec Tint = Custom ? Vec{.5f,0,TintTime} : L.Start*D+L.End*Clock;
+        if(Facing&&!Curved) Tint.Y=.5f+.5f*Eye.Dot(BeamUnit(BeamCross(X,Y),Eye));
         // Shader layers store their compiled program index in the sprite slot.
         const float Style = (Custom ? 16.f+float(static_cast<int>(L.Sprite)%ShaderSlots) : Horizon ? 8.f : Ground ? 11.f : L.Sprite==Shape::Mist ? 14.f : 9.f)+Clock*.875f*(Horizon?Clamp01(L.Life*.29f):1.f);
         if(Curved || L.Texture) {
@@ -1073,7 +1105,7 @@ inline void Sample(const Layer& source, unsigned Seed, float Time, View Camera, 
                 TextureMesh(C,X,Y,Z,Color,E,Style,L.Profile,L.Depth,Clock*Tau,Clock*Tau*L.Turns,L.Texture,Emit);
                 return;
             }
-            SurfaceMesh(C,X,Y,Z,Tint,E,Style,L.Profile,L.Depth,Clock*Tau,Clock*Tau*L.Turns,Custom,Lod,Emit);
+            SurfaceMesh(C,X,Y,Z,Tint,E,Style,L.Profile,L.Depth,Clock*Tau,Clock*Tau*L.Turns,Custom,Lod,Eye,Facing,Emit);
             return;
         }
         Emit(Vertex{C-X-Y,-1,-1,Tint,E,Style},Vertex{C+X-Y,1,-1,Tint,E,Style},

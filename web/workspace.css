@@ -334,7 +334,7 @@ dialog:has(#shader-editor){width:min(890px,95vw);max-height:92vh}
 #material-reset{height:23px;font-size:11px;padding-inline:5px}
 .material-samples{display:grid;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}
 .material-samples .material-sample{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px;min-width:0;height:auto;padding:3px 3px 6px;overflow:hidden;background:#12131a;border:1px solid #363842;color:#d7d9e1;font-size:11px;border-radius:7px}
-.material-sample i{display:block;background:url(/materials.png) no-repeat;background-size:500% 200%;width:min(100%,56px);aspect-ratio:1;border-radius:4px}
+.material-sample i{display:block;background:url(/materials.png) no-repeat;width:min(100%,56px);aspect-ratio:1;border-radius:4px}
 .material-sample span{display:block;overflow-wrap:anywhere;white-space:normal}
 .material-samples .material-sample:hover{border-color:#c58a69}
 .material-samples .material-sample[aria-pressed=true]{color:#ffbc8c;border-color:#ff9a5b;background:#3c2921}
@@ -354,6 +354,14 @@ dialog:has(#shader-editor){width:min(890px,95vw);max-height:92vh}
 
 dialog #source{flex:1;min-height:220px;resize:vertical;white-space:pre-wrap;tab-size:2;line-height:1.7;color:#f4e7d5}
 dialog #source:focus{border-color:#bb754c}
+dialog:has(#shader-editor){scroll-padding-bottom:70px}
+#shader-editor~.buttons{position:sticky;bottom:-2px;background:#1d1e24;flex-wrap:wrap;padding:10px 0 3px;box-shadow:0 -9px 14px #1d1e24c0;z-index:2}
+@media(min-width:741px) and (max-height:880px){
+  .material-sample i{width:min(100%,42px)}
+  dialog #shader-editor:has(.material-picker) #source{min-height:clamp(120px,calc(80vh - 490px),210px)}
+  #shader-editor{margin-bottom:8px}
+  #shader-editor~.buttons{margin-top:6px}
+}
 #shader-check{min-height:18px;font-size:12px;overflow-wrap:anywhere}
 #shader-check.ok{color:#73d4ac}
 .shader-usage{font-size:12px;border-top:1px solid #34343e;padding-top:13px}

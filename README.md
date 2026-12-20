@@ -23,6 +23,8 @@ Use a browser with WebGL 2. Keep the terminal open while editing and press Ctrl+
 
 **New in v4.7.0** · Bend a beam in [Ion Gate](https://tsubunova-demo.h72067341.workers.dev/#beam), reverse the swing in [Moon Cut](https://tsubunova-demo.h72067341.workers.dev/#blade), or press **Cast** to lead a moving target. Switch to Full mode and drag the 3D handles. [Try the controls](docs/guide.md#beams).
 
+Choose **Add a shader → Corona**. Orbit the effect to see highlights follow its silhouette. Try **Dissolve**, **Current**, **Lattice** and **Nebula** in the same panel. On opaque meshes these materials change the surface color and light.
+
 **Already running the editor?** Open a sample on this computer and drag to orbit.
 
 [Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam) · [Moon Cut](http://127.0.0.1:4317/#blade)

@@ -23,6 +23,8 @@ WebGL 2를 지원하는 브라우저가 필요합니다. 기본 언어는 영어
 
 **v4.7.0 새 기능** · [이온 게이트](https://tsubunova-demo.h72067341.workers.dev/#beam)에서 빔을 휘거나 [월광참](https://tsubunova-demo.h72067341.workers.dev/#blade)에서 베는 방향을 바꿔 보세요. **발사**에서 움직이는 표적을 조준할 수 있습니다. 전체 모드에서 [3D 핸들로 편집](guide.ko.md#beams)해 보세요.
 
+**셰이더 추가 → 광륜**을 선택하고 시점을 돌려 윤곽에 맺히는 빛을 확인하세요. **디졸브, 물결, 광격자, 성운**도 같은 패널에서 시험할 수 있습니다. 불투명 메시에서는 표면의 색과 빛이 달라집니다.
+
 **편집기를 실행하셨나요?** 이 컴퓨터에서 예제를 열고 화면을 드래그해 시점을 돌려 보세요.
 
 [Aurora Weave](http://127.0.0.1:4317/#weave) · [Ember Cascade](http://127.0.0.1:4317/#cascade) · [Moon Garden](http://127.0.0.1:4317/#garden) · [Astral Bloom](http://127.0.0.1:4317/#shader) · [Crystal Vein](http://127.0.0.1:4317/#stone) · [Azure Helix](http://127.0.0.1:4317/#helix) · [Ion Gate](http://127.0.0.1:4317/#beam) · [Moon Cut](http://127.0.0.1:4317/#blade)

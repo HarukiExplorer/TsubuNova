@@ -23,7 +23,7 @@ float hot = heat * heat;
 float k = 0.72 + swirl*0.58;
 return vec4(red*k, green*k*(0.78+hot*0.41), blue*k, 0.58+0.42*swirl);`;
 
-export const shaderGuide = `You can author new fragment shaders per effect. For unique motifs, procedural fields, or explicit requests for a shader, create a layer with motion "shader", count 1, trail 0, radius = half width in cm, offset near focus, life = duration minus delay. Put your ORIGINAL program in layer.shader as a JSON string. For motion "volume" the shader field optionally contains a 3D gas material. For "rock" it optionally contains an opaque surface shader. All other motion types use "". A "shader" uses a 3D mesh by default. Choose surface "shell" for a closed ellipsoid or "petals" for a curled rosette. depth sets axis scale on a shell or fold on petals. The signed axial coordinate z is measured in radii. Use it with x,y for details that run around the form, such as noise(3*x+z,3*y-z) or abs(z-0.25*sin(a*3+tau*t)). Keep the equator and poles interesting. turns rotates the mesh over its life. Orientation: spark = XZ (depth along Y), star = XY, shard = YZ. Only for deliberately flat effects choose surface "plane" (square, z=0), with mist for a camera-facing card. On 3D geometry mist behaves like spark. Automatic tint inputs red,green,blue interpolate between layer colors. Glow is multiplied automatically. x,y are signed disc coordinates (-1..1, y up), r=distance to chart center, a=polar angle in radians, t=normalized lifetime 0..1, pi and tau constants. Write scalar GLSL only: named float assignments then return vec4(R,G,B,A); each statement ends in ;. Use separate scalar RGB expressions for color. RGB is additive light, A is background occlusion 0..1 (0 for glowing effects). Fade before open edges on petals and planes. No function definitions, loops, vectors except return, textures, conditionals or reassignment. Use + - * /, sin cos tanh abs sqrt exp log floor ceil fract sign saturate, min max pow mod step atan2 length noise(x,y) fbm(x,y), smoothstep(lo,hi,value) mix(a,b,t) clamp(x,lo,hi). Angles in radians. Keep every shader under 3072 characters and 256 operations, at most 8 different shaders per effect. Escape newlines in JSON. Example: float d = abs(r-0.58-0.06*cos(6*a+tau*t)); float k = exp(-40*d); return vec4(red*k,green*k,blue*k,0); Vary this design and use motion, fine shapes, multiple colors and soft halos as appropriate. A volume shader executes per gas particle, before voxelization. For this mode set look.quality to low, medium or high. Its x,y,z are relative to the moving emitter in units of layer size, r and a refer to the XY plane. heat 0..1, density is the unscaled optical weight, red,green,blue the particle tint. Return vec4(tintR,tintG,tintB,densityMultiplier); RGB in 0..2, density multiplier 0..1, use 1 for full visibility. Example: float f=fbm(x+3*t,y+z); return vec4(red,green*mix(0.5,1.2,heat),blue,0.6+0.4*f); A rock shader receives x,y,z in object space measured in rock radii, r,a on the XY plane, light (face shading), glow (intensity multiplier), t and red,green,blue (animated tint). Use light for the crust and multiply emission by glow yourself. Return vec4(R,G,B,1); the surface is always opaque. Example: float n=fbm(4*x+z,3*y-z); float k=glow*exp(-95*abs(n-.55)); float s=.24*light*n; return vec4(s+red*k,s+green*k,s+blue*k,1);`;
+export const shaderGuide = `You can author new fragment shaders per effect. For unique motifs, procedural fields, or explicit requests for a shader, create a layer with motion "shader", count 1, trail 0, radius = half width in cm, offset near focus, life = duration minus delay. Put your ORIGINAL program in layer.shader as a JSON string. For motion "volume" the shader field optionally contains a 3D gas material. For "rock" it optionally contains an opaque surface shader. All other motion types use "". A "shader" uses a 3D mesh by default. Choose surface "shell" for a closed ellipsoid or "petals" for a curled rosette. depth sets axis scale on a shell or fold on petals. Surface programs can use facing (absolute normal dot view, 0 at a grazing angle and 1 head-on). Try pow(1-facing,3) for a Fresnel rim. It applies only to procedural shader layers. The signed axial coordinate z is measured in radii. Use it with x,y for details that run around the form, such as noise(3*x+z,3*y-z) or abs(z-0.25*sin(a*3+tau*t)). Keep the equator and poles interesting. turns rotates the mesh over its life. Orientation: spark = XZ (depth along Y), star = XY, shard = YZ. Only for deliberately flat effects choose surface "plane" (square, z=0), with mist for a camera-facing card. On 3D geometry mist behaves like spark. Automatic tint inputs red,green,blue interpolate between layer colors. Glow is multiplied automatically. x,y are signed disc coordinates (-1..1, y up), r=distance to chart center, a=polar angle in radians, t=normalized lifetime 0..1, pi and tau constants. Write scalar GLSL only: named float assignments then return vec4(R,G,B,A); each statement ends in ;. Use separate scalar RGB expressions for color. RGB is additive light, A is background occlusion 0..1 (0 for glowing effects). Fade before open edges on petals and planes. No function definitions, loops, vectors except return, textures, conditionals or reassignment. Use + - * /, sin cos tanh abs sqrt exp log floor ceil fract sign saturate, min max pow mod step atan2 length noise(x,y) fbm(x,y), smoothstep(lo,hi,value) mix(a,b,t) clamp(x,lo,hi). Angles in radians. Keep every shader under 3072 characters and 256 operations, at most 8 different shaders per effect. Escape newlines in JSON. Example: float d = abs(r-0.58-0.06*cos(6*a+tau*t)); float k = exp(-40*d); return vec4(red*k,green*k,blue*k,0); Vary this design and use motion, fine shapes, multiple colors and soft halos as appropriate. A volume shader executes per gas particle, before voxelization. For this mode set look.quality to low, medium or high. Its x,y,z are relative to the moving emitter in units of layer size, r and a refer to the XY plane. heat 0..1, density is the unscaled optical weight, red,green,blue the particle tint. Return vec4(tintR,tintG,tintB,densityMultiplier); RGB in 0..2, density multiplier 0..1, use 1 for full visibility. Example: float f=fbm(x+3*t,y+z); return vec4(red,green*mix(0.5,1.2,heat),blue,0.6+0.4*f); A rock shader receives x,y,z in object space measured in rock radii, r,a on the XY plane, light (face shading), glow (intensity multiplier), t and red,green,blue (animated tint). Use light for the crust and multiply emission by glow yourself. Return vec4(R,G,B,1); the surface is always opaque. Example: float n=fbm(4*x+z,3*y-z); float k=glow*exp(-95*abs(n-.55)); float s=.24*light*n; return vec4(s+red*k,s+green*k,s+blue*k,1);`;
 
 const flatInputs=['x','y','t','red','green','blue','pi','tau','r','a'];
 const unary='sin cos tanh abs sqrt exp log floor ceil fract sign saturate'.split(' ');
@@ -34,7 +34,7 @@ const operations=['num','neg','+','-','*','/',...unary,...binary,...ternary];
 const cache=new Map();
 export function shaderInputs(mode) {
   return mode==='volume'||mode===true?[...flatInputs,'z','heat','density']:
-    mode==='rock'?[...flatInputs,'z','light','glow']:[...flatInputs,'z'];
+    mode==='rock'?[...flatInputs,'z','light','glow']:[...flatInputs,'z','facing'];
 }
 export const shaderTokens=()=>/\s+|\/\/[^\r\n]*|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_]\w*|./gy;
 export function compileShader(src,mode=false) {
@@ -94,8 +94,9 @@ export function compileShader(src,mode=false) {
     if(!word) fail(tr('shader.return'));
     if(!take('float')) take('let');
     const name=word;
-    // Older chart programs could declare a local z. Preserve that spelling.
-    if(!rock&&!volume&&name==='z'&&names.get(name)===10) names.delete(name);
+    // Preserve old programs that declared these names before they became inputs.
+    if(!rock&&!volume&&((name==='z'&&names.get(name)===10)||(name==='facing'&&names.get(name)===11)))
+      names.delete(name);
     if(!/^[A-Za-z_]\w{0,39}$/.test(name)||arity.has(name)||names.has(name)||
       ['return','float','vec4','let','float4'].includes(name)) fail(tr('shader.name',{name:name.slice(0,40)}));
     advance();expect('=');names.set(name,expression());expect(';');
@@ -109,7 +110,8 @@ export function compileShader(src,mode=false) {
   if(word) fail(tr('shader.unreachable'));
   const cost=ops.reduce((sum,o)=>sum+(o.op==='fbm'?45:o.op==='noise'?9:1),0);
   if(cost>560) fail(tr('shader.cost'));
-  const program={src,ops,out,cost,volume,rock};
+  const facing=!volume&&!rock&&(out.includes(11)||ops.some(o=>o.op!=='num'&&o.args.includes(11)));
+  const program={src,ops,out,cost,volume,rock,facing};
   if(cache.size>=64) cache.delete(cache.keys().next().value);
   cache.set(cacheKey,program);
   return program;
@@ -187,11 +189,12 @@ export function shaderSource(programs,gl=false,parameter) {
     'float fxv8=sqrt(u*u+v*v),fxv9='+(gl?'atan':'atan2')+'(v,abs(u)<0.000001?0.000001:u);'];
   programs.forEach(({ops,out,rock,start,end},i)=>{
     code.push('if(kind<'+(17+i)+'.0-0.01) {');
-    code.push(rock?'float fxv10=red*4.0-2.0,fxv11=green,fxv12=energy;':start?'float fxv10=red*4.0-2.0;':'float fxv10=0.0;');
+    if(rock) code.push('float fxv10=red*4.0-2.0,fxv11=green,fxv12=energy;');
+    else code.push(start?'float fxv10=red*4.0-2.0,fxv11=fxSat(abs(2.0*green-1.0));':'float fxv10=0.0,fxv11=1.0;');
     if(start) {
       for(let c=0;c<3;c++) code.push(reg(3+c)+'='+(gl?'mix':'lerp')+'('+tint(start[c])+','+tint(end[c])+',blue);');
     }
-    const base=flatInputs.length+(rock?3:1);
+    const base=flatInputs.length+(rock?3:2);
     ops.forEach((o,j)=>{
       const value=parameter&&o.op==='num'?parameter(o.args[0]):emitOp(o,gl);
       code.push('float '+reg(j+base)+'=clamp('+value+',-100000.0,100000.0);');
@@ -233,7 +236,7 @@ export function browserShader(src,programs,capacity) {
 
 // The CPU path interprets the same register program. No eval or runtime JS source.
 export function interpreter({ops,out,volume,rock,start,end},core) {
-  const base=flatInputs.length+(volume||rock?3:1);
+  const base=flatInputs.length+(volume||rock?3:2);
   const v=new Float32Array(base+ops.length);
   const bc=new Float64Array(ops.length*4);
   ops.forEach(({op,args},i)=>bc.set([operations.indexOf(op),...args],4*i));
@@ -247,7 +250,8 @@ export function interpreter({ops,out,volume,rock,start,end},core) {
       v[10]=red*4-2;
       for(let c=0;c<3;c++) v[3+c]=start[c]+(end[c]-start[c])*blue;
       if(rock) {v[11]=green;v[12]=energy;energy=1;}
-    } else if(!volume) v[10]=z;
+      else v[11]=unit(Math.abs(green*2-1));
+    } else if(!volume) {v[10]=z;v[11]=1;}
     v[8]=Math.sqrt(u*u+w*w);v[9]=Math.atan2(w,Math.abs(u)<.000001?.000001:u);
     for(let i=0,j=base;i<bc.length;i+=4,j++) {
       const k=bc[i],x=v[bc[i+1]|0],y=v[bc[i+2]|0],z=v[bc[i+3]|0];

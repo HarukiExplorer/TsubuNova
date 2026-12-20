@@ -48,9 +48,9 @@ void CheckFrame(UWorld* World)
         ATsubuNovaEffectActor* Actor = Weak.Get();
         const int32 Index = Step / 5;
         const int32 Frame = Step++ % 5;
-        const float Distance[] = { 575.f, 425.f, 495.f, 920.f, 415.f };
-        const float Height[] = { 120.f, 55.f, 54.f, 84.f, 0.f };
-        const float Time[] = { 1.4f, .41f, .85f, 1.48f, .23f };
+        const float Distance[] = { 575.f, 425.f, 495.f, 920.f, 415.f, 450.f };
+        const float Height[] = { 120.f, 55.f, 54.f, 84.f, 0.f, 0.f };
+        const float Time[] = { 1.4f, .41f, .85f, 1.48f, .23f, .81f };
         const bool Beam = Index == 2;
         const FVector Aim(15., 181., 108.);
         const FRotator Rot = Camera->GetCameraRotation();
@@ -143,7 +143,12 @@ void CheckFrame(UWorld* World)
             Actor->Play();
             return true;
         }
-        Actor->ClearWeaponEndpoints();
+        if (Blade)
+        {
+            Actor->ClearWeaponEndpoints();
+            Actor->SetActorLocation(FVector::ZeroVector);
+            return true;
+        }
         UE_LOG(LogTemp, Display, TEXT("TSUBUNOVA_FRAMES_DONE"));
         FPlatformMisc::RequestExit(false);
         return false;

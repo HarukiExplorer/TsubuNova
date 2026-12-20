@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,isAbsolute,join,resolve} from 'node:path';
 import {exportPackage} from '../lib/export.mjs';
+import {materialStudy} from '../web/materials.mjs';
 import {composeParts} from '../web/parts.mjs';
 import {buildShot} from '../web/action.mjs';
 import {lookDefaults,parseProject} from '../web/project.mjs';
@@ -28,6 +29,7 @@ const clips=[bloom,smoke,beam,buildShot({element:'storm'}).project];
 clips[3].markers=[{name:'A',time:.1,cue:{id:'charge',end:.4,loop:true}},
   {name:'B',time:.5,cue:{id:'release',end:1.25,loop:false}}];
 clips.push({...composeParts([{id:'silver-fang'}],{name:'Socket sweep'}),effectId:'blade-test'});
+clips.push(materialStudy('corona'));
 const {files}=exportPackage(clips,'unreal',undefined,undefined,{gameAudio:{mode:'spatial'}});
 const material=files.get('README.txt').toString().match(/M_TsubuNovaOptics_[0-9a-f]+/)?.[0];
 if(!material) throw Error('Missing generated material name.');

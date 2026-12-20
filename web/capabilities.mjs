@@ -1,11 +1,13 @@
 // Protocol shape is independent from the release number. Source builds can
 // add features before the next download ships with the same JSON envelope.
+import {compileShader} from './shader.mjs';
 import {hasHandles} from './timing.mjs';
 import {formats} from './formats.mjs';
 import {parts} from './parts.mjs';
 import {tr} from './i18n.mjs';
 
 const requirements=[
+  ['facing','material.facing','5.0.0',l=>l.motion==='shader'&&!l.texture&&l.shader&&compileShader(l.shader).facing],
   ['events','cue.title','4.7.0',(_,p)=>p.markers?.some(m=>m.cue)],
   ['blade','motion.blade','4.7.0',layer=>layer.motion==='blade'],
   ['beam','motion.beam','4.7.0',layer=>layer.motion==='beam'],

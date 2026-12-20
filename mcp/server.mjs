@@ -42,7 +42,7 @@ const design=instructions.slice(instructions.indexOf('Design for a camera'),inst
   instructions.slice(instructions.indexOf('Centimeters'),instructions.indexOf('Include every key.'));
 const guide=
   'Design VFX directly with TsubuNova tools. No API key or external generation call is needed.\n'+
-  'Use tsubunova_material for editable metal, glass, lava, ice and liquid on a new shell or rock, or on an '+
+  'Use tsubunova_material for editable '+materialNames.join(', ')+' on a new shell or rock, or on an '+
   'existing shader or rock layer.\n'+
   'For local parts, browse tsubunova_list_parts and use tsubunova_compose with a list of part ids and '+
   'transforms. For a layered preset, start with solar-vortex or spirit-bloom. '+
