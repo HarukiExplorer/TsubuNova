@@ -3,26 +3,28 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {skillIds} from '../web/skill-samples.mjs';
 import {editorAssets} from '../lib/editor-assets.mjs';
 import {version} from '../lib/version.mjs';
 import {bundle} from '../scripts/distribute.mjs';
 import {archiveName,checksumFile,downloadKinds,sha256,verifyDownloads} from '../scripts/verify-downloads.mjs';
 
-function fixture(t) {
+function fixture(t,omit='') {
   const dir=mkdtempSync(join(tmpdir(),'tsubunova-downloads-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const save=(name,body)=>writeFileSync(join(dir,name),body);
   const editor=['server.mjs','mcp/server.mjs',...editorAssets.map(name=>'web/'+name)];
   const files={
     Node:['START.txt',...editor],
-    Parts:['manifest.json','index.html','parts.png'],
+    Parts:['manifest.json','index.html','index.ja.html','index.zh-CN.html','index.ko.html','parts.png','skills.png',
+      ...skillIds.map(id=>'skills/'+id+'.tsubunova.json')],
     'Windows-x64':['TsubuNova.cmd','START.txt','runtime/node.exe','runtime/LICENSE.txt',...editor.map(name=>'app/'+name)],
     Flipbooks:['manifest.json','Preview.png','README.txt']
   };
   const lines=[];
   for(const kind of downloadKinds) {
     const name=archiveName(kind);
-    const entries=['LICENSE',...files[kind]].map(file=>[file,Buffer.from('example')]);
+    const entries=['LICENSE',...files[kind]].filter(f=>f!==omit).map(file=>[file,Buffer.from('example')]);
     const zip=bundle(entries,'TsubuNova-'+version+'-'+kind);
     save(name,zip);
     lines.push(sha256(zip)+'  '+name);
@@ -49,6 +51,13 @@ test('Downloads have a fixed set of four filenames, versioned contents and canon
   bytes[bytes.indexOf(Buffer.from('LICENSE'))+'LICENSE'.length]^=1;
   save(archiveName('Node'),bytes);
   assert.throws(()=>verifyDownloads(dir),/SHA-256/);
+});
+
+test('An incomplete playable catalog is rejected even with matching checksums',t=>{
+  for(const file of ['index.ja.html','skills.png','skills/thunder-lance.tsubunova.json']) {
+    const {dir}=fixture(t,file);
+    assert.throws(()=>verifyDownloads(dir),/Incomplete Parts ZIP/);
+  }
 });
 
 test('A missing, extra or non-file download stops verification',t=>{

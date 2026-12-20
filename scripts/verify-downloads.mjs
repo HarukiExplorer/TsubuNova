@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {lstatSync,readdirSync,readFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {styles} from '../web/skill-styles.mjs';
 import {editorAssets} from '../lib/editor-assets.mjs';
 import {version} from '../lib/version.mjs';
 
@@ -13,7 +14,8 @@ import {version} from '../lib/version.mjs';
 const editor=['server.mjs','mcp/server.mjs',...editorAssets.map(name=>'web/'+name)];
 const required={
   Node:['START.txt',...editor],
-  Parts:['index.html','manifest.json','parts.png'],
+  Parts:['index.html','index.ja.html','index.zh-CN.html','index.ko.html','manifest.json','parts.png','skills.png',
+    ...Object.keys(styles).map(id=>'skills/'+id+'.tsubunova.json')],
   'Windows-x64':['START.txt','TsubuNova.cmd','runtime/node.exe','runtime/LICENSE.txt',...editor.map(name=>'app/'+name)],
   Flipbooks:['Preview.png','manifest.json','README.txt']
 };

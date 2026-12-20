@@ -21,6 +21,7 @@ import {bindProjects} from './projects.mjs';
 import {checkEdit} from './editing.mjs';
 import {captureView} from './views.mjs';
 import {bindMixer} from './mixer-panel.mjs';
+import {bindPlaytest} from './playtest-panel.mjs';
 import {bindCast} from './action-panel.mjs';
 import {bindAssets} from './model-panel.mjs';
 import {bindVariations} from './variant-panel.mjs';
@@ -440,7 +441,7 @@ const fastPreview=bindPreviewBudget($('fast-preview'),invalidate);
 let last,fpsStart,frames=0,previousFast=false;
 async function animate(now) {
   fpsStart??=now;
-  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('cast-panel')||$('mixer-panel')||$('movie-panel')||$('model-panel')||$('card-editor')||$('export-name'))) {
+  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('cast-panel')||$('playtest-panel')||$('mixer-panel')||$('movie-panel')||$('model-panel')||$('card-editor')||$('export-name'))) {
     last=fpsStart=now;frames=0;
     requestAnimationFrame(animate);return;
   }
@@ -510,6 +511,15 @@ bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,p
 bindMixer({bytes,modal,button,el,slider,download,post:import.meta.webDemo?null:post,current:()=>project,selection:()=>selected,
   cameraView:()=>({...view}),apply:p=>commit(p),
   retained:id=>revisions.referencesSample(id)||referenceA?.layers.some(l=>l.sfx?.sample===id)});
+const openPlaytest=bindPlaytest({bytes,modal,button,el,current,notice,snapshot,audition,bindSound,
+  apply(p,base) {
+    acceptEdit(p,base);
+    const cue=p.markers.find(m=>m.cue?.id===p.skill.routes.hit);
+    clock.time=cue.time+(cue.cue.end-cue.time)*.24;
+    clock.playing=false;
+    clock.repeatPreview=false;
+    updatePlay();invalidate();
+  }});
 bindCast({bytes,modal,button,el,slider,current:()=>project,apply:p=>{replace(p);choose(2);},audition,bindSound});
 const openAsset=bindAssets({bytes,modal,button,el,notice,current:()=>project,snapshot,apply(next,i) {
   draw.prepare(next);
@@ -629,6 +639,7 @@ const aiTarget=import.meta.webDemo?null:bindDialogs({modal,post,notice,download,
 bindGeneration({$,current,selection:()=>selected,aiTarget,modal,dialog,body,button,el,notice,
   snapshot,post:import.meta.webDemo?null:post,prepare:p=>draw.prepare(p),acceptEdit,clock,
   camera:controls,updatePlay,tickTime});
+if(demo==='play'||demo.startsWith('play-')) openPlaytest(demo.slice(5));
 document.addEventListener('keydown',e=>{
   if(dialog.open||e.altKey||e.isComposing) return;
   const key=e.key.toLowerCase();

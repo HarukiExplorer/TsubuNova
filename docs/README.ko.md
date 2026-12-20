@@ -33,9 +33,9 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 
 **웹에서 체험하기** · [이온 게이트](https://tsubunova-demo.h72067341.workers.dev/#beam) · [월광참](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**개발 버전** · 스킬을 **Unreal Engine, Unity, Godot**로 내보내고 같은 인스턴스에 `TriggerSkill("charge")`, `TriggerSkill("release", 0.8)`, `TriggerSkill("hit")`를 보내세요. 엔진별 코드는 패키지 README에 있습니다. 충돌 판정과 사운드 재생은 게임에서 처리합니다.
+**개발 버전** · **[뇌창을 발사해 보세요](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**. 스킬 10개 중 하나를 선택하고 화면을 길게 눌러 조준한 뒤 놓으세요. 방어와 지면 충돌을 시험하고 **스킬 편집**으로 레이어와 이벤트 연결을 가져올 수 있습니다. 효과음은 기본 음소거입니다.
 
-[파츠로 효과 만들기](guide.ko.md#parts) · [레이저와 빔 조준하기](guide.ko.md#beams) · [레이어와 카메라 움직이기](guide.ko.md#motion) · [이미지, 모델과 셰이더 사용하기](guide.ko.md#art)<br>
+[스킬 10종 체험하기](guide.ko.md#playtest) · [파츠로 효과 만들기](guide.ko.md#parts) · [레이저와 빔 조준하기](guide.ko.md#beams) · [레이어와 카메라 움직이기](guide.ko.md#motion) · [이미지, 모델과 셰이더 사용하기](guide.ko.md#art)<br>
 [효과음 믹싱과 동영상 만들기](guide.ko.md#audio) · [품질과 렌더링 성능 확인하기](guide.ko.md#quality) · [게임으로 내보내기](guide.ko.md#export) · [저장, 공유 및 AI 활용하기](guide.ko.md#share)
 
 [MCP](../mcp/README.md)를 사용하면 Codex나 Claude에서 제작, 미리보기, 내보내기가 가능합니다. OpenAI, Claude 또는 Gemini에 직접 연결하면 선택한 자료가 제공업체에 전송되며 요금이 발생할 수 있습니다.
@@ -54,6 +54,16 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 **Aurora Weave** · [편집 가능한 PNG](../examples/AuroraWeave.tsubunova.png) · [프로젝트 JSON](../examples/AuroraWeave.tsubunova.json) · [Azure Helix 예제](../examples/AzureHelix.tsubunova.json)
 
 JSON 또는 편집 가능한 원본 PNG를 여세요. 편집 가능한 PNG에는 숨긴 레이어도 포함됩니다.
+
+<details>
+<summary>스킬 10종 체험하기</summary>
+
+![스킬 10종 체험하기](../web/skills.png)
+
+[뇌창](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance) · [빙정 화살](https://tsubunova-demo.h72067341.workers.dev/#play-rime-arrow) · [태양 불씨](https://tsubunova-demo.h72067341.workers.dev/#play-flare-seed) · [바람 칼날](https://tsubunova-demo.h72067341.workers.dev/#play-gale-crescent) · [파도 방울](https://tsubunova-demo.h72067341.workers.dev/#play-tide-bell)<br>
+[프리즘 레일](https://tsubunova-demo.h72067341.workers.dev/#play-prism-rail) · [비취 연꽃](https://tsubunova-demo.h72067341.workers.dev/#play-lotus-bloom) · [단층 망치](https://tsubunova-demo.h72067341.workers.dev/#play-fault-hammer) · [별의 울림](https://tsubunova-demo.h72067341.workers.dev/#play-echo-ring) · [밤의 균열](https://tsubunova-demo.h72067341.workers.dev/#play-night-rift)
+
+</details>
 
 <details>
 <summary>편집 가능한 프로젝트와 GIF</summary>

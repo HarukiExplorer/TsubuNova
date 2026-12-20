@@ -106,25 +106,34 @@ export function createAudition({open=soundContext,read=prepare,changed=()=>{},fa
     const source=context.createBufferSource(),volume=context.createGain();
     source.buffer=cache.buffer;
     source.playbackRate.value=rate;
-    source.connect(volume);volume.connect(context.destination);
+    const level=context.createGain();
+    level.gain.setValueAtTime(state.gain,now);
+    source.connect(volume);volume.connect(level);level.connect(context.destination);
     const fade=Math.min(.003,left*.3);
     volume.gain.setValueAtTime(0,now);
     volume.gain.linearRampToValueAtTime(1,now+fade);
     volume.gain.setValueAtTime(1,now+left-fade);
     volume.gain.linearRampToValueAtTime(0,now+left);
-    source.onended=()=>{source.disconnect();volume.disconnect();};
+    source.onended=()=>{source.disconnect();volume.disconnect();level.disconnect();};
     source.start(now,time);source.stop(now+left);
-    active={...state,at:now,source,volume,last:time};
+    active={...state,at:now,source,volume,level,last:time};
   }
-  function sync(project,stamp,time,rate,playing,yaw=0,end) {
+  function sync(project,stamp,time,rate,playing,yaw=0,end,gain=1) {
     if(!enabled||pending||!playing||!project||context.state!=='running') {stop();return;}
     // Hold the listening direction for a take. A new loop or manual seek
     // uses the new camera without restarting during an orbit.
     const sameClip=requested?.project===project&&requested.stamp===stamp&&time>=requested.time;
-    const state={project,stamp,time,rate,end,library,yaw:sameClip?requested.yaw:yaw};
+    gain=Number.isFinite(gain)?Math.max(0,Math.min(1,gain)):0;
+    const state={project,stamp,time,rate,end,library,gain,yaw:sameClip?requested.yaw:yaw};
     requested=state;
     const now=context.currentTime;
     if(same(active,state)&&active.end===end&&rate===active.rate&&time>=active.last&&Math.abs(active.time+(now-active.at)*rate-time)<.075*rate) {
+      // Ramp charge gain without restarting playback or cancelling the
+      // existing fade at the end of this game event.
+      if(active.gain!==gain) {
+        active.level.gain.setTargetAtTime(gain,now,.012);
+        active.gain=gain;
+      }
       active.last=time;return;
     }
     silence();

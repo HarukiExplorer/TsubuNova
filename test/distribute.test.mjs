@@ -10,6 +10,7 @@ import {checkGuides,checkRelease} from '../scripts/check-release.mjs';
 import {bundle,editorFiles,checkRuntime} from '../scripts/distribute.mjs';
 import {partFiles} from '../scripts/catalog.mjs';
 import {composeParts,parts,partAtlas} from '../web/parts.mjs';
+import {skillSample,skillIds} from '../web/skill-samples.mjs';
 import {parseProject} from '../web/project.mjs';
 
 const release=checkRelease();
@@ -29,7 +30,7 @@ test('All localized guides keep the same tasks, working reference links and READ
 
 test('The offline catalog links every project and uses the same content as the editor',()=>{
   const pack=partFiles(release);
-  const {version,projects}=JSON.parse(pack.get('manifest.json'));
+  const {version,projects,skills}=JSON.parse(pack.get('manifest.json'));
   assert.equal(version,release.version);
   assert.equal(projects.length,parts.length);
   const paths=projects.map(item=>item.file).sort();
@@ -40,14 +41,32 @@ test('The offline catalog links every project and uses the same content as the e
     assert.deepEqual(parseProject(pack.get(p.file).toString()),composeParts([{id:p.id}],{name:p.names.en}));
     assert.equal(p.previewTime,parts.find(x=>x.id===p.id).at);
   }
+  assert.deepEqual(skills.map(s=>s.id),skillIds);
+  assert.equal(pack.get('skills.png'),release.files.get('web/skills.png'));
+  for(const s of skills) {
+    assert.equal(s.file,'skills/'+s.id+'.tsubunova.json');
+    assert.deepEqual(parseProject(pack.get(s.file).toString()),skillSample(s.id));
+    assert.equal(Object.keys(s.names).length,4);
+    paths.push(s.file);
+  }
+  paths.sort();
   for(const page of ['index.html','index.ja.html','index.zh-CN.html','index.ko.html']) {
     const html=pack.get(page).toString();
     assert.doesNotMatch(html,/<script|https?:|undefined/);
-    assert.deepEqual([...html.matchAll(/download href="([^"]+)"/g)].map(m=>m[1]).sort(),paths);
-    assert.equal((html.match(/<section /g)??[]).length,new Set(parts.map(p=>p.group)).size);
+    const links=[...html.matchAll(/<a title="([^"]+)" download="([^"]+)" href="data:application\/json;base64,([^"]+)"><span style="background-position:([^"]+)"/g)];
+    assert.deepEqual(links.map(m=>m[1]).sort(),paths);
+    const positions=new Map();
+    for(const [,file,name,encoded,position] of links) {
+      assert.equal(name,file.split('/').at(-1));
+      assert.ok(Buffer.from(encoded,'base64').equals(pack.get(file)),file);
+      positions.set(file,position);
+    }
+    assert.equal((html.match(/<section /g)??[]).length,new Set(parts.map(p=>p.group)).size+1);
+    assert.ok(html.includes('id="skills"'));
+    assert.equal(links.filter(m=>m[1].startsWith('skills/')).length,10);
     assert.ok(html.includes('background-size:'+partAtlas.size));
     for(const [i,{file}] of projects.entries())
-      assert.ok(html.includes(`href="${file}"><span style="background-position:${partAtlas.position(i)}"`),file);
+      assert.equal(positions.get(file),partAtlas.position(i),file);
   }
 });
 

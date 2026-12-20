@@ -4,6 +4,7 @@ import {png,getSimulation} from '../mcp/preview.mjs';
 import {camera,referenceFrame} from '../web/renderer.mjs';
 import {composeParts,parts,partAtlas} from '../web/parts.mjs';
 import {materialNames,materialStudy} from '../web/materials.mjs';
+import {skillIds,skillSample} from '../web/skill-samples.mjs';
 import {presets} from '../web/presets.mjs';
 
 async function bake(file,items,width,height,cols) {
@@ -31,6 +32,27 @@ async function bake(file,items,width,height,cols) {
   writeFileSync(new URL('../web/'+file,import.meta.url),atlas);
   console.log('Rendered',items.length,'tiles for',file);
 }
+
+// Fraction into the hit, view angles and vertical span in cm. Pick a
+// different moment for each silhouette, including the delayed third wave.
+const portraits={
+  'thunder-lance':[.17,.45,.34,316,43],
+  'rime-arrow':[.33,.4,.29,302,9],
+  'flare-seed':[.39,.58,.33,263],
+  'gale-crescent':[.265,.7,.48,280],
+  'tide-bell':[.37,.42,.26,284,-11],
+  'prism-rail':[.19,.53,.32,281],
+  'lotus-bloom':[.385,.45,.63,240],
+  'fault-hammer':[.37,-.45,.42,272],
+  'echo-ring':[.44,.77,.32,273],
+  'night-rift':[.235,.44,.25,322]
+};
+if(!process.argv.includes('--materials-only')) await bake('skills.png',skillIds.map(id=>{
+  const project=skillSample(id),[fraction,yaw,pitch,span,focus=0]=portraits[id];
+  const hit=project.markers.find(m=>m.cue.id==='hit');
+  return {project:{...project,focus},yaw,pitch,zoom:project.span/span,at:hit.time+(hit.cue.end-hit.time)*fraction};
+}),288,200,5);
+if(process.argv.includes('--skills-only')) process.exit(0);
 
 const materials=['shader','rock'].flatMap(mode=>materialNames.map(id=>({
   project:materialStudy(id,mode),yaw:.46,pitch:.28,at:.81,zoom:.95

@@ -4,6 +4,7 @@ import {tr} from './i18n.mjs';
 import {shaderPlan,shaderKey,interpreter} from './shader.mjs';
 import {volumetric,portableField,browserSolver} from './volume.mjs';
 import {poseValues,layerSpace} from './pose.mjs';
+import {castLayout} from './cast.mjs';
 import {phase,curve,timeline,keyArgs,travelValues} from './timing.mjs';
 import {lightValues} from './lighting.mjs';
 import {colliderData} from './colliders.mjs';
@@ -57,6 +58,25 @@ function createDrawOrder() {
   };
 }
 
+function placementArgs({radius=1,intensity=1,target,center=[0,0,0]},focus,layout) {
+  const point=target??[0,0,0];
+  if(!Number.isFinite(radius)||radius<.01||radius>100||!Number.isFinite(intensity)||intensity<0||intensity>16||
+     ![point,center].every(v=>Array.isArray(v)&&v.length===3&&[v[0],v[1],v[2]].every(n=>Number.isFinite(n)&&Math.abs(n)<=100000)))
+    throw Error('Invalid preview placement');
+  return [radius,intensity,focus,target?1:0,...point,...center,layout?.core??-1,layout?.anchors??0,layout?.trails??0];
+}
+
+function placeGas(gas,[scale,,focus,aim,x,y,z,cx,cy,cz]) {
+  // Radius and weight already reflect the transformed preview vertices.
+  // Evaluate 3D materials in the authored space, then move density samples.
+  for(let j=0;j<gas.length;j+=12) {
+    gas[j]=gas[j]*scale+x-cx;
+    gas[j+1]=gas[j+1]*scale+y-cy;
+    gas[j+2]=(gas[j+2]-focus)*scale+(aim?z:focus)-cz;
+    for(let k=8;k<=10;k++) gas[j+k]*=scale;
+  }
+}
+
 export function createKernel(module) {
   const order=createDrawOrder();
   const {exports:core}=new WebAssembly.Instance(module,{env:{tsubunovaSin:Math.sin,tsubunovaCos:Math.cos}});
@@ -64,7 +84,7 @@ export function createKernel(module) {
   // insert calls before every export, resetting fields between setters.
   core.__wasm_call_ctors();
   const data = new Float32Array(core.memory.buffer,core.buffer());
-  let programs=[],shaders=[],materials=[],lod,compact=false;
+  let programs=[],shaders=[],materials=[],lod,compact=false,focus=0,layout;
   return {
     native:core,
     lodCount:distance=>core.lodCount(lodFraction(lod,distance)),
@@ -72,6 +92,8 @@ export function createKernel(module) {
     memory:new Float32Array(core.memory.buffer),
     set(project,plan=shaderPlan([project])) {
       lod=project.lod;
+      focus=project.focus;
+      layout=castLayout(project);
       programs=plan.programs;
       shaders=programs.map(p=>interpreter(p,core));
       materials=[];
@@ -111,15 +133,17 @@ export function createKernel(module) {
     },
     frame(seed,time,cam,instances,clip=false) {
       const {right,up}=cam;
-      illuminate(cam,time);
+      const placement=cam.placement?placementArgs(cam.placement,focus,layout):[];
+      illuminate(cam,time,placement);
       cam.programs=programs;cam.shaders=shaders;
       const packed=!!(compact&&!cam.draw&&instances?.());
       const n = core.frame(seed,time,...right,...up,lodFraction(lod,cam.distance),packed?1:0,
-        ...(cam.eye??[0,0,0]),packed&&clip?cam.span:0,cam.focus,cam.perspective,cam.aspect,cam.span/cam.height);
+        ...(cam.eye??[0,0,0]),packed&&clip?cam.span:0,cam.focus,cam.perspective,cam.aspect,cam.span/cam.height,...placement);
       cam.batches=packed&&core.batchCount()?new Int32Array(core.memory.buffer,core.batches(),core.batchCount()*2):null;
       const out=data.subarray(0,n*10);
       cam.gas=new Float32Array(core.memory.buffer,core.gasBuffer(),core.gasCount()*12);
       for(const material of materials) applyMaterial(material,core,cam.gas,time);
+      if(placement.length&&cam.gas.length) placeGas(cam.gas,placement);
       cam.seed=seed;cam.time=time;cam.field=null;
       cam.rockQuads=0;cam.underQuads=0;
       const volume=volumetric(cam);
@@ -149,15 +173,19 @@ function applyMaterial({index,l,run},core,gas,time) {
     gas[j+7]*=rgba[3];
   }
 }
-function illuminate(cam,time) {
+function illuminate(cam,time,placement) {
   const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
   cam.lens=[0,0,0];
   for(const l of cam.layers||[]) {
     const t=phase(l,time);
     if(!l.enabled||t<0||t>=1||l.motion!=='horizon') continue;
     const k=smooth(t*6)*(1-smooth((t-.745)/.255));
-    const z=l.offset-cam.focus,den=cam.span-z*cam.eye[2]*cam.perspective;
-    if(den>0) cam.lens=[0,z*cam.up[2]/den,l.radius*curve(l.keys,'scale',(time-(l.delay??0))/l.life)*k/den];
+    const [scale=1,,focus=0,aim,x=0,y=0,z=0,cx=0,cy=0,cz=0]=placement;
+    const center=[x-cx,y-cy,(l.offset-focus)*scale+(aim?z:focus)-cz-cam.focus];
+    const dot=axis=>axis[0]*center[0]+axis[1]*center[1]+axis[2]*center[2];
+    const den=cam.span-dot(cam.eye)*cam.perspective;
+    if(den>0) cam.lens=[dot(cam.right)/den,dot(cam.up)/den,
+      l.radius*scale*curve(l.keys,'scale',(time-(l.delay??0))/l.life)*k/den];
   }
 }
 

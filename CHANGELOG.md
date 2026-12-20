@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Try ten editable skills in Playtest on desktop and in the web demo. Aim, charge, fire and cancel with the mouse, touch or keyboard. Adjust event routes, size, light and sound before applying in one undo. Find all ten projects in the Parts ZIP under `skills/` or open the offline catalog in your language.
+
 - Drive skill signals, charge response and late contacts from Unreal C++, Blueprints, Unity or Godot. Exports include per-engine examples and optional 48 kHz audio routes.
 
 - Start from ten editable skills with a looping charge, a projectile, three contacts and a cancel. Inspect a signal sequence and its light, size and audio response offline with MCP.

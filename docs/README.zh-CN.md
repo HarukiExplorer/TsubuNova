@@ -33,9 +33,9 @@
 
 **在线试用** · [离子门](https://tsubunova-demo.h72067341.workers.dev/#beam) · [月光斩](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**开发版** · 将技能导出到 **Unreal Engine、Unity 或 Godot** 后，在同一实例调用 `TriggerSkill("charge")`、`TriggerSkill("release", 0.8)` 和 `TriggerSkill("hit")`。各引擎的示例见导出包的 README。碰撞检测与音频播放由游戏处理。
+**开发版** · **[试射雷霆之枪](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**，也可以任选十种技能之一。长按画面瞄准，松开发射。切换格挡或地面，选择**编辑此技能**即可保留图层和事件绑定。音效默认静音。
 
-[用部件搭建特效](guide.zh-CN.md#parts) · [调整激光或光束的方向](guide.zh-CN.md#beams) · [为图层和相机设置动画](guide.zh-CN.md#motion) · [使用图像、模型和着色器](guide.zh-CN.md#art)<br>
+[试玩全部十种技能](guide.zh-CN.md#playtest) · [用部件搭建特效](guide.zh-CN.md#parts) · [调整激光或光束的方向](guide.zh-CN.md#beams) · [为图层和相机设置动画](guide.zh-CN.md#motion) · [使用图像、模型和着色器](guide.zh-CN.md#art)<br>
 [混合音效并制作视频](guide.zh-CN.md#audio) · [检查画质与性能](guide.zh-CN.md#quality) · [导出到游戏](guide.zh-CN.md#export) · [保存、分享和使用 AI](guide.zh-CN.md#share)
 
 通过 [MCP](../mcp/README.md)，Codex 或 Claude 可使用客户端模型在本地制作、预览并导出。直连 OpenAI、Claude 或 Gemini 时，会将所选数据发送给服务商，可能产生费用。
@@ -54,6 +54,16 @@
 **Aurora Weave** · [可编辑 PNG](../examples/AuroraWeave.tsubunova.png) · [项目 JSON](../examples/AuroraWeave.tsubunova.json) · [Azure Helix 示例](../examples/AzureHelix.tsubunova.json)
 
 在 TsubuNova 中打开原始 JSON 或可编辑 PNG。可编辑 PNG 包含所有图层，包括隐藏的图层。
+
+<details>
+<summary>试玩全部十种技能</summary>
+
+![试玩全部十种技能](../web/skills.png)
+
+[雷霆之枪](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance) · [霜晶箭](https://tsubunova-demo.h72067341.workers.dev/#play-rime-arrow) · [炽阳弹](https://tsubunova-demo.h72067341.workers.dev/#play-flare-seed) · [疾风刃](https://tsubunova-demo.h72067341.workers.dev/#play-gale-crescent) · [潮汐铃](https://tsubunova-demo.h72067341.workers.dev/#play-tide-bell)<br>
+[棱晶轨道炮](https://tsubunova-demo.h72067341.workers.dev/#play-prism-rail) · [翡翠莲](https://tsubunova-demo.h72067341.workers.dev/#play-lotus-bloom) · [裂地锤](https://tsubunova-demo.h72067341.workers.dev/#play-fault-hammer) · [星音环](https://tsubunova-demo.h72067341.workers.dev/#play-echo-ring) · [暮夜裂隙](https://tsubunova-demo.h72067341.workers.dev/#play-night-rift)
+
+</details>
 
 <details>
 <summary>可编辑项目与 GIF</summary>

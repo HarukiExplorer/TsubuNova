@@ -33,9 +33,9 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 
 **ブラウザで試せる作例** · [イオンゲート](https://tsubunova-demo.h72067341.workers.dev/#beam) · [月光斬](https://tsubunova-demo.h72067341.workers.dev/#blade)
 
-**開発版** · 技を **Unreal Engine・Unity・Godot** に書き出し、同じインスタンスに `TriggerSkill("charge")`、`TriggerSkill("release", 0.8)`、`TriggerSkill("hit")` を送れます。エンジン別のコードは同梱のREADMEにあります。衝突判定と音声再生はゲーム側で行います。
+**開発版** · **[雷槍を試し撃ち](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**。10種類から技を選び、画面を長押しして狙い、離すと発射します。**ガード**や**地面**も試せます。**この技を編集**でレイヤーと割り当てを引き継げます。SEは初期状態で消音です。
 
-[パーツから組み立てる](guide.ja.md#parts) · [レーザーやビームを狙った位置に向ける](guide.ja.md#beams) · [レイヤーとカメラを動かす](guide.ja.md#motion) · [画像・モデル・シェーダーを使う](guide.ja.md#art)<br>
+[10種類の技を試し撃ち](guide.ja.md#playtest) · [パーツから組み立てる](guide.ja.md#parts) · [レーザーやビームを狙った位置に向ける](guide.ja.md#beams) · [レイヤーとカメラを動かす](guide.ja.md#motion) · [画像・モデル・シェーダーを使う](guide.ja.md#art)<br>
 [音を付けて動画を作る](guide.ja.md#audio) · [品質と描画負荷を確認する](guide.ja.md#quality) · [ゲームに書き出す](guide.ja.md#export) · [作品を保存・共有する、AIを使う](guide.ja.md#share)
 
 [MCP](../mcp/README.md) ならCodexやClaudeから制作・確認・書き出しができます。OpenAI・Claude・GeminiのAPIに直接接続すると、選択したデータが送信され、利用料が発生する場合があります。
@@ -54,6 +54,16 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 **Aurora Weave** · [編集できるPNG](../examples/AuroraWeave.tsubunova.png) · [作品のJSON](../examples/AuroraWeave.tsubunova.json) · [Azure Helix の作例](../examples/AzureHelix.tsubunova.json)
 
 JSONか編集用PNGをそのまま開けます。編集用PNGには非表示のレイヤーも含まれます。
+
+<details>
+<summary>10種類の技を試し撃ち</summary>
+
+![10種類の技を試し撃ち](../web/skills.png)
+
+[雷槍](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance) · [氷晶の矢](https://tsubunova-demo.h72067341.workers.dev/#play-rime-arrow) · [焔星弾](https://tsubunova-demo.h72067341.workers.dev/#play-flare-seed) · [風の刃](https://tsubunova-demo.h72067341.workers.dev/#play-gale-crescent) · [潮騒の鈴](https://tsubunova-demo.h72067341.workers.dev/#play-tide-bell)<br>
+[光晶砲](https://tsubunova-demo.h72067341.workers.dev/#play-prism-rail) · [翠蓮の種](https://tsubunova-demo.h72067341.workers.dev/#play-lotus-bloom) · [岩砕き](https://tsubunova-demo.h72067341.workers.dev/#play-fault-hammer) · [星音環](https://tsubunova-demo.h72067341.workers.dev/#play-echo-ring) · [宵の裂け目](https://tsubunova-demo.h72067341.workers.dev/#play-night-rift)
+
+</details>
 
 <details>
 <summary>編集用プロジェクトとGIF</summary>

@@ -4,12 +4,44 @@ import {readFileSync} from 'node:fs';
 import {kernel,camera} from '../web/renderer.mjs';
 import {validate,lodFraction} from '../web/project.mjs';
 import {mergeEdit} from '../web/editing.mjs';
+import {skillSample} from '../web/skill-samples.mjs';
 import {makeLayer} from '../web/presets.mjs';
 import {library,unityLibrary} from '../lib/export.mjs';
 import {forceFixture} from './fixtures.mjs';
 
 const core=await kernel(readFileSync(new URL('../web/tsubunova.wasm',import.meta.url)));
 const lod={start:8,end:28};
+
+test('game placement is local to one sample and moves a compact preview with its full mesh',()=>{
+  const p=skillSample('thunder-lance');
+  core.set(p);
+  const target=[280,65,-78],center=[130,6,17],t=p.skill.seconds+.178;
+  const frame=(placement,instanced)=>{
+    const cam=camera({yaw:.23,pitch:.31,zoom:1,ortho:false},p,720,420);
+    cam.placement=placement;
+    return core.frame(p.seed,t,cam,instanced).slice();
+  };
+  const before=frame();
+  for(const compact of [false,true]) {
+    const use=()=>compact;
+    const opts={target,intensity:.5,radius:1.25};
+    const a=frame(opts,use),b=frame({...opts,center},use);
+    assert.ok(a.length);
+    assert.equal(a.length,b.length);
+    let checked=0;
+    for(let j=0;j<a.length;j+=10) if(a[j+8]>0) {
+      for(let k=0;k<3;k++) assert.ok(Math.abs(a[j+k]-b[j+k]-center[k])<.0001);
+      checked++;
+    }
+    assert.ok(checked>10);
+  }
+  const half=frame({intensity:.5});
+  assert.ok(half.some((v,i)=>i%10===8&&v>0));
+  for(let i=8;i<before.length;i+=10) assert.equal(half[i],before[i]*.5);
+  for(const opts of [{target:[0,0]},{center:[1,2,NaN]},{radius:0},{intensity:Infinity}])
+    assert.throws(()=>frame(opts));
+  assert.deepEqual(frame(),before);
+});
 const layer=(motion,props={})=>makeLayer(motion,motion,'#ffa345','#bd3456',{
   size:7,life:3,offset:50,count:80,turns:1,...props
 });

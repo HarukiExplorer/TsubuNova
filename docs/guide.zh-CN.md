@@ -6,6 +6,7 @@
 
 更详细的技术说明请参阅[创作参考手册](authoring.md)。本页中指向该手册的链接均为英文。
 
+- [试玩技能](#playtest)
 - [用部件搭建特效](#parts)
 - [调整激光或光束的方向](#beams)
 - [为图层和相机设置动画](#motion)
@@ -15,9 +16,26 @@
 - [导出到游戏](#export)
 - [保存、分享和使用 AI](#share)
 
+<a id="playtest"></a>
+
+## 试玩技能
+
+**[试射雷霆之枪](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**，也可以任选十种技能之一。长按画面瞄准，松开发射。切换格挡或地面，选择**编辑此技能**即可保留图层和事件绑定。音效默认静音。
+
+长按**空格键**蓄力，松开发射。发射前用 **1、2、3** 选择命中、格挡或地面。**Esc** 可中断。右键拖动，或打开旋转按钮后拖动，从背后观察。**自动演示**会以满蓄力播放一次。
+
+将格挡绑定到 `ground` 后比较两次发射。可调节蓄力时间、亮度、大小和音效音量。关闭面板可放弃更改，应用后也可一步撤销。在**轨道 → 游戏事件**中添加一个循环蓄力区间和至少一个单次区间，即可测试自己的项目。只有关联了投射特效才能移动目标。
+
+![试玩全部十种技能](../web/skills.png)
+
+[雷霆之枪](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance) · [霜晶箭](https://tsubunova-demo.h72067341.workers.dev/#play-rime-arrow) · [炽阳弹](https://tsubunova-demo.h72067341.workers.dev/#play-flare-seed) · [疾风刃](https://tsubunova-demo.h72067341.workers.dev/#play-gale-crescent) · [潮汐铃](https://tsubunova-demo.h72067341.workers.dev/#play-tide-bell)<br>
+[棱晶轨道炮](https://tsubunova-demo.h72067341.workers.dev/#play-prism-rail) · [翡翠莲](https://tsubunova-demo.h72067341.workers.dev/#play-lotus-bloom) · [裂地锤](https://tsubunova-demo.h72067341.workers.dev/#play-fault-hammer) · [星音环](https://tsubunova-demo.h72067341.workers.dev/#play-echo-ring) · [暮夜裂隙](https://tsubunova-demo.h72067341.workers.dev/#play-night-rift)
+
 <a id="parts"></a>
 
 ## 用部件搭建特效
+
+离线浏览时，解压 `TsubuNova-Parts.zip` 并打开 `index.zh-CN.html`。点击卡片保存可编辑的副本，将 JSON 文件拖进编辑器，或直接打开文件夹中的原件。十种技能的项目文件位于 `skills/`。
 
 三个部件会展开为五个可单独编辑的图层。[获取“月之庭”项目](../examples/MoonGarden.tsubunova.json)
 

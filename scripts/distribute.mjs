@@ -49,6 +49,8 @@ const start=(version,win)=>{
 
 ${win?'Extract the whole ZIP and double-click':'Extract the ZIP, open a terminal here and run'} ${launch}
 Open http://127.0.0.1:4317/ in a WebGL 2 browser. Keep the terminal open.
+Open Playtest 10 skills, choose Thunder Lance, then hold on the stage, aim and release.
+Select Edit this skill to bring its layers and event routes into the editor.
 Choose Parts > New effect > Combinations. Select an effect, then Apply.
 Select SE to preview sound effects. Audio starts muted. Use Mix to save a WAV.
 Mix > Generate SFX is optional. Set up Stable Audio locally or use ElevenLabs credits.
@@ -58,6 +60,8 @@ Local editing and MCP need no separate generation API key.
 
 日本語
 ZIP をすべて展開して ${launch} を実行します。ブラウザ上部で日本語に切り替えられます。
+「10種類の技を試し撃ち」から雷槍を選びます。長押しして狙い、離すと発射します。
+「この技を編集」でレイヤーやイベントの割り当てを変更できます。
 「パーツ」→「新規作成」→「組み合わせ作例」で作品を選び、「適用」を押します。
 初期状態は消音です。SE で試聴し、ミックスでWAVを保存できます。
 ミックスの「効果音を生成」は任意です。Stable Audioの準備またはElevenLabsのクレジットが必要です。
@@ -66,6 +70,7 @@ V で視点の一覧を開き、空の状態で「作例の視点を読み込む
 
 简体中文
 解压整个 ZIP 文件并运行 ${launch}。在浏览器顶部切换语言。
+点击“试玩十种技能”，选择雷霆之枪。长按画面瞄准，松开发射。选择“编辑此技能”即可修改图层和事件绑定。
 在“部件”中选择“新建特效”，从“组合示例”中选择作品并点击“应用”。
 默认静音。点击 SE 试听，用“混音”保存 WAV。
 “混音”中的“生成音效”为可选功能，需要设置本地 Stable Audio 或使用 ElevenLabs 额度。
@@ -74,6 +79,8 @@ V で視点の一覧を開き、空の状態で「作例の視点を読み込む
 
 한국어
 ZIP 파일을 모두 풀고 ${launch} 명령을 실행하세요. 브라우저 상단에서 언어를 바꿀 수 있습니다.
+스킬 10종 테스트에서 뇌창을 선택하세요. 길게 눌러 조준한 뒤 놓으면 발사합니다.
+스킬 편집을 선택하면 레이어와 이벤트 연결을 수정할 수 있습니다.
 파츠에서 새 효과를 선택한 뒤 조합 예제에서 작품을 고르고 적용을 누르세요.
 처음에는 음소거 상태입니다. SE로 들어 보고 믹스에서 WAV를 저장하세요.
 믹스의 효과음 생성은 선택 사항입니다. 로컬 Stable Audio를 설정하거나 ElevenLabs 크레딧을 사용하세요.
