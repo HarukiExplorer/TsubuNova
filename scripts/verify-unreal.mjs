@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,isAbsolute,join,resolve} from 'node:path';
 import {exportPackage} from '../lib/export.mjs';
+import {composeParts} from '../web/parts.mjs';
 import {buildShot} from '../web/action.mjs';
 import {lookDefaults,parseProject} from '../web/project.mjs';
 import {placedBeamFixture,spatialFixture} from '../test/fixtures.mjs';
@@ -24,6 +25,7 @@ smoke.look={...lookDefaults,...smoke.look,contactFade:8,quality:'medium'};
 smoke.duration=.8;
 const beam=placedBeamFixture();
 const clips=[bloom,smoke,beam,buildShot({element:'storm'}).project];
+clips.push({...composeParts([{id:'silver-fang'}],{name:'Socket sweep'}),effectId:'blade-test'});
 const {files}=exportPackage(clips,'unreal',undefined,undefined,{gameAudio:{mode:'spatial'}});
 const material=files.get('README.txt').toString().match(/M_TsubuNovaOptics_[0-9a-f]+/)?.[0];
 if(!material) throw Error('Missing generated material name.');
@@ -97,7 +99,7 @@ if(render) {
         !existsSync(join(dir,'Clip'+i+'.png'))) throw Error('Unexpected output for '+clips[i].name+'. Check '+log);
     console.log(clips[i].name,vertices,'vertices,',lit,'visible pixels,',cyan,'blue pixels');
   }
-  console.log('Verified D3D12 frames and Cast controls in',dir);
+  console.log('Verified D3D12 frames, moving blade sockets and Cast controls in',dir);
 }
 
 // Emulate a game that spawns the actor without a placed reference. Use
@@ -154,6 +156,8 @@ void PlayDemo(ATsubuNovaEffectActor& Actor)
 {
     Actor.SetRadius(1.5f);
     Actor.SetTargetLocation(FVector(0.0, 500.0, 0.0));
+    Actor.SetWeaponEndpoints(FVector::ZeroVector, FVector(0.0, 0.0, 60.0));
+    Actor.ClearWeaponEndpoints();
     Actor.Play();
 }
 `);

@@ -48,12 +48,18 @@ void CheckFrame(UWorld* World)
         ATsubuNovaEffectActor* Actor = Weak.Get();
         const int32 Index = Step / 5;
         const int32 Frame = Step++ % 5;
-        const float Distance[] = { 575.f, 425.f, 495.f, 920.f };
-        const float Height[] = { 120.f, 55.f, 54.f, 84.f };
-        const float Time[] = { 1.4f, .41f, .85f, 1.48f };
+        const float Distance[] = { 575.f, 425.f, 495.f, 920.f, 415.f };
+        const float Height[] = { 120.f, 55.f, 54.f, 84.f, 0.f };
+        const float Time[] = { 1.4f, .41f, .85f, 1.48f, .23f };
         const bool Beam = Index == 2;
         const FVector Aim(15., 181., 108.);
         const FRotator Rot = Camera->GetCameraRotation();
+        const bool Blade = Index == 4;
+        auto Socket = [&Rot](double T, double Radius)
+        {
+            const double Angle = -1.65 + 3.05 * T;
+            return Rot.RotateVector(FVector(32. * T, Radius * FMath::Sin(Angle), Radius * FMath::Cos(Angle) - 45.));
+        };
         if (Frame == 0)
         {
             View->SetWorldLocationAndRotation(
@@ -62,7 +68,17 @@ void CheckFrame(UWorld* World)
             else Actor->ClearTargetLocation();
             Actor->EffectIndex = Index;
             Actor->RestartEffect();
-            Actor->Tick(Time[Index]);
+            if (Blade)
+            {
+                for (int32 I=0; I<=16; ++I)
+                {
+                    const double T = double(I) / 16.;
+                    if (I == 8 && !Actor->SetActorLocation(FVector(31.,-9.,4.))) return false;
+                    Actor->SetWeaponEndpoints(Socket(T,14.), Socket(T,105.));
+                    Actor->Tick(I < 16 ? Time[Index] / 8.f : 0.f);
+                }
+            }
+            else Actor->Tick(Time[Index]);
             Actor->SetActorTickEnabled(false);
             FAssetCompilingManager::Get().FinishAllCompilation();
         }
@@ -78,6 +94,22 @@ void CheckFrame(UWorld* World)
             const FVector Start = (Vertices[0].Position + Vertices[1].Position) * .5;
             const FVector End = (Vertices[Last + 2].Position + Vertices[Last + 3].Position) * .5;
             if (!Start.IsNearlyZero(.001) || !Actor->GetActorTransform().TransformPosition(End).Equals(Aim, .001)) return false;
+        }
+        if (Blade)
+        {
+            // The already recorded end must stay in world space after the actor moves.
+            const auto& Vertices = Section->ProcVertexBuffer;
+            if (Vertices.Num() != 4 * TsubuNova::BladeQuads) return false;
+            const FVector TipA = Socket(0.,105.);
+            const FVector TipB = Socket(1.,105.);
+            bool bOld = false, bNew = false;
+            for (const FProcMeshVertex& V : Vertices)
+            {
+                const FVector P = Actor->GetActorTransform().TransformPosition(V.Position);
+                bOld |= P.Equals(TipA, .001);
+                bNew |= P.Equals(TipB, .001);
+            }
+            if (!bOld || !bNew) return false;
         }
         World->SendAllEndOfFrameUpdates();
         View->CaptureScene();
@@ -98,9 +130,14 @@ void CheckFrame(UWorld* World)
         UE_LOG(LogTemp, Display, TEXT("TSUBUNOVA_FRAME %d vertices %d lit %d cyan %d"),
             Index, Section->ProcVertexBuffer.Num(), Lit, Cyan);
         if (Index < 3) return true;
-        if (!Actor->ChargeComplete() || !Actor->Hit()) return false;
-        Actor->Cancel();
-        Actor->Play();
+        if (Index == 3)
+        {
+            if (!Actor->ChargeComplete() || !Actor->Hit()) return false;
+            Actor->Cancel();
+            Actor->Play();
+            return true;
+        }
+        Actor->ClearWeaponEndpoints();
         UE_LOG(LogTemp, Display, TEXT("TSUBUNOVA_FRAMES_DONE"));
         FPlatformMisc::RequestExit(false);
         return false;
