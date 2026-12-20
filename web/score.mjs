@@ -94,6 +94,7 @@ export function suggestVoice(l,{leaves=false,fire=false}={}) {
       return leaves?'wind':'orbit';
     case 'drift':return l.shape==='star'?'sparkle':fire&&hot?'embers':'wind';
     case 'ground':return 'embers';
+    case 'gather':return 'charge';
     case 'horizon':case 'infall':return 'swirl';
     default:return 'orbit';
   }

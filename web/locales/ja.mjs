@@ -1,4 +1,5 @@
 export default {
+  "motion.gather": "立体収束",
   "trim.enable": "全コマ共通の透明な余白を取り除く",
   "study.open": "写真・動画から光を抽出",
   "study.size": "128 MiB 以下、1フレームあたり4,000万画素以下の素材を選択してください。",
