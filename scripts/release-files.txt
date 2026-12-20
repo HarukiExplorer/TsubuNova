@@ -191,6 +191,7 @@ test/managed/generated/Framing.cs
 test/managed/generated/TsubuNovaLibrary.cs
 test/managed/generated/TsubuNovaLive.cs
 test/managed/packages.lock.json
+test/manipulation.test.mjs
 test/materials.test.mjs
 test/mcp-client.mjs
 test/mcp-edit.test.mjs
