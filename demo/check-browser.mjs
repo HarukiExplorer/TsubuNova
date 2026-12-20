@@ -201,6 +201,19 @@ try {
   await page.fill('#film-startTime','1');
   assert.ok(await page.isDisabled('#film-start'));
   await page.click('#film-cancel');
+  // Use the actual exported WebM, including its audio stream. Only
+  // numeric keys may be copied into the project.
+  await page.setInputFiles('#study-file',{name:'take.webm',mimeType:'video/webm',buffer:encoded});
+  await page.waitForSelector('#study-glow:enabled');
+  await page.uncheck('#study-colors');
+  assert.ok(await page.isDisabled('#study-apply'));
+  await page.check('#study-glow');
+  await page.click('#study-apply');
+  const sampled=parseProject((await download('#save')).toString());
+  assert.ok(sampled.layers.some(l=>l.keys?.filter(k=>k.channel==='glow').length===9));
+  assert.ok(!JSON.stringify(sampled).includes('take.webm'));
+  await page.click('#undo');
+  assert.deepEqual(parseProject((await download('#save')).toString()),project);
   await page.selectOption('#sample','garden');
   await page.waitForFunction(()=>document.querySelector('#name').value==='Moon Garden');
   await page.setInputFiles('#file',{name:'saved.tsubunova.png',mimeType:'image/png',buffer:png});
