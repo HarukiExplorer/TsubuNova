@@ -21,7 +21,7 @@
 
 请使用支持 WebGL 2 的浏览器。编辑时保持终端开启，按 Ctrl+C 退出。
 
-**只需要素材？** [预览全部 88 个组合示例](media/combinations.png)。v5.0.0 提供 [256 个部件、88 个组合示例和 10 个可试玩的技能](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [88 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
+**只需要素材？** [预览全部 88 个组合示例](media/combinations.png)。v5.0.1 提供 [256 个部件、88 个组合示例和 10 个可试玩的技能](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [88 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
 
 [验证下载文件](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
@@ -36,7 +36,7 @@
 **试玩技能** · 选择技能，长按蓄力并瞄准，松开发射。尝试格挡或地面落点，选择**编辑此技能**保留图层和事件绑定。音效默认静音。
 
 <details>
-<summary>使用 Stable Audio 3 在本地生成音效的设置步骤 · Small SFX / Medium（main）</summary>
+<summary>使用 Stable Audio 3 在本地生成音效的设置步骤 · Small SFX / Medium（v5.0.1）</summary>
 
 1. 在下载版中打开 **混音 → 生成音效… → Stable Audio 3**。选择 **Small SFX** 或 **Medium**，在**设置指南**中选择系统并复制对应的命令。
 2. 在 Hugging Face 上阅读条款并获取所选模型的访问权限。使用 Git 和 uv 在编辑器目录外创建 Python 环境，在终端登录并下载模型。压缩包不含 Python 和模型权重。

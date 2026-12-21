@@ -21,7 +21,7 @@
 
 WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종료할 때 Ctrl+C를 누르세요.
 
-**소재만 필요하신가요?** [조합 예제 88개를 한눈에 보세요](media/combinations.png). v5.0.0에서는 `index.ko.html`에서 고를 수 있는 [편집용 파츠 256개, 조합 예제 88개, 플레이 가능한 스킬 10개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)와 각각 64프레임으로 구성된 [투명 PNG 시트 88개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
+**소재만 필요하신가요?** [조합 예제 88개를 한눈에 보세요](media/combinations.png). v5.0.1에서는 `index.ko.html`에서 고를 수 있는 [편집용 파츠 256개, 조합 예제 88개, 플레이 가능한 스킬 10개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)와 각각 64프레임으로 구성된 [투명 PNG 시트 88개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
 
 [다운로드 검증](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
@@ -36,7 +36,7 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 **스킬 테스트** · 스킬을 고르고 길게 눌러 조준한 뒤 놓으세요. 방어나 지면 충돌을 시험하고 **스킬 편집**을 선택하면 레이어와 이벤트 연결을 가져올 수 있습니다. 효과음은 기본 음소거입니다.
 
 <details>
-<summary>Stable Audio 3로 로컬에서 효과음 만들기 · Small SFX / Medium 설정 방법 (main)</summary>
+<summary>Stable Audio 3로 로컬에서 효과음 만들기 · Small SFX / Medium 설정 방법 (v5.0.1)</summary>
 
 1. 다운로드 버전에서 **믹스 → 효과음 생성… → Stable Audio 3**을 엽니다. **Small SFX** 또는 **Medium**을 선택하고 **설정 가이드**에서 운영체제에 맞는 명령어를 복사합니다.
 2. Hugging Face에서 선택한 모델의 약관을 확인하고 접근 권한을 받습니다. Git과 uv로 편집기 폴더 밖에 Python 환경을 만든 뒤 터미널에서 로그인하고 모델을 다운로드합니다. Python과 모델 가중치는 ZIP에 포함되지 않습니다.
