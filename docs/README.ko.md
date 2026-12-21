@@ -35,6 +35,17 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 
 **스킬 테스트** · 스킬을 고르고 길게 눌러 조준한 뒤 놓으세요. 방어나 지면 충돌을 시험하고 **스킬 편집**을 선택하면 레이어와 이벤트 연결을 가져올 수 있습니다. 효과음은 기본 음소거입니다.
 
+<details>
+<summary>Stable Audio 3로 로컬에서 효과음 만들기 · Small SFX / Medium 설정 방법 (main)</summary>
+
+1. 다운로드 버전에서 **믹스 → 효과음 생성… → Stable Audio 3**을 엽니다. **Small SFX** 또는 **Medium**을 선택하고 **설정 가이드**에서 운영체제에 맞는 명령어를 복사합니다.
+2. Hugging Face에서 선택한 모델의 약관을 확인하고 접근 권한을 받습니다. Git과 uv로 편집기 폴더 밖에 Python 환경을 만든 뒤 터미널에서 로그인하고 모델을 다운로드합니다. Python과 모델 가중치는 ZIP에 포함되지 않습니다.
+3. 출력된 `TSUBUNOVA_SFX_PYTHON=` 줄을 `server.mjs` 옆의 `.env`에 붙여 넣습니다. Windows 배포판에서는 `app/.env`입니다. 서버를 다시 시작한 뒤 같은 모델을 선택하고 **모델 확인**을 누릅니다.
+
+천둥소리를 만들고 [여러 버전을 들어 본 뒤 레이어에 추가하세요](guide.ko.md#audio). 모델별로 한 번씩 다운로드하면 오프라인에서 생성할 수 있습니다. Medium은 메모리를 더 많이 사용합니다.
+
+</details>
+
 [스킬 10종 체험하기](guide.ko.md#playtest) · [파츠로 효과 만들기](guide.ko.md#parts) · [레이저와 빔 조준하기](guide.ko.md#beams) · [레이어와 카메라 움직이기](guide.ko.md#motion) · [이미지, 모델과 셰이더 사용하기](guide.ko.md#art)<br>
 [효과음 믹싱과 동영상 만들기](guide.ko.md#audio) · [품질과 렌더링 성능 확인하기](guide.ko.md#quality) · [게임으로 내보내기](guide.ko.md#export) · [저장, 공유 및 AI 활용하기](guide.ko.md#share)
 

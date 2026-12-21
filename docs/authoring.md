@@ -63,7 +63,7 @@ In the downloaded editor, open **Mix**, select an unlocked, visible layer and ch
 
 1. Pick **Ice fracture** from the examples. Try a short crack for the leading edge or edit the description to emphasize small pieces skidding away. Each of the 24 editable English examples describes a sound. The editor uses the layer's sound type to suggest one.
 2. Set **Length** to 1.5 seconds (range 0.5–30). For a cloud take, follow [Use ElevenLabs SFX v3](#use-elevenlabs-sfx-v3). For a local take, leave **Seed** blank for a random seed, or set a number from 0 to 2147483647. Click **Generate locally**. One job runs at a time and stops after five minutes. **Cancel** interrupts it.
-3. Select a take and press **Play**. Use **Reuse settings** to recover the description, duration and seed. Keep up to four candidates in this tab. Remove one before making a fifth. This does not remove a sound already linked in the mixer.
+3. Select a take and press **Play**. **Reuse settings** restores the generator, model, description, duration and seed. To compare local models, reuse a Small SFX take, switch to Medium and generate again. The take list and saved original WAV filenames identify the model. Keep up to four candidates in this tab. Removing a take keeps sounds already linked in the mixer.
 4. **Save original WAV** keeps the source for relinking. **Use on layer** places your choice in mix B. Press **Play** to hear it. Check it against the picture, adjust timing, gain, pitch and pan, then choose **Apply mix**. Only that last step changes the project. **Save WAV** in the mixer exports the processed mix and has a different fingerprint.
 
 For local generation, **Takes per run** can use the free slots in the four-take list. For example, choose 3, set the length to 1.5 s and enter seed 19. The worker loads the model once and renders seeds 19, 20 and 21 in sequence. The seed after 2147483647 is 0. Use **Reuse settings** to repeat a single choice. The model exits after the job, freeing its memory.
@@ -72,26 +72,44 @@ The total duration of one local run cannot exceed 30 seconds. A four-take reques
 
 The editor keeps the original WAV, generator settings and prompt in memory. Reloading the page clears them. Save the source first and follow [Bring a recording](#bring-a-recording) to relink it. Project files contain the same playback settings and fingerprint as other linked WAVs. Audio must be imported into your game separately.
 
-#### Set up Stable Audio 3 Small SFX
+<a id="set-up-stable-audio-3-small-sfx"></a>
 
-Installation requires network access, sufficient disk space and a Python environment compatible with PyTorch. Review the [model terms and access requirements](https://huggingface.co/stabilityai/stable-audio-3-small-sfx) and the [official setup guide](https://github.com/Stability-AI/stable-audio-3) first. Obtain access yourself. The model, text encoder, Python and packages are separate downloads with their own terms. Use a trusted location outside your TsubuNova checkout or release directory.
+#### Set up Stable Audio 3
 
-For example, on Windows with Git and uv, run these commands in a new directory. This pins the Python package to the revision used for integration checks. For GPU-specific builds follow the upstream instructions instead.
+In **Mix → Generate SFX… → Stable Audio 3**, choose **Small SFX** (the default) or **Medium**. Open **Setup guide** for commands tailored to your model and platform. The editor displays commands for you to review and run in a terminal. It never installs software or downloads models.
+
+1. Review the terms and obtain access to [Small SFX](https://huggingface.co/stabilityai/stable-audio-3-small-sfx) or [Medium](https://huggingface.co/stabilityai/stable-audio-3-medium) on Hugging Face. Each needs separate access and a download. Medium needs more memory. Allow several GB of free space and check the [upstream hardware requirements](https://github.com/Stability-AI/stable-audio-3#installation).
+2. Use a trusted environment outside the editor folder. Install [Git](https://git-scm.com/downloads) and [uv](https://docs.astral.sh/uv/getting-started/installation/). The first setup requires internet access. The Python packages, model and text encoder are separate downloads with their own terms.
+3. Sign in with the account that has access. Enter a read token only at the Hugging Face CLI prompt. Keep tokens out of the editor, project, commands and `.env`.
+
+For example, on Windows, open PowerShell in a new directory. This example uses the default PyTorch build. For a compatible NVIDIA GPU, choose **Windows · PowerShell · CUDA 12.6** in the editor for the tested GPU install commands. Other GPU builds may need different dependencies. If you already have a working environment, keep it and skip installation.
 
 ```powershell
 uv venv --python 3.13 .venv
 uv pip install --python .venv\Scripts\python.exe "stable-audio-3 @ git+https://github.com/Stability-AI/stable-audio-3.git@4007b6f2987bcb760626c2b4ae3e3541753984e9"
 .\.venv\Scripts\hf.exe auth login
-.\.venv\Scripts\python.exe -I -c "import sys; from stable_audio_3 import StableAudioModel; StableAudioModel.from_pretrained('small-sfx'); print(sys.executable)"
 ```
 
-On macOS or Linux use `.venv/bin/python` and `.venv/bin/hf`. The last command warms the model cache and prints the interpreter path. Run TsubuNova under the same account with the same cache settings. Put the path in the editor's local `.env` next to `server.mjs` and restart the server. For example, replace this path with the one you printed.
+Run **only the line for the model you want** in the same folder. For a second model, obtain access and run its line in the same environment.
+
+```powershell
+.\.venv\Scripts\python.exe -I -c "import sys; from stable_audio_3 import StableAudioModel; StableAudioModel.from_pretrained('small-sfx'); print(sys.executable)"
+.\.venv\Scripts\python.exe -I -c "import sys; from stable_audio_3 import StableAudioModel; StableAudioModel.from_pretrained('medium'); print(sys.executable)"
+```
+
+On macOS or Linux use `.venv/bin/python` and `.venv/bin/hf`. These commands cache the chosen model and print the interpreter path. The in-editor commands print the complete setting instead. Create or edit `.env` beside `server.mjs` (`app/.env` in the Windows ZIP, `.env` in the Node ZIP). Replace only the line below with your actual path. Save as plain text without a `.txt` suffix.
 
 ```dotenv
 TSUBUNOVA_SFX_PYTHON="C:\Audio\Stable\.venv\Scripts\python.exe"
 ```
 
-Choose **Check model** to load the cached model without generating audio. Opening the panel only checks configuration. Checking and generating start a separate Python process each time. The bridge requests offline mode, omits API credentials from its environment and loads only `small-sfx`. It returns a mono or stereo 24-bit PCM WAV. The editor never installs packages or fetches weights for you. Slow systems may time out. Try a shorter sound or link an existing WAV.
+Save your project, stop the editor server and start it again. Use the same OS account and model cache as the download. Select the model and choose **Check model**. This loads the model without generating audio. Opening the panel checks configuration only.
+
+- **Check model is disabled.** Check the `.env` location, the absolute interpreter path and the server restart. When upgrading, copy the setting to the new installation. Keep your existing Python environment.
+- **Cannot load offline.** Check access for this model, complete the download including its text encoder and verify that the server sees the same cache. If you used a custom `HF_HUB_CACHE`, set it to the same directory for the editor. Free GPU memory or try Small SFX.
+- **Generation stops.** Check the installed PyTorch build against your hardware, try a shorter take or link an existing WAV. Model checks and generation each start a new Python process. Each run has five minutes, including model loading.
+
+The bridge requests offline mode, omits API credentials from its environment and accepts only `small-sfx` and `medium`. For Medium it adds `TrackType: SFX,` unless a track type is already present, and attenuates peaks over 0.98 with one gain for both channels. Both models return a mono or stereo 24-bit PCM WAV.
 
 #### Use ElevenLabs SFX v3
 

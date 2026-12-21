@@ -1,7 +1,8 @@
 import {tr} from './i18n.mjs';
 import {soundContext,soundJob,playbackBuffer} from './sound.mjs';
-import {batchType,maxTakes,takeWaves,validBatch} from './takes.mjs';
+import {batchType,defaultStableModel,maxTakes,stableModels,takeWaves,validBatch} from './takes.mjs';
 import {fileBudget} from './recording.mjs';
+import {setupGuide} from './sfx-setup.mjs';
 
 // Suggestions use only the mixer gesture. Never copy a project or layer
 // name into a request. Artists can edit any example before generating.
@@ -34,13 +35,13 @@ export const soundExamples={
 const label=key=>tr('sfx.'+key);
 const $=id=>document.getElementById(id);
 const capacity=maxTakes;
-const name=take=>'TsubuNova-SFX-'+String(take.id).padStart(2,'0');
+const name=take=>'TsubuNova-SFX-'+String(take.id).padStart(2,'0')+'-'+(take.model??take.provider);
 
 export function soundGenerator({post,download,waveform}) {
   // Keep only the four original WAVs in memory. Decode the selected one
   // off the UI thread and link a copy only when the artist chooses it.
   const takes=[];
-  let serial=0;
+  let serial=0,localModel=defaultStableModel;
   return function open({kind,duration,layer,attach}) {
     const dialog=$('dialog'),mixer=$('mixer-panel'),title=$('dialog-title');
     const scroll=dialog.scrollTop;
@@ -55,18 +56,24 @@ export function soundGenerator({post,download,waveform}) {
         <div class="mix-row">
           <label for="sfx-provider">${label('provider')}</label>
           <select id="sfx-provider">
-            <option value="stable">Stable Audio 3 Small SFX</option>
+            <option value="stable">Stable Audio 3</option>
             <option value="elevenlabs">ElevenLabs SFX v3 · 48 kHz</option>
           </select>
           <span class="sfx-badge" id="sfx-route">${label('offline')}</span>
         </div>
         <div id="sfx-local">
-          <div class="hint">${label('info')}</div>
+          <div id="sfx-models" role="radiogroup" aria-label="${tr('api.model')}" aria-describedby="sfx-info">
+            ${Object.entries(stableModels).map(([id,title])=>`
+              <label><input type="radio" name="sfx-model" value="${id}" ${id===localModel?'checked':''}>
+                <span>${title}</span></label>`).join('')}
+          </div>
+          <div class="hint" id="sfx-info"></div>
           <div class="mix-row">
-            <a href="https://github.com/HarukiExplorer/tsubunova/blob/main/docs/authoring.md#generate-a-sound" target="_blank" rel="noopener noreferrer">${label('guide')}</a>
+            <button type="button" id="sfx-guide" aria-expanded="false" aria-controls="sfx-steps">${label('guide')}</button>
             <div class="spacer"></div><button id="sfx-check" disabled>${label('check')}</button>
           </div>
           <div class="hint" id="sfx-setup" hidden>${label('setup')}</div>
+          <div id="sfx-steps" hidden></div>
         </div>
         <div id="sfx-cloud" hidden>
           <div class="hint">${label('cloudInfo')}</div>
@@ -148,6 +155,8 @@ export function soundGenerator({post,download,waveform}) {
     const run=$('sfx-run'),check=$('sfx-check'),cancel=$('sfx-cancel'),use=$('sfx-use');
     const remove=$('sfx-remove'),reuse=$('sfx-reuse'),save=$('sfx-save'),back=$('sfx-back');
     const provider=$('sfx-provider'),influence=$('sfx-influence'),route=$('sfx-route');
+    const models=root.querySelectorAll('#sfx-models input');
+    const showSetup=setupGuide(root);
     const remote=()=>provider.value==='elevenlabs';
     const batch=$('sfx-batch'),help=$('sfx-batch-help');
     for(let i=1;i<=capacity;i++) batch.add(new Option(String(i),String(i)));
@@ -175,7 +184,7 @@ export function soundGenerator({post,download,waveform}) {
       const tooLong=!cloud&&seconds.validity.valid&&!validBatch(Number(batch.value),seconds.valueAsNumber);
       help.className=tooLong?'error':'hint';
       help.textContent=label(tooLong?'batchLimit':'batchHint');
-      for(const field of [prompt,examples,seconds,seed,provider,influence]) field.disabled=busy;
+      for(const field of [prompt,examples,seconds,seed,provider,influence,...models]) field.disabled=busy;
       key.disabled=busy||!account;
       session.disabled=remember.disabled=busy||!account||!typed;
       clear.disabled=busy||!account;
@@ -246,6 +255,9 @@ export function soundGenerator({post,download,waveform}) {
       for(const item of takes) {
         const b=document.createElement('button');
         b.textContent=tr('mix.take')+' '+item.id;
+        const model=document.createElement('small');
+        model.textContent=item.provider==='elevenlabs'?'ElevenLabs':stableModels[item.model];
+        b.append(model);
         b.title=item.prompt;
         b.setAttribute('aria-pressed',item===selected);
         b.onclick=()=>select(item);
@@ -275,6 +287,7 @@ export function soundGenerator({post,download,waveform}) {
     }
     reuse.onclick=()=>{
       prompt.value=selected.prompt;seconds.value=selected.seconds;
+      if(selected.provider==='stable') chooseModel(selected.model);
       if(provider.value!==selected.provider) {
         provider.value=selected.provider;switchProvider();
       }
@@ -343,6 +356,15 @@ export function soundGenerator({post,download,waveform}) {
     session.onclick=()=>changeKey('settings',{key:key.value.trim(),remember:false});
     remember.onclick=()=>changeKey('settings',{key:key.value.trim(),remember:true});
     clear.onclick=()=>{if(confirm(label('removeKey'))) changeKey('clear',{});};
+    function chooseModel(id) {
+      localModel=id;
+      for(const radio of models) radio.checked=radio.value===id;
+      $('sfx-info').textContent=label(id==='medium'?'mediumInfo':'info');
+      showSetup(id);
+      notice(takes.length>=capacity?label('full'):'');
+    }
+    for(const radio of models) radio.onchange=()=>chooseModel(radio.value);
+    chooseModel(localModel);
     function switchProvider() {
       const cloud=remote();
       key.value='';keyNotice.textContent='';account=null;
@@ -362,7 +384,11 @@ export function soundGenerator({post,download,waveform}) {
     cancel.onclick=()=>{
       job?.controller.abort();notice(label(remote()?'cloudCancel':'cancelled'));
     };
-    check.onclick=()=>request('check',{provider:'stable'},label('checking'),()=>notice(label('ready')));
+    check.onclick=()=>{
+      const model=stableModels[localModel];
+      request('check',{provider:'stable',model:localModel},tr('sfx.checking',{model}),
+        ()=>notice(tr('sfx.ready',{model})));
+    };
     run.onclick=()=>{
       if(run.disabled) return;
       const input={provider:provider.value,prompt:prompt.value.trim(),seconds:seconds.valueAsNumber};
@@ -371,10 +397,12 @@ export function soundGenerator({post,download,waveform}) {
         input.influence=influence.valueAsNumber;
       }
       else {
+        input.model=localModel;
         input.seed=seed.value===''?crypto.getRandomValues(new Uint32Array(1))[0]>>>1:seed.valueAsNumber;
         if(Number(batch.value)>1) input.count=Number(batch.value);
       }
-      const progress=input.count?tr('sfx.batchRun',{count:input.count}):label(remote()?'cloudRunning':'running');
+      const progress=remote()?label('cloudRunning'):
+        tr(input.count?'sfx.batchRun':'sfx.running',{count:input.count,model:stableModels[localModel]});
       request('generate',input,progress,waves=>{
         if(remote()) keyNotice.textContent=label('cloudOk');
         const {count,...settings}=input;

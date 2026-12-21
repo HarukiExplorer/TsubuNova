@@ -53,7 +53,9 @@ Open Playtest 10 skills, choose Thunder Lance, then hold on the stage, aim and r
 Select Edit this skill to bring its layers and event routes into the editor.
 Choose Parts > New effect > Combinations. Select an effect, then Apply.
 Select SE to preview sound effects. Audio starts muted. Use Mix to save a WAV.
-Mix > Generate SFX is optional. Set up Stable Audio locally or use ElevenLabs credits.
+Mix > Generate SFX > Stable Audio 3 > Setup guide shows how to install Small SFX or Medium.
+Put the printed Python setting in ${win?'app/.env':'.env'} and restart. Models and Python are separate downloads.
+ElevenLabs is an optional alternative and uses credits.
 Press V, choose Load sample views in the empty panel, then Play camera move.
 Save your project as JSON before closing. Press Ctrl+C to stop the server.
 Local editing and MCP need no separate generation API key.
@@ -64,7 +66,9 @@ ZIP をすべて展開して ${launch} を実行します。ブラウザ上部�
 「この技を編集」でレイヤーやイベントの割り当てを変更できます。
 「パーツ」→「新規作成」→「組み合わせ作例」で作品を選び、「適用」を押します。
 初期状態は消音です。SE で試聴し、ミックスでWAVを保存できます。
-ミックスの「効果音を生成」は任意です。Stable Audioの準備またはElevenLabsのクレジットが必要です。
+ミックス → 効果音を生成 → Stable Audio 3 → セットアップ手順で、Small SFX または Medium を選んで準備できます。
+表示されたPythonの設定行を ${win?'app/.env':'.env'} に貼り付けて再起動します。モデルとPythonは別途取得してください。
+任意のクラウド生成にはElevenLabsのクレジットを使います。
 V で視点の一覧を開き、空の状態で「作例の視点を読み込む」→「カメラ移動を再生」を選びます。
 終了前に作品を保存し、ターミナルで Ctrl+C を押します。
 
@@ -73,7 +77,9 @@ V で視点の一覧を開き、空の状態で「作例の視点を読み込む
 点击“试玩十种技能”，选择雷霆之枪。长按画面瞄准，松开发射。选择“编辑此技能”即可修改图层和事件绑定。
 在“部件”中选择“新建特效”，从“组合示例”中选择作品并点击“应用”。
 默认静音。点击 SE 试听，用“混音”保存 WAV。
-“混音”中的“生成音效”为可选功能，需要设置本地 Stable Audio 或使用 ElevenLabs 额度。
+混音 → 生成音效 → Stable Audio 3 → 设置指南中可查看 Small SFX 或 Medium 的配置步骤。
+将输出的 Python 配置行粘贴到 ${win?'app/.env':'.env'} 并重启。需单独下载模型和 Python。
+也可选择云端生成，会消耗 ElevenLabs 额度。
 按 V，在空白的视角面板中选择“载入示例视角”，再点击“播放镜头运动”。
 保存作品后，在终端中按 Ctrl+C 停止服务。
 
@@ -83,7 +89,9 @@ ZIP 파일을 모두 풀고 ${launch} 명령을 실행하세요. 브라우저 �
 스킬 편집을 선택하면 레이어와 이벤트 연결을 수정할 수 있습니다.
 파츠에서 새 효과를 선택한 뒤 조합 예제에서 작품을 고르고 적용을 누르세요.
 처음에는 음소거 상태입니다. SE로 들어 보고 믹스에서 WAV를 저장하세요.
-믹스의 효과음 생성은 선택 사항입니다. 로컬 Stable Audio를 설정하거나 ElevenLabs 크레딧을 사용하세요.
+믹스 → 효과음 생성 → Stable Audio 3 → 설정 가이드에서 Small SFX 또는 Medium을 준비하세요.
+출력된 Python 설정 줄을 ${win?'app/.env':'.env'}에 붙여 넣고 서버를 다시 시작하세요. 모델과 Python은 별도로 다운로드해야 합니다.
+선택 기능인 클라우드 생성에는 ElevenLabs 크레딧이 필요합니다.
 V를 누르고 시점 목록이 비어 있으면 예제 시점 불러오기 → 카메라 이동 재생을 선택하세요.
 작품을 저장한 다음 터미널에서 Ctrl+C를 눌러 종료하세요.
 

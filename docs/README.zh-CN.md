@@ -35,6 +35,17 @@
 
 **试玩技能** · 选择技能，长按蓄力并瞄准，松开发射。尝试格挡或地面落点，选择**编辑此技能**保留图层和事件绑定。音效默认静音。
 
+<details>
+<summary>使用 Stable Audio 3 在本地生成音效的设置步骤 · Small SFX / Medium（main）</summary>
+
+1. 在下载版中打开 **混音 → 生成音效… → Stable Audio 3**。选择 **Small SFX** 或 **Medium**，在**设置指南**中选择系统并复制对应的命令。
+2. 在 Hugging Face 上阅读条款并获取所选模型的访问权限。使用 Git 和 uv 在编辑器目录外创建 Python 环境，在终端登录并下载模型。压缩包不含 Python 和模型权重。
+3. 将输出的 `TSUBUNOVA_SFX_PYTHON=` 一行粘贴到 `server.mjs` 同目录的 `.env` 中。Windows 压缩包中为 `app/.env`。重启服务器，选择同一模型并点击**检查模型**。
+
+试着制作雷声，[试听不同版本并添加到图层](guide.zh-CN.md#audio)。每个模型需单独下载，完成后即可离线生成。Medium 占用更多内存。
+
+</details>
+
 [试玩全部十种技能](guide.zh-CN.md#playtest) · [用部件搭建特效](guide.zh-CN.md#parts) · [调整激光或光束的方向](guide.zh-CN.md#beams) · [为图层和相机设置动画](guide.zh-CN.md#motion) · [使用图像、模型和着色器](guide.zh-CN.md#art)<br>
 [混合音效并制作视频](guide.zh-CN.md#audio) · [检查画质与性能](guide.zh-CN.md#quality) · [导出到游戏](guide.zh-CN.md#export) · [保存、分享和使用 AI](guide.zh-CN.md#share)
 

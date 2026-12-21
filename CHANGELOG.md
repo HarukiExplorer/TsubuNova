@@ -6,6 +6,12 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+### Generate sound effects on your computer
+
+- In **Mix → Generate SFX… → Stable Audio 3**, choose **Small SFX** or **Medium**. Use the in-editor **Setup guide** to prepare Python and download only the models you need. Offline generation is available in the Windows and Node editors. Medium needs more memory.
+- Use **Reuse settings** to restore a take's model, description, duration and seed, then switch models to compare. Model names appear in the take list and saved WAV filenames. Existing requests still default to Small SFX.
+- The downloads include maintenance updates to the bundled MCP SDK. The demo build and browser tests use updated tooling.
+
 ## [v5.0.0](https://github.com/HarukiExplorer/tsubunova/releases/tag/v5.0.0) · 2026-12-20
 
 ### Play a skill

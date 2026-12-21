@@ -1,4 +1,4 @@
-"""One-request offline bridge for the optional Stable Audio 3 Small SFX model."""
+"""One-request offline bridge for Stable Audio 3 Small SFX and Medium."""
 
 import io
 import json
@@ -29,9 +29,27 @@ def watch_editor(fd):
         os._exit(1)
 
 
+def medium_audio(model, prompt, seconds, seed):
+    import torch
+
+    # Medium is a general-purpose model. Use the official sound-effect tag once.
+    if not prompt.casefold().startswith("tracktype:"):
+        prompt = "TrackType: SFX, " + prompt
+    # Decode before the SDK clamps peaks. A single gain on both channels
+    # preserves the shape and stereo placement of sharp impacts.
+    with torch.inference_mode():
+        latents = model.generate(prompt=prompt, duration=seconds, seed=seed, return_latents=True)
+        decoder = model.model.pretransform
+        return decoder.decode(latents.to(next(decoder.parameters()).dtype), chunked=None)
+
+
 def render(model, request, np):
     seconds = request["seconds"]
-    audio = model.generate(prompt=request["prompt"], duration=seconds, seed=request["seed"])
+    medium = request.get("model") == "medium"
+    if medium:
+        audio = medium_audio(model, request["prompt"], seconds, request["seed"])
+    else:
+        audio = model.generate(prompt=request["prompt"], duration=seconds, seed=request["seed"])
     rate = int(model.model.sample_rate)
     frames = int(seconds * rate)
     if not 8000 <= rate <= 96000 or audio.ndim != 3 or audio.shape[0] != 1:
@@ -40,8 +58,11 @@ def render(model, request, np):
     if channels not in (1, 2) or audio.shape[2] < frames:
         raise ValueError()
     data = audio[0, :, :frames].detach().cpu().float().numpy().T
-    if not np.isfinite(data).all() or np.max(np.abs(data)) < 1e-6:
+    peak = np.max(np.abs(data))
+    if not np.isfinite(peak) or peak < 1e-6:
         raise ValueError()
+    if medium and peak > 0.98:
+        data = data * (0.98 / peak)
     # Pack signed PCM from the low three bytes of each little-endian word.
     words = np.rint(np.clip(data, -1, 1) * 8388607).astype("<i4", order="C")
     pcm = words.view("u1").reshape(-1, 4)[:, :3].tobytes()
@@ -60,6 +81,9 @@ def main():
     stream = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
     request = json.loads(sys.stdin.buffer.readline(8192))
+    model_id = request.get("model", "small-sfx")
+    if model_id not in ("small-sfx", "medium"):
+        return 24
     threading.Thread(target=watch_editor, args=(sys.stdin.fileno(),), daemon=True).start()
     try:
         import numpy as np
@@ -67,7 +91,7 @@ def main():
     except Exception:
         return 20
     try:
-        model = StableAudioModel.from_pretrained("small-sfx")
+        model = StableAudioModel.from_pretrained(model_id)
     except Exception:
         return 21
     with stream:
