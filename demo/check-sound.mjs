@@ -74,6 +74,7 @@ export async function checkSound(browser) {
     assert.match(await page.evaluate(()=>window.copied),/from_pretrained\('medium'\)/);
     await page.evaluate(()=>{delete navigator.clipboard;delete window.copied;});
     await page.check(small);
+    assert.equal(await page.getAttribute('#sfx-access','href'),'https://huggingface.co/stabilityai/stable-audio-3-small-sfx');
     await page.click('#sfx-guide');
     assert.equal(requests.length,1);
     await page.click('#sfx-check');

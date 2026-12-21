@@ -96,7 +96,9 @@ export function setupGuide(root) {
     };
     platform.onchange=refresh;
     refresh();
-    access.href='https://huggingface.co/stabilityai/stable-audio-3-'+model;
+    access.href=model==='medium'
+      ?'https://huggingface.co/stabilityai/stable-audio-3-medium'
+      :'https://huggingface.co/stabilityai/stable-audio-3-small-sfx';
     access.textContent='Stable Audio 3 '+name+' · Hugging Face ↗';
     guide.querySelector('#sfx-cache-title').textContent=tr('sfx.downloadModel',{model:name});
   };
