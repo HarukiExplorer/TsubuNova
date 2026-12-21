@@ -38,7 +38,7 @@
 [试玩全部十种技能](guide.zh-CN.md#playtest) · [用部件搭建特效](guide.zh-CN.md#parts) · [调整激光或光束的方向](guide.zh-CN.md#beams) · [为图层和相机设置动画](guide.zh-CN.md#motion) · [使用图像、模型和着色器](guide.zh-CN.md#art)<br>
 [混合音效并制作视频](guide.zh-CN.md#audio) · [检查画质与性能](guide.zh-CN.md#quality) · [导出到游戏](guide.zh-CN.md#export) · [保存、分享和使用 AI](guide.zh-CN.md#share)
 
-通过 [MCP](../mcp/README.md)，Codex 或 Claude 可使用客户端模型在本地制作、预览并导出。直连 OpenAI、Claude 或 Gemini 时，会将所选数据发送给服务商，可能产生费用。
+将 Codex 或 Claude 连接到[内置的 MCP 服务器](../mcp/README.md)，即可在本地制作、预览和导出特效。试着说“以 256 × 256 的分辨率预览 Solar Vortex”。直连 OpenAI、Claude 或 Gemini 时，会将所选数据发送给服务商，可能产生费用。
 
 ## 把作品用到游戏里
 
@@ -82,4 +82,5 @@
 
 - [使用指南](guide.zh-CN.md) · [创作参考手册（英文）](authoring.md) · [更新日志](../CHANGELOG.md)
 - [MCP 设置和工具列表](../mcp/README.md) · [开发与测试](../CONTRIBUTING.md)
+- [用 Wrangler 在本地预览网页版](../CONTRIBUTING.md#check-the-web-demo)
 - [MIT 许可证](../LICENSE) · [第三方依赖许可声明](../mcp/THIRD-PARTY.txt) · [预览音效来源](../web/SOUND-CREDITS.md)

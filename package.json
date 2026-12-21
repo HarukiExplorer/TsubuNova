@@ -35,8 +35,8 @@
     "check:release": "node scripts/check-release.mjs"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.5.0",
-    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@types/node": "22.20.8",
     "esbuild": "0.28.2",
     "oxlint": "1.98.0",

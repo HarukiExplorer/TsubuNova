@@ -38,7 +38,7 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 [10種類の技を試し撃ち](guide.ja.md#playtest) · [パーツから組み立てる](guide.ja.md#parts) · [レーザーやビームを狙った位置に向ける](guide.ja.md#beams) · [レイヤーとカメラを動かす](guide.ja.md#motion) · [画像・モデル・シェーダーを使う](guide.ja.md#art)<br>
 [音を付けて動画を作る](guide.ja.md#audio) · [品質と描画負荷を確認する](guide.ja.md#quality) · [ゲームに書き出す](guide.ja.md#export) · [作品を保存・共有する、AIを使う](guide.ja.md#share)
 
-[MCP](../mcp/README.md) ならCodexやClaudeから制作・確認・書き出しができます。OpenAI・Claude・GeminiのAPIに直接接続すると、選択したデータが送信され、利用料が発生する場合があります。
+Codex や Claude を[同梱の MCP サーバー](../mcp/README.md)に接続すると、ローカルで制作・確認・書き出しができます。「Solar Vortex を 256 × 256 でプレビューして」と頼んでみてください。OpenAI・Claude・Gemini の API に直接接続すると、選択したデータが送信され、利用料が発生する場合があります。
 
 ## ゲームに組み込む
 
@@ -82,4 +82,5 @@ JSONか編集用PNGをそのまま開けます。編集用PNGには非表示の�
 
 - [使い方ガイド](guide.ja.md) · [制作リファレンス（英語）](authoring.md) · [変更履歴](../CHANGELOG.md)
 - [MCP の設定とツール一覧](../mcp/README.md) · [開発とテスト](../CONTRIBUTING.md)
+- [Wrangler で Web 体験版をローカル起動](../CONTRIBUTING.md#check-the-web-demo)
 - [MIT ライセンス](../LICENSE) · [同梱ライブラリのライセンス](../mcp/THIRD-PARTY.txt) · [試聴用効果音のクレジット](../web/SOUND-CREDITS.md)

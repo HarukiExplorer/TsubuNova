@@ -38,7 +38,7 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 [Try all ten skills](docs/guide.md#playtest) · [Build from parts](docs/guide.md#parts) · [Aim a laser or beam](docs/guide.md#beams) · [Animate layers and the camera](docs/guide.md#motion) · [Use images, meshes and shaders](docs/guide.md#art)<br>
 [Mix sound and share video](docs/guide.md#audio) · [Check quality and performance](docs/guide.md#quality) · [Export to a game](docs/guide.md#export) · [Save, share and use AI](docs/guide.md#share)
 
-With [MCP](mcp/README.md), Codex or Claude can create, preview and export locally using your client’s model. Direct OpenAI, Claude or Gemini requests send selected data to the provider and may incur charges.
+Connect Codex or Claude to the [bundled MCP server](mcp/README.md) to create, preview and export locally. Try “Preview Solar Vortex at 256 × 256.” Direct OpenAI, Claude or Gemini requests send selected data to the provider and may incur charges.
 
 ## Use the effect in your game
 
@@ -82,4 +82,5 @@ Open the original JSON or editable PNG in TsubuNova. Editable PNGs include all l
 
 - [Browse the guide](docs/guide.md) · [Technical reference](docs/authoring.md) · [All changes](CHANGELOG.md)
 - [MCP setup and tool reference](mcp/README.md) · [Development and testing](CONTRIBUTING.md)
+- [Preview the demo locally with Wrangler](CONTRIBUTING.md#check-the-web-demo)
 - [MIT license](LICENSE) · [Bundled dependency notices](mcp/THIRD-PARTY.txt) · [Editor sound credits](web/SOUND-CREDITS.md)

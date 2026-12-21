@@ -38,7 +38,7 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 [스킬 10종 체험하기](guide.ko.md#playtest) · [파츠로 효과 만들기](guide.ko.md#parts) · [레이저와 빔 조준하기](guide.ko.md#beams) · [레이어와 카메라 움직이기](guide.ko.md#motion) · [이미지, 모델과 셰이더 사용하기](guide.ko.md#art)<br>
 [효과음 믹싱과 동영상 만들기](guide.ko.md#audio) · [품질과 렌더링 성능 확인하기](guide.ko.md#quality) · [게임으로 내보내기](guide.ko.md#export) · [저장, 공유 및 AI 활용하기](guide.ko.md#share)
 
-[MCP](../mcp/README.md)를 사용하면 Codex나 Claude에서 제작, 미리보기, 내보내기가 가능합니다. OpenAI, Claude 또는 Gemini에 직접 연결하면 선택한 자료가 제공업체에 전송되며 요금이 발생할 수 있습니다.
+Codex나 Claude를 [내장 MCP 서버](../mcp/README.md)에 연결하면 로컬에서 효과를 만들고 미리 보고 내보낼 수 있습니다. “Solar Vortex를 256 × 256으로 미리 보여 줘”라고 요청해 보세요. OpenAI, Claude 또는 Gemini에 직접 연결하면 선택한 자료가 제공업체에 전송되며 요금이 발생할 수 있습니다.
 
 ## 게임에 적용하기
 
@@ -82,4 +82,5 @@ JSON 또는 편집 가능한 원본 PNG를 여세요. 편집 가능한 PNG에는
 
 - [사용 가이드](guide.ko.md) · [제작 참고서(영어)](authoring.md) · [변경 기록](../CHANGELOG.md)
 - [MCP 설정과 도구 목록](../mcp/README.md) · [개발과 테스트](../CONTRIBUTING.md)
+- [Wrangler로 웹 데모를 로컬에서 실행](../CONTRIBUTING.md#check-the-web-demo)
 - [MIT 라이선스](../LICENSE) · [번들 의존성 라이선스 고지](../mcp/THIRD-PARTY.txt) · [미리 듣기 효과음 출처](../web/SOUND-CREDITS.md)
