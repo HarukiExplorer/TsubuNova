@@ -82,4 +82,5 @@ JSONか編集用PNGをそのまま開けます。編集用PNGには非表示の�
 
 - [使い方ガイド](guide.ja.md) · [制作リファレンス（英語）](authoring.md) · [変更履歴](../CHANGELOG.md)
 - [MCP の設定とツール一覧](../mcp/README.md) · [開発とテスト](../CONTRIBUTING.md)
+- [Wrangler で Web 体験版をローカル起動](../CONTRIBUTING.md#check-the-web-demo)
 - [MIT ライセンス](../LICENSE) · [同梱ライブラリのライセンス](../mcp/THIRD-PARTY.txt) · [試聴用効果音のクレジット](../web/SOUND-CREDITS.md)

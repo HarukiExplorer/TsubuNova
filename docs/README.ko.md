@@ -82,4 +82,5 @@ JSON 또는 편집 가능한 원본 PNG를 여세요. 편집 가능한 PNG에는
 
 - [사용 가이드](guide.ko.md) · [제작 참고서(영어)](authoring.md) · [변경 기록](../CHANGELOG.md)
 - [MCP 설정과 도구 목록](../mcp/README.md) · [개발과 테스트](../CONTRIBUTING.md)
+- [Wrangler로 웹 데모를 로컬에서 실행](../CONTRIBUTING.md#check-the-web-demo)
 - [MIT 라이선스](../LICENSE) · [번들 의존성 라이선스 고지](../mcp/THIRD-PARTY.txt) · [미리 듣기 효과음 출처](../web/SOUND-CREDITS.md)
