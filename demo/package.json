@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "playwright-core": "1.66.0",
+    "playwright-core": "1.66.1",
     "wrangler": "4.175.0"
   }
 }
