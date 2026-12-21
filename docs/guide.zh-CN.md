@@ -142,7 +142,11 @@
 
 **制作音效** 打开 **SE** 旁的**混音**，对照画面对比八个版本，也可单独保存一个图层的 WAV。点击**关联 WAV…** 加入录音或生成的音效。刷新后，打开便携项目或为 JSON 项目重新关联同一文件。[调整音效](authoring.md#listen-while-editing)
 
-**选择生成方式** [Stable Audio 3 Small SFX](authoring.md#generate-a-sound) 需要单独设置，完成后可离线运行。使用 [ElevenLabs SFX v3](authoring.md#use-elevenlabs-sfx-v3) 时，请在**管理密钥**中设置密钥。生成时会向 ElevenLabs 发送描述和音效参数并消耗额度。每段时长 0.5–30 秒。使用内置音效混音无需配置任何服务。
+**在本机生成音效** 在下载版中打开 **混音 → 生成音效… → Stable Audio 3 → 设置指南**，根据系统选择相应的命令。[Small SFX 和 Medium](authoring.md#set-up-stable-audio-3) 需分别配置一次。压缩包不含 Python 和模型文件。重启后点击**检查模型**。Medium 占用更多内存。
+
+**对比两种模型** 先用 **Small SFX** [生成音效](authoring.md#generate-a-sound)，例如雷声。点击**复用设置**，切换到 **Medium** 再次生成。每个候选都会显示模型名称。以相同的试听响度进行比较，保存喜欢的 WAV。
+
+**云端选项** 使用 [ElevenLabs SFX v3](authoring.md#use-elevenlabs-sfx-v3) 时，请在**管理密钥**中设置密钥。生成时会向 ElevenLabs 发送描述和音效参数并消耗额度。每段时长 0.5–30 秒。使用内置音效混音无需配置任何服务。
 
 **制作视频** 在**导出 → 视频**中选择**环绕**或**已存视角**，勾选**包含立体声音效**即可试听混音。在网页版或下载版中预览并保存横屏、方形或竖屏视频，最长 30 秒。MP4 和 WebM 支持情况取决于浏览器。[渲染视频](authoring.md#render-a-video)
 

@@ -142,7 +142,11 @@ Choose **Add a shader → Lava** or edit a rock shader. Rotate the preview and t
 
 **Mix your own sound.** Open **Mix** beside **SE**. Compare eight takes against the picture, isolate a layer and choose **Save WAV**. Try **Link WAV…** with a recording or a generated effect. After reloading, reopen your portable project or relink the same file to a JSON project. [Mix a sound](authoring.md#listen-while-editing)
 
-**Choose how to generate.** [Stable Audio 3 Small SFX](authoring.md#generate-a-sound) runs offline after separate setup. For [ElevenLabs SFX v3](authoring.md#use-elevenlabs-sfx-v3), open **Manage key**. Generation sends your description and sound controls to ElevenLabs and uses credits. Each take lasts 0.5–30 seconds. The built-in mixer still works without either service.
+**Generate on your PC.** In the downloaded editor, open **Mix → Generate SFX… → Stable Audio 3 → Setup guide**. Follow the commands for your computer. Set up [Small SFX or Medium](authoring.md#set-up-stable-audio-3) once per model. Neither Python nor the model files are in the ZIP. Select **Check model** after restarting. Medium uses more memory.
+
+**Compare two versions.** [Generate a sound](authoring.md#generate-a-sound) like a thunderclap with **Small SFX**. Choose **Reuse settings**, switch to **Medium** and run again. Listen with matched preview loudness, then save the WAV you like. Each take shows its model.
+
+**Cloud option.** For [ElevenLabs SFX v3](authoring.md#use-elevenlabs-sfx-v3), open **Manage key**. Generation sends your description and sound controls to ElevenLabs and uses credits. Each take lasts 0.5–30 seconds. The built-in mixer still works without either service.
 
 **Make a video.** Choose **Export → Video**, set **Orbit** or **Saved views**, then turn on **Include stereo sound effects** to hear your mix. Preview and save a landscape, square or vertical clip in the demo or download. Up to 30 seconds. MP4 and WebM depend on your browser. [Render a video](authoring.md#render-a-video)
 

@@ -35,6 +35,17 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Playtest** · Choose a skill, hold to charge, aim and release. Try **Guard** or **Ground**, then **Edit this skill** to keep the layers and event routes. Sound starts muted.
 
+<details>
+<summary>Generate sound effects locally with Stable Audio 3 · Small SFX or Medium (main)</summary>
+
+1. Open **Mix → Generate SFX… → Stable Audio 3** in the downloaded editor. Select **Small SFX** or **Medium** and open **Setup guide**. Choose your platform for copyable commands.
+2. Get access to your chosen model on Hugging Face. Use Git and uv to prepare a Python environment outside the editor, sign in from the terminal and download that model. The ZIP includes neither Python nor weights.
+3. Paste the printed `TSUBUNOVA_SFX_PYTHON=` line into `.env` beside `server.mjs` (`app/.env` on the Windows ZIP). Restart the server, select the same model and use **Check model**.
+
+Try a thunderclap. [Compare takes and link the best one](docs/guide.md#audio). Each model needs its own download. Generation runs offline. Medium uses more memory.
+
+</details>
+
 [Try all ten skills](docs/guide.md#playtest) · [Build from parts](docs/guide.md#parts) · [Aim a laser or beam](docs/guide.md#beams) · [Animate layers and the camera](docs/guide.md#motion) · [Use images, meshes and shaders](docs/guide.md#art)<br>
 [Mix sound and share video](docs/guide.md#audio) · [Check quality and performance](docs/guide.md#quality) · [Export to a game](docs/guide.md#export) · [Save, share and use AI](docs/guide.md#share)
 

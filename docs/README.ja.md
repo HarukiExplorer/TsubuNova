@@ -35,6 +35,17 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 
 **試し撃ち** · 技を選び、画面を長押しして狙い、離すと発射します。**ガード**や**地面**を試したら、**この技を編集**でレイヤーとイベント設定を引き継げます。SEは初期状態で消音です。
 
+<details>
+<summary>Stable Audio 3で効果音をローカル生成する設定手順 · Small SFX / Medium（main）</summary>
+
+1. ダウンロード版で **ミックス → 効果音を生成… → Stable Audio 3** を開きます。**Small SFX** または **Medium** を選び、**セットアップ手順** でOSに合ったコマンドをコピーします。
+2. Hugging Faceで使いたいモデルの利用条件を確認してアクセス権を取得します。Gitとuvでエディターの外にPython環境を作り、ターミナルでログインしてモデルを取得します。Pythonとモデルは別途必要です。
+3. 最後に表示された `TSUBUNOVA_SFX_PYTHON=` の行を `server.mjs` と同じ階層の `.env` に貼り付けます。Windows配布版では `app/.env` です。サーバーを再起動し、同じモデルを選んで **モデルを確認** を押します。
+
+まずは落雷の音を作り、[聴き比べてレイヤーに追加](guide.ja.md#audio)してみましょう。モデルは個別に取得し、生成はオフラインで行えます。Mediumはより多くのメモリを使います。
+
+</details>
+
 [10種類の技を試し撃ち](guide.ja.md#playtest) · [パーツから組み立てる](guide.ja.md#parts) · [レーザーやビームを狙った位置に向ける](guide.ja.md#beams) · [レイヤーとカメラを動かす](guide.ja.md#motion) · [画像・モデル・シェーダーを使う](guide.ja.md#art)<br>
 [音を付けて動画を作る](guide.ja.md#audio) · [品質と描画負荷を確認する](guide.ja.md#quality) · [ゲームに書き出す](guide.ja.md#export) · [作品を保存・共有する、AIを使う](guide.ja.md#share)
 
