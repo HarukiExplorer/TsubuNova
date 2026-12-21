@@ -1404,7 +1404,7 @@ export default {
   "sfx.setup": "Set TSUBUNOVA_SFX_PYTHON to the full path of the model’s Python interpreter, then restart TsubuNova.",
   "sfx.localError": "Could not run the local audio worker. Check the interpreter and available memory.",
   "sfx.package": "Could not import stable_audio_3. Install the official Python package and its dependencies in this environment.",
-  "sfx.cache": "Could not load small-sfx offline. Check the cached model, text encoder and available memory.",
+  "sfx.cache": "Could not load {model} offline. Check the cached model, text encoder and available memory.",
   "sfx.inference": "Local generation failed. Try a shorter sound or check the Python environment.",
   "sfx.timeout": "Sound generation timed out. Try a shorter sound.",
   "sfx.busy": "Another sound request is still running.",

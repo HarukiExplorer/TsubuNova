@@ -1,3 +1,7 @@
+// The panel and server share the same fixed model IDs. Projects never set them.
+export const defaultStableModel='small-sfx';
+export const stableModels=Object.freeze({'small-sfx':'Small SFX',medium:'Medium'});
+
 // Multiple local takes use one process and a sequence of complete RIFF
 // files. Never trust chunk sizes or a count supplied by an audio generator.
 export const maxTakes=4;

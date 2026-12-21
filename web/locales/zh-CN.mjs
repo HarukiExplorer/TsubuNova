@@ -1404,7 +1404,7 @@ export default {
   "sfx.setup": "将 TSUBUNOVA_SFX_PYTHON 设为模型所用 Python 解释器的完整路径，然后重启 TsubuNova。",
   "sfx.localError": "无法运行本地音频进程。请检查解释器和可用内存。",
   "sfx.package": "无法导入 stable_audio_3。请在此环境中安装官方 Python 包及其依赖。",
-  "sfx.cache": "无法离线加载 small-sfx。请检查模型和文本编码器的缓存及可用内存。",
+  "sfx.cache": "无法离线加载 {model}。请检查模型和文本编码器的缓存及可用内存。",
   "sfx.inference": "本地生成失败。请缩短时长或检查 Python 环境。",
   "sfx.timeout": "音频生成超时。请缩短时长。",
   "sfx.busy": "另一个音频请求正在运行。",

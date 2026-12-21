@@ -38,7 +38,7 @@ test('every mixer gesture has an editable, bounded sound description',()=>{
   for(const text of Object.values(soundExamples)) assert.ok(text.length>30&&text.length<400);
 });
 
-test('offline Python is opt-in and sound input cannot pick a program, files, endpoint or model',async()=>{
+test('offline Python is opt-in and sound input cannot pick a program, files or endpoint',async()=>{
   const {launch,calls}=mock();
   const remote=process.platform==='win32'?['\\\\server\\share\\python.exe','\\python.exe','/python.exe']:[];
   for(const path of [undefined,'python','./python.exe',resolve('cmd.exe'),resolve('python.exe --args'),...remote]) {
@@ -59,6 +59,42 @@ test('offline Python is opt-in and sound input cannot pick a program, files, end
   assert.equal(calls.length,0);
 });
 
+test('only built-in sound models can reach the local worker, never a cloud request',async()=>{
+  const {launch,calls}=mock();
+  const run=createSoundService({env,launch,send:assert.fail});
+  const stable={provider:'stable'};
+  for(const model of ['','large','Medium','medium ','../medium','stabilityai/stable-audio-3-medium',
+    'https://example.com/model','medium\0','constructor','toString','__proto__',null,0,true,{},['medium']]) {
+    for(const [action,data] of [['generate',request],['check',stable]]) {
+      await assert.rejects(run(action,{...data,model},signal()),{message:tr('sfx.invalid')});
+    }
+  }
+  await assert.rejects(run('status',{model:'medium'},signal()),{message:tr('sfx.invalid')});
+  await assert.rejects(run('generate',{provider:'elevenlabs',prompt:'ice',seconds:1,
+    influence:.5,model:'medium'},signal()),{message:tr('sfx.invalid')});
+  assert.equal(calls.length,0);
+});
+
+test('check, generation and consecutive takes select the requested local model independently',async()=>{
+  const commands=[];
+  const {launch}=mock((child,command)=>{
+    commands.push(command);
+    child.stdout.write(command.check?Buffer.from('ready'):Buffer.concat(Array(command.count??1).fill(sound)));
+    setImmediate(()=>child.emit('close',0));
+  });
+  const run=createSoundService({env,launch,send:assert.fail});
+  const {prompt,seconds,seed}=request;
+  for(const model of ['medium','small-sfx']) {
+    assert.deepEqual((await run('check',{provider:'stable',model},signal())).body,{ready:true});
+    assert.deepEqual((await run('generate',{...request,model},signal())).body,sound);
+    assert.deepEqual((await run('generate',{...request,model,count:2},signal())).body,Buffer.concat([sound,sound]));
+    assert.deepEqual(commands.splice(0),[{check:true,model},{model,prompt,seconds,seed},{model,prompt,seconds,seed,count:2}]);
+  }
+  const missing=createSoundService({env,launch:mock(c=>setImmediate(()=>c.emit('close',21))).launch});
+  await assert.rejects(missing('check',{provider:'stable',model:'medium'},signal()),
+    {message:tr('sfx.cache',{model:'Medium'})});
+});
+
 test('the worker receives a fixed command and offline environment, with only sound parameters on stdin',async()=>{
   const commands=[];
   const {launch,calls}=mock((child,command)=>{
@@ -71,7 +107,8 @@ test('the worker receives a fixed command and offline environment, with only sou
   const {type,body}=await run('generate',request,signal());
   assert.equal(type,'audio/wav');assert.deepEqual(body,sound);
   assert.equal(decodeRecording(body)[0].length,24000);
-  assert.deepEqual(commands,[{check:true},{prompt:request.prompt,seconds:request.seconds,seed:request.seed}]);
+  assert.deepEqual(commands,[{check:true,model:'small-sfx'},
+    {model:'small-sfx',prompt:request.prompt,seconds:request.seconds,seed:request.seed}]);
   for(const {path,args,options} of calls) {
     assert.equal(path,python);
     assert.deepEqual(args.slice(0,2),['-I','-B']);
@@ -92,7 +129,7 @@ test('a bad bridge response never reaches audio playback and failure text is san
   }
   for(const [code,key] of [[20,'sfx.package'],[21,'sfx.cache'],[22,'sfx.inference'],[23,'sfx.audioError'],[1,'sfx.localError'],[0,'sfx.audioError']]) {
     const {launch}=mock(c=>{c.stdout.write('sensitive traceback');setImmediate(()=>c.emit('close',code));});
-    await assert.rejects(createSoundService({env,launch})('generate',request,signal()),{message:tr(key)});
+    await assert.rejects(createSoundService({env,launch})('generate',request,signal()),{message:tr(key,{model:'Small SFX'})});
   }
   const fail=()=>{throw Error('private process name');};
   await assert.rejects(createSoundService({env,launch:fail})('generate',request,signal()),{message:tr('sfx.localError')});
@@ -155,7 +192,7 @@ test('a local batch loads the model once, accepts complete takes only and never 
   const {type,body}=await run('generate',{...request,count:3},signal());
   assert.equal(type,'application/octet-stream');
   assert.equal(calls.length,1);
-  assert.deepEqual(commands,[{prompt:request.prompt,seed:31,seconds:.5,count:3}]);
+  assert.deepEqual(commands,[{model:'small-sfx',prompt:request.prompt,seed:31,seconds:.5,count:3}]);
   assert.deepEqual(takeWaves(body,3),[sound,sound,sound]);
   const data=Buffer.from(body);data.writeUInt32LE(0xffffffff,sound.length+4);
   assert.equal(takeWaves(data,3),null);

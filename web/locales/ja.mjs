@@ -1404,7 +1404,7 @@ export default {
   "sfx.setup": "TSUBUNOVA_SFX_PYTHON にモデル用のPython実行ファイルの絶対パスを設定し、TsubuNovaを再起動してください。",
   "sfx.localError": "音声処理を実行できません。Pythonのパスと空きメモリを確認してください。",
   "sfx.package": "stable_audio_3 を読み込めません。指定したPython環境に公式パッケージと依存ライブラリを導入してください。",
-  "sfx.cache": "small-sfx をオフラインで読み込めません。モデルとテキストエンコーダーのキャッシュ、空きメモリを確認してください。",
+  "sfx.cache": "{model} をオフラインで読み込めません。モデルとテキストエンコーダーのキャッシュ、空きメモリを確認してください。",
   "sfx.inference": "ローカル生成に失敗しました。短い音で試すか、Python環境を確認してください。",
   "sfx.timeout": "音声処理がタイムアウトしました。短い音でお試しください。",
   "sfx.busy": "別の音声処理が実行中です。",
