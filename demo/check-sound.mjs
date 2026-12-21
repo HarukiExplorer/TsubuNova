@@ -57,6 +57,25 @@ export async function checkSound(browser) {
     assert.deepEqual(requests,[{action:'status',input:{}}]);
     const small='#sfx-models input[value="small-sfx"]',medium='#sfx-models input[value="medium"]';
     assert.ok(await page.isChecked(small));
+    assert.ok(await page.isHidden('#sfx-steps'));
+    await page.click('#sfx-guide');
+    await page.selectOption('#sfx-platform','win-cuda');
+    assert.match(await page.textContent('#sfx-install'),/whl\/cu126/);
+    assert.match(await page.textContent('#sfx-cache'),/from_pretrained\('small-sfx'\)/);
+    await page.check(medium);
+    assert.equal(await page.getAttribute('#sfx-access','href'),'https://huggingface.co/stabilityai/stable-audio-3-medium');
+    await page.selectOption('#sfx-platform','posix');
+    assert.match(await page.textContent('#sfx-login'),/^\.venv\/bin\/hf auth login$/);
+    assert.doesNotMatch(await page.textContent('#sfx-install'),/cu126/);
+    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{
+      configurable:true,value:{writeText:async value=>{window.copied=value;}}
+    }));
+    await page.click('#sfx-cache + button');
+    assert.match(await page.evaluate(()=>window.copied),/from_pretrained\('medium'\)/);
+    await page.evaluate(()=>{delete navigator.clipboard;delete window.copied;});
+    await page.check(small);
+    await page.click('#sfx-guide');
+    assert.equal(requests.length,1);
     await page.click('#sfx-check');
     await page.waitForSelector('#sfx-run:enabled');
     assert.match(await page.textContent('#sfx-message'),/Small SFX/);

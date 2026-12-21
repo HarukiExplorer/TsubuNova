@@ -30,11 +30,23 @@
 #sfx-panel textarea{width:100%;min-height:102px;margin:-4px 0 0;font:inherit;line-height:1.55;resize:vertical}
 #sfx-panel input[type=number]{width:100%;height:34px;background:#121319;border:1px solid #393b44;border-radius:6px;padding:0 9px;margin-top:4px;font:13px var(--mono)}
 #sfx-panel #sfx-setup{color:#ffbd91}
+#sfx-panel #sfx-guide{background:transparent;color:#ffbd91;padding:0;border:0;font-size:12px}
+#sfx-guide::before{content:"▸";display:inline-block;margin-right:6px}
+#sfx-guide[aria-expanded=true]::before{transform:rotate(90deg)}
+#sfx-steps{border-top:1px solid #414553;padding:12px 0 5px;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+#sfx-platform{display:block;appearance:auto;width:100%;min-width:0;margin:5px 0 10px;padding:7px;background:#15161c;color:#e2e7ef;border:1px solid #515462;border-radius:6px;text-overflow:ellipsis}
+#sfx-steps ol{margin:10px 0;padding-left:19px}
+#sfx-steps li{margin:11px 0}
+#sfx-steps li::marker{font-weight:bold;color:#ffbd91}
+#sfx-steps p{margin:4px 0;color:#c4c9d4}
+.sfx-command{background:#15161c;border:1px solid #414553;border-radius:6px;padding:9px;margin-top:6px;text-align:right}
+.sfx-command pre{margin:0 0 6px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 var(--mono);user-select:text;color:#e2e7ef}
+#sfx-steps button{font-size:12px;white-space:normal;min-height:26px;height:auto;padding:5px 9px}
 .sfx-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 #sfx-message{font-size:12px;line-height:1.6;min-height:20px;overflow-wrap:anywhere}
 #sfx-message:not(.error){color:#a0e2ce}
 #sfx-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-height:34px}
-#sfx-panel #sfx-list button{display:grid;justify-items:center;gap:2px;padding:6px 2px;min-width:0}
+#sfx-panel #sfx-list button{display:grid;justify-items:center;gap:2px;padding:6px 2px;min-width:0;height:auto;line-height:1.2}
 #sfx-list small{font-size:11px;color:inherit;opacity:.86;max-width:100%;overflow-wrap:anywhere}
 #sfx-panel #sfx-list [aria-pressed=true]{background:#452d24;color:#ffc190;box-shadow:inset 0 0 0 1px #aa6037}
 .sfx-wave{background:linear-gradient(90deg,#ffffff06 1px,transparent 1px) 0 0/12.5% 100%,#101218;position:relative;border:1px solid #31333c;border-radius:8px;overflow:hidden}

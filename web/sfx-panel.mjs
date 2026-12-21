@@ -2,6 +2,7 @@ import {tr} from './i18n.mjs';
 import {soundContext,soundJob,playbackBuffer} from './sound.mjs';
 import {batchType,defaultStableModel,maxTakes,stableModels,takeWaves,validBatch} from './takes.mjs';
 import {fileBudget} from './recording.mjs';
+import {setupGuide} from './sfx-setup.mjs';
 
 // Suggestions use only the mixer gesture. Never copy a project or layer
 // name into a request. Artists can edit any example before generating.
@@ -68,10 +69,11 @@ export function soundGenerator({post,download,waveform}) {
           </div>
           <div class="hint" id="sfx-info"></div>
           <div class="mix-row">
-            <a href="https://github.com/HarukiExplorer/tsubunova/blob/main/docs/authoring.md#generate-a-sound" target="_blank" rel="noopener noreferrer">${label('guide')}</a>
+            <button type="button" id="sfx-guide" aria-expanded="false" aria-controls="sfx-steps">${label('guide')}</button>
             <div class="spacer"></div><button id="sfx-check" disabled>${label('check')}</button>
           </div>
           <div class="hint" id="sfx-setup" hidden>${label('setup')}</div>
+          <div id="sfx-steps" hidden></div>
         </div>
         <div id="sfx-cloud" hidden>
           <div class="hint">${label('cloudInfo')}</div>
@@ -154,6 +156,7 @@ export function soundGenerator({post,download,waveform}) {
     const remove=$('sfx-remove'),reuse=$('sfx-reuse'),save=$('sfx-save'),back=$('sfx-back');
     const provider=$('sfx-provider'),influence=$('sfx-influence'),route=$('sfx-route');
     const models=root.querySelectorAll('#sfx-models input');
+    const showSetup=setupGuide(root);
     const remote=()=>provider.value==='elevenlabs';
     const batch=$('sfx-batch'),help=$('sfx-batch-help');
     for(let i=1;i<=capacity;i++) batch.add(new Option(String(i),String(i)));
@@ -357,6 +360,7 @@ export function soundGenerator({post,download,waveform}) {
       localModel=id;
       for(const radio of models) radio.checked=radio.value===id;
       $('sfx-info').textContent=label(id==='medium'?'mediumInfo':'info');
+      showSetup(id);
       notice(takes.length>=capacity?label('full'):'');
     }
     for(const radio of models) radio.onchange=()=>chooseModel(radio.value);

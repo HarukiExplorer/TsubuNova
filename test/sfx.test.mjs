@@ -10,6 +10,7 @@ import {waveFile} from '../web/mix.mjs';
 import {tr} from '../web/i18n.mjs';
 import {gestures} from '../web/score.mjs';
 import {soundExamples} from '../web/sfx-panel.mjs';
+import {setupCommands} from '../web/sfx-setup.mjs';
 
 const python=resolve('Audio Studio','venv','python.exe');
 const env={TSUBUNOVA_SFX_PYTHON:python,HF_HOME:resolve('example-cache'),
@@ -31,6 +32,23 @@ function mock(done) {
   };
   return {calls,launch};
 }
+
+test('setup instructions use only the selected model and the same isolated Python environment',()=>{
+  for(const model of ['small-sfx','medium']) for(const os of ['win','win-cuda','posix','linux-cuda']) {
+    const {install,login,cache}=setupCommands(model,os);
+    const python=os.startsWith('win')?'.\\.venv\\Scripts\\python.exe':'.venv/bin/python';
+    assert.ok(install.includes('uv pip install --python '+python));
+    assert.match(install,/stable-audio-3\.git@[\da-f]{40}"/);
+    assert.equal(install.includes('whl/cu126'),os.endsWith('-cuda'));
+    assert.equal(login,os.startsWith('win')?'.\\.venv\\Scripts\\hf.exe auth login':'.venv/bin/hf auth login');
+    assert.ok(cache.startsWith(python+' -I -c '));
+    assert.ok(cache.includes("from_pretrained('"+model+"')"));
+    assert.ok(cache.includes('TSUBUNOVA_SFX_PYTHON='));
+    assert.doesNotMatch(install+login+cache,/HF_TOKEN|--token|[>]|\.env\b/);
+  }
+  for(const id of ['medium;echo',null,['medium'],'__proto__','other/model'])
+    assert.throws(()=>setupCommands(id,'win'),/Unknown audio model/);
+});
 
 test('every mixer gesture has an editable, bounded sound description',()=>{
   assert.deepEqual(Object.keys(soundExamples).sort(),Object.keys(gestures).sort());
