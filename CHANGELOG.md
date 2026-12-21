@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+## [v5.0.1](https://github.com/HarukiExplorer/tsubunova/releases/tag/v5.0.1) · 2026-12-21
+
 ### Generate sound effects on your computer
 
 - In **Mix → Generate SFX… → Stable Audio 3**, choose **Small SFX** or **Medium**. Use the in-editor **Setup guide** to prepare Python and download only the models you need. Offline generation is available in the Windows and Node editors. Medium needs more memory.

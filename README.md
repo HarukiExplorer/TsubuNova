@@ -21,7 +21,7 @@ Combine 256 parts or start from 88 combinations. Edit offline without an API key
 
 Use WebGL 2. Keep the terminal open and press Ctrl+C to stop.
 
-**Just want the assets?** [Preview all 88 combinations](docs/media/combinations.png). The v5.0.0 archives contain [256 parts, 88 combinations and 10 playable skills](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) with an offline `index.html` and [88 transparent PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
+**Just want the assets?** [Preview all 88 combinations](docs/media/combinations.png). The v5.0.1 archives contain [256 parts, 88 combinations and 10 playable skills](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) with an offline `index.html` and [88 transparent PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
 
 [Verify the downloads](CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
@@ -36,7 +36,7 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 **Playtest** · Choose a skill, hold to charge, aim and release. Try **Guard** or **Ground**, then **Edit this skill** to keep the layers and event routes. Sound starts muted.
 
 <details>
-<summary>Generate sound effects locally with Stable Audio 3 · Small SFX or Medium (main)</summary>
+<summary>Generate sound effects locally with Stable Audio 3 · Small SFX or Medium (v5.0.1)</summary>
 
 1. Open **Mix → Generate SFX… → Stable Audio 3** in the downloaded editor. Select **Small SFX** or **Medium** and open **Setup guide**. Choose your platform for copyable commands.
 2. Get access to your chosen model on Hugging Face. Use Git and uv to prepare a Python environment outside the editor, sign in from the terminal and download that model. The ZIP includes neither Python nor weights.
