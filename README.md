@@ -82,5 +82,5 @@ Open the original JSON or editable PNG in TsubuNova. Editable PNGs include all l
 
 - [Browse the guide](docs/guide.md) · [Technical reference](docs/authoring.md) · [All changes](CHANGELOG.md)
 - [MCP setup and tool reference](mcp/README.md) · [Development and testing](CONTRIBUTING.md)
-- [Preview the demo locally with Wrangler](CONTRIBUTING.md#check-the-web-demo)
+- [Preview the demo locally with Wrangler](CONTRIBUTING.md#check-the-web-demo) · [Test the editor in Chrome with Playwright](CONTRIBUTING.md#check-the-local-editor)
 - [MIT license](LICENSE) · [Bundled dependency notices](mcp/THIRD-PARTY.txt) · [Editor sound credits](web/SOUND-CREDITS.md)
