@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Check local audio packages, CUDA memory and the selected model cache. Keep a model loaded for repeat takes for up to two idle minutes or release it immediately.
+
 - Save a shot’s input, step through it, compare edits, and render only the selected response with optional stereo sound. Both the browser demo and the downloaded editor support replay.
 
 - See how long one fully charged shot lasts in Playtest. Switch contact or remap an event to update the timing breakdown.

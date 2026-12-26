@@ -146,6 +146,8 @@ Choose **Add a shader → Lava** or edit a rock shader. Rotate the preview and t
 
 **Mix your own sound.** Open **Mix** beside **SE**. Compare eight takes against the picture, isolate a layer and choose **Save WAV**. Try **Link WAV…** with a recording or a generated effect. After reloading, reopen your portable project or relink the same file to a JSON project. [Mix a sound](authoring.md#listen-while-editing)
 
+**Check environment** reads installed versions, the selected model’s cache and available GPU memory when CUDA is present. It does not download or load a model. **Check model** tests a real load. Turn on **Keep one model in memory** for repeated takes. Each successful check or generation restarts the two-minute idle timer. To free memory now, choose **Unload model**. Using another local model replaces the first.
+
 **Generate on your PC.** In the downloaded editor, open **Mix → Generate SFX… → Stable Audio 3 → Setup guide**. Follow the commands for your computer. Set up [Small SFX or Medium](authoring.md#set-up-stable-audio-3) once per model. Neither Python nor the model files are in the ZIP. Select **Check model** after restarting. Medium uses more memory.
 
 **Compare two versions.** [Generate a sound](authoring.md#generate-a-sound) like a thunderclap with **Small SFX**. Choose **Reuse settings**, switch to **Medium** and run again. Listen with matched preview loudness, then save the WAV you like. Each take shows its model.

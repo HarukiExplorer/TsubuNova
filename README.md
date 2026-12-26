@@ -43,6 +43,7 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 1. Open **Mix → Generate SFX… → Stable Audio 3** in the downloaded editor. Select **Small SFX** or **Medium** and open **Setup guide**. Choose your platform for copyable commands.
 2. Get access to your chosen model on Hugging Face. Use Git and uv to prepare a Python environment outside the editor, sign in from the terminal and download that model. The ZIP includes neither Python nor weights.
 3. Paste the printed `TSUBUNOVA_SFX_PYTHON=` line into `.env` beside `server.mjs` (`app/.env` on the Windows ZIP). Restart the server, select the same model and use **Check model**.
+4. **Check environment** shows the local device and cache. To try several sounds, optionally keep one model loaded for two minutes after each use.
 
 Try a thunderclap. [Compare takes and link the best one](docs/guide.md#audio). Each model needs its own download. Generation runs offline. Medium uses more memory.
 

@@ -20,12 +20,20 @@ import { createSettings,profileId } from './lib/settings.mjs';
 const requestLanguage=new AsyncLocalStorage();
 useLanguageResolver(()=>requestLanguage.getStore());
 const assets=new Set(editorAssets);
+const postRoutes=new Set([
+  '/api/sfx/status','/api/sfx/settings','/api/sfx/clear','/api/sfx/diagnose','/api/sfx/unload',
+  '/api/sfx/check','/api/sfx/generate',
+  '/api/export','/api/export-with-audio','/api/export-cache','/api/update-export',
+  '/api/generate','/api/check-angles','/api/detail-levels','/api/inspect','/api/refine','/api/mcp',
+  '/api/ai/models','/api/ai/settings','/api/ai/clear'
+]);
 const types={wav:'audio/wav',png:'image/png',svg:'image/svg+xml',wgsl:'text/plain; charset=utf-8',html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',wasm:'application/wasm'};
 export function server(store=workspace(),ai=createSettings(),sounds=createSoundService()) {
   let exportsRunning=0;
   const jobs=exportSession();
   return createServer((req,res)=>requestLanguage.run(
-    normalizeLanguage(req.headers['accept-language']),()=>handle(req,res))).on('close',jobs.close);
+    normalizeLanguage(req.headers['accept-language']),()=>handle(req,res)))
+    .on('close',jobs.close).on('close',()=>sounds.close?.());
   async function handle(req,res) {
     function send(status,body,type='application/json; charset=utf-8') {
       res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
@@ -51,7 +59,7 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
         if(!assets.has(name)) return send(404,{error:'Not found'});
         return send(200,await readFile(new URL('./web/'+name,import.meta.url)),types[name.split('.').pop()]);
       }
-      if(req.method!=='POST' || !['/api/sfx/status','/api/sfx/settings','/api/sfx/clear','/api/sfx/check','/api/sfx/generate','/api/export','/api/export-with-audio','/api/export-cache','/api/update-export','/api/generate','/api/check-angles','/api/detail-levels','/api/inspect','/api/refine','/api/mcp','/api/ai/models','/api/ai/settings','/api/ai/clear'].includes(req.url)) return send(404,{error:'Not found'});
+      if(req.method!=='POST'||!postRoutes.has(req.url)) return send(404,{error:'Not found'});
       if(req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json')
         return send(403,{error:'JSON only'});
       const chunks=[];

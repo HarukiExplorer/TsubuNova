@@ -59,6 +59,10 @@ Listen with **Solo** and **Jump to cue**. Pitch changes the playback speed of th
 
 ### Generate a sound
 
+**Check environment** runs an offline diagnostic on demand. It lists Python, PyTorch and Stable Audio 3 versions, device type, CUDA memory if available and whether the selected model’s config and weights appear in the Hugging Face cache. This does not prove the tokenizer, all files or free memory are sufficient. **Check model** verifies a real load. No path, key or traceback is returned.
+
+**Keep one model in memory** is off by default. With it on, a successful check or generation leaves that model in the local server for up to two idle minutes, even if the panel closes. Other tabs on the same server share this one slot. Another model job replaces it. Cancelling an active local job or closing the server also releases it. Use **Unload model** to free it sooner.
+
 In the downloaded editor, open **Mix**, select an unlocked, visible layer and choose **Generate SFX…**. The built-in sound library and **Link WAV…** work without a generator. The public demo and MCP do not run sound models.
 
 1. Pick **Ice fracture** from the examples. Try a short crack for the leading edge or edit the description to emphasize small pieces skidding away. Each of the 24 editable English examples describes a sound. The editor uses the layer's sound type to suggest one.
@@ -107,7 +111,7 @@ Save your project, stop the editor server and start it again. Use the same OS ac
 
 - **Check model is disabled.** Check the `.env` location, the absolute interpreter path and the server restart. When upgrading, copy the setting to the new installation. Keep your existing Python environment.
 - **Cannot load offline.** Check access for this model, complete the download including its text encoder and verify that the server sees the same cache. If you used a custom `HF_HUB_CACHE`, set it to the same directory for the editor. Free GPU memory or try Small SFX.
-- **Generation stops.** Check the installed PyTorch build against your hardware, try a shorter take or link an existing WAV. Model checks and generation each start a new Python process. Each run has five minutes, including model loading.
+- **Generation stops.** Check the installed PyTorch build against your hardware, try a shorter take or link an existing WAV. By default, model checks and generation start a fresh Python process. Each run has five minutes, including model loading.
 
 The bridge requests offline mode, omits API credentials from its environment and accepts only `small-sfx` and `medium`. For Medium it adds `TrackType: SFX,` unless a track type is already present, and attenuates peaks over 0.98 with one gain for both channels. Both models return a mono or stereo 24-bit PCM WAV.
 

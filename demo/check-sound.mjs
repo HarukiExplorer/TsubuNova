@@ -23,6 +23,9 @@ export async function checkSound(browser) {
       return {body:{source,locked:false,canRemember:false}};
     }
     if(action==='status') return {body:{local:true}};
+    if(action==='diagnose') return {body:{device:'cuda',gpu:'Example GPU',cuda:'12.6',free:1234,total:24576,
+      python:'3.13',torch:'2.7.1',sdk:'0.1',cached:true}};
+    if(action==='unload') return {body:{local:true}};
     if(action==='check') return {body:{ready:true}};
     if(input.count) return {body:Buffer.concat(Array(input.count).fill(wav)),type:'application/octet-stream'};
     return {body:wav,type:'audio/wav'};
@@ -134,6 +137,18 @@ export async function checkSound(browser) {
     await page.waitForSelector('#sfx-list button:nth-child(4)');
     assert.deepEqual(requests.at(-1).input,{provider:'stable',model:'medium',prompt:'fixture ice crack',seed:2147483647,seconds:.5,count:2});
     assert.equal(requests.length,8);
+    await page.click('#sfx-diagnose');
+    await page.waitForSelector('#sfx-report:visible');
+    assert.match(await page.textContent('#sfx-report'),/Example GPU.*CUDA 12\.6.*1234.*24576.*Medium/s);
+    assert.deepEqual(requests.at(-1),{action:'diagnose',input:{provider:'stable',model:'medium'}});
+    await page.check('#sfx-warm');
+    await page.click('#sfx-check');
+    await page.waitForSelector('#sfx-memory:visible');
+    assert.deepEqual(requests.at(-1),{action:'check',input:{provider:'stable',model:'medium',keep:true}});
+    await page.click('#sfx-unload');
+    await page.waitForSelector('#sfx-memory',{state:'hidden'});
+    assert.deepEqual(requests.at(-1),{action:'unload',input:{provider:'stable'}});
+    assert.ok(!(await page.isChecked('#sfx-warm')));
     assert.match(await page.textContent('#sfx-list button:nth-child(4)'),/Medium/);
     await page.check(small);
     await page.click('#sfx-list button:nth-child(4)');
