@@ -72,14 +72,18 @@ examples/MoonGarden.tsubunova.json
 examples/MoonGarden.views.json
 examples/PulseRelay.tsubunova.json
 examples/Stone.tsubunova.json
+godot/GameWave.cs
 godot/INSTALL.txt
 godot/Preview.cs
 godot/Preview.tscn
 godot/PreviewMix.cs
+godot/SkillArena.gd
+godot/SkillArena.tscn
 godot/TsubuNova.gdshader.in
 godot/TsubuNovaEffect.cs
 godot/TsubuNovaEffect.tscn
 godot/TsubuNovaPreview.csproj.in
+godot/TsubuNovaSkillPool.cs
 godot/project.godot.in
 jsconfig.json
 lib/ai.mjs
@@ -197,6 +201,7 @@ test/live.test.mjs
 test/lod.test.mjs
 test/managed/TsubuNova.Managed.csproj
 test/managed/generated/Framing.cs
+test/managed/generated/TsubuNovaCueMap.cs
 test/managed/generated/TsubuNovaLibrary.cs
 test/managed/generated/TsubuNovaLive.cs
 test/managed/packages.lock.json
@@ -230,6 +235,7 @@ test/sfx.test.mjs
 test/shader.test.mjs
 test/shot-record.test.mjs
 test/skill-kit.test.mjs
+test/skill-pool.cs
 test/skill.test.mjs
 test/sound-events.test.mjs
 test/sound.test.mjs
@@ -256,7 +262,10 @@ unity/TsubuNovaEffect.cs
 unity/TsubuNovaLive.cs.in
 unity/TsubuNovaOptics.cginc
 unity/TsubuNovaParticle.shader
+unity/TsubuNovaPrefab.cs
 unity/TsubuNovaSimulation.cs
+unity/TsubuNovaSkillPool.cs
+unity/TsubuNovaSkillRuntime.cs
 unity/TsubuNovaSlice.cginc
 unity/TsubuNovaSpatial.cs
 unity/TsubuNovaSprite.cginc

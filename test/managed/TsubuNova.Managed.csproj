@@ -15,10 +15,11 @@
     <CompilerVisibleProperty Include="GodotProjectDir" />
     <Compile Include="../../godot/*.cs" />
     <Compile Include="../../scripts/GodotProbe.cs" />
+    <Compile Include="../../unity/TsubuNovaSkillRuntime.cs" />
     <Compile Include="../../unity/TsubuNovaSimulation.cs" />
     <Compile Include="../../unity/TsubuNovaSpatial.cs" />
     <Compile Include="../../unity/TsubuNovaBake.cs" />
-    <Compile Include="../compare.cs;../live.cs;../volume.cs" />
+    <Compile Include="../skill-pool.cs;../compare.cs;../live.cs;../volume.cs" />
     <Compile Include="generated/*.cs" />
   </ItemGroup>
 </Project>

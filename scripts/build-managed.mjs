@@ -16,7 +16,7 @@ for(const name of ['GodotSharp','Godot.SourceGenerators'])
 assert.ok(project.includes(preview.match(/<TargetFramework>.*<\/TargetFramework>/)[0]),'Match the exported target framework');
 
 mkdirSync(new URL('generated/',target),{recursive:true});
-for(const path of ['Framing.cs','addons/tsubunova/TsubuNovaLibrary.cs','addons/tsubunova/TsubuNovaLive.cs']) {
+for(const path of ['Framing.cs','addons/tsubunova/TsubuNovaCueMap.cs','addons/tsubunova/TsubuNovaLibrary.cs','addons/tsubunova/TsubuNovaLive.cs']) {
   const name=path.split('/').pop();
   writeFileSync(new URL('generated/'+name,target),files.get(path));
   console.log('Wrote',name);

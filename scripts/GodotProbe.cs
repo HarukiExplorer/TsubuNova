@@ -18,6 +18,7 @@ public partial class GodotProbe : Node3D
             effect.Paused = true;
             AddChild(effect);
             await CheckAudio(camera, effect);
+            await CheckPool(camera);
             var capture = DisplayServer.GetName() != "headless";
             for (int i = 0; i < effect.EffectCount; i++) {
                 effect.EffectIndex = i;
@@ -309,6 +310,71 @@ public partial class GodotProbe : Node3D
             RemoveChild(preview);
             preview.QueueFree();
         }
+    }
+
+    private async Task CheckPool(Camera3D camera)
+    {
+        if (CueMap.First < 0) return;
+        var pool = new TsubuNovaSkillPool { Capacity = 1, EnableSound = true, TargetCamera = camera };
+        AddChild(pool);
+        pool.SetProcess(false);
+        var a = new Vector3(-1,1,0);
+        var b = new Vector3(1,1,0);
+        var id = pool.BeginShot("thunder-lance", a, b);
+        if (id == 0 || pool.GetActiveShots()!=1 || !pool.HasShotAudio(id) ||
+            pool.BeginShot("",a,b) != 0 || pool.ResolveShot(id,"guard",a) ||
+            !Mathf.IsEqualApprox(pool.GetFlightSeconds(id),.34f))
+            throw new Exception("Invalid pool start or audio.");
+        pool._Process(.55);
+        if (!pool.AimShot(id,b+Vector3.Up) || !pool.ReleaseShot(id) ||
+            pool.AimShot(id,b) || !pool.HasShotAudio(id))
+            throw new Exception("Invalid pooled release.");
+        pool._Process(.4);
+        if (pool.HasShotAudio(id) || !pool.ResolveShot(id,"ground",b) ||
+            !pool.HasShotAudio(id) || pool.ResolveShot(id,"hit",b))
+            throw new Exception("Invalid pooled contact.");
+        var slot = pool.GetChild<TsubuNovaEffect>(0);
+        var source = slot.GetChild<AudioStreamPlayer3D>(0);
+        var wave = source.Stream as AudioStreamWav;
+        if (wave == null || wave.Data.Length!=74400*2 || wave.LoopMode!=AudioStreamWav.LoopModeEnum.Disabled)
+            throw new Exception("Unexpected audio slice.");
+        pool._Process(2);
+        long reuse = pool.BeginShot("",a,b);
+        if (reuse==0 || id==reuse || pool.StopShot(id) || !pool.InterruptShot(reuse) ||
+            !pool.StopShot(reuse) || pool.GetChildCount()!=1 || pool.GetActiveShots()!=0)
+            throw new Exception("Bad ticket retirement or reuse.");
+        pool.QueueFree();
+        var scene = GD.Load<PackedScene>("res://SkillArena.tscn").Instantiate<Node3D>();
+        AddChild(scene);
+        await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+        var example = scene.GetNode<TsubuNovaSkillPool>("SkillPool");
+        if (example.GetActiveShots()!=1) throw new Exception("GDScript example did not play.");
+        void Press(Godot.Key key, bool pressed = true)
+        {
+            using var evt = new InputEventKey { Keycode = key, Pressed = pressed };
+            scene.Call("_unhandled_key_input",evt);
+        }
+        example.StopShot(scene.Get("latest").AsInt64());
+        Press(Godot.Key.S);
+        Press(Godot.Key.Key3);
+        Press(Godot.Key.Space);
+        var ticket = scene.Get("held").AsInt64();
+        if (ticket == 0 || !example.HasShotAudio(ticket) || example.GetActiveShots()!=1)
+            throw new Exception("GDScript input did not start the charge.");
+        Press(Godot.Key.Space,false);
+        await ToSignal(GetTree().CreateTimer(.47),SceneTreeTimer.SignalName.Timeout);
+        var shot = example.GetChild<TsubuNovaEffect>(0);
+        var impact = shot.GetChild<AudioStreamPlayer3D>(0).Stream as AudioStreamWav;
+        if (impact == null || impact.Data.Length!=74400*2 || scene.Get("held").AsInt64()!=0)
+            throw new Exception("GDScript did not resolve ground on release.");
+        Press(Godot.Key.Space);
+        Press(Godot.Key.Escape);
+        if (scene.Get("held").AsInt64()!=0 || example.ReleaseShot(scene.Get("latest").AsInt64()))
+            throw new Exception("GDScript input did not cancel the charge.");
+        scene.QueueFree();
+        await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+        camera.MakeCurrent();
+        GD.Print("Verified GDScript, pooled contacts, reuse and 74400-frame game sound.");
     }
 
     private async Task CheckAudio(Camera3D camera, TsubuNovaEffect effect)

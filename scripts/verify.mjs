@@ -3,7 +3,8 @@ import { mkdirSync,writeFileSync,readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { strict as assert } from 'node:assert';
-import { library,unityLibrary } from '../lib/export.mjs';
+import { skillSample } from '../web/skill-samples.mjs';
+import { library,unityLibrary,exportPackage } from '../lib/export.mjs';
 import { presets,makeLayer } from '../web/presets.mjs';
 import { parseProject } from '../web/project.mjs';
 import {packMesh} from '../web/geometry.mjs';
@@ -153,6 +154,19 @@ console.log('Retargeted Cast in four directions:',extra/10,'vertices');
 console.log('Native C++ / Wasm:',offset/10,'vertices. Maximum absolute difference:',peak);
 
 if(process.platform==='win32') {
+  const skill=skillSample('thunder-lance');
+  skill.skill.routes.guard='ground';
+  const {files}=exportPackage([presets[0],skill],'unity',undefined,undefined,{gameAudio:{mode:'stereo'}});
+  const sources=['TsubuNovaCueMap','TsubuNovaSkillRuntime','TsubuNovaLibrary'].map(name=>{
+    const path=resolve('.build/pool-'+name+'.cs');
+    writeFileSync(path,files.get('Assets/TsubuNova/'+name+'.cs'));
+    return path;
+  });
+  execFileSync(resolve(process.env.SystemRoot,'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),[
+    '/nologo','/optimize+','/platform:x64','/out:'+resolve('.build/skill-pool.exe'),resolve('test/skill-pool.cs'),
+    resolve('unity/TsubuNovaSimulation.cs'),resolve('unity/TsubuNovaSpatial.cs'),...sources
+  ],{stdio:'inherit'});
+  execFileSync(resolve('.build/skill-pool.exe'),[],{stdio:'inherit'});
   writeFileSync('.build/TsubuNovaLibrary.cs',unityLibrary(projects));
   execFileSync(resolve(process.env.SystemRoot,'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),[
     '/nologo','/optimize+','/platform:x64','/out:'+resolve('.build/compare-cs.exe'),resolve('test/compare.cs'),
