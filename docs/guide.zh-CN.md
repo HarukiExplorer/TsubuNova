@@ -223,6 +223,8 @@
 
 **请以文件形式发送原始 PNG。** 图片包含整个项目、隐藏图层、名称、着色器代码和封面视角。缩放或转发可能使项目数据丢失。API 设置、参考素材和本地历史不会随图片共享。
 
+**播放 MCP 技能** · 让客户端调用 `tsubunova_impact`，指定 `sample: thunder-lance`、`material: water`、`path: reflect`、`branch: guard`。将返回的版本 ID 和同一分支传给 `tsubunova_replay`。在编辑器的 MCP 中打开作品，在回放面板载入 `.tsubunova.replay.json`。该文件只记录最长 30 秒的操作，请单独保存作品。
+
 - **通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude** — 客户端中的模型可直接调用本地工具创建、预览、对比和导出项目。TsubuNova 无需额外的 API 密钥。使用编辑器顶部的 **MCP** 与同一台电脑上的客户端共享项目版本。
 
 直接生成会将提示词和选定的输入发送给服务商。AI 优化还会发送预览帧，可能产生额外费用。编辑、本地检查和导出均可离线使用，无需密钥。

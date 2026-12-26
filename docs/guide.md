@@ -223,6 +223,8 @@ Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakur
 
 **Send the original PNG as a file.** It contains your complete project, including hidden layers, names, shader code and one camera angle. Resizing or reposting can remove the project. API settings, reference media and local history stay on your computer.
 
+**Replay an MCP shot** · Ask your client to call `tsubunova_impact` with `sample: thunder-lance`, `material: water`, `path: reflect` and `branch: guard`. Pass its revision ID and the same branch to `tsubunova_replay`. Open the revision from MCP, then load the returned `.tsubunova.replay.json` in Shot replay. This file stores up to 30 seconds of input only. Keep the project separately.
+
 - **Codex or Claude via [MCP](../mcp/README.md)** — Your client’s model can create, preview, compare and export projects through the local server. TsubuNova needs no provider API key for this workflow. Use **MCP** in the editor to share a revision with the client on the same computer.
 
 Direct generation sends the prompt and selected inputs to the provider. AI review also sends rendered frames and can incur additional charges. You can edit, run local checks and export offline without a key.

@@ -118,6 +118,27 @@ Read `trace` in order. The last cue contains the range to sample with `tsubunova
 
 Send the complete `project.skill` under `settings.skill` to `tsubunova_edit`. For a water spell that splashes on a shield, set `routes.guard` to `ground`. Try the two versions side by side. Keep the marker and route names in sync. Only the charge can loop. Set `settings.skill` to `null` to remove the bindings in a new revision and keep all markers and layers.
 
+## Replay a shot from MCP
+
+Start with a water reflection on guard. Call `tsubunova_impact` with the following arguments.
+
+```json
+{"sample":"thunder-lance","branch":"guard","material":"water","path":"reflect","residue":"melt","normal":[-1,0,0.6]}
+```
+
+Choose `metal`, `soil` or `water`. Paths are `none`, `chain`, `reflect` and `split`. Residues are `none`, `smoke`, `fire` and `melt`. The normal points out from the surface. Distance is 40–180 cm and heading is −180 to 180 degrees. A factory sample replaces that contact. A saved `id` appends to a copy. When the 24-layer limit is reached, only the factory copy can omit silent Hit decorations and only with explicit `allowTrim: true`.
+
+Use the returned revision ID with `tsubunova_replay`. Match the branch you just edited.
+
+```json
+{"id":"fx-0123456789abcdef0000","branch":"guard","hold":0.73,"aim":[170,32,-10],"camera":{"shake":0.3,"flash":0.25,"freeze":0.06},"time":1.21}
+```
+
+- Omit `cut` for contact. Use zero to cancel charge, or a positive number of seconds after release to interrupt before contact. The aim is an XYZ target in cm for a Cast. Optional yaw and pitch are degrees. Shake and flash range from 0 to 1, freeze from 0 to 0.12 seconds.
+- The result includes a PNG, the chosen timeline and a local input file. Open that revision from **MCP**, open **Playtest → Shot replay**, then load the `.tsubunova.replay.json` file. Keep both files. The replay contains input, camera and timing only.
+- To compare versions, pass the same `replayId` and a different skill `id`. Alternatively pass the editor’s parsed JSON as `record`, including its original radian keyframes. Never pass a filename. Use either saved input or new shot settings. Preview `time` is in playback seconds at `rate` 1, 0.5 or 0.25. The complete playback must fit 30 seconds. Changing preview time, size or speed leaves the input intact.
+
+
 ## Build a projectile and attach an impact
 
 Call `tsubunova_cast` with `{"element":"frost","impactId":"frost-nova","charge":0.5,"distance":300,"speed":400,"radius":40,"arc":0}`. The new id contains a five-layer cast and a copy of the source impact. Preview it at `shot.launch` and just after `shot.end` (1.15 s in this example). The source stays unchanged.
@@ -292,6 +313,8 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 | `tsubunova_preview_multiview` | Shows one `time` from up to six `angles`, each with `yaw` and `pitch`. |
 | `tsubunova_analyze_quality` | Renders six times and six principal angles. Optional `time` pins the angles to one instant. Use `detailed:true` instead for 36 views and per-frame flags. Returns the sheet, statistics and warnings. `performance` includes a 32×18 overdraw heatmap, per-layer peak screen coverage, reserved quads and raw gas cache bytes. These are estimates, independent of hardware timings. |
 | `tsubunova_material` | Use `{"material":"lava","mode":"rock"}` for a new study or `{"id":"fx-…","index":0,"material":"ice","keepColors":true}` to restyle an unlocked shader or rock. Other choices include metal, glass, liquid, corona, dissolve, current, lattice and nebula. On procedural surfaces, corona and nebula use the new `facing` input. On solid meshes they use light. Optional controls are `detail` (0.5–3), `cycles` (0–4 whole cycles) and `power` (0.1–3). Image layers are excluded. |
+| `tsubunova_impact` | Adds a material, propagation and aftermath to one skill outcome. |
+| `tsubunova_replay` | Saves an input-only replay, returns timing and renders a PNG at one moment. |
 | `tsubunova_skill` | Saves a playable skill from the ten samples listed by `tsubunova_list`. |
 | `tsubunova_cast` | Creates a charge, projectile and optional impact with first contact time and an angle check. |
 | `tsubunova_variations` | Compares nine local alternatives in a 3 × 3 PNG. Keeps the source and workspace unchanged. |

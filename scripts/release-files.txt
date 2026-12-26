@@ -101,6 +101,7 @@ lib/flipbook.mjs
 lib/game-audio.mjs
 lib/gpu.mjs
 lib/live.mjs
+lib/mcp-shots.mjs
 lib/performance.mjs
 lib/quality.mjs
 lib/sample-plan.mjs
@@ -212,6 +213,7 @@ test/mcp-client.mjs
 test/mcp-edit.test.mjs
 test/mcp-export.test.mjs
 test/mcp-quality.test.mjs
+test/mcp-replay.test.mjs
 test/mcp.test.mjs
 test/mix.test.mjs
 test/model.test.mjs
