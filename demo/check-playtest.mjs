@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
 // A paused clock jumps between frames, including across the end of a
@@ -31,6 +32,41 @@ export async function checkPlaytest(page,full=false) {
   await page.selectOption('#try-route-guard','guard');
   await page.click('#try-auto');
   await phase('guard',1690);
+  await page.click('#take-tools summary');
+  assert.match(await page.textContent('#take-info'),/1\.10 s/);
+  const save=page.waitForEvent('download');
+  await page.click('#take-save');
+  const file=await save;
+  assert.match(file.suggestedFilename(),/\.tsubunova\.replay\.json$/);
+  const raw=await readFile(await file.path());
+  const record=JSON.parse(raw);
+  assert.equal(record.branch,'guard');
+  assert.ok(Math.abs(record.hold-1.1)<1e-6);
+  assert.ok(!('layers' in record));
+  await page.click('#take-play');
+  await phase('release',1160);
+  await phase('guard',460);
+  await page.click('#take-play');
+  const t=Number(await page.inputValue('#take-time'));
+  await page.click('#take-back');
+  assert.ok(Number(await page.inputValue('#take-time'))<t);
+  await page.click('#take-next');
+  await page.fill('#try-volume','0.45');
+  await page.click('#take-original');
+  assert.equal(await page.getAttribute('#take-original','aria-pressed'),'true');
+  await page.click('#take-original');
+  await page.click('#try-right');
+  await page.selectOption('#take-speed','.5');
+  await page.click('#take-movie');
+  assert.equal(await page.locator('#film-mode option').count(),2);
+  assert.ok(Math.abs(Number(await page.inputValue('#film-end'))-4.96)<1e-6);
+  await page.click('#film-cancel');
+  await page.waitForSelector('#film-cancel',{state:'detached'});
+  await page.selectOption('#take-speed','1');
+  await page.setInputFiles('#take-file',{name:'test.json',mimeType:'application/json',buffer:raw});
+  await page.waitForFunction(()=>document.getElementById('take-time').value==='0',null,{polling:50});
+  await page.click('#take-tools summary');
+  await advance(40);
   await page.click('#try-ground');
   const area=await page.locator('#try-guides').boundingBox();
   const {x,y,width,height}=area;
