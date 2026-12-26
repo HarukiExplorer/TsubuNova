@@ -6,6 +6,10 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Reduce clipping in local sound effects. Takes shorter than three seconds use an onset-aligned excerpt with tapered ends.
+
+- Create up to four stage-specific sound effects in one local pass, audition them with the shot before applying and optionally keep favorite WAVs and prompts in the browser.
+
 - Check local audio packages, CUDA memory and the selected model cache. Keep a model loaded for repeat takes for up to two idle minutes or release it immediately.
 
 - Save a shot’s input, step through it, compare edits, and render only the selected response with optional stereo sound. Both the browser demo and the downloaded editor support replay.

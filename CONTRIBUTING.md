@@ -191,3 +191,7 @@ npm run package
 Only paths in [the release inventory](scripts/release-files.txt) and [the editor allowlist](lib/editor-assets.mjs) go into `output/TsubuNova-<version>.zip`. Check the extracted copy. The package command prints its size and SHA-256 digest. Keep credentials, local revisions, caches and exports out of commits. Review the actual staged changes separately before publishing to GitHub.
 
 When submitting a change, explain the visible behavior and include the checks you ran. For a visual change, include a reproducible project and the camera settings. See [Security](SECURITY.md) before sharing a sample or reporting a sensitive issue.
+
+## Optional local audio checks
+
+With the optional Stable Audio Python environment, run `python -I -B test/stable_audio_test.py` to check short clips, stereo alignment and overload handling with synthetic samples. It uses NumPy only, without model downloads, a GPU or credentials.
