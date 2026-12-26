@@ -225,6 +225,8 @@
 
 **播放 MCP 技能** · 让客户端调用 `tsubunova_impact`，指定 `sample: thunder-lance`、`material: water`、`path: reflect`、`branch: guard`。将返回的版本 ID 和同一分支传给 `tsubunova_replay`。在编辑器的 MCP 中打开作品，在回放面板载入 `.tsubunova.replay.json`。该文件只记录最长 30 秒的操作，请单独保存作品。
 
+**从聊天导出视频** · 在 MCP 启动配置中将 `TSUBUNOVA_MCP_FFMPEG` 设为可信 FFmpeg 可执行文件的绝对路径，需支持 libx264 和 AAC。重新连接后，可要求将回放导出为带声音的竖屏 MP4。`tsubunova_export_movie` 使用 CPU 和内置音效，默认 360p、24 帧/秒、静音。每次最长 30 秒、最大 128 MiB、处理限时 10 分钟。编辑器仍可直接导出视频，无需安装 FFmpeg。
+
 - **通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude** — 客户端中的模型可直接调用本地工具创建、预览、对比和导出项目。TsubuNova 无需额外的 API 密钥。使用编辑器顶部的 **MCP** 与同一台电脑上的客户端共享项目版本。
 
 直接生成会将提示词和选定的输入发送给服务商。AI 优化还会发送预览帧，可能产生额外费用。编辑、本地检查和导出均可离线使用，无需密钥。

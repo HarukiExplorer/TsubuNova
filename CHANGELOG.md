@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Render an MP4 of a project or skill replay from MCP with optional stereo sound. Enable it by pointing the MCP launcher at a trusted FFmpeg executable.
+
 - Build directional impacts with MCP and exchange playable input with the editor. Reuse a replay with another skill revision or render a specific moment as PNG.
 
 - Check game package settings before downloading. View engine-specific setup steps, catch missing WAVs or mismatched updates and inspect the same checklist in MCP or the CLI.

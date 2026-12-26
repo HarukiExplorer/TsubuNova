@@ -225,6 +225,8 @@ Unity와 Godot용으로 다시 내보내면 꽃잎과 빛의 궤적이 더 매�
 
 **MCP 스킬 재생** · 클라이언트에서 `tsubunova_impact`를 `sample: thunder-lance`, `material: water`, `path: reflect`, `branch: guard`로 호출하세요. 결과 버전 ID와 같은 분기를 `tsubunova_replay`에 전달하세요. 에디터의 MCP에서 작품을 열고 리플레이에서 `.tsubunova.replay.json`을 불러오세요. 파일에는 최대 30초의 입력만 저장되므로 작품은 별도로 보관하세요.
 
+**채팅에서 동영상 내보내기** · MCP 시작 설정에서 `TSUBUNOVA_MCP_FFMPEG`에 libx264와 AAC를 지원하는 신뢰할 수 있는 FFmpeg 실행 파일의 절대 경로를 지정하세요. 다시 연결한 후 리플레이를 효과음과 함께 세로 MP4로 만들어 달라고 요청하세요. `tsubunova_export_movie`는 CPU와 내장 음원을 사용하며 기본값은 360p, 24fps, 무음입니다. 한 번에 30초, 128 MiB, 처리 시간 10분까지 지원합니다. 에디터에서는 FFmpeg 없이도 동영상을 내보낼 수 있습니다.
+
 - **[MCP](../mcp/README.md)를 통한 Codex 또는 Claude 사용** — 클라이언트의 모델이 로컬 도구를 호출해 프로젝트를 생성하고 미리보기, 비교, 내보내기를 수행합니다. TsubuNova에 별도 API 키를 설정할 필요가 없습니다. 상단의 **MCP**에서 같은 컴퓨터의 클라이언트와 프로젝트 버전을 공유하세요.
 
 직접 생성 시 프롬프트와 선택한 입력이 제공업체에 전송됩니다. AI 개선을 사용하면 미리보기 프레임도 전송되며 추가 요금이 발생할 수 있습니다. 편집, 로컬 검사 및 내보내기는 키 없이 오프라인에서도 사용할 수 있습니다.

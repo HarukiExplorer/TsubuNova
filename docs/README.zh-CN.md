@@ -57,7 +57,7 @@
 [试玩全部十种技能](guide.zh-CN.md#playtest) · [用部件搭建特效](guide.zh-CN.md#parts) · [调整激光或光束的方向](guide.zh-CN.md#beams) · [为图层和相机设置动画](guide.zh-CN.md#motion) · [使用图像、模型和着色器](guide.zh-CN.md#art)<br>
 [混合音效并制作视频](guide.zh-CN.md#audio) · [检查画质与性能](guide.zh-CN.md#quality) · [导出到游戏](guide.zh-CN.md#export) · [保存、分享和使用 AI](guide.zh-CN.md#share)
 
-将 Codex 或 Claude 连接到[内置的 MCP 服务器](../mcp/README.md)，即可在本地制作、预览和导出特效。试试“让雷枪被防御时在水面反射并保存回放”。每次最长 30 秒。直连 OpenAI、Claude 或 Gemini 时，会将所选数据发送给服务商，可能产生费用。
+将 Codex 或 Claude 连接到[内置的 MCP 服务器](../mcp/README.md)，即可在本地制作、预览和导出特效。试试“让雷枪被防御时在水面反射并保存回放”。每次最长 30 秒。 将 `TSUBUNOVA_MCP_FFMPEG` 设为可信 FFmpeg 的绝对路径，即可导出最长 30 秒的有声 MP4。直连 OpenAI、Claude 或 Gemini 时，会将所选数据发送给服务商，可能产生费用。
 
 ## 把作品用到游戏里
 
