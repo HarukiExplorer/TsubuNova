@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {studyIds,factoryProject,studyReplay} from '../web/impact-studies.mjs';
 import {skillSample} from '../web/skill-samples.mjs';
 import {readShot,prepareShot,shotMoment} from '../web/shot-record.mjs';
 import {workspace} from '../lib/workspace.mjs';
@@ -90,4 +91,25 @@ test('replay keyframes retain editor radians and use the new skill binding at pl
   assert.deepEqual(JSON.parse(readFileSync(info.path)),record);
   for(const change of [{keys:[record.keys[1]]},{keys:record.keys.slice().reverse()},{path:'outside'},{version:99}])
     assert.ok((await raw('replay',{id,record:{...record,...change}})).isError);
+});
+
+test('MCP lists and opens the same impact examples and camera inputs as Playtest',async t=>{
+  const {call,raw}=await connect(t,temp());
+  const {skills,showcases}=await call('list');
+  assert.equal(skills.length,10);
+  assert.deepEqual(showcases.map(s=>s.sample),studyIds);
+  for(const sample of ['thunder-lance','../frost-mirror','constructor'])
+    assert.ok((await raw('showcase',{sample})).isError);
+  const item=showcases.find(s=>s.sample==='frost-mirror');
+  assert.equal(item.branch,'guard');
+  assert.equal(item.material,'water');
+  assert.equal(item.path,'reflect');
+  assert.ok(item.name&&item.description);
+  const {id,replayId,replay}=await call('showcase',{sample:item.sample});
+  const project=(await call('get',{id})).project;
+  assert.deepEqual(project,factoryProject(item.sample));
+  assert.deepEqual(readShot(project,readFileSync(replay.path,'utf8')),studyReplay(item.sample,project));
+  const picture=await call('replay',{id,replayId,size:256});
+  assert.equal(picture.replayId,replayId);
+  assert.equal(picture.preview.signal,'guard');
 });

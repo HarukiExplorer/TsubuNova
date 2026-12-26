@@ -13,8 +13,9 @@ try {
   await client.connect(transport);
   assert.equal(client.getServerVersion().version,version);
   const {tools}=await client.listTools();
-  assert.equal(tools.length,36);
-  for(const name of ['tsubunova_replay','tsubunova_impact','tsubunova_export_movie','tsubunova_generate_sfx','tsubunova_sound_kit'])
+  assert.equal(tools.length,37);
+  for(const name of ['tsubunova_replay','tsubunova_impact','tsubunova_showcase',
+    'tsubunova_export_movie','tsubunova_generate_sfx','tsubunova_sound_kit'])
     assert.ok(tools.some(t=>t.name===name));
   assert.equal(tools.find(t=>t.name==='tsubunova_skill').inputSchema.properties.sample.enum.length,10);
   assert.ok(tools.find(t=>t.name==='tsubunova_capabilities')?.annotations.readOnlyHint);
