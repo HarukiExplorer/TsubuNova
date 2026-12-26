@@ -332,3 +332,27 @@ test('only same-origin JSON can control local models and server shutdown frees a
   await stopped;
   assert.ok(calls[0].child.killed);
 });
+
+test('event batches validate each cue separately with a total duration cap and never use cloud',async()=>{
+  const events=[{prompt:'sizzle',seconds:.5,seed:1},{prompt:'pop',seconds:.5,seed:2}];
+  const input={provider:'stable',model:'medium',events};
+  const {launch,calls}=mock((child,command)=>{
+    assert.deepEqual(command,{model:'medium',events});
+    child.stdout.write(Buffer.concat([sound,sound]));
+    setImmediate(()=>child.emit('close',0));
+  });
+  const run=createSoundService({env,launch,send:assert.fail});
+  for(const patch of [{provider:'elevenlabs'},{count:2},{seconds:.5},{events:[]},{events:Array(5).fill(events[0])},
+    {events:[{...events[0],path:'test'}]},{events:[{...events[0],seconds:30},events[1]]},{events:[{seed:-1}]}])
+    await assert.rejects(run('events',{...input,...patch},signal()));
+  assert.equal(calls.length,0);
+  const {type,body}=await run('events',input,signal());
+  assert.deepEqual(body,Buffer.concat([sound,sound]));
+  assert.equal(type,'application/octet-stream');
+  assert.equal(calls.length,1);
+  const short=mock(c=>{
+    c.stdout.write(Buffer.concat([sound,sound]));setImmediate(()=>c.emit('close',0));
+  });
+  await assert.rejects(createSoundService({env,launch:short.launch})('events',
+    {...input,events:[events[0],{...events[1],seconds:1}]},signal()));
+});
