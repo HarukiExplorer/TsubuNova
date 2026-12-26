@@ -217,3 +217,118 @@ test('a local batch loads the model once, accepts complete takes only and never 
   assert.equal(takeWaves(body,2),null);
   for(let i=0;i<3;i++) await assert.rejects(run('generate',{...request,count:2},signal()),{message:tr('sfx.audioError')});
 });
+
+const machine={python:'3.13.1',torch:'2.7.1',sdk:'0.1',device:'cuda',gpu:'Example GPU',
+  cuda:'12.6',cached:true,total:24576,free:19123};
+
+test('offline diagnostics report only bounded capability fields without loading a model',async()=>{
+  const commands=[];
+  let info={...machine,path:python,apiKey:'sensitive',trace:'do not return'};
+  const {launch,calls}=mock((child,command)=>{
+    commands.push(command);
+    child.stdout.write(JSON.stringify(info));
+    setImmediate(()=>child.emit('close',0));
+  });
+  const run=createSoundService({env,launch,send:assert.fail});
+  const data={provider:'stable',model:'medium'};
+  for(const extra of [{model:'../'}, {prompt:'x'}, {provider:'elevenlabs'}, {keep:true}])
+    await assert.rejects(run('diagnose',{...data,...extra},signal()));
+  for(const extra of [{provider:'elevenlabs'},data,{provider:'stable',keep:true}])
+    await assert.rejects(run('unload',extra,signal()));
+  for(const keep of ['yes',1,null,{}])
+    await assert.rejects(run('generate',{...request,keep},signal()));
+  assert.equal(calls.length,0);
+  assert.deepEqual((await run('diagnose',data,signal())).body,machine);
+  assert.deepEqual(commands,[{diagnose:true,model:'medium'}]);
+  for(const patch of [{gpu:'C:/hidden'},{torch:'path'},{device:'token'},{cached:2},{total:1},{gpu:'x'.repeat(1300)}]) {
+    info={...machine,...patch};
+    await assert.rejects(run('diagnose',data,signal()),/^(?!.*hidden)/);
+  }
+});
+
+function reply(child,bytes) {
+  const frame=Buffer.alloc(4);
+  frame.writeUInt32LE(bytes.length);
+  child.stdout.write(frame.subarray(0,1));
+  child.stdout.write(Buffer.concat([frame.subarray(1),bytes.subarray(0,2)]));
+  child.stdout.write(bytes.subarray(2));
+}
+
+test('opt-in local sessions reuse one model, unload on switch or request, and expire',async t=>{
+  const commands=[];
+  const {launch,calls}=mock((child,first)=>{
+    const answer=input=>{
+      commands.push(input);
+      if(input.keep) reply(child,input.check?Buffer.from('ready'):sound);
+      else {child.stdout.write(sound);setImmediate(()=>child.emit('close',0));}
+    };
+    child.stdin.on('data',b=>answer(JSON.parse(b)));
+    answer(first);
+  });
+  const run=createSoundService({env,launch,send:assert.fail,idleMs:60});
+  t.after(run.close);
+  const local={provider:'stable'},job={...request,keep:true};
+  assert.deepEqual((await run('check',{...local,keep:true},signal())).body,{ready:true});
+  assert.equal((await run('status',{},signal())).body.loaded,'small-sfx');
+  assert.deepEqual((await run('generate',job,signal())).body,sound);
+  assert.equal(calls.length,1);
+  assert.equal(commands.length,2);
+  assert.ok(commands.every(d=>d.keep));
+  await run('generate',{...job,model:'medium'},signal());
+  assert.ok(calls[0].child.killed);
+  assert.equal((await run('status',{},signal())).body.loaded,'medium');
+  assert.deepEqual((await run('unload',local,signal())).body,{local:true});
+  assert.ok(calls[1].child.killed);
+  await run('generate',job,signal());
+  await run('generate',request,signal());
+  assert.ok(calls[2].child.killed);
+  assert.deepEqual((await run('status',{},signal())).body,{local:true});
+  await run('generate',job,signal());
+  const done=once(calls[4].child,'close');
+  const guard=setTimeout(()=>calls[4].child.emit('error',Error('expired too late')),2500);
+  try {await done;} finally {clearTimeout(guard);}
+  assert.ok(calls[4].child.killed);
+  assert.deepEqual((await run('status',{},signal())).body,{local:true});
+});
+
+test('a missing, overlong, invalid or aborted resident reply always drops the session',async()=>{
+  for(const kind of ['oversize','extra','bad','abort','exit']) {
+    const {launch,calls}=mock();
+    const run=createSoundService({env,launch,send:assert.fail,timeout:1000});
+    const controller=new AbortController();
+    const done=run('generate',{...request,keep:true},controller.signal);
+    const c=calls[0].child;
+    await assert.rejects(run('unload',{provider:'stable'},signal()),{message:tr('sfx.busy')});
+    if(kind==='abort') controller.abort();
+    if(kind==='bad') reply(c,Buffer.from('private'));
+    if(kind==='oversize') c.stdout.write(Buffer.alloc(4,255));
+    if(kind==='extra') c.stdout.write(Buffer.from([1,0,0,0,1,2]));
+    if(kind==='exit') c.emit('close',0);
+    await assert.rejects(done);
+    assert.deepEqual((await run('status',{},signal())).body,{local:true});
+    if(kind!=='exit') assert.ok(c.killed);
+  }
+});
+
+test('only same-origin JSON can control local models and server shutdown frees a resident worker',async t=>{
+  const {calls,launch}=mock(child=>reply(child,Buffer.from('ready')));
+  const app=server({}, {},createSoundService({env,launch})).listen(0,'127.0.0.1');
+  await once(app,'listening');
+  t.after(()=>{if(app.listening) app.close();});
+  const origin='http://127.0.0.1:'+app.address().port;
+  const post=(action,data,from=origin)=>fetch(origin+'/api/sfx/'+action,{method:'POST',
+    headers:{origin:from,'content-type':'application/json'},body:JSON.stringify(data)});
+  for(const action of ['diagnose','unload']) {
+    assert.equal((await post(action,{provider:'stable'},'https://example.org')).status,403);
+    assert.equal((await fetch(origin+'/api/sfx/'+action)).status,404);
+  }
+  assert.equal(calls.length,0);
+  const ready=await post('check',{provider:'stable',model:'medium',keep:true});
+  assert.deepEqual(await ready.json(),{ready:true});
+  const status=await (await post('status',{})).json();
+  assert.ok(status.loaded==='medium'&&Number.isSafeInteger(status.until));
+  const stopped=once(app,'close');
+  app.close();
+  await stopped;
+  assert.ok(calls[0].child.killed);
+});
