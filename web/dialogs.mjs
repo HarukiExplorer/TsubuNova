@@ -1,3 +1,5 @@
+import {compatibilityPanel,bindCompatibility} from './export-check-panel.mjs';
+import {maxManifest} from './export-plan.mjs';
 import {gameAudioForm,bindGameAudio} from './game-audio-panel.mjs';
 import {castMessage} from './cast.mjs';
 import {exportSummary} from './export-estimate.mjs';
@@ -184,6 +186,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       <p id="export-cast" class="hint" hidden></p>
       <label class="export-detail"><input type="checkbox" id="export-levels" aria-describedby="export-detail-note"> ${tr('detail.include')}</label>
       ${gameAudioForm()}
+      ${compatibilityPanel()}
       <details id="export-plan">
         <summary>${tr('plan.label')}</summary>
         <div id="plan-content" role="status"></div>
@@ -241,7 +244,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       <p class="hint" id="export-info"></p>
       <div id="export-state" hidden><span id="export-progress" role="status"></span><button id="export-stop">${tr('export.stop')}</button></div>`);
     $('export-name').textContent=p.name+'  ·  '+tr('export.layers',{count:p.layers.filter(l=>l.enabled).length});
-    const binding=castMessage(p);
+    const binding=p.skill?tr('compat.skill'):castMessage(p);
     if(binding) {
       $('export-cast').textContent=binding;
       $('export-cast').hidden=false;
@@ -278,20 +281,31 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     updatePanel.ontoggle=()=>{if(updatePanel.open) cache('stats');};
     wipe.onclick=()=>cache('clear');
     const sound=bindGameAudio(p);
-    $('game-sound').oninput=()=>{issue.textContent='';};
-    const controls=[...sound.controls,...buttons,wipe,save,saveUnity,pipeline,levels,base,reset,changes,...sheet.querySelectorAll('input,select')];
+    let previous,request;
+    async function update() {
+      const manifest=base.files[0]?await previous:undefined;
+      if(manifest!==undefined&&!manifest) throw Error(tr('identity.invalid'));
+      if(!levels.checked&&!manifest) return;
+      return {...(manifest?{previous:manifest,changesOnly:changes.checked}:{}),
+        ...(levels.checked?{allLevels:true}:{})};
+    }
+    const checker=bindCompatibility({project:p,pipeline,sound,update,run,dialog,busy:()=>!!request});
+    $('game-sound').oninput=()=>{issue.textContent='';checker.refresh();};
+    levels.addEventListener('change',checker.refresh);
+    changes.onchange=checker.refresh;
+    const controls=[...checker.controls,...sound.controls,...buttons,wipe,save,saveUnity,pipeline,levels,base,reset,changes,...sheet.querySelectorAll('input,select')];
     function changeBase() {
       reset.disabled=changes.disabled=!base.files.length;
       if(changes.disabled) changes.checked=false;
     }
-    let previous;
     function readBase() {
       changeBase();
       const file=base.files[0];
       sound.previous(false);
       // Share one bounded read with the request. The server still validates
       // the entire manifest before preparing a patch.
-      previous=file&&file.size<=128*1024?file.text().then(JSON.parse).catch(()=>null):null;
+      previous=file&&file.size<=maxManifest?file.text().then(JSON.parse).catch(()=>null):null;
+      checker.refresh();
       previous?.then(manifest=>{
         if(base.files[0]===file&&base.isConnected)
           sound.previous(Object.hasOwn(manifest?.files??{},'TsubuNova.audio.json'));
@@ -325,7 +339,6 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     }
     pipeline.onchange=unityDetail;
     unityDetail();
-    let request;
     const abort=()=>request?.abort();
     dialog.addEventListener('close',abort,{once:true});
     $('export-stop').onclick=abort;
@@ -340,17 +353,11 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       $('export-state').hidden=false;
       $('export-progress').textContent=tr('export.working',{target:names[engine]});
       try {
-        const file=engine!=='flipbook'&&base.files[0];
-        if(file) {
-          const manifest=await previous;
-          if(!manifest) throw Error(tr('identity.invalid'));
-          data.update={previous:manifest,changesOnly:changes.checked};
-        }
-        if(levels.checked&&engine!=='flipbook') data.update={...data.update,allLevels:true};
+        if(engine!=='flipbook') data.update=await update();
         signal.throwIfAborted();
         if(engine!=='flipbook') await sound.attach(data,signal);
         signal.throwIfAborted();
-        const route=data.gameAudio?'export-with-audio':file?'update-export':'export';
+        const route=data.gameAudio?'export-with-audio':data.update?.previous?'update-export':'export';
         const res=await post(route,data,signal);
         const blob=await res.blob();
         if(!signal.aborted&&dialog.open&&issue.isConnected) {
@@ -369,7 +376,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           $('export-state').hidden=true;
           for(const item of controls) item.disabled=false;
           wipe.disabled=!stored||checking;
-          changeBase();detail();
+          changeBase();detail();checker.refresh();
           if(issue.textContent) issue.scrollIntoView({block:'nearest'});
           if(updatePanel.open) cache('stats');
         }
