@@ -3,11 +3,11 @@ import {timeline} from './timing.mjs';
 import {layerSpace} from './pose.mjs';
 import {gameCues} from './timeline-range.mjs';
 import {camera} from './renderer.mjs';
-import {bindSkill,skillMix,signalSkill,contacts,defaultSkill,signals} from './skill.mjs';
+import {bindSkill,defaultSkill,signals} from './skill.mjs';
+export {windUp,fire,advanceShot,shotFrame} from './replay.mjs';
 
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const dot=(a,b)=>a.reduce((n,k,i)=>n+k*b[i],0);
-const smooth=n=>n*n*(3-2*n);
 
 export function playProject(p) {
   if(p.skill) return structuredClone(p);
@@ -54,49 +54,6 @@ export function shotLayout(project) {
 
 export function defaultAim(layout,branch) {
   return layout?[layout.reach,0,branch==='ground'?-72:0]:null;
-}
-
-// A deliberately small game driver. The runtime only reacts to signals.
-// This range supplies one target decision when the flight has elapsed.
-export function windUp(p,now,auto=false) {
-  return {...signalSkill(p,null,'charge'),at:now,auto};
-}
-
-export function fire(p,run,now,aim,branch,cancel=false) {
-  if(!run||!contacts.includes(branch)) return null;
-  const next=signalSkill(p,run,cancel?'cancel':'release',Math.max(0,now-run.at));
-  return next?{...next,at:now,aim:aim?.slice(),branch}:null;
-}
-
-export function advanceShot(p,run,now,aim,branch) {
-  if(!run) return null;
-  const elapsed=Math.max(0,now-run.at);
-  if(run.signal==='charge'&&run.auto&&elapsed>=p.skill.seconds) {
-    run=fire(p,run,run.at+p.skill.seconds,aim,branch);
-  }
-  if(run.signal==='charge') return run;
-  const end=run.at+run.cue.end-run.cue.start;
-  if(now<end) return run;
-  if(run.signal!=='release') return null;
-  const next=signalSkill(p,run,run.branch);
-  if(!next||now>=end+next.cue.end-next.cue.start) return null;
-  return {...next,at:end,aim:run.aim,branch:run.branch};
-}
-
-export function shotFrame(p,run,now) {
-  const elapsed=run?Math.max(0,now-run.at):now;
-  const {signal,cue}=run??signalSkill(p,null,'charge');
-  const duration=cue.end-cue.start;
-  const time=cue.start+(cue.loop?elapsed%duration:Math.min(elapsed,duration));
-  const mix=signal==='charge'?skillMix(p.skill,run?elapsed:p.skill.seconds*.74):run;
-  const approach=signal==='release'?.54*smooth(clamp((elapsed/duration-.33)/.67,0,1)):0;
-  const impact=contacts.includes(signal)?(.54+.46*smooth(Math.min(1,elapsed/.22)))*
-    smooth(clamp((duration-elapsed)/Math.min(.32,duration/2),0,1)):approach;
-  // Approach the chosen response during the flight. A tall hit and a
-  // low shield can have different framing, with no jump at contact.
-  const response=signal==='release'?run.branch:signal;
-  return {signal:run?signal:'idle',time,end:cue.end,impact,response,
-    intensity:mix.intensity,radius:mix.radius,volume:mix.volume,power:run?mix.power:0};
 }
 
 export function shotCamera(project,layout,aim,frame,view,w,h) {
