@@ -11,6 +11,13 @@ public class TsubuNova : ModuleRules
         if(System.IO.Directory.Exists(Folder))
             foreach(string File in System.IO.Directory.GetFiles(Folder, "Volume*.bytes"))
                 RuntimeDependencies.Add(File, StagedFileType.UFS);
+        // Stale WAVs from a previous export must never enter the build.
+        foreach (int Track in new int[] { /* TSUBUNOVA_TRACKS */ })
+        {
+            string Wave = System.IO.Path.Combine(PluginDirectory, "Audio", "Clip"+Track+".wav");
+            if (System.IO.File.Exists(Wave))
+                RuntimeDependencies.Add(Wave, StagedFileType.UFS);
+        }
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "ProceduralMeshComponent" });
     }
 }

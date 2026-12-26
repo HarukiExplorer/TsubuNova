@@ -79,10 +79,39 @@ share this target, so use separate instances to track different points.
 Other layers place their focus at the target. Update the point each frame
 to track a moving object. ClearTargetLocation() restores the original paths,
 including any beam bends. Timing and hit or miss effects stay as authored.
-Your game handles collisions, damage and sound playback.
+Your game handles collisions and damage. For sound, see the pool below.
 
 Game events (optional)
 Use Tracks > Game events in the editor to add named playback ranges.
+Blueprint skill pool (optional)
+1. Export a playable skill such as Thunder Lance. Place one TsubuNova Skill
+   Pool in the level. In the Level Blueprint, drag a reference to this actor
+   and connect BeginPlay to Play Example. Supply two world positions in cm
+   visible to the camera. Try (0,0,100) and (240,0,100), with Contact = Hit.
+   The example uses the first playable skill in the library.
+2. To hear the matching game mix, export with sound, copy the top-level
+   Audio folder into Plugins/TsubuNova/ before building, and enable sound
+   on the pool. Keep the original WAVs and credits. No SoundWave import is
+   needed. The pool reads only the selected 48 kHz cue. Mono uses distance
+   in metres, stereo is non-spatial. A missing file leaves visuals playable.
+3. For gameplay, call Begin Shot with an effect ID (empty for the first
+   playable skill), origin and aim point. Keep the returned Ticket. Zero
+   means an invalid skill or a full pool. Call Aim Shot while charging,
+   Release Shot on input up, then Resolve Shot from your line trace or
+   projectile collision. Pass Hit, Guard or Ground and the actual world
+   contact point. Get Flight Seconds returns the authored flight duration.
+   The example simulates contact. Real shots never assume it.
+4. Interrupt Shot plays Cancel. Stop Shot is immediate. Reused slots reject
+   old tickets. A charge expires after 30 seconds, a miss five seconds after
+   flight ends. The pool uses 1 to 8 slots (default 4), one sound per slot.
+   It is local to the game world. Replication, damage and networking remain
+   game logic. For high traffic, preload the mix in your own audio system.
+
+C++ example (include TsubuNovaSkillPool.h)
+    auto* Pool = GetWorld()->SpawnActor<ATsubuNovaSkillPool>();
+    if (Pool) Pool->PlayExample(FVector(0,0,100), FVector(240,0,100),
+                                ETsubuNovaContact::Guard);
+
 Playable skills
 Only clips with TriggerSkill entries below have a skill binding. Use the same
 instance throughout one shot. Call these from separate game events.
@@ -110,7 +139,7 @@ instance. Unknown or out-of-order signals return false without a restart.
 GetSkillPower() returns 0 to 1. Multiply the game's own audio volume by
 GetSkillVolume(). For a WAV export, read events.skill.routes from the clip
 in TsubuNova.audio.json, then play that ID in events.named from startSample
-inclusive to endSample exclusive. The game supplies audio and hit detection.
+inclusive to endSample exclusive. The optional pool above handles this audio lookup.
 Disable Live Link for gameplay.
 
 Named events

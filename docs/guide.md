@@ -193,6 +193,8 @@ Choose **Add a shader → Lava** or edit a rock shader. Rotate the preview and t
 
 **Reuse an effect in your game.** Aim one effect at several targets. In a new engine export, call `SetTargetLocation` with a world point, `SetRadius(1.5f)` and `Play()`. Keep the five original Cast layers together for a moving shot. Your game handles collisions. [Unreal](../unreal/INSTALL.txt) · [Unity](../unity/INSTALL.txt) · [Godot](../godot/INSTALL.txt)
 
+**Blueprint sample** · Export Thunder Lance and complete the plugin setup in the ZIP’s README. Add **TsubuNova Skill Pool** to the level and connect BeginPlay to **Play Example** with two visible world positions in centimetres. With game sound enabled at export, copy `Audio` to `Plugins/TsubuNova/Audio` before building and enable sound on the pool. **Begin Shot** returns a ticket. Call **Release Shot**, then **Resolve Shot** only after your game confirms contact. Zero means invalid or full. One pool supports up to eight active shots.
+
 **Keep the same effect in your game.** In Playback and camera, set the game effect ID to `ice_hit`. Export once, then call `SelectEffect` with that ID in Unreal, Unity or Godot. After editing, select the previous `TsubuNova.manifest.json` in Export to [download only changed files](authoring.md#update-an-existing-game-export). Apply a patch to that exact export with the same engine and pipeline.
 
 **Bring the effect into Unity.** Choose **Export → Unity 6** and select the pipeline your project uses. Download the ZIP and copy `Assets/TsubuNova` into your project. Each ZIP targets one pipeline. For background refraction in URP or HDRP, follow the extra step in its `README.txt`.

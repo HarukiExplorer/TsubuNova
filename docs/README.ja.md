@@ -39,6 +39,8 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 
 **着弾** · 「水面」「反射ビーム」「溶ける氷」を選んで試射。適用するとレイヤーを編集できます。着弾を含めて最大24層です。
 
+**Unreal Engine 5.8** · 技を書き出し、**TsubuNova Skill Pool** を配置してBlueprintで **Play Example** を実行。AudioフォルダーをコピーするとSEを有効にできます。1プール最大8発です。
+
 <details>
 <summary>Stable Audio 3で効果音をローカル生成する設定手順 · Small SFX / Medium（v5.0.1）</summary>
 

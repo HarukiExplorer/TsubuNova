@@ -193,6 +193,8 @@ PNG、WebP、簡易SVGを開いて適用し、**テクスチャを動かす** �
 
 **ゲーム内で使い回す** · 新しく書き出したエフェクトに `SetTargetLocation` でワールド座標を渡し、`SetRadius(1.5f)` と `Play()` で1.5倍の大きさで再生できます。投射時は先頭5レイヤーの順序・経路・連動を保ってください。衝突判定はゲーム側で行います。[Unreal](../unreal/INSTALL.txt) · [Unity](../unity/INSTALL.txt) · [Godot](../godot/INSTALL.txt)
 
+**Blueprintサンプル** · Thunder Lanceを書き出し、ZIP内のREADMEに従ってプラグインを導入します。レベルに **TsubuNova Skill Pool** を配置し、BeginPlayから **Play Example** へ、画面に映る始点と終点をワールド座標（cm）で渡します。音声付きで書き出したら、ビルド前に `Audio` を `Plugins/TsubuNova/Audio` へコピーし、プールで音声を有効にします。**Begin Shot** で得た番号で **Release Shot** を呼び、ゲーム側で衝突を確認したら **Resolve Shot** を呼びます。番号0は技が無効か空きがない状態です。1プール最大8発です。
+
 **ゲーム内の参照を保ったまま更新** · 「再生とカメラ設定」でゲーム用エフェクトIDを `ice_hit` に固定し、Unreal・Unity・Godot から `SelectEffect` で呼び出せます。初回の書き出し後、編集してから「書き出し」で前回の `TsubuNova.manifest.json` を選ぶと[差分のみを取得](authoring.md#update-an-existing-game-export)できます。同じエンジン・パイプラインの元の出力に重ねてください。
 
 **Unity で使うには**、**書き出し → Unity 6** でプロジェクトのレンダーパイプラインを選びます。ZIP 内の `Assets/TsubuNova` をプロジェクトにコピーします。1つの ZIP に入るのは1種類のパイプライン用のファイルです。URP・HDRP で背景を屈折させる場合は、同梱の `README.txt` にある追加設定を行ってください。
