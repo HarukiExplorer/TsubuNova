@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://SkillArena.gd" id="1_game"]
+[ext_resource type="Script" path="res://addons/tsubunova/TsubuNovaSkillPool.cs" id="2_pool"]
+
+[node name="SkillArena" type="Node3D"]
+script = ExtResource("1_game")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0.5, 1.7, 5.4)
+fov = 43.0
+current = true
+
+[node name="SkillPool" type="Node3D" parent="."]
+script = ExtResource("2_pool")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Hint" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 790.0
+offset_bottom = 80.0

@@ -1,6 +1,5 @@
 using Godot;
 using TsubuNova;
-using System;
 
 // This player belongs only to the orbit preview. Load one bounded WAV on
 // explicit opt-in. Never read paths or playback commands from user JSON.
@@ -33,19 +32,8 @@ internal sealed class PreviewMix
     public static AudioStreamWav Load(int index)
     {
         if (!Available || index < 0 || index >= Library.Clips.Length) return null;
-        string path = $"res://Audio/Clip{(Framing.SharedMix ? 0 : index)}.wav";
-        AudioStreamWav stream;
-        if (FileAccess.FileExists(path)) {
-            using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            if (file == null || file.GetLength() > 44 + 48000 * 30 * 4) return null;
-            stream = AudioStreamWav.LoadFromBuffer(file.GetBuffer((long)file.GetLength()));
-        } else {
-            if (!ResourceLoader.Exists(path)) return null;
-            stream = GD.Load<AudioStreamWav>(path);
-        }
-        if (stream == null || stream.MixRate != 48000 || stream.Stereo != (Framing.AudioChannels == 2) ||
-            Math.Abs(stream.GetLength() - Library.Clips[index].Duration) > .001) return null;
-        return stream;
+        int track = Framing.SharedMix ? 0 : index;
+        return GameWave.Load(track,CueMap.Rows[index].Frames,Framing.AudioChannels);
     }
 
     public static float Level(float distance)
