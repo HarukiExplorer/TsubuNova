@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Aim surface responses, chain lightning, reflected beams, split projectiles and aftermath layers. Add optional shake, flash and hit stop to replays and movies.
+
 - Reduce clipping in local sound effects. Takes shorter than three seconds use an onset-aligned excerpt with tapered ends.
 
 - Create up to four stage-specific sound effects in one local pass, audition them with the shot before applying and optionally keep favorite WAVs and prompts in the browser.

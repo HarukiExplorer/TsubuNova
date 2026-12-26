@@ -22,6 +22,8 @@ For the full technical reference, see [Authoring in TsubuNova](authoring.md).
 
 **[Fire Thunder Lance](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** or pick one of ten skills. Hold on the stage, aim and release. Try **Guard** and **Ground**, then select **Edit this skill** to keep the layers and event bindings. SE starts muted.
 
+Choose **Hit**, **Guard** or **Ground** and open **Impact**. Aim on the stage, set the contact normal (XYZ, +Z up) and try Metal, Soil or Water. Add chain lightning, a reflected beam or a three-way split and a lingering effect. **Preview impact** rebuilds one sample event or appends layers to a copy of your current skill. **Restore** undoes the preview. A contact needs 0.35 s and 2–6 free layers. Dense samples may ask to omit silent Hit details. Camera shake, flash and hit stop start off and travel with replay files and clips only.
+
 After firing, open **Shot replay**. Pause, step by 1/60 s or orbit the recorded view. Select **Compare with original** after an edit to switch to the captured skill. **Save replay** keeps the input only. Open it on another skill to try the same shot. Export with optional SE. Slow playback lowers pitch. Save the project and linked recordings separately.
 
 The line below the controls totals the full charge, flight and selected response. Switch Guard to a different event or change the full charge time to see it update. The clock beside Event routes shows the original timeline position.
