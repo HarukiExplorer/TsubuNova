@@ -6,31 +6,32 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
-- Play ten editable impact examples with their own camera replays. Find them in Playtest, the offline Parts catalog or MCP.
+## [v5.1.0](https://github.com/HarukiExplorer/tsubunova/releases/tag/v5.1.0) · 2026-12-26
 
-- Opt in to offline Stable Audio 3 from MCP. Generate WAV takes or give a playable skill a set of synchronized sounds, then open the portable bundle or reuse its local recordings in WAV and MP4 exports.
+### Play, edit and replay a shot
 
-- Render an MP4 of a project or skill replay from MCP with optional stereo sound. Enable it by pointing the MCP launcher at a trusted FFmpeg executable.
+- Open [Frost Mirror](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) and choose **Play replay** to see an ice bolt reflect off water. Try ten editable impact examples, each with its own camera move, in Playtest, the offline Parts catalog or MCP.
+- See how long one fully charged shot lasts in Playtest. Switch contact or remap an event to update the timing breakdown.
+- Save shot input as a separate JSON file, step through a replay, compare edits and render a clip of the selected response with optional stereo sound. Replays work in both the demo and the download and last up to 30 seconds.
+- Aim sparks, dust or splashes along the surface normal. Reflect a beam, chain lightning or split a projectile. Add smoke, fire or melting ice to the aftermath. Shake, flash and hit stop are optional in replays and movies.
 
-- Build directional impacts with MCP and exchange playable input with the editor. Reuse a replay with another skill revision or render a specific moment as PNG.
+### Match sounds to the action
 
-- Check game package settings before downloading. View engine-specific setup steps, catch missing WAVs or mismatched updates and inspect the same checklist in MCP or the CLI.
-
-- Try a Unity 6 prefab or a Godot 4.8 .NET GDScript scene. Both use pooled shots, per-contact WAVs and the same C# playback rules.
-
-- Drive playable skills from an Unreal 5.8 Blueprint or C++ pool with optional per-cue WAVs, bounded concurrency and explicit hit, guard and ground outcomes.
-
-- Aim surface responses, chain lightning, reflected beams, split projectiles and aftermath layers. Add optional shake, flash and hit stop to replays and movies.
-
+- Generate up to four sounds per skill with Stable Audio 3 Small SFX or Medium. Audition the mix with the shot before applying it. Optionally keep up to 24 favorite WAV takes and their prompts in this browser (64 MiB total).
 - Reduce clipping in local sound effects. Takes shorter than three seconds use an onset-aligned excerpt with tapered ends.
-
-- Create up to four stage-specific sound effects in one local pass, audition them with the shot before applying and optionally keep favorite WAVs and prompts in the browser.
-
 - Check local audio packages, CUDA memory and the selected model cache. Keep a model loaded for repeat takes for up to two idle minutes or release it immediately.
 
-- Save a shot’s input, step through it, compare edits, and render only the selected response with optional stereo sound. Both the browser demo and the downloaded editor support replay.
+### Try a skill in your game
 
-- See how long one fully charged shot lasts in Playtest. Switch contact or remap an event to update the timing breakdown.
+- Check game package settings before downloading. View engine-specific setup steps, catch missing WAVs or mismatched updates and inspect the same checklist in MCP or the CLI.
+- Drive playable skills from an Unreal 5.8 Blueprint or C++ pool with optional per-cue WAVs, bounded concurrency and explicit hit, guard and ground outcomes.
+- Try a Unity 6 prefab or a Godot 4.8 .NET GDScript scene. Both use pooled shots, per-contact WAVs and the same C# playback rules.
+
+### Automate local work with MCP
+
+- Build directional impacts with MCP and exchange playable input with the editor. Reuse a replay with another skill revision or render a specific moment as PNG.
+- Render an MP4 of a project or skill replay from MCP with optional stereo sound. Enable it by pointing the MCP launcher at a trusted FFmpeg executable.
+- Opt in to offline Stable Audio 3 from MCP. Generate WAV takes or give a playable skill a set of synchronized sounds, then open the portable bundle or reuse its local recordings in WAV and MP4 exports.
 
 ## [v5.0.1](https://github.com/HarukiExplorer/tsubunova/releases/tag/v5.0.1) · 2026-12-21
 

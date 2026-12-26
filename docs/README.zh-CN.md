@@ -21,11 +21,13 @@
 
 请使用支持 WebGL 2 的浏览器。编辑时保持终端开启，按 Ctrl+C 退出。
 
-**只需要素材？** [预览全部 88 个组合示例](media/combinations.png)。v5.0.1 提供 [256 个部件、88 个组合示例和 10 个可试玩的技能](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [88 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
+**只需要素材？** [预览全部 88 个组合示例](media/combinations.png)。v5.1.0 提供 [256 个部件、88 个组合示例、10 个技能和 10 个带回放的命中示例](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [88 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
 
 [验证下载文件](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
 ## 可以做什么？
+
+**[v5.1.0 新功能](../CHANGELOG.md)** · 回放十个新命中示例，在本地为技能生成音效并在游戏中试用。配置可选的本地工具后，还可通过 MCP 让 Codex 或 Claude 导出视频或生成音效。
 
 选择**简洁 → 浏览组合 → 月之庭**，改变花瓣的颜色、打开音效并旋转视角。
 
@@ -42,7 +44,7 @@
 **在游戏中试用技能** · 打开 **导出 → 检查游戏兼容性** 查看安装步骤。在 Unreal 蓝图中运行 **Play Example**，在 Unity 创建 **Skill Pool Prefab**，或在 Godot .NET 运行 `SkillArena.tscn`。每池最多 8 发。仅检查导出设置。
 
 <details>
-<summary>使用 Stable Audio 3 在本地生成音效的设置步骤 · Small SFX / Medium（v5.0.1）</summary>
+<summary>使用 Stable Audio 3 在本地生成音效的设置步骤 · Small SFX / Medium（v5.1.0）</summary>
 
 1. 在下载版中打开 **混音 → 生成音效… → Stable Audio 3**。选择 **Small SFX** 或 **Medium**，在**设置指南**中选择系统并复制对应的命令。
 2. 在 Hugging Face 上阅读条款并获取所选模型的访问权限。使用 Git 和 uv 在编辑器目录外创建 Python 环境，在终端登录并下载模型。压缩包不含 Python 和模型权重。

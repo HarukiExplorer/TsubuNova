@@ -21,11 +21,13 @@
 
 WebGL 2対応ブラウザを使い、編集中はターミナルを開いたままにします。終了はCtrl+Cです。
 
-**素材だけ使いたいときは？** [88作例の一覧](media/combinations.png)から探せます。v5.0.1の配布物には、`index.ja.html` から選べる[編集用パーツ256種・組み合わせ88作例・試し撃ちできる技10種](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)と[各64コマの透過PNGシート88件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)があります。
+**素材だけ使いたいときは？** [88作例の一覧](media/combinations.png)から探せます。v5.1.0の配布物には、`index.ja.html` から選べる[パーツ256種・組み合わせ88作例・技10種・リプレイ付き着弾作例10点](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)と[各64コマの透過PNGシート88件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)があります。
 
 [ダウンロードの検証](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
 ## 何ができる？
+
+**[v5.1.0の新機能](../CHANGELOG.md)** · 着弾作例10点を再生し、技の各段階に合わせてローカルで効果音を作り、ゲーム内で試せます。追加設定でCodexやClaudeからもMCP経由で動画やSEを作成できます。
 
 **かんたん → 組み合わせを探す → 月の庭** を開き、花びらの色を変えてみましょう。SEをオンにして、視点を回せます。
 
@@ -42,7 +44,7 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 **ゲームで技を試す** · **書き出し → ゲーム向けの互換性を確認** で書き出し設定と導入手順を確認。UnrealのBlueprintで **Play Example**、Unityで **Skill Pool Prefab** の作成、Godot .NETで `SkillArena.tscn` を実行できます。1プール最大8発。実機の自動診断は行いません。
 
 <details>
-<summary>Stable Audio 3で効果音をローカル生成する設定手順 · Small SFX / Medium（v5.0.1）</summary>
+<summary>Stable Audio 3で効果音をローカル生成する設定手順 · Small SFX / Medium（v5.1.0）</summary>
 
 1. ダウンロード版で **ミックス → 効果音を生成… → Stable Audio 3** を開きます。**Small SFX** または **Medium** を選び、**セットアップ手順** でOSに合ったコマンドをコピーします。
 2. Hugging Faceで使いたいモデルの利用条件を確認してアクセス権を取得します。Gitとuvでエディターの外にPython環境を作り、ターミナルでログインしてモデルを取得します。Pythonとモデルは別途必要です。
