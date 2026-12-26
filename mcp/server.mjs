@@ -1,3 +1,5 @@
+import {registerMovie} from '../lib/mcp-movie.mjs';
+import {movieEncoder} from '../lib/movie-encoder.mjs';
 import {registerShots} from '../lib/mcp-shots.mjs';
 import {version as appVersion} from '../lib/version.mjs';
 import {skillIds,skillSample} from '../web/skill-samples.mjs';
@@ -65,6 +67,7 @@ const guide=
   'For WAVs inside a game ZIP request gameAudio with mode spatial (mono) or stereo on plan_export and the '+
   'target export. Only bundled sounds are available through MCP. TsubuNova.audio.json maps effect IDs to '+
   'cues and Cast sample offsets. Playback must be connected in the game.\n'+
+  'When capabilities.local.movie is true, call tsubunova_export_movie with id and optionally replayId for MP4. '+
   'Use tsubunova_export_sound with one id for a separate 48 kHz WAV. '+
   'Use settings.audio and layer sfx in tsubunova_edit for a persistent mix. '+
   'Never send audio files or local paths.\n'+
@@ -170,9 +173,9 @@ function buildServer() {
     server.registerTool('tsubunova_'+name,{
       title,description,inputSchema:fromJsonSchema(inputSchema),
       annotations:{readOnlyHint:readOnly,destructiveHint:false,idempotentHint:true,openWorldHint:false}
-    },async args=>{
+    },async (args,context)=>{
       try {
-        const data=await handler(args);
+        const data=await handler(args,context);
         return data.image?result(data.meta,data.image):result(data);
       } catch(error) {
         return {isError:true,content:[{type:'text',text:error.message}]};
@@ -182,7 +185,7 @@ function buildServer() {
   tool('capabilities','Check editor compatibility',
     'Return the active server version, project format, feature code and catalog counts. '+
     'Compare code with the editor MCP panel. No project or API key is needed.',
-    object({}),true,()=>({version:appVersion,...capabilities()}));
+    object({}),true,()=>({version:appVersion,...capabilities(),local:{movie:!!movieEncoder()}}));
   tool('list','List projects and presets','List built-in effects and newest saved revisions shared with TsubuNova. Use sample keys under skills with tsubunova_skill, and project ids with other tools.',
     object({offset:{type:'integer',minimum:0,maximum:1000000},limit:{type:'integer',minimum:1,maximum:100}}),
     true,({offset,limit})=>({...store.list(offset,limit),
@@ -196,6 +199,7 @@ function buildServer() {
       const project=skillSample(sample);
       return {...await saveWithCheck(store,project),skill:project.skill};
     });
+  registerMovie({tool,object,number,id,store});
   registerShots({tool,object,number,id,store,saveWithCheck});
   tool('list_parts','List local VFX parts',
     'Browse the offline parts library. Exact part IDs and localized titles come first. Filter by group or query to narrow the results. '+
