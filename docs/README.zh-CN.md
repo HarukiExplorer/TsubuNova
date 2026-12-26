@@ -39,6 +39,8 @@
 
 **命中效果** · 尝试水面、反射光束和融冰。应用后可编辑图层。含命中效果在内最多 24 层。
 
+**Unreal Engine 5.8** · 导出技能，放置 **TsubuNova Skill Pool** 并在蓝图中调用 **Play Example**。复制 Audio 文件夹后可启用音效。每池最多 8 发。
+
 <details>
 <summary>使用 Stable Audio 3 在本地生成音效的设置步骤 · Small SFX / Medium（v5.0.1）</summary>
 

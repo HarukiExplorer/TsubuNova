@@ -39,6 +39,8 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Impact** · Try **Water → Reflected beam → Melting ice**. Apply to keep editable layers. The 24-layer limit also applies to impacts.
 
+**Unreal Engine 5.8** · Export a skill, place **TsubuNova Skill Pool**, then call **Play Example** in Blueprint. Enable sound after copying the Audio folder. Up to eight shots per pool.
+
 <details>
 <summary>Generate sound effects locally with Stable Audio 3 · Small SFX or Medium (v5.0.1)</summary>
 

@@ -39,6 +39,8 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 
 **충돌** · 수면, 반사 광선, 녹는 얼음을 골라 보세요. 적용하면 레이어를 편집할 수 있습니다. 충돌 효과를 포함해 최대 24개입니다.
 
+**Unreal Engine 5.8** · 스킬을 내보내고 **TsubuNova Skill Pool**을 배치한 다음 블루프린트에서 **Play Example**을 호출하세요. Audio 폴더를 복사하면 효과음을 켤 수 있습니다. 풀 하나당 최대 8발입니다.
+
 <details>
 <summary>Stable Audio 3로 로컬에서 효과음 만들기 · Small SFX / Medium 설정 방법 (v5.0.1)</summary>
 

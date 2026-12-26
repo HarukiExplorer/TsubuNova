@@ -193,6 +193,8 @@ PNG, WebP 또는 간단한 SVG를 열고 적용한 뒤 **텍스처 애니메이�
 
 **게임에서 효과 재사용** · 새로 내보낸 효과에 `SetTargetLocation`으로 월드 좌표를 지정하고 `SetRadius(1.5f)`와 `Play()`를 호출해 1.5배 크기로 재생하세요. 투사체의 첫 다섯 레이어는 순서와 경로, 연결을 유지하세요. 충돌 판정은 게임이 담당합니다. [Unreal](../unreal/INSTALL.txt) · [Unity](../unity/INSTALL.txt) · [Godot](../godot/INSTALL.txt)
 
+**블루프린트 예제** · Thunder Lance를 내보내고 ZIP 안의 README에 따라 플러그인을 설치하세요. 레벨에 **TsubuNova Skill Pool**을 배치하고 BeginPlay에서 **Play Example**을 호출합니다. 화면에 보이는 월드 좌표 두 개를 cm로 전달하세요. 효과음을 함께 내보냈다면 빌드 전에 `Audio`를 `Plugins/TsubuNova/Audio`에 복사하고 풀에서 소리를 켭니다. **Begin Shot** 번호로 **Release Shot**을 호출하고 게임에서 충돌을 확인한 뒤 **Resolve Shot**을 호출하세요. 0은 스킬이 유효하지 않거나 풀이 찬 상태입니다. 풀당 최대 8발입니다.
+
 **게임 참조를 유지하며 업데이트** · 재생 및 카메라 설정에서 게임 이펙트 ID를 `ice_hit`으로 지정하고 내보낸 후 Unreal, Unity, Godot에서 `SelectEffect`로 호출하세요. 수정 후 내보내기에서 지난 `TsubuNova.manifest.json`을 선택하면 [변경 파일만 받을 수 있습니다](authoring.md#update-an-existing-game-export). 같은 엔진과 파이프라인의 해당 버전에만 적용하세요.
 
 **Unity로 가져오기** · **내보내기 → Unity 6**에서 프로젝트의 렌더 파이프라인을 선택하세요. ZIP을 내려받고 `Assets/TsubuNova`를 프로젝트로 복사하세요. ZIP 하나는 파이프라인 하나에만 맞습니다. URP 또는 HDRP에서 배경을 굴절시키려면 ZIP의 `README.txt`에 나온 추가 설정을 따르세요.
