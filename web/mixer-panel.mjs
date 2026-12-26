@@ -3,6 +3,7 @@ import {toneControls} from './tone-panel.mjs';
 import {tr} from './i18n.mjs';
 import {kernel,camera,createRenderer} from './renderer.mjs';
 import {validate} from './project.mjs';
+import {withTake} from './sound-events.mjs';
 import {soundGenerator} from './sfx-panel.mjs';
 import {fileBudget,recordingLimit,sourceBudget} from './recording.mjs';
 import {soundContext,soundJob,playbackBuffer} from './sound.mjs';
@@ -346,10 +347,36 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
       const cue=cueSheet(work,index)[0]??auto;
       const kind=cue?.kind==='sample'?auto?.kind:cue?.kind;
       const length=cue?Math.max(1,Math.min(duration-cue.start,cue.end-cue.start+.25)):duration;
-      generate({kind,duration:length,layer:layer.selectedOptions[0].textContent,async attach(data,name) {
-        await linkSound(l,data,name);
-        if(alive()) {controls();player.seek(Math.max(0,(currentCue()?.start??0)-.12));}
-      }});
+      generate({kind,duration:length,layer:layer.selectedOptions[0].textContent,
+        project:work,index,view:cam,
+        draw(ctx,projection,time) {
+          if(!render) throw Error(tr('sound.error'));
+          render(render.sample(work.seed,time,projection),projection,ctx.canvas.width,ctx.canvas.height,false);
+          ctx.drawImage(surface,0,0);
+          lastDraw=-1;
+        },
+        async attachKit(group) {
+          const next=structuredClone(work);
+          for(const {index,event} of group) withTake(next.layers[index],'0'.repeat(64),event);
+          validate(next);
+          const clips=await soundJob('import-clips',null,{audio:group.map(({bytes})=>({bytes}))});
+          if(!alive()) return;
+          for(const [i,clip] of clips.entries()) {
+            const {index,model,seed}=group[i];
+            next.layers[index].sfx.sample=clip.id;
+            if(!rack.some(x=>x.id===clip.id)) rack.push(clip);
+            names.set(clip.id,'TsubuNova-'+model+'-'+seed+'.wav');
+          }
+          validate(next);
+          for(const {index} of group) work.layers[index].sfx=next.layers[index].sfx;
+          index=group[0].index;layer.value=index;solo=false;
+          controls();refresh(true);player.seek(0);
+        },
+        async attach(data,name) {
+          await linkSound(l,data,name);
+          if(alive()) {controls();player.seek(Math.max(0,(currentCue()?.start??0)-.12));}
+        }
+      });
     };
     const file=$('mix-file');
     $('mix-link').onclick=()=>file.click();
@@ -441,7 +468,7 @@ export function bindMixer({bytes,modal,button,el,slider,current,selection,camera
       $('mix-time').textContent=time.toFixed(2)+' / '+duration.toFixed(2)+' s';
       const text=tr(player.playing?'main.pause':'main.play');
       if(play.textContent!==text) play.textContent=text;
-      if(render&&lastDraw!==time) {
+      if(render&&lastDraw!==time&&!$('mixer-panel').hidden) {
         try {
           const {width,height}=canvas;
           const projection=camera(cam,work,width,height);

@@ -65,6 +65,22 @@
   #sfx-list button{font-size:11px;padding:0}
 }
 
+
+#sfx-panel details:not(#sfx-credentials){border:1px solid #3c3f48;border-radius:8px;background:#202229}
+#sfx-panel details:not(#sfx-credentials)>summary{padding:10px 12px;cursor:pointer;color:#ffbf97;font-weight:600}
+#sfx-panel details:not(#sfx-credentials)>:not(summary){margin:4px 12px 10px}
+#sfx-panel details:not(#sfx-credentials)>summary:focus-visible{outline:2px solid #ff995b}
+#sfx-panel #sfx-stage{background:#101116;border-radius:8px;overflow:hidden}
+#sfx-stage .mix-row{padding:6px 9px}
+#sfx-picture{display:block;width:100%;height:auto}
+#sfx-group textarea{width:100%;resize:vertical;min-height:54px;padding:6px 8px;line-height:1.4}
+#sfx-group .mix-row{padding:7px 0}
+#sfx-group .mix-row label,#sfx-library .mix-row span{flex:1 1 140px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sfx-library{max-height:235px;overflow:auto}
+#sfx-library .mix-row{border-bottom:1px solid #363944;padding:6px 0}
+#sfx-library button,#sfx-group button{font-size:11px;min-height:24px}
+#sfx-saved,#sfx-group-note{font-size:12px;overflow-wrap:anywhere}
+
 /* Sound mixer */
 .playback #mixer{width:auto;padding:0 8px;gap:6px;color:#efb68b;border:1px solid #724b37;background:#332620}
 .playback #mixer:hover{background:#483026;color:#ffce9e}
