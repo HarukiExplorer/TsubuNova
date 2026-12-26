@@ -492,7 +492,7 @@ bindProjects({modal,button,el,notice,download,current:()=>project,open:replace,p
 bindMixer({bytes,modal,button,el,slider,download,post:import.meta.webDemo?null:post,current:()=>project,selection:()=>selected,
   cameraView:()=>({...view}),apply:p=>commit(p),
   retained:id=>revisions.referencesSample(id)||referenceA?.layers.some(l=>l.sfx?.sample===id)});
-const openPlaytest=bindPlaytest({bytes,modal,button,el,current,notice,snapshot,audition,bindSound,
+const openPlaytest=bindPlaytest({bytes,modal,button,el,current,notice,snapshot,audition,bindSound,download,
   apply(p,base) {
     acceptEdit(p,base);
     const cue=p.markers.find(m=>m.cue?.id===p.skill.routes.hit);

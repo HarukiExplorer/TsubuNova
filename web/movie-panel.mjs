@@ -2,6 +2,7 @@ import {tr} from './i18n.mjs';
 import {camera,createRenderer,kernel} from './renderer.mjs';
 import {codecOptions,movieAt,moviePlan,movieModes,movieRates,movieSizes} from './movie.mjs';
 import {soundJob} from './sound.mjs';
+import {prepareShot,shotPicture,shotMoment} from './shot-record.mjs';
 
 const $=id=>document.getElementById(id);
 const label=k=>tr('movie.'+k);
@@ -9,7 +10,10 @@ export const movieButton=(icon='')=>`<button class="target" value="movie"><span 
   <span><strong>${label('title')}</strong><small>${label('hint')}</small></span>${icon}</button>`;
 
 let core,draw,surface;
-export function moviePanel({project,view,slots,modal,download}) {
+export function moviePanel({project,view,slots,modal,download,replay,dialog=$('dialog')}) {
+  const shot=replay?prepareShot(project,replay.record,replay.offset,replay.rate):null;
+  const duration=shot?.duration??project.duration;
+  const modes=shot?movieModes.filter(mode=>mode!=='move'):movieModes;
   const select=(key,list,value)=>`<label>${label(key)}<select id="film-${key}">${list.map(option=>{
     const [id,title]=Array.isArray(option)?option:[option,option];
     return `<option value="${id}"${id===value?' selected':''}>${title}</option>`;
@@ -29,15 +33,15 @@ export function moviePanel({project,view,slots,modal,download}) {
         ${select('ratio',[['wide','16:9'],['vertical','9:16'],['square','1:1']])}
         ${select('sizeLabel',movieSizes.map(n=>[n,n+'p']),720)}
         ${select('rate',movieRates.map(n=>[n,n+' fps']),30)}
-        ${select('mode',movieModes.map(k=>[k,label(k)]))}
+        ${select('mode',modes.map(k=>[k,shot&&k==='still'?tr('replay.camera'):label(k)]))}
         ${number('turn',label('turn'),-360,360,360,1)}
-        ${number('startTime',tr('export.start'),0,project.duration,0)}
-        ${number('end',tr('export.end'),0,project.duration,project.duration)}
+        ${number('startTime',tr('export.start'),0,duration,0)}
+        ${number('end',tr('export.end'),0,duration,duration)}
         ${number('loops',label('loops'),1,4,1,1)}
         ${select('quality',['standard','fine'].map(k=>[k,label(k)]))}
         <label class="film-audio"><input type="checkbox" id="film-sound">${label('sound')}</label>
       </fieldset>
-      <p id="film-note" class="hint">${label('info')}</p>
+      <p id="film-note" class="hint">${shot?tr('replay.movieHint'):label('info')}</p>
       <progress id="film-progress" hidden></progress>
       <div id="film-message" role="status"></div>
       <div class="buttons">
@@ -48,7 +52,7 @@ export function moviePanel({project,view,slots,modal,download}) {
         <button id="film-save" class="primary" hidden></button>
       </div>
     </div>`);
-  const dialog=$('dialog'),panel=$('movie-panel'),time=$('film-time'),canvas=$('film-view');
+  const panel=$('movie-panel'),time=$('film-time'),canvas=$('film-view');
   const settings=$('film-settings'),start=$('film-start'),save=$('film-save'),video=$('film-result');
   const stop=$('film-stop'),progress=$('film-progress'),message=$('film-message');
   const ctx=canvas.getContext('2d',{alpha:false});
@@ -89,8 +93,9 @@ export function moviePanel({project,view,slots,modal,download}) {
         const scale=540/Math.max(plan.height,plan.width);
         const w=canvas.width=Math.round(plan.width*scale),h=canvas.height=Math.round(plan.height*scale);
         const eye=movieAt(plan,+time.value);
-        const cam=camera(eye,project,w,h);
-        draw(draw.sample(project.seed,eye.time,cam),cam,w,h,false);
+        const frame=shot?shotPicture(project,shot,eye.time,w,h,eye.yaw):
+          {cam:camera(eye,project,w,h),time:eye.time};
+        draw(draw.sample(project.seed,frame.time,frame.cam),frame.cam,w,h,false);
         ctx.drawImage(surface,0,0,w,h);
       } catch {drawn=false;message.textContent=label('encode');}
     });
@@ -122,7 +127,8 @@ export function moviePanel({project,view,slots,modal,download}) {
       options={format:value('format'),ratio:value('ratio'),size:+value('sizeLabel'),fps:+value('rate'),
         mode,orbit:mode==='orbit'?number('turn'):0,start:number('startTime'),end:number('end'),loops:number('loops'),
         quality:value('quality'),sound:$('film-sound').checked};
-      plan=moviePlan(project.duration,view,slots,options);
+      if(shot&&options.end>duration) throw Error('movie.options');
+      plan=moviePlan(shot?Math.max(.5,duration):duration,view,slots,options);
       if(plan.keys) {from.value=plan.start;to.value=plan.end;}
       time.max=plan.count-1;
       time.value=Math.max(0,Math.min(plan.count-1,Math.round((view.time-plan.start)*plan.fps)));
@@ -150,7 +156,8 @@ export function moviePanel({project,view,slots,modal,download}) {
     message.textContent=label('preparing');
     const active=()=>id===token&&open();
     try {
-      const channels=plan.sound?(await soundJob('mix',project,{move:plan})).channels:null;
+      const spatial=shot?{yaw:shotMoment(shot,0).view.yaw}:{move:plan};
+      const channels=plan.sound?(await soundJob('mix',project,spatial)).channels:null;
       if(!active()) return;
       worker=new Worker(import.meta.webDemo?'/movie.js':'/movie-worker.mjs',{type:'module'});
       worker.onerror=worker.onmessageerror=()=>{if(active()) fail(label('encode'));};
@@ -169,11 +176,11 @@ export function moviePanel({project,view,slots,modal,download}) {
         progress.value=data.done;
         message.textContent=tr('movie.progress',{i:data.done,n:data.total});
       };
-      worker.postMessage({project,view,slots,options,channels},channels?.map(x=>x.buffer)??[]);
+      worker.postMessage({project,view,slots,options,channels,replay},channels?.map(x=>x.buffer)??[]);
     } catch(e) {if(active()) fail(e.message===tr('sound.missing')?e.message:label('encode'));}
   };
   stop.onclick=$('film-again').onclick=()=>{release();state();changed();};
-  save.onclick=()=>{if(file) download(file,'.'+plan.format,project.name);};
+  save.onclick=()=>{if(file) download(file,'.'+plan.format,project.name+(shot?'-'+(shot.record.cut==null?shot.record.branch:'cancel'):''));};
   $('film-cancel').onclick=()=>dialog.close();
   dialog.addEventListener('close',release,{once:true});
   settings.oninput=()=>{if(!settings.disabled) changed();};
