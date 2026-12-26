@@ -47,7 +47,7 @@ Choose **Mix → Layer → Link WAV…** to use a field recording, an original s
 - Expand **Recordings** to see capacity, duration and which files are used by the current A/B mix or another version in memory. **Save original WAV** downloads a byte-for-byte copy, including any metadata. **Forget** is manual and can require relinking after an undo. A saved project outside the current session may still reference a file shown as unused.
 - Project JSON and editable PNGs store the SHA-256 fingerprint and playback settings. They contain no source audio, local filename or path. Recipients need the same WAV to reproduce the mix. Use **Save WAV** to share the rendered audio. Only share sounds you may redistribute.
 - After a reload, choose the affected layer and **Relink WAV…**. To replace a missing file with a different one, choose **Auto** first. **Forget** removes the selected audio from this tab and leaves the source file intact. A locked layer can reconnect the identical recording.
-- MCP can mix bundled sounds only. If a layer references a local WAV, relink it in the editor and export there, or substitute a bundled sound.
+- MCP can mix bundled sounds and its own [local sound kits](../mcp/README.md#generate-sound-effects-locally) into WAVs and movies. For other recordings or a game ZIP with linked sounds, open the bundle or link the WAVs in the editor and export there.
 
 ### Trim a WAV and place its attack
 
@@ -63,7 +63,7 @@ Listen with **Solo** and **Jump to cue**. Pitch changes the playback speed of th
 
 **Keep one model in memory** is off by default. With it on, a successful check or generation leaves that model in the local server for up to two idle minutes, even if the panel closes. Other tabs on the same server share this one slot. Another model job replaces it. Cancelling an active local job or closing the server also releases it. Use **Unload model** to free it sooner.
 
-In the downloaded editor, open **Mix**, select an unlocked, visible layer and choose **Generate SFX…**. The built-in sound library and **Link WAV…** work without a generator. The public demo and MCP do not run sound models.
+In the downloaded editor, open **Mix**, select an unlocked, visible layer and choose **Generate SFX…**. The built-in sound library and **Link WAV…** work without a generator. The public demo does not run sound models. For offline Stable Audio 3 in MCP, [enable local generation separately](../mcp/README.md#generate-sound-effects-locally).
 
 1. Pick **Ice fracture** from the examples. Try a short crack for the leading edge or edit the description to emphasize small pieces skidding away. Each of the 24 editable English examples describes a sound. The editor uses the layer's sound type to suggest one.
 2. Set **Length** to 1.5 seconds (range 0.5–30). For a cloud take, follow [Use ElevenLabs SFX v3](#use-elevenlabs-sfx-v3). For a local take, leave **Seed** blank for a random seed, or set a number from 0 to 2147483647. Click **Generate locally**. One job runs at a time and stops after five minutes. **Cancel** interrupts it.

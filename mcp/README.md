@@ -151,7 +151,42 @@ Check `tsubunova_capabilities`. A true `local.movie` means the configured file e
 
 - Choose `wide`, `vertical` or `square`. The short edge can be 360, 720 or 1080 pixels. Frame rates are 24, 30 and 60. Defaults are wide, 360, 24 and silent. Optional `orbit` adds a turn in degrees. `quality: "fine"` samples twice per frame and supersamples at 360 or 720.
 - Optional `start` and `end` use playback seconds, with a minimum range of 0.05 seconds. A replay supports `rate` 1, 0.5 or 0.25. At most 30 seconds of playback, 128 MiB, ten minutes of CPU rendering and one job per server. Set a suitable tool timeout in the client. Cancel to stop an unfinished render.
-- Audio uses the bundled stereo mix and only the selected replay cues. Export recordings from the editor. The result includes a local MP4 path, SHA-256, dimensions, frame count and exact duration. No upload or output path argument. Omit the environment setting to disable movie export.
+- Audio uses the bundled stereo mix and only the selected replay cues. Pass `generated: true` with `sound: true` for MCP sound kits. Mix other recordings in the editor. The result includes a local MP4 path, SHA-256, dimensions, frame count and exact duration. No upload or output path argument. Omit the environment setting to disable movie export.
+
+## Generate sound effects locally
+
+MCP sound generation is **off by default**. Use the [downloaded editor's setup guide](../README.md) to prepare Stable Audio 3 Small SFX or Medium and cache the model on this computer. Review the license for the model you select. The server reads the launcher's process environment. It does not use the editor's `.env` or saved API keys.
+
+Add an environment block to your MCP client's TsubuNova server entry. Replace the example path with the absolute path of your trusted Python interpreter. On macOS and Linux, point to the environment's `bin/python`. If the model cache is in a custom location, set `HF_HUB_CACHE` there too. Do not add tokens to the client configuration.
+
+```json
+{
+  "env": {
+    "TSUBUNOVA_SFX_PYTHON": "C:/Audio/.venv/Scripts/python.exe",
+    "TSUBUNOVA_MCP_STABLE_AUDIO": "1"
+  }
+}
+```
+
+Restart the client and check `tsubunova_capabilities`. The `local.stableAudio` flag confirms opt-in and an interpreter file. Check the model in the editor first. Generation runs offline, with one model per request, up to four WAVs and 30 seconds in total. The server releases the worker after each batch. Allow five minutes for a cold start and generation. Remove the opt-in setting and restart to turn it off.
+
+Ask `tsubunova_generate_sfx` for two takes of the same sound.
+
+```json
+{"model":"small-sfx","prompt":"Sharp ice crack, brittle fragments skittering to a stop. No music or voices.","count":2,"seconds":1.8,"seed":42}
+```
+
+Each take is a 24-bit PCM WAV. Choose `small-sfx` (default) or `medium`. Use 0.5 to 30 seconds per take. Seeds advance from the supplied value, wrapping to zero after 2147483647. Keep the prompt and seed to repeat a request. Outputs can vary by hardware and model.
+
+For a playable project with no linked WAVs, call `tsubunova_sound_kit` with its ID.
+
+```json
+{"id":"fx-0123456789abcdef0000","branch":"guard","model":"medium","seed":579,"prompts":{"contact":"A lightning bolt deflected by a water shield. Sharp crack, then a wide splash."}}
+```
+
+- The tool selects editable layers for charge, release, the chosen contact and the tail. Missing stages are skipped. Provide any of `charge`, `release`, `contact` and `tail` in `prompts` to customize them. The automatic prompts come from built-in sound descriptions. No project files go to the model.
+- The original remains intact. Open **`bundle.path`** in the editor to load the new project and its linked sounds together. The revision JSON alone contains fingerprints. Keep the separate WAVs in the MCP export folder for subsequent mixes.
+- With the new ID, pass `generated: true` to `tsubunova_export_sound`, or both `generated: true` and `sound: true` to `tsubunova_export_movie`. Only matching LocalSFX WAVs in this workspace are read. For an engine ZIP with these sounds, open the bundle in the editor and confirm the rights to include them.
 
 ## Build a projectile and attach an impact
 
@@ -283,13 +318,13 @@ For an editable collection, call `tsubunova_export_pack` with the creator's actu
 {"ids":["solar-vortex","spirit-bloom"],"title":"Review set","author":"Example Studio","license":"For internal review only","credits":"Example Studio FX team"}
 ```
 
-Use the returned path to open **Parts → My parts → Import pack**. Names and credits are stored as plain text in the ZIP. The server never reads sound files from paths. If `unlinkedRecordings` is greater than zero, link the original WAVs in the editor. Use the editor's **Create pack** to include those originals with permission. See [Share a part pack](../docs/authoring.md#share-a-part-pack).
+Use the returned path to open **Parts → My parts → Import pack**. Names and credits are stored as plain text in the ZIP. The server accepts no recording paths from a client. If `unlinkedRecordings` is greater than zero, link the original WAVs in the editor. Use the editor's **Create pack** to include those originals with permission. See [Share a part pack](../docs/authoring.md#share-a-part-pack).
 
 To check a batch before writing, call `tsubunova_plan_export` with `{"engine":"godot","ids":["solar-vortex"],"allLevels":true}`. For an update pass the matching manifest ID as well. Clip order follows the manifest. The geometry fields are per-clip estimates. Volume sizes describe raw data before compression. Only the completed bake can establish whether it fits the shared 192 MiB compressed limit. Cache matches are a snapshot and can expire. Use the target's export tool to write the ZIP.
 
 In the returned `compatibility` object, inspect `target`, the number of playable clips (`skills`) and the `depth`, `lens` and `volume` flags. Each row in `checks` has a stable `code`, a `level` (setup, attention or info) and a message. These steps describe this package. They cannot verify the local engine installation or device performance.
 
-For optional game sound, pass `"gameAudio":{"mode":"spatial","nearMeters":1,"farMeters":30}` or `"gameAudio":{"mode":"stereo"}` to a game export or plan. The spatial distances are optional and describe linear attenuation in metres. The near distance must be at least 0.1 and below the far distance, which may be up to 1000. ZIPs include mono or stereo WAVs (48 kHz, 16-bit, 64 MiB total), source credits and `TsubuNova.audio.json` with sample offsets. Use the optional skill pool for automatic cue selection or connect standalone effects manually. The five levels share one original mix. Omit this field for visual files only, which retires audio on updates. MCP cannot access linked recordings. See [game sound](../docs/authoring.md#add-sound-to-a-game-library).
+For optional game sound, pass `"gameAudio":{"mode":"spatial","nearMeters":1,"farMeters":30}` or `"gameAudio":{"mode":"stereo"}` to a game export or plan. The spatial distances are optional and describe linear attenuation in metres. The near distance must be at least 0.1 and below the far distance, which may be up to 1000. ZIPs include mono or stereo WAVs (48 kHz, 16-bit, 64 MiB total), source credits and `TsubuNova.audio.json` with sample offsets. Use the optional skill pool for automatic cue selection or connect standalone effects manually. The five levels share one original mix. Omit this field for visual files only, which retires audio on updates. MCP game exports use bundled sounds only. See [game sound](../docs/authoring.md#add-sound-to-a-game-library).
 
 To export the five quality levels of one project in a single game library, pass `allLevels: true` to `tsubunova_export_ue`, `tsubunova_export_unity` or `tsubunova_export_godot`.
 
@@ -337,8 +372,10 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 | `tsubunova_detail_levels` | Compare `cinematic`, `ultra`, `high`, `medium` and `low` with optional `time`. |
 | `tsubunova_apply_detail` | Save a level by name and return its immutable ID and estimated costs. |
 | `tsubunova_optimize` | Tunes framing, brightness and timing. For a lighter variation without timing or framing edits, set `profile` to `mobile`, `balanced` or `desktop`. Optional `maxParticles` sets a hard budget including disabled layers. Profiles keep locked and hidden layers. Compare the result with the original. |
+| `tsubunova_generate_sfx` | Generates one to four local WAV takes with a cached Stable Audio 3 model. |
+| `tsubunova_sound_kit` | Generates local skill sounds and links them to a copy in a portable bundle. |
 | `tsubunova_export_movie` | Renders a local MP4 with optional stereo audio through a configured FFmpeg. |
-| `tsubunova_export_sound` | Saves one 48 kHz, 24-bit PCM WAV. Pass an `id`, optional `style` (`natural`, `cinematic`, `game`), `take` (0–7), `yaw` in degrees and `layout` (`stereo`, `5.1`, `7.1.4`). These overrides do not change the project. Uses the bundled recordings only. For a linked WAV, open the project in the editor, link the same file to the layer and save the mix there. The MCP server never tries to open a recording on disk. |
+| `tsubunova_export_sound` | Saves one 48 kHz, 24-bit PCM WAV. Pass an `id`, optional `style` (`natural`, `cinematic`, `game`), `take` (0–7), `yaw` in degrees and `layout` (`stereo`, `5.1`, `7.1.4`). These overrides do not change the project. Uses bundled recordings by default. For sound kits made by MCP, pass `generated: true` to mix the linked local WAVs. For other recordings, link the WAVs in the editor and save the mix there. |
 | `tsubunova_export_pack` | Creates an editable part pack from 1–24 distinct preset or revision IDs and explicit credits. No original WAVs or browser labels. |
 | `tsubunova_export_card` | Saves one editable 1280 × 720 PNG for `id`. Set `time` in seconds, `yaw` and `pitch` in degrees, `zoom` and `ortho`. The file includes hidden layers and shader source. Send the original file for editing, or use `tsubunova_preview` for an image without the project. |
 | `tsubunova_export_flipbook` | Bakes one `id` to a transparent PNG atlas. Set `frames` to 16, 36 or 64 and `tile` to 128, 256 or 512. Optional `start` and `end` select a range. Set `scale: 2` for 2×2 antialiasing, `samples: 2` or `4` for motion blur. `shutter` is a fraction of a frame (0–1, default 0.5). Up to 16 samples per pixel. Use `trim: true` for a shared centered crop. Read `atlas.tile` for the output width and `atlas.trim.inset` for the removed margin. |

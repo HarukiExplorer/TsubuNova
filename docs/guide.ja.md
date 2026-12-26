@@ -211,7 +211,7 @@ PNG、WebP、簡易SVGを開いて適用し、**テクスチャを動かす** �
 
 フリップブックの範囲を短くして書き出すと、`Atlas.json` は `loop: false` になります。全範囲の場合のみループ設定を継承します。同梱プロジェクトの設定は変わりません。
 
-**ゲーム用ZIPに音を付ける** · 音声は初期状態でオフです。モノラルの3D音源またはステレオを選び、WAVの合計を64 MiB以内にしてください。持ち込み音源を含める場合は配布許諾を確認してください。MCPは内蔵音源に対応します。[Godotのデモ](authoring.md#play-exported-sound-in-the-godot-demo)は **S** で試聴できます。自作ゲームでは `TsubuNova.audio.json` を使って再生を同期してください。差分更新でも同じ音声設定を選ぶとファイルが維持されます。
+**ゲーム用ZIPに音を付ける** · 音声は初期状態でオフです。モノラルの3D音源またはステレオを選び、WAVの合計を64 MiB以内にしてください。持ち込み音源を含める場合は配布許諾を確認してください。MCPでゲーム用ZIPに含められるのは内蔵音源のみです。[Godotのデモ](authoring.md#play-exported-sound-in-the-godot-demo)は **S** で試聴できます。自作ゲームでは `TsubuNova.audio.json` を使って再生を同期してください。差分更新でも同じ音声設定を選ぶとファイルが維持されます。
 
 **Unrealの既存プロジェクトを更新する場合** は、書き出したプラグインを再ビルドし、`TsubuNova.InstallMaterial` を実行してください。手動で割り当てたマテリアルは新しいものに差し替えます。5.8のビルドエラーと煙が青い四角になる問題を修正しました。古いアセットは残ります。
 
@@ -225,7 +225,9 @@ Unity・Godot向けに再書き出しすると、花びらや光の軌跡が滑�
 
 **MCPで作った技を再生** · クライアントに `tsubunova_impact` で `sample: thunder-lance`、`material: water`、`path: reflect`、`branch: guard` を指定し、返された作品IDと同じ分岐を `tsubunova_replay` に渡すよう依頼します。エディターのMCPから作品を開き、リプレイで `.tsubunova.replay.json` を読み込みます。ファイルには最大30秒分の操作だけが入ります。作品は別に保存してください。
 
-**チャットから動画を書き出す** · MCPの起動設定で `TSUBUNOVA_MCP_FFMPEG` に、信頼できるFFmpeg（libx264・AAC対応）の実行ファイルの絶対パスを設定します。再接続して「リプレイを縦長の音付きMP4にして」と頼んでください。`tsubunova_export_movie` はCPUと内蔵音源を使い、初期設定は360p・24fps・無音です。上限は30秒、128MiB、処理時間10分です。エディターでの動画出力にFFmpegは不要です。
+**チャットから動画を書き出す** · MCPの起動設定で `TSUBUNOVA_MCP_FFMPEG` に、信頼できるFFmpeg（libx264・AAC対応）の実行ファイルの絶対パスを設定します。再接続して「リプレイを縦長の音付きMP4にして」と頼んでください。`tsubunova_export_movie` はCPUで描画します。初期設定は360p・24fps・無音です。上限は30秒、128MiB、処理時間10分です。エディターでの動画出力にFFmpegは不要です。
+
+**MCPでローカルSEを作る** · モデルを準備して、MCPの起動環境にも `TSUBUNOVA_SFX_PYTHON` と `TSUBUNOVA_MCP_STABLE_AUDIO=1` を設定し、再接続します。`tsubunova_generate_sfx` で候補を1〜4本、`tsubunova_sound_kit` でスキル用の一式を作れます。一式はWAV未リンクの作品が対象です。戻り値の `.tsubunova` を開くと、音付きで試聴できます。WAVや動画に使う場合は新しい作品IDと `generated: true`、動画にはさらに `sound: true` を指定します。ゲーム向けはエディターで利用許諾を確認して書き出してください。
 
 - **Codex・Claude と [MCP](../mcp/README.md) を使う** — 接続元の AI がローカルツールを呼び出し、作成・プレビュー・比較・書き出しを行います。TsubuNova 用の API キーは不要です。エディタの **MCP** から同じ PC のクライアントに作品を共有できます。
 

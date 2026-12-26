@@ -211,7 +211,7 @@
 
 缩短翻页动画的导出范围后，`Atlas.json` 中会写入 `loop: false`。仅完整时间轴继承项目的循环设置，随附项目仍保留原设置。
 
-**将混音放入游戏 ZIP** · 默认不包含音频。可选单声道 3D 声源或立体声，WAV 合计不超过 64 MiB。使用关联录音前请确认混音的分发权限。MCP 只支持内置音源。在 [Godot 演示](authoring.md#play-exported-sound-in-the-godot-demo)中按 **S** 试听。在游戏中用 `TsubuNova.audio.json` 同步播放。更新时请保留相同的音频设置，以继续包含这些文件。
+**将混音放入游戏 ZIP** · 默认不包含音频。可选单声道 3D 声源或立体声，WAV 合计不超过 64 MiB。使用关联录音前请确认混音的分发权限。MCP 导出游戏 ZIP 时仅支持内置音源。在 [Godot 演示](authoring.md#play-exported-sound-in-the-godot-demo)中按 **S** 试听。在游戏中用 `TsubuNova.audio.json` 同步播放。更新时请保留相同的音频设置，以继续包含这些文件。
 
 **更新 Unreal 项目时**，请重新构建导出的插件，运行 `TsubuNova.InstallMaterial` 并替换手动指定的材质。这可修复 5.8 编译错误和烟雾中出现蓝色方块的问题。原有资源会保留。
 
@@ -225,7 +225,9 @@
 
 **播放 MCP 技能** · 让客户端调用 `tsubunova_impact`，指定 `sample: thunder-lance`、`material: water`、`path: reflect`、`branch: guard`。将返回的版本 ID 和同一分支传给 `tsubunova_replay`。在编辑器的 MCP 中打开作品，在回放面板载入 `.tsubunova.replay.json`。该文件只记录最长 30 秒的操作，请单独保存作品。
 
-**从聊天导出视频** · 在 MCP 启动配置中将 `TSUBUNOVA_MCP_FFMPEG` 设为可信 FFmpeg 可执行文件的绝对路径，需支持 libx264 和 AAC。重新连接后，可要求将回放导出为带声音的竖屏 MP4。`tsubunova_export_movie` 使用 CPU 和内置音效，默认 360p、24 帧/秒、静音。每次最长 30 秒、最大 128 MiB、处理限时 10 分钟。编辑器仍可直接导出视频，无需安装 FFmpeg。
+**从聊天导出视频** · 在 MCP 启动配置中将 `TSUBUNOVA_MCP_FFMPEG` 设为可信 FFmpeg 可执行文件的绝对路径，需支持 libx264 和 AAC。重新连接后，可要求将回放导出为带声音的竖屏 MP4。`tsubunova_export_movie` 使用 CPU 渲染，默认 360p、24 帧/秒、静音。每次最长 30 秒、最大 128 MiB、处理限时 10 分钟。编辑器仍可直接导出视频，无需安装 FFmpeg。
+
+**通过 MCP 生成本地音效** · 先准备模型，在 MCP 启动环境中设置 `TSUBUNOVA_SFX_PYTHON` 和 `TSUBUNOVA_MCP_STABLE_AUDIO=1` 后重新连接。用 `tsubunova_generate_sfx` 生成 1 至 4 个候选音效，或用 `tsubunova_sound_kit` 为尚未链接 WAV 的技能配音。打开返回的 `.tsubunova` 文件试听。用新作品 ID 和 `generated: true` 导出 WAV 或视频，视频还需 `sound: true`。请在编辑器中确认使用许可并导出游戏资源。
 
 - **通过 [MCP](../mcp/README.md) 使用 Codex 或 Claude** — 客户端中的模型可直接调用本地工具创建、预览、对比和导出项目。TsubuNova 无需额外的 API 密钥。使用编辑器顶部的 **MCP** 与同一台电脑上的客户端共享项目版本。
 

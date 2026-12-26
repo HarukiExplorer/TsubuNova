@@ -49,6 +49,7 @@
 3. 将输出的 `TSUBUNOVA_SFX_PYTHON=` 一行粘贴到 `server.mjs` 同目录的 `.env` 中。Windows 压缩包中为 `app/.env`。重启服务器，选择同一模型并点击**检查模型**。
 4. **检查环境** 可查看设备和缓存。反复试听时，可在每次使用后将一个模型保留在内存中 2 分钟。
 5. 用 **为此技能生成整套音效** 分阶段配音，结合画面试听，并在此浏览器中收藏 WAV 和提示词。
+6. 要通过 [MCP](../mcp/README.md#generate-sound-effects-locally) 使用，请在客户端启动配置中设置 `TSUBUNOVA_SFX_PYTHON` 和 `TSUBUNOVA_MCP_STABLE_AUDIO=1`。要求为技能生成一套音效，然后打开 `.tsubunova` 文件。每次最多 4 个 WAV。
 
 试着制作雷声，[试听不同版本并添加到图层](guide.zh-CN.md#audio)。每个模型需单独下载，完成后即可离线生成。Medium 占用更多内存。
 
