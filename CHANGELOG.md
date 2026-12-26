@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Build directional impacts with MCP and exchange playable input with the editor. Reuse a replay with another skill revision or render a specific moment as PNG.
+
 - Check game package settings before downloading. View engine-specific setup steps, catch missing WAVs or mismatched updates and inspect the same checklist in MCP or the CLI.
 
 - Try a Unity 6 prefab or a Godot 4.8 .NET GDScript scene. Both use pooled shots, per-contact WAVs and the same C# playback rules.

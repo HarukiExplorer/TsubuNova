@@ -57,7 +57,7 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 [10種類の技を試し撃ち](guide.ja.md#playtest) · [パーツから組み立てる](guide.ja.md#parts) · [レーザーやビームを狙った位置に向ける](guide.ja.md#beams) · [レイヤーとカメラを動かす](guide.ja.md#motion) · [画像・モデル・シェーダーを使う](guide.ja.md#art)<br>
 [音を付けて動画を作る](guide.ja.md#audio) · [品質と描画負荷を確認する](guide.ja.md#quality) · [ゲームに書き出す](guide.ja.md#export) · [作品を保存・共有する、AIを使う](guide.ja.md#share)
 
-Codex や Claude を[同梱の MCP サーバー](../mcp/README.md)に接続すると、ローカルで制作・確認・書き出しができます。「Solar Vortex を 256 × 256 でプレビューして」と頼んでみてください。OpenAI・Claude・Gemini の API に直接接続すると、選択したデータが送信され、利用料が発生する場合があります。
+Codex や Claude を[同梱の MCP サーバー](../mcp/README.md)に接続すると、ローカルで制作・確認・書き出しができます。「雷槍を防御した時に水面で反射させてリプレイを保存して」と頼めます。1回30秒までです。OpenAI・Claude・Gemini の API に直接接続すると、選択したデータが送信され、利用料が発生する場合があります。
 
 ## ゲームに組み込む
 
