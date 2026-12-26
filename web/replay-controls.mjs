@@ -29,7 +29,7 @@ export const replayMarkup=()=>`<details id="take-tools">
 
 // Only the last input and one source revision are kept, in memory. Loading
 // a trace intentionally leaves the draft, sample list and mixer untouched.
-export function bindReplay({memory,style,showStyle,current,stopLive,audition,download,active,now,error,el}) {
+export function bindReplay({memory,style,showStyle,current,onSeek,audition,download,active,now,error,el}) {
   let capture,started,shot,source,at=0,since,offset=zeroOffset(),reference=false,loadId=0;
   const rate=()=>+$('speed').value;
   const clock=$('clock'),scrub=$('time'),play=$('play'),original=$('original');
@@ -78,7 +78,7 @@ export function bindReplay({memory,style,showStyle,current,stopLive,audition,dow
     try {
       const plan=prepareShot(p,inputForPlayback(),offset,rate());
       source=p;shot=plan;capture=null;
-      stopLive();
+      onSeek(plan.plan.branch);
       scrub.max=plan.plan.duration;
       show(clamp(t,0,plan.plan.duration));
       since=playing?now()-at/rate():null;
@@ -113,6 +113,12 @@ export function bindReplay({memory,style,showStyle,current,stopLive,audition,dow
     reference=!reference;
     if(!seek(at,since!=null)) reference=!reference;
   };
+  function load(input,playNow=false) {
+    memory.duration=prepareShot(current(),input).duration;
+    memory.record=input;memory.original=structuredClone(current());
+    showStyle(input.camera??stillImpact());
+    reset();seek(0,playNow);
+  }
   $('open').onclick=()=>$('file').click();
   $('file').onchange=async event=>{
     const file=event.target.files[0],token=++loadId;
@@ -123,10 +129,7 @@ export function bindReplay({memory,style,showStyle,current,stopLive,audition,dow
       const raw=await file.text();
       if(token!==loadId||!active()) return;
       const input=readShot(current(),raw);
-      memory.duration=prepareShot(current(),input).duration;
-      memory.record=input;memory.original=structuredClone(current());
-      showStyle(input.camera??stillImpact());
-      reset();seek(0);
+      load(input);
     } catch(e) {if(token===loadId&&active())error(e.message);}
   };
   $('save').onclick=()=>{
@@ -149,6 +152,7 @@ export function bindReplay({memory,style,showStyle,current,stopLive,audition,dow
   };
   $('tools').ontoggle=()=>{if(!$('tools').open&&shot) {reset();audition.stop();}};
   return {begin,store,track,reset,read,orbit,
+    example(input) {$('tools').open=true;load(input,true);},
     resetView:()=>{if(!shot)return false; Object.assign(offset,zeroOffset());return true;},
     stopCapture:()=>{capture=null;},
     edited:()=>{if(shot) seek(at,since!=null);},

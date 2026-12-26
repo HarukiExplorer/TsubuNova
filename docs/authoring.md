@@ -171,6 +171,8 @@ The library contains 256 parts in 24 categories and 88 combinations. Select **Co
 
 Open **Playtest 10 skills** in Simple or Full, or link directly to a sample with `#play-thunder-lance`. Pick a shot and hold the pointer over the stage to charge and aim. Release to fire. You can also hold Space over the stage, move the pointer, then release Space. Keys **1**, **2** and **3** select a hit, guard or ground contact before launch. **Esc** interrupts charging or flight. **Demo shot** charges fully and fires once. **SE** is optional. Right-drag to orbit, turn on the orbit tool for touch, or focus the stage and use the arrow keys. Scroll to zoom.
 
+**Impacts** adds ten new examples to the ten base skills. Open [Frost Mirror](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) or [Arc Furnace](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace). **Play replay** loads the aim and moving camera, replacing your last shot. Save it first if you want to keep it. Use **Impact** to change the response or adjust shake and hit stop. **Edit this skill** keeps the layers. In the Parts ZIP, open a project in `impacts/`, then load the matching `.tsubunova.replay.json` under **Shot replay → Open replay**. The two files are separate.
+
 **Event routes** maps each input to a named timeline interval. Try changing Guard to `ground` and fire at the shield again. Turn down **Size** to see how the full-power controls affect even a short tap. The range chooses one contact at the end of the flight for rehearsal. The game decides what actually happened at runtime.
 
 **Edit this skill** replaces the current project with editable layers, sound settings and routes. **Current project** uses a detached copy of your project, including any existing bindings. A project needs at least one looping event for charge and one single-play event for the other inputs. Add more under **Tracks → Game events** to give each input a distinct response. To use the effect without skill controls, select **Tracks → Game events → Remove skill bindings**. All saved markers and layers stay in place. Undo restores the bindings. A complete Cast allows movable targets. Other effects play in place. For each sample, the panel remembers draft edits until it closes. Close without applying to discard all drafts. One undo restores the previous project. Camera moves, test targets, temporary power, guide lines and selected contact stay in the range.
@@ -197,7 +199,7 @@ After a shot or a cancellation, expand **Shot replay**. The range keeps the last
 
 For a working example with optional sound, follow the [skill pool guide](guide.md#export) and the ZIP’s README. The pool reuses up to eight shots, plays selected WAV segments and leaves collisions to your game. Keep each shot’s ticket to use with the release, result or cancellation. Use the standalone component below if you want to control every signal and sound yourself.
 
-Export one of the ten skill projects or a project with its own signal bindings. The package README lists the six routes and includes sample code for the chosen engine. Keep the same effect instance until the shot resolves. A single instance tracks one shot.
+Export a playable skill, an impact example or a project with its own signal bindings. The package README lists the six routes and includes sample code for the chosen engine. Keep the same effect instance until the shot resolves. A single instance tracks one shot.
 
 | Game input | Player call | Effect |
 | --- | --- | --- |

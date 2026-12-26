@@ -3,6 +3,7 @@ import {registerMovie} from '../lib/mcp-movie.mjs';
 import {movieEncoder} from '../lib/movie-encoder.mjs';
 import {registerShots} from '../lib/mcp-shots.mjs';
 import {version as appVersion} from '../lib/version.mjs';
+import {studyIds,studyInfo} from '../web/impact-catalog.mjs';
 import {skillIds,skillSample} from '../web/skill-samples.mjs';
 import {signalSkill,signals} from '../web/skill.mjs';
 import {tr} from '../web/i18n.mjs';
@@ -189,10 +190,16 @@ function buildServer() {
     'Return the active server version, project format, feature code and catalog counts. '+
     'Compare code with the editor MCP panel. No project or API key is needed.',
     object({}),true,()=>({version:appVersion,...capabilities(),local:{movie:!!movieEncoder(),stableAudio:enabledAudio()}}));
-  tool('list','List projects and presets','List built-in effects and newest saved revisions shared with TsubuNova. Use sample keys under skills with tsubunova_skill, and project ids with other tools.',
+  tool('list','List projects and presets',
+    'List built-in effects and newest saved revisions shared with TsubuNova. Use sample keys under skills with '+
+    'tsubunova_skill and showcases with tsubunova_showcase. Use project ids with other tools.',
     object({offset:{type:'integer',minimum:0,maximum:1000000},limit:{type:'integer',minimum:1,maximum:100}}),
     true,({offset,limit})=>({...store.list(offset,limit),
-      skills:skillIds.map(sample=>({sample,name:tr('skill.name.'+sample),description:tr('skill.detail.'+sample)}))}));
+      skills:skillIds.map(sample=>({sample,name:tr('skill.name.'+sample),description:tr('skill.detail.'+sample)})),
+      showcases:studyIds.map(sample=>{
+        const {branch,options:{material,path,residue}}=studyInfo(sample);
+        return {sample,name:tr('skill.name.'+sample),description:tr('skill.detail.'+sample),branch,material,path,residue};
+      })}));
   tool('skill','Create a playable skill',
     'Save one complete offline skill with six editable events and return its project id. '+
     'Use tsubunova_list to browse the samples. All events resolve to named marker ranges. '+

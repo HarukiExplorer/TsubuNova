@@ -35,9 +35,9 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 
 **스킬 테스트** · 스킬을 고르고 길게 눌러 조준한 뒤 놓으세요. 방어나 지면 충돌을 시험하고 **스킬 편집**을 선택하면 레이어와 이벤트 연결을 가져올 수 있습니다. 효과음은 기본 음소거입니다.
 
-**발사 리플레이** · 발사 후 **발사 리플레이**를 열어 느리게 재생하고 시점을 돌려 효과음이 포함된 동영상을 내보내세요. 기록 JSON과 프로젝트는 따로 저장하며 기록과 동영상은 각각 30초까지입니다.
+**발사 리플레이** · 발사 후 **발사 리플레이**를 열어 느리게 재생하고 시점을 돌려 효과음이 포함된 동영상을 내보내세요. 기록 JSON과 프로젝트는 따로 저장하세요. 기록을 열면 충돌 편집 대상도 기록된 분기로 바뀝니다. 기록과 동영상은 각각 30초까지입니다.
 
-**충돌** · 수면, 반사 광선, 녹는 얼음을 골라 보세요. 적용하면 레이어를 편집할 수 있습니다. 충돌 효과를 포함해 최대 24개입니다.
+**충돌 예제** · [얼음 거울](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror)에서 **예제 재생**을 눌러 물의 방패가 얼음 화살을 튕겨 내는 모습을 확인하세요. 편집 가능한 예제 10종은 각각 최대 24개 레이어를 지원합니다. 이전 리플레이는 먼저 저장하세요.
 
 **게임에서 스킬 테스트** · **내보내기 → 게임 호환성 확인**에서 설정 단계를 보세요. Unreal 블루프린트에서 **Play Example**을 호출하거나 Unity에서 **Skill Pool Prefab**을 만들거나 Godot .NET에서 `SkillArena.tscn`을 실행하세요. 풀마다 최대 8발입니다. 내보내기 설정만 확인합니다.
 
@@ -76,7 +76,12 @@ Codex나 Claude를 [내장 MCP 서버](../mcp/README.md)에 연결하면 로컬�
 JSON 또는 편집 가능한 원본 PNG를 여세요. 편집 가능한 PNG에는 숨긴 레이어도 포함됩니다.
 
 <details>
-<summary>스킬 10종 체험하기</summary>
+<summary>스킬 10종과 충돌 리플레이 10종 체험하기</summary>
+
+![충돌 예제](../web/impacts.png)
+
+[뇌화로](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace) · [얼음 거울](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) · [잿불 부채](https://tsubunova-demo.h72067341.workers.dev/#play-cinder-fan) · [칼날 반격](https://tsubunova-demo.h72067341.workers.dev/#play-blade-parry) · [폭풍 연못](https://tsubunova-demo.h72067341.workers.dev/#play-storm-pool)<br>
+[프리즘 폭발](https://tsubunova-demo.h72067341.workers.dev/#play-prism-burst) · [비취 샘](https://tsubunova-demo.h72067341.workers.dev/#play-jade-spring) · [용암 단층](https://tsubunova-demo.h72067341.workers.dev/#play-magma-fault) · [메아리 방벽](https://tsubunova-demo.h72067341.workers.dev/#play-echo-deflect) · [균열 폭풍](https://tsubunova-demo.h72067341.workers.dev/#play-rift-storm)
 
 ![스킬 10종 체험하기](../web/skills.png)
 

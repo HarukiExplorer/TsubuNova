@@ -35,9 +35,9 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Playtest** · Choose a skill, hold to charge, aim and release. Try **Guard** or **Ground**, then **Edit this skill** to keep the layers and event routes. Sound starts muted.
 
-**Replay a shot** · After firing, open **Shot replay**. Slow it down, orbit and export a clip with optional sound. Save the input JSON separately from the project. Both replay and video are limited to 30 seconds.
+**Replay a shot** · After firing, open **Shot replay**. Slow it down, orbit and export a clip with optional sound. Save the input JSON separately from the project. Opening it selects the recorded contact for editing. Both replay and video are limited to 30 seconds.
 
-**Impact** · Try **Water → Reflected beam → Melting ice**. Apply to keep editable layers. The 24-layer limit also applies to impacts.
+**Impacts** · Open [Frost Mirror](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) and choose **Play replay** to see an ice bolt reflect off water. Try ten editable examples. Save the previous replay first. Each project holds up to 24 layers.
 
 **Try a skill in your game** · Open **Export → Check game compatibility** for setup steps. Run **Play Example** in an Unreal Blueprint, create a **Skill Pool Prefab** in Unity or play `SkillArena.tscn` in Godot .NET. Up to eight shots per pool. This checks the package settings only.
 
@@ -76,7 +76,12 @@ Connect Codex or Claude to the [bundled MCP server](mcp/README.md) to create, pr
 Open the original JSON or editable PNG in TsubuNova. Editable PNGs include all layers, even hidden ones.
 
 <details>
-<summary>Try all ten skills</summary>
+<summary>Ten skills and ten impact replays</summary>
+
+![Impacts](web/impacts.png)
+
+[Arc Furnace](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace) · [Frost Mirror](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) · [Cinder Fan](https://tsubunova-demo.h72067341.workers.dev/#play-cinder-fan) · [Blade Parry](https://tsubunova-demo.h72067341.workers.dev/#play-blade-parry) · [Storm Pool](https://tsubunova-demo.h72067341.workers.dev/#play-storm-pool)<br>
+[Prism Burst](https://tsubunova-demo.h72067341.workers.dev/#play-prism-burst) · [Jade Spring](https://tsubunova-demo.h72067341.workers.dev/#play-jade-spring) · [Magma Fault](https://tsubunova-demo.h72067341.workers.dev/#play-magma-fault) · [Echo Guard](https://tsubunova-demo.h72067341.workers.dev/#play-echo-deflect) · [Rift Storm](https://tsubunova-demo.h72067341.workers.dev/#play-rift-storm)
 
 ![Try all ten skills](web/skills.png)
 

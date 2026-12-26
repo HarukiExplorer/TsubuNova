@@ -320,7 +320,9 @@ public partial class GodotProbe : Node3D
         pool.SetProcess(false);
         var a = new Vector3(-1,1,0);
         var b = new Vector3(1,1,0);
-        var id = pool.BeginShot("thunder-lance", a, b);
+        // Both fixtures start from the Thunder Lance timeline.
+        var first = Library.FindEffectIndex("arc-furnace") >= 0 ? "arc-furnace" : "thunder-lance";
+        var id = pool.BeginShot(first, a, b);
         if (id == 0 || pool.GetActiveShots()!=1 || !pool.HasShotAudio(id) ||
             pool.BeginShot("",a,b) != 0 || pool.ResolveShot(id,"guard",a) ||
             !Mathf.IsEqualApprox(pool.GetFlightSeconds(id),.34f))

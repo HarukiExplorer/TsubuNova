@@ -35,9 +35,9 @@
 
 **试玩技能** · 选择技能，长按蓄力并瞄准，松开发射。尝试格挡或地面落点，选择**编辑此技能**保留图层和事件绑定。音效默认静音。
 
-**单次回放** · 发射后打开**单次回放**，慢放、旋转视角并导出可选音效的视频。操作记录 JSON 和项目分开保存。回放和视频各限 30 秒。
+**单次回放** · 发射后打开**单次回放**，慢放、旋转视角并导出可选音效的视频。操作记录 JSON 和项目分开保存。打开记录时，命中编辑器会选中录制时的分支。回放和视频各限 30 秒。
 
-**命中效果** · 尝试水面、反射光束和融冰。应用后可编辑图层。含命中效果在内最多 24 层。
+**命中示例** · 打开[冰镜](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror)，选择**播放示范**观看冰箭被水盾反射。提供 10 个可编辑示例，每个最多 24 层。请先保存上次回放。
 
 **在游戏中试用技能** · 打开 **导出 → 检查游戏兼容性** 查看安装步骤。在 Unreal 蓝图中运行 **Play Example**，在 Unity 创建 **Skill Pool Prefab**，或在 Godot .NET 运行 `SkillArena.tscn`。每池最多 8 发。仅检查导出设置。
 
@@ -76,7 +76,12 @@
 在 TsubuNova 中打开原始 JSON 或可编辑 PNG。可编辑 PNG 包含所有图层，包括隐藏的图层。
 
 <details>
-<summary>试玩全部十种技能</summary>
+<summary>试玩十种技能与十个命中回放示例</summary>
+
+![命中示例](../web/impacts.png)
+
+[雷火炉](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace) · [冰镜](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) · [烬火扇](https://tsubunova-demo.h72067341.workers.dev/#play-cinder-fan) · [回锋](https://tsubunova-demo.h72067341.workers.dev/#play-blade-parry) · [雷池](https://tsubunova-demo.h72067341.workers.dev/#play-storm-pool)<br>
+[棱光迸裂](https://tsubunova-demo.h72067341.workers.dev/#play-prism-burst) · [翡翠泉](https://tsubunova-demo.h72067341.workers.dev/#play-jade-spring) · [熔岩断层](https://tsubunova-demo.h72067341.workers.dev/#play-magma-fault) · [回声壁](https://tsubunova-demo.h72067341.workers.dev/#play-echo-deflect) · [裂隙风暴](https://tsubunova-demo.h72067341.workers.dev/#play-rift-storm)
 
 ![试玩全部十种技能](../web/skills.png)
 

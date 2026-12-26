@@ -5,6 +5,7 @@ import {camera,referenceFrame} from '../web/renderer.mjs';
 import {composeParts,parts,partAtlas} from '../web/parts.mjs';
 import {materialNames,materialStudy} from '../web/materials.mjs';
 import {skillIds,skillSample} from '../web/skill-samples.mjs';
+import {studyIds,studyInfo,factoryProject} from '../web/impact-studies.mjs';
 import {presets} from '../web/presets.mjs';
 
 async function bake(file,items,width,height,cols) {
@@ -32,6 +33,16 @@ async function bake(file,items,width,height,cols) {
   writeFileSync(new URL('../web/'+file,import.meta.url),atlas);
   console.log('Rendered',items.length,'tiles for',file);
 }
+
+if(process.argv.includes('--impacts-only')||!process.argv.some(arg=>['--materials-only','--skills-only'].includes(arg))) {
+  await bake('impacts.png',studyIds.map(id=>{
+    const project=factoryProject(id);
+    const {branch,portrait:{fraction,yaw,pitch,span,focus}}=studyInfo(id);
+    const shot=project.markers.find(m=>m.cue.id===branch);
+    return {project:{...project,focus},yaw,pitch,zoom:project.span/span,at:shot.time+(shot.cue.end-shot.time)*fraction};
+  }),288,200,5);
+}
+if(process.argv.includes('--impacts-only')) process.exit(0);
 
 // Fraction into the hit, view angles and vertical span in cm. Pick a
 // different moment for each silhouette, including the delayed third wave.

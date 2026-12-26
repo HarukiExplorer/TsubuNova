@@ -39,12 +39,12 @@ if(process.argv.includes('--materials')) {
   for(const id of materialNames) clips.push(materialStudy(id),materialStudy(id,'rock'));
 }
 const allLevels=process.argv.includes('--levels');
-const skills=process.argv.includes('--skills');
-if([allLevels,skills,process.argv.includes('--materials')].filter(Boolean).length>1)
+const impacts=process.argv.includes('--impacts'),skills=impacts||process.argv.includes('--skills');
+if([allLevels,impacts,process.argv.includes('--skills'),process.argv.includes('--materials')].filter(Boolean).length>1)
   throw Error('Choose one Godot fixture set.');
 if(skills) {
   clips.length=0;
-  clips.push(...godotSkillFixtures());
+  clips.push(...godotSkillFixtures(impacts));
 }
 const gameAudio=process.argv.includes('--materials')?undefined:{mode:allLevels?'stereo':'spatial'};
 const {files}=exportPackage(allLevels?[presets[0]]:clips,'godot',undefined,{allLevels},{gameAudio});

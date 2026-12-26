@@ -197,6 +197,7 @@ test/graph.test.mjs
 test/history.test.mjs
 test/i18n.test.mjs
 test/identity.test.mjs
+test/impact-studies.test.mjs
 test/instances.test.mjs
 test/key-tools.test.mjs
 test/library-backup.test.mjs

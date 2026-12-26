@@ -118,6 +118,18 @@ Read `trace` in order. The last cue contains the range to sample with `tsubunova
 
 Send the complete `project.skill` under `settings.skill` to `tsubunova_edit`. For a water spell that splashes on a shield, set `routes.guard` to `ground`. Try the two versions side by side. Keep the marker and route names in sync. Only the charge can loop. Set `settings.skill` to `null` to remove the bindings in a new revision and keep all markers and layers.
 
+## Start from an impact replay
+
+`tsubunova_list` includes ten `showcases` alongside the original `skills`. Each has a sample key, branch, material, path and residue. Call `tsubunova_showcase` to save a playable copy and the matching camera input.
+
+```json
+{"sample":"frost-mirror"}
+```
+
+Pass both `id` and `replayId` to `tsubunova_replay` to see the ice bolt reflect. Use the same pair with `tsubunova_export_movie` for an MP4. To generate local effects for this example, pass its `id` and `"branch":"guard"` to `tsubunova_sound_kit`, then use the **new** ID with the original replay ID and enable `sound` and `generated` in the movie tool. Movie and sound generation each need their own launcher setting.
+
+The project holds editable layers. The file at `replay.path` holds input only. To reproduce the shot in the editor, open the project, enter Playtest and choose **Shot replay → Open replay**.
+
 ## Replay a shot from MCP
 
 Start with a water reflection on guard. Call `tsubunova_impact` with the following arguments.
@@ -364,6 +376,7 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 | `tsubunova_material` | Use `{"material":"lava","mode":"rock"}` for a new study or `{"id":"fx-…","index":0,"material":"ice","keepColors":true}` to restyle an unlocked shader or rock. Other choices include metal, glass, liquid, corona, dissolve, current, lattice and nebula. On procedural surfaces, corona and nebula use the new `facing` input. On solid meshes they use light. Optional controls are `detail` (0.5–3), `cycles` (0–4 whole cycles) and `power` (0.1–3). Image layers are excluded. |
 | `tsubunova_impact` | Adds a material, propagation and aftermath to one skill outcome. |
 | `tsubunova_replay` | Saves an input-only replay, returns timing and renders a PNG at one moment. |
+| `tsubunova_showcase` | Saves a playable impact example and the matching input. Returns `id` and `replayId`. |
 | `tsubunova_skill` | Saves a playable skill from the ten samples listed by `tsubunova_list`. |
 | `tsubunova_cast` | Creates a charge, projectile and optional impact with first contact time and an angle check. |
 | `tsubunova_variations` | Compares nine local alternatives in a 3 × 3 PNG. Keeps the source and workspace unchanged. |

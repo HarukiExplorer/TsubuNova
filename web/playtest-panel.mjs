@@ -4,7 +4,8 @@ import {createRenderer,kernel} from './renderer.mjs';
 import {validate} from './project.mjs';
 import {gameCues} from './timeline-range.mjs';
 import {contacts,signals,skillControls} from './skill.mjs';
-import {skillSample,skillIds} from './skill-samples.mjs';
+import {skillIds} from './skill-samples.mjs';
+import {studyIds,studyInfo,factoryProject,studyReplay} from './impact-studies.mjs';
 import {playProject,shotLayout,defaultAim,windUp,fire,advanceShot,shotFrame,shotCamera} from './playtest.mjs';
 import {bindImpact,impactTab,impactMarkup} from './impact-controls.mjs';
 import {directContact} from './impact-camera.mjs';
@@ -60,7 +61,16 @@ function markup() {
       <h2>${word('tuning')}</h2>
       <div id="try-knobs"></div>
     </div>
-    <div id="try-samples" role="group" aria-label="${word('shots')}"></div>
+    <section id="try-catalog">
+      <div class="try-collections">
+        <div role="group" aria-label="${word('shots')}">
+          <button id="try-skills" aria-pressed="true">${word('baseSkills')}</button>
+          <button id="try-scenes" title="${word('scenesInfo')}" aria-pressed="false">${word('scenes')}</button>
+        </div>
+        <button id="try-demo" title="${word('replaceReplay')}" hidden>${icon('play',12)}${word('playExample')}</button>
+      </div>
+      <div id="try-samples" role="group" aria-label="${word('shots')}"></div>
+    </section>
     <div class="try-footer">
       <button id="try-current" aria-pressed="false">${icon('box',15)}${word('workspace')}</button>
       <div><span id="try-note"></span><span id="try-error" role="alert"></span></div>
@@ -138,8 +148,14 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
       bindControls(next);refresh();
       error.textContent='';applyButton.disabled=false;
     },audition:()=>begin(true),edit:()=>replay.edited()});
-    const replay=bindReplay({memory,style:treatments.style,showStyle:treatments.showStyle,el,download,audition,current:()=>project,stopLive,active,now,
-      error:message=>{error.textContent=message;}});
+    const replay=bindReplay({memory,style:treatments.style,showStyle:treatments.showStyle,el,download,audition,
+      current:()=>project,active,now,error:message=>{error.textContent=message;},
+      onSeek:contact=>{
+        unhold();stopLive();
+        // The route summary and impact editor must target the recorded contact.
+        // Do not reset the replay or discard a pending edit on each scrub.
+        if(contact!==branch) showContact(contact);
+      }});
     function reset() {stopLive();replay.reset();}
     function bindControls(p) {
       controls({project:p,el,changed:()=>{reset();refresh();treatments.refresh(true);},
@@ -154,7 +170,10 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
     function choose(i) {
       if(!contacts[i]||run?.signal==='release') return;
       if(!run) reset();
-      branch=contacts[i];lastState=null;
+      showContact(contacts[i]);
+    }
+    function showContact(next) {
+      branch=next;lastState=null;
       aim=defaultAim(layout,branch);refresh();treatments.refresh(true);
       contacts.forEach(k=>$('try-'+k).setAttribute('aria-pressed',k===branch));
     }
@@ -196,7 +215,7 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
       scene:()=>({layout,cam,branch,busy:busy()}),signal:controller.signal});
     const strip=$('try-samples');
     function reveal() {
-      if(!key||strip.scrollWidth<=strip.clientWidth) return;
+      if(!key||!choices.has(key)||strip.scrollWidth<=strip.clientWidth) return;
       const chosen=choices.get(key).getBoundingClientRect(),bounds=strip.getBoundingClientRect();
       strip.scrollLeft+=chosen.left-bounds.left+(chosen.width-bounds.width)/2;
     }
@@ -205,12 +224,15 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
     controller.signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
     function select(id) {
       try {
-        const p=drafts.get(id)??(id?skillSample(id):local);
+        const study=studyInfo(id);
+        const p=drafts.get(id)??(id?factoryProject(id):local);
         if(!p) return;
         validate(p);draw.prepare(p);core.set(p);rendered=p;
         unhold();reset();revision++;
         drafts.set(id,p);project=p;key=id;cam=null;
-        layout=shotLayout(p);view=startView();choose(contacts.indexOf(branch));
+        if(id) recent[study?1:0]=id;
+        $('try-demo').hidden=!study;
+        layout=shotLayout(p);view=startView();choose(contacts.indexOf(study?.branch??branch));
         $('try-title').querySelector('strong').textContent=p.name;
         $('try-title').querySelector('span').textContent=id?label('detail.'+id):word('custom');
         $('try-hint').textContent=word(layout?'hint':'origin');
@@ -231,16 +253,37 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
       surface??=el('canvas');
       draw??=createRenderer(surface,core);
     } catch(e) {if(active()) {dialog.close();notice(e.message);}return;}
-    for(const [i,id] of skillIds.entries()) {
-      const b=button('',()=>select(id),'try-card');
-      b.dataset.skill=id;
-      const art=el('i');
-      art.style.backgroundPosition=(i%5)*25+'% '+Math.floor(i/5)*100+'%';
-      b.title=label('detail.'+id);
-      b.append(art,el('span','',label('name.'+id)));
-      choices.set(id,b);strip.append(b);
+    const recent=[skillIds[0],studyIds[0]];
+    function collection(studies) {
+      const ids=studies?studyIds:skillIds;
+      $('try-scenes').setAttribute('aria-pressed',studies);
+      $('try-skills').setAttribute('aria-pressed',!studies);
+      strip.classList.toggle('studies',studies);
+      strip.setAttribute('aria-label',word(studies?'scenes':'shots'));
+      strip.replaceChildren();choices.clear();
+      for(const [i,id] of ids.entries()) {
+        const b=button('',()=>select(id),'try-card');
+        b.dataset.skill=id;
+        const art=el('i');
+        art.style.backgroundPosition=(i%5)*25+'% '+Math.floor(i/5)*100+'%';
+        b.title=label('detail.'+id);
+        b.append(art,el('span','',label('name.'+id)));
+        choices.set(id,b);strip.append(b);
+      }
+      choices.set(null,localButton);
     }
-    choices.set(null,localButton);
+    for(const [i,tab] of ['skills','scenes'].entries()) $('try-'+tab).onclick=()=>{
+      if(choices.has(key)&&key===recent[i]) return;
+      collection(!!i);select(recent[i]);
+    };
+    $('try-demo').onclick=()=>{
+      if(!active()||!studyIds.includes(key)||!project) return;
+      try {
+        const input=studyReplay(key,project);
+        replay.example(input);dialog.scrollTop=0;focus();
+      } catch(e) {error.textContent=e.message;}
+    };
+    collection(studyIds.includes(sample));
     localButton.onclick=()=>{if(local) select(null);else $('try-note').textContent=word('customHint');};
     if(!local) localButton.title=word('customHint');
     contacts.forEach((k,i)=>{$('try-'+k).onclick=()=>{choose(i);focus();};});
@@ -256,7 +299,7 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
       } catch(e) {fail(e);}
     };
     bindSound($('try-sound'),()=>{if(active()&&!replay.resume()) {begin(true);focus();}});
-    select(skillIds.includes(sample)?sample:local?null:skillIds[0]);
+    select(skillIds.includes(sample)||studyIds.includes(sample)?sample:local?null:skillIds[0]);
     function frame(stamp) {
       if(!active()) {controller.abort();return;}
       requestAnimationFrame(frame);

@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Play ten editable impact examples with their own camera replays. Find them in Playtest, the offline Parts catalog or MCP.
+
 - Opt in to offline Stable Audio 3 from MCP. Generate WAV takes or give a playable skill a set of synchronized sounds, then open the portable bundle or reuse its local recordings in WAV and MP4 exports.
 
 - Render an MP4 of a project or skill replay from MCP with optional stereo sound. Enable it by pointing the MCP launcher at a trusted FFmpeg executable.

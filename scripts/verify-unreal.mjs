@@ -4,6 +4,8 @@ import {spawnSync} from 'node:child_process';
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,isAbsolute,join,resolve} from 'node:path';
 import {exportPackage} from '../lib/export.mjs';
+import {studyIds,studyInfo,factoryProject} from '../web/impact-studies.mjs';
+import {gameCues} from '../web/timeline-range.mjs';
 import {skillSample} from '../web/skill-samples.mjs';
 import {materialStudy} from '../web/materials.mjs';
 import {composeParts} from '../web/parts.mjs';
@@ -11,7 +13,9 @@ import {buildShot} from '../web/action.mjs';
 import {lookDefaults,parseProject} from '../web/project.mjs';
 import {placedBeamFixture,spatialFixture} from '../test/fixtures.mjs';
 
-const render=process.argv.includes('--render');
+const impacts=process.argv.includes('--impacts');
+const render=impacts||process.argv.includes('--render');
+const views=impacts?3:1;
 const root=process.env.UE_ROOT;
 if(process.platform!=='win32'||!root||!isAbsolute(root))
   throw Error('On Windows, set UE_ROOT to the absolute path of the Unreal Engine 5.8 installation.');
@@ -21,16 +25,44 @@ if(version.MajorVersion!==5||version.MinorVersion!==8) throw Error('Expected Unr
 const ubt=join(engine,'Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.exe');
 const editor=join(engine,'Binaries/Win64/UnrealEditor-Cmd.exe');
 if(!existsSync(ubt)||!existsSync(editor)) throw Error('Missing UnrealBuildTool or editor.');
-const bloom=parseProject(readFileSync(new URL('../examples/AstralBloom.tsubunova.json',import.meta.url),'utf8'));
-const smoke=spatialFixture();
-smoke.look={...lookDefaults,...smoke.look,contactFade:8,quality:'medium'};
-smoke.duration=.8;
-const beam=placedBeamFixture();
-const clips=[bloom,smoke,beam,buildShot({element:'storm'}).project];
-clips[3].markers=[{name:'A',time:.1,cue:{id:'charge',end:.4,loop:true}},
-  {name:'B',time:.5,cue:{id:'release',end:1.25,loop:false}}];
-clips.push({...composeParts([{id:'silver-fang'}],{name:'Socket sweep'}),effectId:'blade-test'});
-clips.push(materialStudy('corona'),skillSample('thunder-lance'));
+
+function standardClips() {
+  const bloom=parseProject(readFileSync(new URL('../examples/AstralBloom.tsubunova.json',import.meta.url),'utf8'));
+  const smoke=spatialFixture();
+  smoke.look={...lookDefaults,...smoke.look,contactFade:8,quality:'medium'};
+  smoke.duration=.8;
+  const beam=placedBeamFixture();
+  const clips=[bloom,smoke,beam,buildShot({element:'storm'}).project];
+  clips[3].markers=[{name:'A',time:.1,cue:{id:'charge',end:.4,loop:true}},
+    {name:'B',time:.5,cue:{id:'release',end:1.25,loop:false}}];
+  clips.push({...composeParts([{id:'silver-fang'}],{name:'Socket sweep'}),effectId:'blade-test'});
+  clips.push(materialStudy('corona'),skillSample('thunder-lance'));
+  return clips;
+}
+
+const clips=impacts?studyIds.map(factoryProject):standardClips();
+
+// Use the catalog's contact and framing, with room for the square D3D12
+// capture. The fixture table is only compiled in the disposable project.
+function fixtureTable() {
+  const rows=impacts?clips.map(project=>{
+    const {branch,portrait}=studyInfo(project.effectId);
+    const cue=gameCues(project).find(c=>c.id===project.skill.routes[branch]);
+    return [portrait.span/.56,portrait.focus,(cue.end-cue.start)*portrait.fraction,branch];
+  }):[
+    [575,120,1.4],[425,55,.41],[495,54,.85],[920,84,1.48],
+    [415,0,.23],[450,0,.81],[642,48,.29]
+  ];
+  if(rows.length!==clips.length) throw Error('Expected one capture profile per clip.');
+  return rows.map(([distance,height,time,branch])=>{
+    const data=[distance,height,time];
+    if(!data.every(Number.isFinite)||impacts&&!['hit','guard','ground'].includes(branch))
+      throw Error('Invalid capture profile.');
+    const event=impacts?'TEXT("'+branch+'")':'nullptr';
+    return '{ '+data.map(v=>v.toFixed(6)+'f').join(', ')+', '+event+' },\n';
+  }).join('');
+}
+
 const {files}=exportPackage(clips,'unreal',undefined,undefined,{gameAudio:{mode:'spatial'}});
 const material=files.get('README.txt').toString().match(/M_TsubuNovaOptics_[0-9a-f]+/)?.[0];
 if(!material) throw Error('Missing generated material name.');
@@ -57,8 +89,11 @@ function materialize(folder) {
   }
 }
 materialize(dir);
-if(render) copyFileSync(new URL('./UnrealProbe.cpp',import.meta.url),
-  join(dirname(plugin),'Source/TsubuNova/Private/Probe.cpp'));
+if(render) {
+  const probe=join(dirname(plugin),'Source/TsubuNova/Private');
+  copyFileSync(new URL('./UnrealProbe.cpp',import.meta.url),join(probe,'Probe.cpp'));
+  writeFileSync(join(probe,'ProbeViews.inl'),fixtureTable());
+}
 
 function run(file,args,log,timeout=360000) {
   const result=spawnSync(file,args,{cwd:dir,timeout,windowsHide:true,stdio:'inherit'});
@@ -95,17 +130,25 @@ if(render) {
   const text=run(editor,[project,'/Engine/Maps/Entry','-game','-d3d12','-windowed','-ForceRes',
     '-ResX=640','-ResY=360','-NoSound','-NoSplash','-NoLiveCoding','-Unattended','-NoP4',
     '-NoSourceControl','-NoAnalytics','-NoCrashDialog','-NoEngineAnalytics','-DDC=NoShared',
-    '-Culture=en','-Seconds=60','-RenderOffscreen','-AbsLog='+log,'-ExecCmds=TsubuNova.Probe'],log,900000);
+    '-Culture=en','-Seconds=180','-RenderOffscreen','-AbsLog='+log,'-ExecCmds=TsubuNova.Probe'],log,900000);
   const frames=[...text.matchAll(/TSUBUNOVA_FRAME (\d+) vertices (\d+) lit (\d+) cyan (\d+)/g)];
   if(/Fatal error:|Failed to compile|Ensure condition failed|Log(?:Windows|ShaderCompilers|Material|Temp): Error:/.test(text)||
-     frames.length!==clips.length||!text.includes('TSUBUNOVA_SKILL_OK')||!text.includes('TSUBUNOVA_POOL_OK')||!text.includes('TSUBUNOVA_FRAMES_DONE')) throw Error('Render failed. Check '+log);
+     frames.length!==clips.length*views||(text.match(/TSUBUNOVA_SKILL_OK/g)||[]).length!==(impacts?frames.length:1)||
+     !text.includes('TSUBUNOVA_POOL_OK')||!text.includes('TSUBUNOVA_FRAMES_DONE')) throw Error('Render failed. Check '+log);
+  const captured=[];
   for(const [i,match] of frames.entries()) {
     const [,index,vertices,lit,cyan]=match.map(Number);
-    if(index!==i||vertices<4||lit<256||lit>=448*448*.95||i===1&&cyan>16||
-        !existsSync(join(dir,'Clip'+i+'.png'))) throw Error('Unexpected output for '+clips[i].name+'. Check '+log);
-    console.log(clips[i].name,vertices,'vertices,',lit,'visible pixels,',cyan,'blue pixels');
+    const clip=clips[Math.floor(i/views)],path=join(dir,'Clip'+i+'.png');
+    if(index!==i||vertices<4||lit<256||lit>=448*448*.95||!impacts&&i===1&&cyan>16||!existsSync(path))
+      throw Error('Unexpected output for '+clip.name+'. Check '+log);
+    if(i%views===0) captured.length=0;
+    const image=readFileSync(path);
+    if(!image.length||captured.some(other=>other.equals(image))) throw Error('Empty or repeated view for '+clip.name);
+    captured.push(image);
+    console.log(clip.name,vertices,'vertices,',lit,'visible pixels,',cyan,'blue pixels');
   }
-  console.log('Verified D3D12 frames, moving blade sockets, skill signals, pooled voices and Cast controls in',dir);
+  console.log(impacts?'Verified three D3D12 views per impact and pooled skill playback in':
+    'Verified D3D12 frames, moving blade sockets, skill signals, pooled voices and Cast controls in',dir);
 }
 
 // Emulate a game that spawns the actor without a placed reference. Use
@@ -178,15 +221,17 @@ void PlayDemo(ATsubuNovaEffectActor& Actor)
     '-NoUBTMakefiles','-NoUBA','-NoXGE','-MaxParallelActions=4'],log,900000);
   const base=join(folder,'Binaries/Win64/NovaClient-Win64-Shipping');
   const receipt=JSON.parse(readFileSync(base+'.target','utf8'));
-  const tracks=receipt.RuntimeDependencies.filter(row=>row.Type==='UFS'&&
-    row.Path.replaceAll('\\','/').includes('/TsubuNova/Audio/'));
-  if(tracks.length!==1||!existsSync(base+'.exe')||receipt.Configuration!=='Shipping'||receipt.TargetType!=='Game'||
-     !receipt.RuntimeDependencies.some(row=>row.Type==='UFS'&&
-       row.Path.replaceAll('\\','/').endsWith('/TsubuNova/Audio/Clip6.wav'))||
-     !receipt.RuntimeDependencies.some(row=>row.Type==='UFS'&&
-       row.Path.replaceAll('\\','/').endsWith('/TsubuNova/Bakes/Volume1.bytes')))
+  const assets=receipt.RuntimeDependencies.filter(row=>row.Type==='UFS').map(row=>row.Path.replaceAll('\\','/'));
+  const tracks=assets.filter(path=>path.includes('/TsubuNova/Audio/'));
+  const skills=clips.flatMap((clip,i)=>clip.skill?[i]:[]);
+  const volumes=[...files.keys()].filter(path=>/^TsubuNova\/Bakes\/Volume\d+\.bytes$/.test(path));
+  if(tracks.length!==skills.length||skills.length!==(impacts?10:1)||!existsSync(base+'.exe')||
+     receipt.Configuration!=='Shipping'||receipt.TargetType!=='Game'||
+     !skills.every(i=>tracks.some(path=>path.endsWith('/TsubuNova/Audio/Clip'+i+'.wav')))||
+     !(impacts?volumes.length:volumes.includes('TsubuNova/Bakes/Volume1.bytes'))||
+     !volumes.every(file=>assets.some(path=>path.endsWith('/'+file))))
     throw Error('Expected a Shipping game with volume and skill audio dependencies. Check '+log);
-  console.log('Verified the Win64 Shipping executable and volume and skill audio entries in its build receipt.');
+  console.log('Verified the Win64 Shipping executable and',volumes.length,'volumes and',tracks.length,'skill audio entries.');
 }
 
 if(process.argv.includes('--shipping')) shipping();

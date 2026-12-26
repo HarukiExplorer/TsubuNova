@@ -35,9 +35,9 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 
 **試し撃ち** · 技を選び、画面を長押しして狙い、離すと発射します。**ガード**や**地面**を試したら、**この技を編集**でレイヤーとイベント設定を引き継げます。SEは初期状態で消音です。
 
-**一発リプレイ** · 試し撃ちしたら **一発リプレイ** を開き、スロー再生や視点変更を試して、SE付きの動画を書き出せます。操作記録のJSONと作品は別に保存します。記録と動画は各30秒までです。
+**一発リプレイ** · 試し撃ちしたら **一発リプレイ** を開き、スロー再生や視点変更を試して、SE付きの動画を書き出せます。操作記録のJSONと作品は別に保存します。記録を開くと、着弾の編集対象も記録した分岐に切り替わります。記録と動画は各30秒までです。
 
-**着弾** · 「水面」「反射ビーム」「溶ける氷」を選んで試射。適用するとレイヤーを編集できます。着弾を含めて最大24層です。
+**着弾作例** · [氷鏡](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) を開き、**作例を再生**で水面が氷の矢を跳ね返す様子を確認できます。編集できる作例は10点、各24層まで。前のリプレイは先に保存してください。
 
 **ゲームで技を試す** · **書き出し → ゲーム向けの互換性を確認** で書き出し設定と導入手順を確認。UnrealのBlueprintで **Play Example**、Unityで **Skill Pool Prefab** の作成、Godot .NETで `SkillArena.tscn` を実行できます。1プール最大8発。実機の自動診断は行いません。
 
@@ -76,7 +76,12 @@ Codex や Claude を[同梱の MCP サーバー](../mcp/README.md)に接続す�
 JSONか編集用PNGをそのまま開けます。編集用PNGには非表示のレイヤーも含まれます。
 
 <details>
-<summary>10種類の技を試し撃ち</summary>
+<summary>技10種と着弾作例10点を試す</summary>
+
+![着弾作例](../web/impacts.png)
+
+[雷火炉](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace) · [氷鏡](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) · [火扇](https://tsubunova-demo.h72067341.workers.dev/#play-cinder-fan) · [返し刃](https://tsubunova-demo.h72067341.workers.dev/#play-blade-parry) · [雷の水庭](https://tsubunova-demo.h72067341.workers.dev/#play-storm-pool)<br>
+[晶裂](https://tsubunova-demo.h72067341.workers.dev/#play-prism-burst) · [翡翠の泉](https://tsubunova-demo.h72067341.workers.dev/#play-jade-spring) · [熔岩断層](https://tsubunova-demo.h72067341.workers.dev/#play-magma-fault) · [反響壁](https://tsubunova-demo.h72067341.workers.dev/#play-echo-deflect) · [裂界嵐](https://tsubunova-demo.h72067341.workers.dev/#play-rift-storm)
 
 ![10種類の技を試し撃ち](../web/skills.png)
 
