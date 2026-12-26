@@ -29,7 +29,7 @@ export const replayMarkup=()=>`<details id="take-tools">
 
 // Only the last input and one source revision are kept, in memory. Loading
 // a trace intentionally leaves the draft, sample list and mixer untouched.
-export function bindReplay({memory,style,showStyle,current,stopLive,audition,download,active,now,error,el}) {
+export function bindReplay({memory,style,showStyle,current,onSeek,audition,download,active,now,error,el}) {
   let capture,started,shot,source,at=0,since,offset=zeroOffset(),reference=false,loadId=0;
   const rate=()=>+$('speed').value;
   const clock=$('clock'),scrub=$('time'),play=$('play'),original=$('original');
@@ -78,7 +78,7 @@ export function bindReplay({memory,style,showStyle,current,stopLive,audition,dow
     try {
       const plan=prepareShot(p,inputForPlayback(),offset,rate());
       source=p;shot=plan;capture=null;
-      stopLive();
+      onSeek(plan.plan.branch);
       scrub.max=plan.plan.duration;
       show(clamp(t,0,plan.plan.duration));
       since=playing?now()-at/rate():null;

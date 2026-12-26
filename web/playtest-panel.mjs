@@ -148,8 +148,14 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
       bindControls(next);refresh();
       error.textContent='';applyButton.disabled=false;
     },audition:()=>begin(true),edit:()=>replay.edited()});
-    const replay=bindReplay({memory,style:treatments.style,showStyle:treatments.showStyle,el,download,audition,current:()=>project,stopLive,active,now,
-      error:message=>{error.textContent=message;}});
+    const replay=bindReplay({memory,style:treatments.style,showStyle:treatments.showStyle,el,download,audition,
+      current:()=>project,active,now,error:message=>{error.textContent=message;},
+      onSeek:contact=>{
+        unhold();stopLive();
+        // The route summary and impact editor must target the recorded contact.
+        // Do not reset the replay or discard a pending edit on each scrub.
+        if(contact!==branch) showContact(contact);
+      }});
     function reset() {stopLive();replay.reset();}
     function bindControls(p) {
       controls({project:p,el,changed:()=>{reset();refresh();treatments.refresh(true);},
@@ -164,7 +170,10 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
     function choose(i) {
       if(!contacts[i]||run?.signal==='release') return;
       if(!run) reset();
-      branch=contacts[i];lastState=null;
+      showContact(contacts[i]);
+    }
+    function showContact(next) {
+      branch=next;lastState=null;
       aim=defaultAim(layout,branch);refresh();treatments.refresh(true);
       contacts.forEach(k=>$('try-'+k).setAttribute('aria-pressed',k===branch));
     }
@@ -271,7 +280,6 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
       if(!active()||!studyIds.includes(key)||!project) return;
       try {
         const input=studyReplay(key,project);
-        unhold();reset();choose(contacts.indexOf(input.branch));
         replay.example(input);dialog.scrollTop=0;focus();
       } catch(e) {error.textContent=e.message;}
     };

@@ -63,8 +63,17 @@ export async function checkPlaytest(page,full=false) {
   await page.click('#film-cancel');
   await page.waitForSelector('#film-cancel',{state:'detached'});
   await page.selectOption('#take-speed','1');
+  // A different live selection must not redirect the next edit of a loaded shot.
+  await page.click('#try-hit');
+  await page.click('#take-play');
+  assert.equal(await page.getAttribute('#try-guard','aria-pressed'),'true');
+  await page.click('#try-ground');
+  assert.match(await page.textContent('#impact-target'),/ground$/);
   await page.setInputFiles('#take-file',{name:'test.json',mimeType:'application/json',buffer:raw});
-  await page.waitForFunction(()=>document.getElementById('take-time').value==='0',null,{polling:50});
+  await page.waitForSelector('#try-guard[aria-pressed="true"]');
+  assert.equal(await page.inputValue('#take-time'),'0');
+  assert.match(await page.textContent('#try-path output'),/2\.48 s/);
+  assert.match(await page.textContent('#impact-target'),/guard$/);
   await page.click('#take-tools summary');
   await advance(40);
   await page.click('#try-ground');

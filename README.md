@@ -35,7 +35,7 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Playtest** · Choose a skill, hold to charge, aim and release. Try **Guard** or **Ground**, then **Edit this skill** to keep the layers and event routes. Sound starts muted.
 
-**Replay a shot** · After firing, open **Shot replay**. Slow it down, orbit and export a clip with optional sound. Save the input JSON separately from the project. Both replay and video are limited to 30 seconds.
+**Replay a shot** · After firing, open **Shot replay**. Slow it down, orbit and export a clip with optional sound. Save the input JSON separately from the project. Opening it selects the recorded contact for editing. Both replay and video are limited to 30 seconds.
 
 **Impacts** · Open [Frost Mirror](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) and choose **Play replay** to see an ice bolt reflect off water. Try ten editable examples. Save the previous replay first. Each project holds up to 24 layers.
 
