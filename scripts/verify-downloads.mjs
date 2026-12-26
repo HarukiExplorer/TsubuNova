@@ -6,6 +6,7 @@ import {lstatSync,readdirSync,readFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {styles} from '../web/skill-styles.mjs';
+import {studyIds} from '../web/impact-catalog.mjs';
 import {editorAssets} from '../lib/editor-assets.mjs';
 import {version} from '../lib/version.mjs';
 
@@ -14,8 +15,9 @@ import {version} from '../lib/version.mjs';
 const editor=['server.mjs','mcp/server.mjs',...editorAssets.map(name=>'web/'+name)];
 const required={
   Node:['START.txt',...editor],
-  Parts:['index.html','index.ja.html','index.zh-CN.html','index.ko.html','manifest.json','parts.png','skills.png',
-    ...Object.keys(styles).map(id=>'skills/'+id+'.tsubunova.json')],
+  Parts:['index.html','index.ja.html','index.zh-CN.html','index.ko.html','manifest.json','parts.png','skills.png','impacts.png',
+    ...Object.keys(styles).map(id=>'skills/'+id+'.tsubunova.json'),
+    ...studyIds.flatMap(id=>['impacts/'+id+'.tsubunova.json','impacts/'+id+'.tsubunova.replay.json'])],
   'Windows-x64':['START.txt','TsubuNova.cmd','runtime/node.exe','runtime/LICENSE.txt',...editor.map(name=>'app/'+name)],
   Flipbooks:['Preview.png','manifest.json','README.txt']
 };

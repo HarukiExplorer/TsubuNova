@@ -4,6 +4,7 @@ import {mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync,mkdirSync} from
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {skillIds} from '../web/skill-samples.mjs';
+import {studyIds} from '../web/impact-catalog.mjs';
 import {editorAssets} from '../lib/editor-assets.mjs';
 import {version} from '../lib/version.mjs';
 import {bundle} from '../scripts/distribute.mjs';
@@ -16,8 +17,9 @@ function fixture(t,omit='') {
   const editor=['server.mjs','mcp/server.mjs',...editorAssets.map(name=>'web/'+name)];
   const files={
     Node:['START.txt',...editor],
-    Parts:['manifest.json','index.html','index.ja.html','index.zh-CN.html','index.ko.html','parts.png','skills.png',
-      ...skillIds.map(id=>'skills/'+id+'.tsubunova.json')],
+    Parts:['manifest.json','index.html','index.ja.html','index.zh-CN.html','index.ko.html','parts.png','skills.png','impacts.png',
+      ...skillIds.map(id=>'skills/'+id+'.tsubunova.json'),
+      ...studyIds.flatMap(id=>['impacts/'+id+'.tsubunova.json','impacts/'+id+'.tsubunova.replay.json'])],
     'Windows-x64':['TsubuNova.cmd','START.txt','runtime/node.exe','runtime/LICENSE.txt',...editor.map(name=>'app/'+name)],
     Flipbooks:['manifest.json','Preview.png','README.txt']
   };
@@ -54,7 +56,8 @@ test('Downloads have a fixed set of four filenames, versioned contents and canon
 });
 
 test('An incomplete playable catalog is rejected even with matching checksums',t=>{
-  for(const file of ['index.ja.html','skills.png','skills/thunder-lance.tsubunova.json']) {
+  for(const file of ['index.ja.html','skills.png','skills/thunder-lance.tsubunova.json',
+    'impacts.png','impacts/frost-mirror.tsubunova.json','impacts/arc-furnace.tsubunova.replay.json']) {
     const {dir}=fixture(t,file);
     assert.throws(()=>verifyDownloads(dir),/Incomplete Parts ZIP/);
   }

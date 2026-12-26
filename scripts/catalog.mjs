@@ -1,5 +1,6 @@
 import {png} from '../mcp/preview.mjs';
 import {catalogs} from '../web/i18n.mjs';
+import {studyIds,factoryProject,studyReplay} from '../web/impact-studies.mjs';
 import {skillIds,skillSample} from '../web/skill-samples.mjs';
 import {listParts,composeParts,parts,partAtlas} from '../web/parts.mjs';
 import {serializeProject} from '../web/project.mjs';
@@ -17,14 +18,14 @@ const escape=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replace
 
 // Standalone, script-free pages share the editor's thumbnail atlas.
 // No server, network access or installation is needed to browse the files.
-function page(code,rows,skills,files) {
+function page(code,rows,skills,impacts,files) {
   const c=catalogs[code];
   // From file:// some browsers ignore download on a sibling file and
   // replace the catalog with raw JSON. Embed the exact bytes of each copy.
+  const url=file=>'data:application/json;base64,'+files.get(file).toString('base64');
   function card(file,position,name,detail) {
     const filename=escape(file.split('/').at(-1));
-    const url='data:application/json;base64,'+files.get(file).toString('base64');
-    return `<a title="${escape(file)}" download="${filename}" href="${url}"><span style="background-position:${position}"></span>
+    return `<a title="${escape(file)}" download="${filename}" href="${url(file)}"><span style="background-position:${position}"></span>
 <b>${escape(name)}</b><small>${escape(detail)}</small></a>`;
   }
   const groups=[...new Set(['recipes',...rows.map(p=>p.group)])];
@@ -35,6 +36,16 @@ function page(code,rows,skills,files) {
   const playable=skills.map(({id,file},i)=>{
     const pos=(i%5)*25+'% '+Math.floor(i/5)*100+'%';
     return card(file,pos,c['skill.name.'+id],c['skill.detail.'+id]);
+  });
+  const impactName=escape(c['try.scenes']);
+  nav.unshift('<a href="#impacts">'+impactName+'</a>');
+  const examples=impacts.map(({id,file,replay},i)=>{
+    const pos=(i%5)*25+'% '+Math.floor(i/5)*100+'%';
+    const shot=card(file,pos,c['skill.name.'+id],c['skill.detail.'+id]);
+    const label=c['replay.save']+' · '+c['skill.name.'+id];
+    return `<article>${shot}
+<a data-replay="${escape(replay)}" download="${escape(replay.split('/').at(-1))}" href="${url(replay)}"
+  aria-label="${escape(label)}">${escape(c['replay.save'])} ↓</a></article>`;
   });
   const sections=groups.map(g=>{
     const cards=rows.filter(p=>p.group===g).map(({id,file,i,layers,duration})=>{
@@ -55,11 +66,17 @@ p,small{color:#b7bccd}small{font-weight:400}nav{padding:1rem;background:#1c1e25;
 div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:14px}
 div a{display:block;border-radius:12px;overflow:hidden;border:1px solid #343844;background:#20222b;padding-bottom:.75rem}
 span{display:block;aspect-ratio:14/9;background:#08090b url(parts.png) no-repeat;background-size:${partAtlas.size}}
-#skills span{aspect-ratio:1.44;background-image:url(skills.png);background-size:500% 200%}
+#skills span,#impacts span{aspect-ratio:1.44;background-size:500% 200%}
+#skills span{background-image:url(skills.png)}
+#impacts span{background-image:url(impacts.png)}
+article{display:grid;grid-template-rows:1fr auto;gap:4px}
+a[data-replay]{color:#ffbe93;background:none;padding:.55em .85rem}
 b,div small{display:block;padding:0 .85rem}b{margin-top:.6rem}
 </style><body><header>${links.join(' ')}</header>
-<h1>TsubuNova · ${escape(c['parts.title'])} <small>${rows.length+skills.length}</small></h1>
+<h1>TsubuNova · ${escape(c['parts.title'])} <small>${rows.length+skills.length+impacts.length}</small></h1>
 <p>${descriptions[code]}</p><nav>${nav.join(' ')}</nav>
+<section id="impacts"><h2>${impactName} <small>${impacts.length}</small></h2>
+<p>${escape(c['try.openPair'])}</p><div>${examples.join('\n')}</div></section>
 <section id="skills"><h2>${skillName} <small>${skills.length}</small></h2>
 <p>${escape(c['try.enter'])} · ${escape(c['try.hint'])}</p><div>${playable.join('\n')}</div></section>
 ${sections.join('\n')}
@@ -84,8 +101,18 @@ export function partFiles({files,version}) {
     data.set(file,Buffer.from(serializeProject(project)));
     return {id,file,names,duration:project.duration,layers:project.layers.length,chargeSeconds:project.skill.seconds};
   });
-  for(const code of Object.keys(languages)) data.set(index(code),Buffer.from(page(code,projects,skills,data)));
-  data.set('manifest.json',Buffer.from(JSON.stringify({version,projects,skills},null,2)+'\n'));
+  data.set('impacts.png',files.get('web/impacts.png'));
+  const impacts=studyIds.map(id=>{
+    const file='impacts/'+id+'.tsubunova.json',replay='impacts/'+id+'.tsubunova.replay.json';
+    const project=factoryProject(id),input=studyReplay(id,project);
+    const names=Object.fromEntries(Object.entries(catalogs).map(([key,c])=>[key,c['skill.name.'+id]]));
+    data.set(file,Buffer.from(serializeProject(project)));
+    data.set(replay,Buffer.from(JSON.stringify(input)));
+    return {id,file,replay,names,branch:input.branch,duration:project.duration,layers:project.layers.length,
+      chargeSeconds:project.skill.seconds};
+  });
+  for(const code of Object.keys(languages)) data.set(index(code),Buffer.from(page(code,projects,skills,impacts,data)));
+  data.set('manifest.json',Buffer.from(JSON.stringify({version,projects,skills,impacts},null,2)+'\n'));
   return data;
 }
 

@@ -11,6 +11,8 @@ import {bundle,editorFiles,checkRuntime} from '../scripts/distribute.mjs';
 import {partFiles} from '../scripts/catalog.mjs';
 import {composeParts,parts,partAtlas} from '../web/parts.mjs';
 import {skillSample,skillIds} from '../web/skill-samples.mjs';
+import {studyIds,factoryProject,studyReplay} from '../web/impact-studies.mjs';
+import {readShot} from '../web/shot-record.mjs';
 import {parseProject} from '../web/project.mjs';
 
 const release=checkRelease();
@@ -30,7 +32,7 @@ test('All localized guides keep the same tasks, working reference links and READ
 
 test('The offline catalog links every project and uses the same content as the editor',()=>{
   const pack=partFiles(release);
-  const {version,projects,skills}=JSON.parse(pack.get('manifest.json'));
+  const {version,projects,skills,impacts}=JSON.parse(pack.get('manifest.json'));
   assert.equal(version,release.version);
   assert.equal(projects.length,parts.length);
   const paths=projects.map(item=>item.file).sort();
@@ -49,6 +51,17 @@ test('The offline catalog links every project and uses the same content as the e
     assert.equal(Object.keys(s.names).length,4);
     paths.push(s.file);
   }
+  assert.deepEqual(impacts.map(s=>s.id),studyIds);
+  assert.equal(pack.get('impacts.png'),release.files.get('web/impacts.png'));
+  for(const s of impacts) {
+    assert.equal(s.file,'impacts/'+s.id+'.tsubunova.json');
+    assert.equal(s.replay,'impacts/'+s.id+'.tsubunova.replay.json');
+    const p=parseProject(pack.get(s.file).toString());
+    assert.deepEqual(p,factoryProject(s.id));
+    assert.deepEqual(readShot(p,pack.get(s.replay).toString()),studyReplay(s.id,p));
+    assert.equal(Object.keys(s.names).length,4);
+    paths.push(s.file);
+  }
   paths.sort();
   for(const page of ['index.html','index.ja.html','index.zh-CN.html','index.ko.html']) {
     const html=pack.get(page).toString();
@@ -61,7 +74,15 @@ test('The offline catalog links every project and uses the same content as the e
       assert.ok(Buffer.from(encoded,'base64').equals(pack.get(file)),file);
       positions.set(file,position);
     }
-    assert.equal((html.match(/<section /g)??[]).length,new Set(parts.map(p=>p.group)).size+1);
+    assert.equal((html.match(/<section /g)??[]).length,new Set(parts.map(p=>p.group)).size+2);
+    assert.ok(html.includes('id="impacts"'));
+    assert.equal(links.filter(m=>m[1].startsWith('impacts/')).length,10);
+    const takes=[...html.matchAll(/<a data-replay="([^"]+)" download="([^"]+)" href="data:application\/json;base64,([^"]+)"/g)];
+    assert.deepEqual(takes.map(m=>m[1]),impacts.map(s=>s.replay));
+    for(const [,file,name,encoded] of takes) {
+      assert.equal(name,file.split('/').at(-1));
+      assert.ok(Buffer.from(encoded,'base64').equals(pack.get(file)),file);
+    }
     assert.ok(html.includes('id="skills"'));
     assert.equal(links.filter(m=>m[1].startsWith('skills/')).length,10);
     assert.ok(html.includes('background-size:'+partAtlas.size));

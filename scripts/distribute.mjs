@@ -50,6 +50,7 @@ const start=(version,win)=>{
 ${win?'Extract the whole ZIP and double-click':'Extract the ZIP, open a terminal here and run'} ${launch}
 Open http://127.0.0.1:4317/ in a WebGL 2 browser. Keep the terminal open.
 Open Playtest 10 skills, choose Thunder Lance, then hold on the stage, aim and release.
+For a camera replay, choose Impacts > Frost Mirror > Play replay. Save your last replay first.
 Select Edit this skill to bring its layers and event routes into the editor.
 Choose Parts > New effect > Combinations. Select an effect, then Apply.
 Select SE to preview sound effects. Audio starts muted. Use Mix to save a WAV.
@@ -63,6 +64,7 @@ Local editing and MCP need no separate generation API key.
 日本語
 ZIP をすべて展開して ${launch} を実行します。ブラウザ上部で日本語に切り替えられます。
 「10種類の技を試し撃ち」から雷槍を選びます。長押しして狙い、離すと発射します。
+「着弾作例」→「氷鏡」→「作例を再生」でカメラ付きの試射を見られます。前のリプレイは先に保存してください。
 「この技を編集」でレイヤーやイベントの割り当てを変更できます。
 「パーツ」→「新規作成」→「組み合わせ作例」で作品を選び、「適用」を押します。
 初期状態は消音です。SE で試聴し、ミックスでWAVを保存できます。
@@ -75,6 +77,7 @@ V で視点の一覧を開き、空の状態で「作例の視点を読み込む
 简体中文
 解压整个 ZIP 文件并运行 ${launch}。在浏览器顶部切换语言。
 点击“试玩十种技能”，选择雷霆之枪。长按画面瞄准，松开发射。选择“编辑此技能”即可修改图层和事件绑定。
+选择“命中示例”→“冰镜”→“播放示范”观看带镜头运动的回放。请先保存上次回放。
 在“部件”中选择“新建特效”，从“组合示例”中选择作品并点击“应用”。
 默认静音。点击 SE 试听，用“混音”保存 WAV。
 混音 → 生成音效 → Stable Audio 3 → 设置指南中可查看 Small SFX 或 Medium 的配置步骤。
@@ -86,6 +89,7 @@ V で視点の一覧を開き、空の状態で「作例の視点を読み込む
 한국어
 ZIP 파일을 모두 풀고 ${launch} 명령을 실행하세요. 브라우저 상단에서 언어를 바꿀 수 있습니다.
 스킬 10종 테스트에서 뇌창을 선택하세요. 길게 눌러 조준한 뒤 놓으면 발사합니다.
+충돌 예제 → 얼음 거울 → 예제 재생으로 카메라 움직임을 확인하세요. 이전 리플레이는 먼저 저장하세요.
 스킬 편집을 선택하면 레이어와 이벤트 연결을 수정할 수 있습니다.
 파츠에서 새 효과를 선택한 뒤 조합 예제에서 작품을 고르고 적용을 누르세요.
 처음에는 음소거 상태입니다. SE로 들어 보고 믹스에서 WAV를 저장하세요.
