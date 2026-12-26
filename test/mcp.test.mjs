@@ -21,10 +21,10 @@ test('MCP stdio handshake, schema, resources and discovery',async t=>{
     'cast','clear_export_cache','compare','compose',
     'create','detail_levels','edit','export_card',
     'export_flipbook','export_godot','export_movie','export_pack','export_sound',
-    'export_ue','export_unity','extract_part','get','impact',
+    'export_ue','export_unity','extract_part','generate_sfx','get','impact',
     'list','list_parts','material','optimize',
     'plan_export','preview','preview_multiview','render_sequence','replay',
-    'skill','validate','variations'
+    'skill','sound_kit','validate','variations'
   ];
   assert.deepEqual(tools.map(t=>t.name).sort(),expected.map(name=>'tsubunova_'+name));
   assert.ok(tools.every(t=>t.inputSchema.type==='object' && !t.annotations.openWorldHint));
