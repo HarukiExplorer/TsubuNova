@@ -194,5 +194,30 @@ export async function checkPlaytest(page,full=false) {
   }
   await page.click('#undo');
   assert.equal(await page.inputValue('#name'),original);
-  console.log('Chrome verified skill branches, manual and automatic shots, cancellation, bindings and undo.');
+  await page.click('#playtest');
+  await ready();
+  assert.equal(await page.isVisible('#try-demo'),false);
+  await page.click('#try-scenes');
+  assert.equal(await page.locator('#try-samples button').count(),10);
+  const frost='[data-skill="frost-mirror"]';
+  await page.click(frost);
+  assert.equal(await page.getAttribute('#try-guard','aria-pressed'),'true');
+  await page.click('#try-demo');
+  await phase('charge');
+  assert.equal(await page.inputValue('#take-speed'),'1');
+  await phase('guard',1650);
+  assert.equal(await page.textContent('#try-error'),'');
+  assert.equal(await page.textContent('#try-title strong'),'Frost Mirror');
+  const [replay]=await Promise.all([page.waitForEvent('download'),page.click('#take-save')]);
+  const example=JSON.parse(await readFile(await replay.path(),'utf8'));
+  assert.equal(example.branch,'guard');
+  assert.equal(example.keys.length,5);
+  assert.ok(example.camera.freeze>0);
+  await page.click('#try-skills');
+  assert.equal(await page.isVisible('#try-demo'),false);
+  await page.click('#try-scenes');
+  assert.equal(await page.getAttribute(frost,'aria-pressed'),'true');
+  await page.click('#close');
+  assert.equal(await page.inputValue('#name'),original);
+  console.log('Chrome verified skill branches, impact replays, manual and automatic shots, cancellation, bindings and undo.');
 }

@@ -113,6 +113,12 @@ export function bindReplay({memory,style,showStyle,current,stopLive,audition,dow
     reference=!reference;
     if(!seek(at,since!=null)) reference=!reference;
   };
+  function load(input,playNow=false) {
+    memory.duration=prepareShot(current(),input).duration;
+    memory.record=input;memory.original=structuredClone(current());
+    showStyle(input.camera??stillImpact());
+    reset();seek(0,playNow);
+  }
   $('open').onclick=()=>$('file').click();
   $('file').onchange=async event=>{
     const file=event.target.files[0],token=++loadId;
@@ -123,10 +129,7 @@ export function bindReplay({memory,style,showStyle,current,stopLive,audition,dow
       const raw=await file.text();
       if(token!==loadId||!active()) return;
       const input=readShot(current(),raw);
-      memory.duration=prepareShot(current(),input).duration;
-      memory.record=input;memory.original=structuredClone(current());
-      showStyle(input.camera??stillImpact());
-      reset();seek(0);
+      load(input);
     } catch(e) {if(token===loadId&&active())error(e.message);}
   };
   $('save').onclick=()=>{
@@ -149,6 +152,7 @@ export function bindReplay({memory,style,showStyle,current,stopLive,audition,dow
   };
   $('tools').ontoggle=()=>{if(!$('tools').open&&shot) {reset();audition.stop();}};
   return {begin,store,track,reset,read,orbit,
+    example(input) {$('tools').open=true;load(input,true);},
     resetView:()=>{if(!shot)return false; Object.assign(offset,zeroOffset());return true;},
     stopCapture:()=>{capture=null;},
     edited:()=>{if(shot) seek(at,since!=null);},

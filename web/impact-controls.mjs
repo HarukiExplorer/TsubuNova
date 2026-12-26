@@ -1,7 +1,7 @@
 import {tr} from './i18n.mjs';
 import {surfaces,propagation,residues,responseDefaults} from './response-geometry.mjs';
-import {samplePreview,buildResponse} from './response-builder.mjs';
-import {skillSample} from './skill-samples.mjs';
+import {buildResponse} from './response-builder.mjs';
+import {factoryPreview,factoryProject,studyInfo} from './impact-studies.mjs';
 import {stillImpact} from './impact-camera.mjs';
 
 const $=id=>document.getElementById('impact-'+id);
@@ -21,8 +21,8 @@ export const impactMarkup=()=>`<section id="impact-settings" hidden>
   <label>${text('normal')}<span id="impact-axis">${['x','y','z'].map(id=>
     `<input type="number" id="impact-${id}" aria-label="${text('normal')} ${id.toUpperCase()}" min="-1" max="1" step="any" required>`).join('')}</span></label>
   <div id="impact-legs">
-    ${knob('distance',40,180,5,105)}
-    ${knob('heading',-180,180,5,25)}
+    ${knob('distance',40,180,1,105)}
+    ${knob('heading',-180,180,1,25)}
   </div>
   <label id="impact-fit" hidden><input id="impact-trim" type="checkbox"><span></span></label>
   <div class="impact-actions">
@@ -75,7 +75,7 @@ export function bindImpact({memory,scene,replace,audition,edit}) {
     $('trim').checked=false;
     if(!id||!project) return;
     try {
-      const {trimmed}=samplePreview(id,branch,{path:$('path').value,residue:$('residue').value},project.skill);
+      const {trimmed}=factoryPreview(id,branch,{path:$('path').value,residue:$('residue').value},project.skill);
       if(!trimmed) return;
       $('fit').querySelector('span').textContent=tr('impact.trim',{count:trimmed});
       $('fit').hidden=false;
@@ -89,7 +89,7 @@ export function bindImpact({memory,scene,replace,audition,edit}) {
   function refresh(routeOnly=false) {
     const {id,branch,project}=scene();
     if(!project) return;
-    const entry=saved.get(id),spec=entry?.options??responseDefaults();
+    const entry=saved.get(id),spec=entry?.options??studyInfo(id)?.options??responseDefaults();
     $('target').textContent=tr('skill.'+branch)+' · '+project.skill.routes[branch];
     if(routeOnly) {fit();return;}
     for(const k of ['material','path','residue','heading','distance']) $(k).value=spec[k];
@@ -115,7 +115,7 @@ export function bindImpact({memory,scene,replace,audition,edit}) {
       const original=id?null:prior?.original??structuredClone(project);
       let next;
       if(restore) {
-        next=id?skillSample(id):structuredClone(original);
+        next=id?factoryProject(id):structuredClone(original);
         next.skill=structuredClone(project.skill);
         replace(next);
         saved.delete(id);
@@ -125,7 +125,7 @@ export function bindImpact({memory,scene,replace,audition,edit}) {
           normal:directions.map(k=>$(k).valueAsNumber),heading:$('heading').valueAsNumber,
           distance:$('distance').valueAsNumber};
         if(id) {
-          const {project:draft,trimmed}=samplePreview(id,branch,options,project.skill);
+          const {project:draft,trimmed}=factoryPreview(id,branch,options,project.skill);
           if(trimmed&&!$('trim').checked) throw Error(text('confirm'));
           next=draft;
         } else next=buildResponse({...original,skill:project.skill},branch,options);
