@@ -46,7 +46,7 @@ export function bindCompatibility({project,pipeline,sound,update,run,dialog,busy
       if(token!==revision||busy()||!panel.open||!panel.isConnected) return;
       const plan=planUpdate([project],engine(),unity()?pipeline.value:null,source);
       exportCosts(plan.projects);
-      const result=compatibility(plan,sound.settings());
+      const result=compatibility(plan,sound.preflight());
       for(const check of result.checks) {
         const row=document.createElement('li');
         row.dataset.code=check.code;

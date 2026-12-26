@@ -25,13 +25,15 @@ export function bindGameAudio(p,root=document) {
   const mix=$('mix'),rights=$('rights'),line=$('wav');
   const slots=cueSheet(p).filter(c=>c.kind==='sample').map(c=>p.layers[c.index]);
   const linked=slots.length>0;
+  function checkLinks() {
+    if(mix.value&&linked&&recordingStatus({layers:slots})==='missing') throw Error(tr('compat.missing'));
+  }
   function settings() {
     const mode=mix.value;
     if(!mode) return;
     const audio=mode==='spatial'?
       {mode,nearMeters:$('near').valueAsNumber,farMeters:$('far').valueAsNumber}:{mode};
     gameSettings(audio);
-    if(linked&&recordingStatus({layers:slots})==='missing') throw Error(tr('compat.missing'));
     if(linked&&!rights.checked) throw Error(tr('gameAudio.permission'));
     return audio;
   }
@@ -49,12 +51,15 @@ export function bindGameAudio(p,root=document) {
   mix.onchange=refresh;
   refresh();
   return {
-    settings,
+    // The checklist can point out a missing file immediately. An actual
+    // export still asks for permission before using a linked recording.
+    preflight() {checkLinks();return settings();},
     previous(enabled) {hadSound=enabled;refresh();},
     controls:[...$('sound').querySelectorAll('input,select')],
     async attach(data,signal) {
       const audio=settings();
       if(!audio) return;
+      checkLinks();
       data.gameAudio=audio;
       if(!linked) return;
       const {channels}=gameSettings(audio);

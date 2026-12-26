@@ -39,7 +39,12 @@ test('turning off game audio clears recording consent before the next export',as
   assert.deepEqual(silent,{});
   choose('stereo');
   assert.equal(fields.distance.hidden,true);
+  assert.throws(()=>panel.preflight(),{message:tr('compat.missing')});
   await assert.rejects(panel.attach({}),{message:tr('gameAudio.permission')});
+  fields.rights.checked=true;
+  const data={};
+  await assert.rejects(panel.attach(data),{message:tr('compat.missing')});
+  assert.deepEqual(data,{});
 });
 
 test('Require an opted-in mix of the exact length, format and channel count',()=>{
