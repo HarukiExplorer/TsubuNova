@@ -39,7 +39,7 @@
 
 **命中效果** · 尝试水面、反射光束和融冰。应用后可编辑图层。含命中效果在内最多 24 层。
 
-**在游戏中试用技能** · 导出 Thunder Lance。在 Unreal 蓝图中运行 **Play Example**，在 Unity 选择 **Tools → TsubuNova → Create Skill Pool Prefab**，或在 Godot .NET 运行 `SkillArena.tscn`。每个池最多 8 发，按 `README.txt` 启用音效。
+**在游戏中试用技能** · 打开 **导出 → 检查游戏兼容性** 查看安装步骤。在 Unreal 蓝图中运行 **Play Example**，在 Unity 创建 **Skill Pool Prefab**，或在 Godot .NET 运行 `SkillArena.tscn`。每池最多 8 发。仅检查导出设置。
 
 <details>
 <summary>使用 Stable Audio 3 在本地生成音效的设置步骤 · Small SFX / Medium（v5.0.1）</summary>

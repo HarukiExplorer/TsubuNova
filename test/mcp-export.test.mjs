@@ -210,6 +210,8 @@ test('MCP can estimate a five-level export without writing files and clear only 
   const before=readdirSync(dir);
   const plan=await call('plan_export',{ids,engine:'godot',allLevels:true});
   assert.equal(plan.clips.length,5);
+  assert.equal(plan.compatibility.target,'Godot 4.8 .NET');
+  assert.equal(plan.compatibility.checks[0].code,'godot');
   assert.equal(plan.clips[0].level,'cinematic');
   assert.equal(plan.clips[4].level,'low');
   assert.deepEqual(readdirSync(dir),before);
@@ -220,6 +222,8 @@ test('MCP can estimate a five-level export without writing files and clear only 
   const args={ids:[rock.id],engine:'unity',pipeline:'urp'};
   const file=await call('export_unity',{ids:args.ids,pipeline:'urp'});
   const again=await call('plan_export',{...args,previousManifestId:file.manifestId,changesOnly:true});
+  assert.equal(again.compatibility.target,'Unity 6 · URP');
+  assert.ok(again.compatibility.checks.some(c=>c.code==='patch'));
   assert.equal(again.clips[0].cachedMeshes,1);
   assert.equal(again.clips[0].cachedVolume,true);
   assert.ok((await call('clear_export_cache')).bytesFreed>0);

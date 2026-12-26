@@ -282,6 +282,19 @@ dialog .hint,.privacy{color:#a7abb6;line-height:1.75;font-size:12px}
 #game-consent,#game-wav{grid-column:1/-1;line-height:1.55;color:#c9ccd6}
 #game-consent{color:#ffd1ae;cursor:pointer}
 #game-wav:empty,#export-issue:empty{display:none}
+#compat{margin:10px 0 12px;padding:10px 11px;border-radius:8px;background:#1e252e;border:1px solid #344352;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+#compat summary{cursor:pointer;color:#b9d9ff;font-weight:600}
+#compat label{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:10px 0}
+#compat select{min-width:0;max-width:100%;flex:1 1 158px;padding:6px;border-radius:6px;border:1px solid #465668;background:#272e39;color:#f6f6f8;font:inherit}
+#compat-status{font-weight:600}
+#compat-status.ready{color:#8de3c3}
+#compat-status.blocked,#compat-status.review,#compat-list .attention{color:#ffd1ae}
+#compat-list{list-style:disc;margin:6px 0;padding-inline-start:18px;color:#dee3ee}
+#compat-list li+li{margin-top:4px}
+#compat-list li::marker{color:#8abceb}
+#compat-list .info,#compat p{color:#b6c0cf}
+#compat p{margin:8px 0;font-size:11px}
+#compat #compat-go{width:100%;height:auto;padding:8px 10px;white-space:normal;line-height:1.4}
 #export-plan{font-size:12px;margin:8px 0 12px}
 #export-plan summary{cursor:pointer;color:#b8cbe1}
 #plan-content{line-height:1.65;font-variant-numeric:tabular-nums;margin-top:6px;color:#c3c7d0;overflow-wrap:anywhere}

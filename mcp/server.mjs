@@ -434,7 +434,8 @@ function buildServer() {
     });
   tool('plan_export','Estimate game export work',
     'Read-only. Check target, IDs and optional previous manifest before exporting. '+
-    'Reports clip order, largest per-clip particle and quad budgets, shader slots, OBJ files, cached meshes '+
+    'Includes an engine setup checklist for this package and flags for skill playback, volume, depth and refraction. '+
+    'No inspection of the host. Reports clip order, largest per-clip particle and quad budgets, shader slots, OBJ files, cached meshes '+
     'and smoke bakes, and raw voxel bytes before compression. Compressed size remains unknown. Writes no files.',
     object({...exportInput,engine:{type:'string',enum:['unreal','unity','godot']},
       pipeline:{type:'string',enum:['builtin','urp','hdrp']}},['ids','engine']),

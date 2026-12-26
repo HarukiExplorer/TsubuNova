@@ -39,7 +39,7 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 
 **충돌** · 수면, 반사 광선, 녹는 얼음을 골라 보세요. 적용하면 레이어를 편집할 수 있습니다. 충돌 효과를 포함해 최대 24개입니다.
 
-**게임에서 스킬 테스트** · Thunder Lance를 내보낸 후 Unreal 블루프린트에서 **Play Example**, Unity에서 **Tools → TsubuNova → Create Skill Pool Prefab**, Godot .NET에서 `SkillArena.tscn`을 실행하세요. 풀마다 최대 8발을 지원합니다. 효과음 설정은 `README.txt`를 참조하세요.
+**게임에서 스킬 테스트** · **내보내기 → 게임 호환성 확인**에서 설정 단계를 보세요. Unreal 블루프린트에서 **Play Example**을 호출하거나 Unity에서 **Skill Pool Prefab**을 만들거나 Godot .NET에서 `SkillArena.tscn`을 실행하세요. 풀마다 최대 8발입니다. 내보내기 설정만 확인합니다.
 
 <details>
 <summary>Stable Audio 3로 로컬에서 효과음 만들기 · Small SFX / Medium 설정 방법 (v5.0.1)</summary>
