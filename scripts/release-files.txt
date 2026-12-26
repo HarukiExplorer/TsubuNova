@@ -102,6 +102,7 @@ lib/quality.mjs
 lib/sample-plan.mjs
 lib/settings.mjs
 lib/sfx.mjs
+lib/skill-kit.mjs
 lib/stable-runner.mjs
 lib/stable_audio.py
 lib/unity.mjs
@@ -228,6 +229,7 @@ test/sample-plan.test.mjs
 test/sfx.test.mjs
 test/shader.test.mjs
 test/shot-record.test.mjs
+test/skill-kit.test.mjs
 test/skill.test.mjs
 test/sound-events.test.mjs
 test/sound.test.mjs
@@ -262,9 +264,12 @@ unity/TsubuNovaSrp.shader.in
 unreal/INSTALL.txt
 unreal/TsubuNova/Source/TsubuNova/Private/TsubuNovaEffectActor.cpp
 unreal/TsubuNova/Source/TsubuNova/Private/TsubuNovaLive.h.in
+unreal/TsubuNova/Source/TsubuNova/Private/TsubuNovaSkillAudio.h
+unreal/TsubuNova/Source/TsubuNova/Private/TsubuNovaSkillPool.cpp
 unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaBake.h
 unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaCore.h
 unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaEffectActor.h
+unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaSkillPool.h
 unreal/TsubuNova/Source/TsubuNova/Public/TsubuNovaSpatial.h
 unreal/TsubuNova/Source/TsubuNova/TsubuNova.Build.cs
 unreal/TsubuNova/Source/TsubuNovaEditor/Private/TsubuNovaEditor.cpp

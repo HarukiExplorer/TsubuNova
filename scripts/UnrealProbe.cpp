@@ -3,6 +3,7 @@
 #include "Containers/Ticker.h"
 #include "TsubuNovaEffectActor.h"
 #include "TsubuNovaCore.h"
+#include "TsubuNovaSkillPool.h"
 #include "ProceduralMeshComponent.h"
 #include "AssetCompilingManager.h"
 #include "Camera/PlayerCameraManager.h"
@@ -17,11 +18,47 @@
 
 namespace
 {
+bool CheckSkillPool(UWorld* World)
+{
+    auto* Pool = World->SpawnActor<ATsubuNovaSkillPool>();
+    if (!Pool) return false;
+    const FVector Start = FVector::ZeroVector, Aim(230.f,15.f,45.f);
+    Pool->Capacity = 1;
+    Pool->bEnableSound = true;
+    if (Pool->BeginShot(TEXT("not-a-skill"),Start,Aim)) return false;
+    const int64 First = Pool->BeginShot(TEXT("thunder-lance"),Start,Aim);
+    if (!First || !Pool->HasShotAudio(First) || Pool->GetActiveShots()!=1 ||
+        Pool->BeginShot(FString(),Start,Aim) || Pool->ResolveShot(First,ETsubuNovaContact::Hit,Aim))
+        return false;
+    if (!FMath::IsNearlyEqual(Pool->GetFlightSeconds(First),.34f)) return false;
+    Pool->Tick(.7f);
+    if (!Pool->AimShot(First,Aim*2.) || !Pool->ReleaseShot(First) ||
+        Pool->AimShot(First,Aim) || !Pool->HasShotAudio(First)) return false;
+    Pool->Tick(.5f);
+    if (Pool->HasShotAudio(First) || !Pool->ResolveShot(First,ETsubuNovaContact::Guard,Aim) ||
+        !Pool->HasShotAudio(First) || Pool->InterruptShot(First)) return false;
+    Pool->Tick(2.f);
+    if (Pool->GetActiveShots()!=0 || Pool->HasShotAudio(First)) return false;
+    const int64 Second = Pool->BeginShot(FString(),Start,Aim);
+    if (!Second || First==Second || Pool->StopShot(First) || !Pool->InterruptShot(Second) ||
+        !Pool->StopShot(Second)) return false;
+    Pool->bEnableSound = false;
+    const int64 Third = Pool->PlayExample(Start,Aim,ETsubuNovaContact::Ground);
+    if (!Third || Pool->HasShotAudio(Third)) return false;
+    Pool->Tick(1.2f);
+    Pool->Tick(.4f);
+    Pool->Tick(2.f);
+    if (Pool->GetActiveShots()!=0) return false;
+    Pool->Destroy();
+    UE_LOG(LogTemp, Display, TEXT("TSUBUNOVA_POOL_OK"));
+    return true;
+}
+
 void CheckFrame(UWorld* World)
 {
     if (!World || !World->IsGameWorld()) return;
     APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(World, 0);
-    if (!Camera) return;
+    if (!Camera || !CheckSkillPool(World)) return;
     ATsubuNovaEffectActor* Fx = World->SpawnActor<ATsubuNovaEffectActor>();
     if (!Fx || !Fx->EffectMaterial) return;
     FAssetCompilingManager::Get().FinishAllCompilation();

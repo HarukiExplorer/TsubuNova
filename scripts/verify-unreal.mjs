@@ -48,9 +48,10 @@ if(process.argv.includes('--cook')) writeFileSync(join(dir,'Config/DefaultGame.i
   '[/Script/UnrealEd.ProjectPackagingSettings]\n+DirectoriesToAlwaysCook=(Path="/Game/TsubuNova")\n');
 function materialize(folder) {
   for(const [name,body] of files) {
-    if(!name.startsWith('TsubuNova/')) continue;
-    if(!/^TsubuNova\/[a-zA-Z0-9_.\/-]+$/.test(name)||name.includes('..')) throw Error('Invalid export path.');
-    const target=join(folder,'Plugins',name);
+    const path=/^Audio\/Clip[0-9]+\.wav$/.test(name)?'TsubuNova/'+name:name;
+    if(!path.startsWith('TsubuNova/')) continue;
+    if(!/^TsubuNova\/[a-zA-Z0-9_.\/-]+$/.test(path)||path.includes('..')) throw Error('Invalid export path.');
+    const target=join(folder,'Plugins',path);
     mkdirSync(dirname(target),{recursive:true});
     writeFileSync(target,body);
   }
@@ -97,14 +98,14 @@ if(render) {
     '-Culture=en','-Seconds=60','-RenderOffscreen','-AbsLog='+log,'-ExecCmds=TsubuNova.Probe'],log,900000);
   const frames=[...text.matchAll(/TSUBUNOVA_FRAME (\d+) vertices (\d+) lit (\d+) cyan (\d+)/g)];
   if(/Fatal error:|Failed to compile|Ensure condition failed|Log(?:Windows|ShaderCompilers|Material|Temp): Error:/.test(text)||
-     frames.length!==clips.length||!text.includes('TSUBUNOVA_SKILL_OK')||!text.includes('TSUBUNOVA_FRAMES_DONE')) throw Error('Render failed. Check '+log);
+     frames.length!==clips.length||!text.includes('TSUBUNOVA_SKILL_OK')||!text.includes('TSUBUNOVA_POOL_OK')||!text.includes('TSUBUNOVA_FRAMES_DONE')) throw Error('Render failed. Check '+log);
   for(const [i,match] of frames.entries()) {
     const [,index,vertices,lit,cyan]=match.map(Number);
     if(index!==i||vertices<4||lit<256||lit>=448*448*.95||i===1&&cyan>16||
         !existsSync(join(dir,'Clip'+i+'.png'))) throw Error('Unexpected output for '+clips[i].name+'. Check '+log);
     console.log(clips[i].name,vertices,'vertices,',lit,'visible pixels,',cyan,'blue pixels');
   }
-  console.log('Verified D3D12 frames, moving blade sockets, skill signals and Cast controls in',dir);
+  console.log('Verified D3D12 frames, moving blade sockets, skill signals, pooled voices and Cast controls in',dir);
 }
 
 // Emulate a game that spawns the actor without a placed reference. Use
@@ -154,9 +155,14 @@ public class NovaClient : ModuleRules {
 `);
   writeFileSync(join(module,'NovaClient.cpp'),`#include "CoreMinimal.h"
 #include "TsubuNovaEffectActor.h"
+#include "TsubuNovaSkillPool.h"
 #include "Modules/ModuleManager.h"
 IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, NovaClient, "NovaClient");
 static_assert(!WITH_EDITOR, "Expected a shipping game");
+void TestPool(ATsubuNovaSkillPool& Pool)
+{
+    Pool.PlayExample(FVector::ZeroVector, FVector(240,0,0), ETsubuNovaContact::Guard);
+}
 void PlayDemo(ATsubuNovaEffectActor& Actor)
 {
     Actor.SetRadius(1.5f);
@@ -172,11 +178,15 @@ void PlayDemo(ATsubuNovaEffectActor& Actor)
     '-NoUBTMakefiles','-NoUBA','-NoXGE','-MaxParallelActions=4'],log,900000);
   const base=join(folder,'Binaries/Win64/NovaClient-Win64-Shipping');
   const receipt=JSON.parse(readFileSync(base+'.target','utf8'));
-  if(!existsSync(base+'.exe')||receipt.Configuration!=='Shipping'||receipt.TargetType!=='Game'||
+  const tracks=receipt.RuntimeDependencies.filter(row=>row.Type==='UFS'&&
+    row.Path.replaceAll('\\','/').includes('/TsubuNova/Audio/'));
+  if(tracks.length!==1||!existsSync(base+'.exe')||receipt.Configuration!=='Shipping'||receipt.TargetType!=='Game'||
+     !receipt.RuntimeDependencies.some(row=>row.Type==='UFS'&&
+       row.Path.replaceAll('\\','/').endsWith('/TsubuNova/Audio/Clip6.wav'))||
      !receipt.RuntimeDependencies.some(row=>row.Type==='UFS'&&
        row.Path.replaceAll('\\','/').endsWith('/TsubuNova/Bakes/Volume1.bytes')))
-    throw Error('Expected a Shipping game with a smoke dependency. Check '+log);
-  console.log('Verified the Win64 Shipping executable and volume entry in its build receipt.');
+    throw Error('Expected a Shipping game with volume and skill audio dependencies. Check '+log);
+  console.log('Verified the Win64 Shipping executable and volume and skill audio entries in its build receipt.');
 }
 
 if(process.argv.includes('--shipping')) shipping();
