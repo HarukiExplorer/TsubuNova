@@ -74,7 +74,15 @@ For local generation, **Takes per run** can use the free slots in the four-take 
 
 The total duration of one local run cannot exceed 30 seconds. A four-take request allows up to 7.5 seconds per take. The five-minute timeout applies to the whole run. Cancelling or receiving an incomplete response discards the pending group and leaves earlier takes alone. Cloud generation continues to produce one take per request.
 
-The editor keeps the original WAV, generator settings and prompt in memory. Reloading the page clears them. Save the source first and follow [Bring a recording](#bring-a-recording) to relink it. Project files contain the same playback settings and fingerprint as other linked WAVs. Audio must be imported into your game separately.
+**Short local takes.** For requests shorter than three seconds, the local bridge generates three seconds of source audio to avoid unstable short decodes, finds the attack, then cuts to the requested frame count. It fades the edges, applies one gain to both channels with at most 8× make-up and leaves peak headroom. A non-finite, silent or heavily overloaded decode is rejected. Try a different seed or description. The 30-second limit applies to the combined output. A seed can give different results than earlier versions. This processing does not apply to cloud calls or imported recordings.
+
+**Preview with VFX** plays a temporary mix through the corresponding skill route, or from just before the layer on an ordinary timeline. It leaves the mix and linked audio alone. A missing recording in the rest of the mix must be relinked first.
+
+**Generate a set for this skill** is a local Stable Audio option on a bound skill. Select Hit, Guard or Ground. Edit the English directions for the charge, release, contact and tail. The editor selects up to four distinct enabled layers, skipping locked or linked layers. A short region or a shared event can have fewer stages. Each stage gets 0.5–6 seconds with consecutive seeds. The five-minute timeout covers the entire set. Use **Preview with VFX**, then **Use set in mix** to link the whole set to the draft and compare it with the original. **Apply** commits the draft. Changing an event description or contact, generating another set or closing the panel discards the staged set. Copy individual sounds to Takes first to save a WAV or favorite.
+
+**Favorite sounds** stores only the selected WAV and its prompt, generator and settings in this browser profile, under this editor address. The limit is 24 items and 64 MiB, separate from linked recordings. Anyone using that profile can see them. Use **Add to Takes** after a reload, then preview, reuse or link explicitly. Deleting a favorite leaves any copies already linked in this tab alone. A different port or browser has its own list. Clearing site data removes the list. Keep backups.
+
+By default the editor keeps generated takes in memory. Reloading the page clears those temporary takes. Save the source first and follow [Bring a recording](#bring-a-recording) to relink it. Project files contain the same playback settings and fingerprint as other linked WAVs. Audio must be imported into your game separately.
 
 <a id="set-up-stable-audio-3-small-sfx"></a>
 

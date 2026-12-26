@@ -21,7 +21,7 @@ const requestLanguage=new AsyncLocalStorage();
 useLanguageResolver(()=>requestLanguage.getStore());
 const assets=new Set(editorAssets);
 const postRoutes=new Set([
-  '/api/sfx/status','/api/sfx/settings','/api/sfx/clear','/api/sfx/diagnose','/api/sfx/unload',
+  '/api/sfx/status','/api/sfx/settings','/api/sfx/clear','/api/sfx/events','/api/sfx/diagnose','/api/sfx/unload',
   '/api/sfx/check','/api/sfx/generate',
   '/api/export','/api/export-with-audio','/api/export-cache','/api/update-export',
   '/api/generate','/api/check-angles','/api/detail-levels','/api/inspect','/api/refine','/api/mcp',

@@ -32,6 +32,7 @@ demo/check-panels.mjs
 demo/check-playtest.mjs
 demo/check-quality.mjs
 demo/check-sound.mjs
+demo/check-studio.mjs
 demo/check-timeline.mjs
 demo/check-update.mjs
 demo/demo.css
@@ -227,8 +228,10 @@ test/sfx.test.mjs
 test/shader.test.mjs
 test/shot-record.test.mjs
 test/skill.test.mjs
+test/sound-events.test.mjs
 test/sound.test.mjs
 test/spatial.test.mjs
+test/stable_audio_test.py
 test/studio.test.mjs
 test/surface-lod.test.mjs
 test/surface-marks.test.mjs

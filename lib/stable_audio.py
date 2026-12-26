@@ -75,11 +75,11 @@ def diagnose(model_id):
     return json.dumps(info).encode("ascii")
 
 
-def medium_audio(model, prompt, seconds, seed):
+def decode_audio(model, prompt, seconds, seed, medium):
     import torch
 
     # Medium is a general-purpose model. Use the official sound-effect tag once.
-    if not prompt.casefold().startswith("tracktype:"):
+    if medium and not prompt.casefold().startswith("tracktype:"):
         prompt = "TrackType: SFX, " + prompt
     # Decode before the SDK clamps peaks. A single gain on both channels
     # preserves the shape and stereo placement of sharp impacts.
@@ -89,26 +89,53 @@ def medium_audio(model, prompt, seconds, seed):
         return decoder.decode(latents.to(next(decoder.parameters()).dtype), chunked=None)
 
 
-def render(model, request, np):
-    seconds = request["seconds"]
-    medium = request.get("model") == "medium"
-    if medium:
-        audio = medium_audio(model, request["prompt"], seconds, request["seed"])
-    else:
-        audio = model.generate(prompt=request["prompt"], duration=seconds, seed=request["seed"])
-    rate = int(model.model.sample_rate)
-    frames = int(seconds * rate)
-    if not 8000 <= rate <= 96000 or audio.ndim != 3 or audio.shape[0] != 1:
+def shape_take(data, frames, rate, np):
+    # On short conditioned durations some seeds decode to a wall of
+    # full-scale noise. Check the unclamped output, before any level change.
+    if not np.isfinite(data).all() or np.mean(np.abs(data) >= 1.0) > 0.15:
         raise ValueError()
-    channels = audio.shape[1]
-    if channels not in (1, 2) or audio.shape[2] < frames:
-        raise ValueError()
-    data = audio[0, :, :frames].detach().cpu().float().numpy().T
+    excerpt = len(data) > frames
+    if excerpt:
+        # Keep both channels aligned. Find the first meaningful attack, with
+        # 10 ms of lead-in, and taper the cut rather than truncating a tail.
+        hop = max(1, rate // 200)
+        power = np.mean(np.square(data, dtype=np.float64), axis=1)
+        levels = np.add.reduceat(power, np.arange(0, len(data), hop)) / hop
+        hit = int(np.argmax(levels >= levels.max() * 0.014))
+        start = min(len(data) - frames, max(0, (hit - 2) * hop))
+        data = data[start:start + frames].copy()
+        attack = min(frames // 8, max(2, rate // 500))
+        tail = min(frames // 6, max(2, rate // 20))
+        data[:attack] *= np.linspace(0, 1, attack)[:, None]
+        data[-tail:] *= np.linspace(1, 0, tail)[:, None]
     peak = np.max(np.abs(data))
     if not np.isfinite(peak) or peak < 1e-6:
         raise ValueError()
-    if medium and peak > 0.98:
+    if excerpt:
+        # Keep a very short transient audible next to a sustained charge.
+        # Limit make-up gain and use the same coefficient on both channels.
+        rms = np.sqrt(np.mean(np.square(data, dtype=np.float64)))
+        data = data * min(8.0, 0.78 / peak, 0.068 / rms)
+    elif peak > 0.98:
         data = data * (0.98 / peak)
+    return data
+
+
+def render(model, request, np):
+    seconds = request["seconds"]
+    medium = request.get("model") == "medium"
+    duration = max(3.0, seconds)
+    audio = decode_audio(model, request["prompt"], duration, request["seed"], medium)
+    rate = int(model.model.sample_rate)
+    frames = int(seconds * rate)
+    generated = int(duration * rate)
+    if not 8000 <= rate <= 96000 or audio.ndim != 3 or audio.shape[0] != 1:
+        raise ValueError()
+    channels = audio.shape[1]
+    if channels not in (1, 2) or audio.shape[2] < generated:
+        raise ValueError()
+    data = audio[0, :, :generated].detach().cpu().float().numpy().T
+    data = shape_take(data, frames, rate, np)
     # Pack signed PCM from the low three bytes of each little-endian word.
     words = np.rint(np.clip(data, -1, 1) * 8388607).astype("<i4", order="C")
     pcm = words.view("u1").reshape(-1, 4)[:, :3].tobytes()
@@ -124,6 +151,19 @@ def render(model, request, np):
 def respond(model, request, np):
     if request.get("check"):
         return 0, b"ready"
+    if "events" in request:
+        events = request["events"]
+        if not 1 <= len(events) <= 4 or sum(e["seconds"] for e in events) > 30:
+            return 23, None
+        waves = []
+        for event in events:
+            job = dict(model=request["model"], seed=event["seed"],
+                       seconds=event["seconds"], prompt=event["prompt"])
+            code, wave_bytes = respond(model, job, np)
+            if code:
+                return code, None
+            waves.append(wave_bytes)
+        return 0, b"".join(waves)
     count = request.get("count", 1)
     if type(count) is not int or not 1 <= count <= 4 or not 0.5 <= request["seconds"] <= 30 / count:
         return 23, None
