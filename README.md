@@ -39,7 +39,7 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Impact** · Try **Water → Reflected beam → Melting ice**. Apply to keep editable layers. The 24-layer limit also applies to impacts.
 
-**Unreal Engine 5.8** · Export a skill, place **TsubuNova Skill Pool**, then call **Play Example** in Blueprint. Enable sound after copying the Audio folder. Up to eight shots per pool.
+**Try a skill in your game** · Export Thunder Lance. Run **Play Example** in an Unreal Blueprint, **Tools → TsubuNova → Create Skill Pool Prefab** in Unity or `SkillArena.tscn` in Godot .NET. Each pool supports eight shots. Follow `README.txt` to enable sound.
 
 <details>
 <summary>Generate sound effects locally with Stable Audio 3 · Small SFX or Medium (v5.0.1)</summary>

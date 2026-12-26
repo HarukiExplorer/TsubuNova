@@ -193,6 +193,8 @@
 
 **在游戏中复用特效** · 重新导出后，调用 `SetTargetLocation` 指定世界坐标，再用 `SetRadius(1.5f)` 和 `Play()` 以 1.5 倍大小播放。请保留投射效果前五层的顺序、路径和关联。碰撞由游戏处理。[Unreal](../unreal/INSTALL.txt) · [Unity](../unity/INSTALL.txt) · [Godot](../godot/INSTALL.txt)
 
+**预制体和 GDScript 示例** · 导出技能。在 Unity 6 导入 `Assets/TsubuNova`，选择 **Tools → TsubuNova → Create Skill Pool Prefab**，把预制体拖到主摄像机前。在 Godot 4.8 .NET 构建项目，打开 `SkillArena.tscn` 后按 F6。按 1、2、3 选择命中、防御或地面，按住空格蓄力后松开。GDScript 示例调用 C# 运行时。两者默认静音，依照 ZIP 的 `README.txt` 安装 48 kHz PCM WAV。世界坐标以米为单位。将发射时的 ID 传给 `ResolveShot`，避免迟到的碰撞事件影响复用后的对象。
+
 **蓝图示例** · 导出 Thunder Lance 并按 ZIP 中的 README 安装插件。将 **TsubuNova Skill Pool** 放入关卡，从 BeginPlay 调用 **Play Example**，传入镜头可见的两个世界坐标（厘米）。若导出了音效，构建前复制 `Audio` 到 `Plugins/TsubuNova/Audio` 并在池中启用音效。用 **Begin Shot** 返回的编号调用 **Release Shot**，游戏确认碰撞后再调用 **Resolve Shot**。编号 0 表示无效或池已满。每池最多 8 发。
 
 **保持游戏中的引用** · 在“播放与相机设置”中将游戏特效 ID 设为 `ice_hit`，导出后即可从 Unreal、Unity 或 Godot 调用 `SelectEffect`。编辑后在“导出”中选择上次的 `TsubuNova.manifest.json` [仅下载改动](authoring.md#update-an-existing-game-export)。补丁只能用于同一引擎、渲染管线和对应版本。

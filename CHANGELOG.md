@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Try a Unity 6 prefab or a Godot 4.8 .NET GDScript scene. Both use pooled shots, per-contact WAVs and the same C# playback rules.
+
 - Drive playable skills from an Unreal 5.8 Blueprint or C++ pool with optional per-cue WAVs, bounded concurrency and explicit hit, guard and ground outcomes.
 
 - Aim surface responses, chain lightning, reflected beams, split projectiles and aftermath layers. Add optional shake, flash and hit stop to replays and movies.
