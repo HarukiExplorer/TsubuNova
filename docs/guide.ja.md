@@ -22,6 +22,8 @@
 
 **[雷槍を試し撃ち](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**。10種類から技を選び、画面を長押しして狙い、離すと発射します。**ガード**や**地面**も試せます。**この技を編集**でレイヤーと割り当てを引き継げます。SEは初期状態で消音です。
 
+通常の技10種に加え、**着弾作例**から10点を試せます。[氷鏡](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) や [雷火炉](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace) を選び、**作例を再生**で照準とカメラの動きを再現できます。直前のリプレイは置き換わるので、必要なら先に保存してください。**着弾**で材質や揺れ、ヒット停止を調整し、**この技を編集**でレイヤーを引き継げます。Parts版では `impacts/` の作品を開き、**一発リプレイ → 記録を開く** で同名の `.tsubunova.replay.json` を読み込みます。
+
 **命中・ガード・地面**のいずれかを選び、**着弾**を開きます。試射画面で接触位置を狙い、法線（XYZ、上が +Z）を指定。金属・土・水面に連鎖雷、反射ビーム、3方向への分裂や残留効果を組み合わせて**着弾を試す**を押します。サンプルは1区間を置き換え、現在の作品はコピーに追加します。**元に戻す**で試射前に戻ります。0.35秒以上の区間と2〜6層の空きが必要です。層数の多いサンプルでは、命中時の無音の装飾を省くか選択できます。振動・発光・ヒット停止は初期状態でオフ。試射・リプレイ・動画に反映されます。
 
 発射後に **一発リプレイ** を開き、一時停止、1/60秒送り、視点の回転ができます。技を編集したら **記録時の技と比較** で元の技に切り替えられます。保存した操作記録は別の技でも開けます。動画のSEは任意で、スロー再生では音程も下がります。作品とリンクした録音は別途保存してください。
@@ -31,6 +33,11 @@
 **Space** を長押しし、離すと発射します。発射前に **1・2・3** で命中・ガード・地面を選択。**Esc** で中断します。右ドラッグか回転ボタンを有効にしてドラッグすると、背後から見られます。**自動発射**で最大まで溜めて1回再生します。
 
 ガードの再生区間を `ground` に変えて撃ち比べてみましょう。溜め時間・発光・大きさ・SE音量を調整できます。閉じると試した変更を破棄し、適用後も1回で元に戻せます。自作の技は **トラック → ゲームイベント** で溜め用のループ区間と単発区間を1つ以上追加します。照準を動かすには連動した投射演出が必要です。
+
+![着弾作例](../web/impacts.png)
+
+[雷火炉](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace) · [氷鏡](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) · [火扇](https://tsubunova-demo.h72067341.workers.dev/#play-cinder-fan) · [返し刃](https://tsubunova-demo.h72067341.workers.dev/#play-blade-parry) · [雷の水庭](https://tsubunova-demo.h72067341.workers.dev/#play-storm-pool)<br>
+[晶裂](https://tsubunova-demo.h72067341.workers.dev/#play-prism-burst) · [翡翠の泉](https://tsubunova-demo.h72067341.workers.dev/#play-jade-spring) · [熔岩断層](https://tsubunova-demo.h72067341.workers.dev/#play-magma-fault) · [反響壁](https://tsubunova-demo.h72067341.workers.dev/#play-echo-deflect) · [裂界嵐](https://tsubunova-demo.h72067341.workers.dev/#play-rift-storm)
 
 ![10種類の技を試し撃ち](../web/skills.png)
 

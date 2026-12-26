@@ -22,6 +22,8 @@
 
 **[试射雷霆之枪](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**，也可以任选十种技能之一。长按画面瞄准，松开发射。切换格挡或地面，选择**编辑此技能**即可保留图层和事件绑定。音效默认静音。
 
+除十种基础技能外，**命中示例**还提供十个新示例。打开[冰镜](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror)或[雷火炉](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace)并选择**播放示范**，即可还原瞄准与镜头运动。此操作会替换上次回放，如需保留请先保存。用**命中效果**调整材质、震动和打击停顿，通过**编辑此技能**保留图层。使用 Parts 压缩包时，先打开 `impacts/` 下的作品，再通过**单次回放 → 打开回放**载入同名的 `.tsubunova.replay.json` 文件。
+
 选择命中、格挡或地面，再打开**命中效果**。在画面中瞄准，设置法线（XYZ，+Z 向上）。为金属、泥土或水面加上连锁闪电、反射光束、三束分裂和残留效果。**预览效果**仅替换示例的一个事件，或将图层追加到当前技能的副本。点**还原**可撤销。区间至少需 0.35 秒和 2–6 个空余图层。复杂示例可选择省略无声的命中装饰。镜头震动、闪光和停顿默认关闭，只用于试玩、回放和视频。
 
 发射后打开**单次回放**，可暂停、以 1/60 秒步进或旋转视角。编辑后用**对比原技能**切换回录制时的技能。保存的操作记录可用于其他技能。视频可带音效，慢放时音高也会降低。请另存项目和关联录音。
@@ -31,6 +33,11 @@
 长按**空格键**蓄力，松开发射。发射前用 **1、2、3** 选择命中、格挡或地面。**Esc** 可中断。右键拖动，或打开旋转按钮后拖动，从背后观察。**自动演示**会以满蓄力播放一次。
 
 将格挡绑定到 `ground` 后比较两次发射。可调节蓄力时间、亮度、大小和音效音量。关闭面板可放弃更改，应用后也可一步撤销。在**轨道 → 游戏事件**中添加一个循环蓄力区间和至少一个单次区间，即可测试自己的项目。只有关联了投射特效才能移动目标。
+
+![命中示例](../web/impacts.png)
+
+[雷火炉](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace) · [冰镜](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) · [烬火扇](https://tsubunova-demo.h72067341.workers.dev/#play-cinder-fan) · [回锋](https://tsubunova-demo.h72067341.workers.dev/#play-blade-parry) · [雷池](https://tsubunova-demo.h72067341.workers.dev/#play-storm-pool)<br>
+[棱光迸裂](https://tsubunova-demo.h72067341.workers.dev/#play-prism-burst) · [翡翠泉](https://tsubunova-demo.h72067341.workers.dev/#play-jade-spring) · [熔岩断层](https://tsubunova-demo.h72067341.workers.dev/#play-magma-fault) · [回声壁](https://tsubunova-demo.h72067341.workers.dev/#play-echo-deflect) · [裂隙风暴](https://tsubunova-demo.h72067341.workers.dev/#play-rift-storm)
 
 ![试玩全部十种技能](../web/skills.png)
 

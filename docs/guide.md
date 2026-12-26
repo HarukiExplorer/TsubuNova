@@ -22,6 +22,8 @@ For the full technical reference, see [Authoring in TsubuNova](authoring.md).
 
 **[Fire Thunder Lance](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** or pick one of ten skills. Hold on the stage, aim and release. Try **Guard** and **Ground**, then select **Edit this skill** to keep the layers and event bindings. SE starts muted.
 
+**Impacts** adds ten new examples to the ten base skills. Open [Frost Mirror](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) or [Arc Furnace](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace). **Play replay** loads the aim and moving camera, replacing your last shot. Save it first if you want to keep it. Use **Impact** to change the response or adjust shake and hit stop. **Edit this skill** keeps the layers. In the Parts ZIP, open a project in `impacts/`, then load the matching `.tsubunova.replay.json` under **Shot replay → Open replay**. The two files are separate.
+
 Choose **Hit**, **Guard** or **Ground** and open **Impact**. Aim on the stage, set the contact normal (XYZ, +Z up) and try Metal, Soil or Water. Add chain lightning, a reflected beam or a three-way split and a lingering effect. **Preview impact** rebuilds one sample event or appends layers to a copy of your current skill. **Restore** undoes the preview. A contact needs 0.35 s and 2–6 free layers. Dense samples may ask to omit silent Hit details. Camera shake, flash and hit stop start off and travel with replay files and clips only.
 
 After firing, open **Shot replay**. Pause, step by 1/60 s or orbit the recorded view. Select **Compare with original** after an edit to switch to the captured skill. **Save replay** keeps the input only. Open it on another skill to try the same shot. Export with optional SE. Slow playback lowers pitch. Save the project and linked recordings separately.
@@ -31,6 +33,11 @@ The line below the controls totals the full charge, flight and selected response
 **Space** holds a charge. Release it to fire. **1**, **2** and **3** choose the contact before firing. Cancel with **Esc**. To see the shot from behind, drag with the right button or turn on the orbit control and drag. **Demo shot** plays once at full charge.
 
 Try routing **Guard** to `ground` and compare two shots. Adjust the charge time, intensity, size and SE volume. Close to discard the session. Applying is one undo. For your own project, add a looping cue for charging and one or more single-play cues under **Tracks → Game events**. Aim is fixed unless the project has a linked Cast.
+
+![Impacts](../web/impacts.png)
+
+[Arc Furnace](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace) · [Frost Mirror](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) · [Cinder Fan](https://tsubunova-demo.h72067341.workers.dev/#play-cinder-fan) · [Blade Parry](https://tsubunova-demo.h72067341.workers.dev/#play-blade-parry) · [Storm Pool](https://tsubunova-demo.h72067341.workers.dev/#play-storm-pool)<br>
+[Prism Burst](https://tsubunova-demo.h72067341.workers.dev/#play-prism-burst) · [Jade Spring](https://tsubunova-demo.h72067341.workers.dev/#play-jade-spring) · [Magma Fault](https://tsubunova-demo.h72067341.workers.dev/#play-magma-fault) · [Echo Guard](https://tsubunova-demo.h72067341.workers.dev/#play-echo-deflect) · [Rift Storm](https://tsubunova-demo.h72067341.workers.dev/#play-rift-storm)
 
 ![Try all ten skills](../web/skills.png)
 

@@ -22,6 +22,8 @@
 
 **[뇌창을 발사해 보세요](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)**. 스킬 10개 중 하나를 선택하고 화면을 길게 눌러 조준한 뒤 놓으세요. 방어와 지면 충돌을 시험하고 **스킬 편집**으로 레이어와 이벤트 연결을 가져올 수 있습니다. 효과음은 기본 음소거입니다.
 
+기본 스킬 10종에 더해 **충돌 예제** 10종을 사용할 수 있습니다. [얼음 거울](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) 또는 [뇌화로](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace)를 열고 **예제 재생**으로 조준과 카메라 움직임을 확인하세요. 직전 리플레이를 덮어쓰므로 필요한 기록은 먼저 저장하세요. **충돌**에서 재질, 흔들림, 타격 정지를 조절하고 **스킬 편집**으로 레이어를 가져오세요. Parts ZIP의 `impacts/`에서 프로젝트를 연 뒤 **발사 리플레이 → 기록 열기**에서 같은 이름의 `.tsubunova.replay.json`을 불러오세요.
+
 명중, 방어, 지면을 고르고 **충돌**을 여세요. 화면에서 조준하고 법선(XYZ, 위쪽은 +Z)을 지정하세요. 금속, 흙, 수면에 연쇄 번개, 반사 광선 또는 세 갈래 분열과 잔류 효과를 더합니다. **충돌 미리 보기**는 샘플 이벤트 하나를 교체하거나 현재 스킬 사본에 레이어를 추가합니다. **복원**으로 되돌릴 수 있습니다. 구간은 0.35초 이상, 여유 레이어는 2–6개가 필요합니다. 복잡한 샘플의 무음 명중 장식은 선택해서 생략합니다. 카메라 흔들림, 섬광, 타격 정지는 기본으로 꺼져 있고 테스트, 리플레이와 영상에만 반영됩니다.
 
 발사 후 **발사 리플레이**에서 일시 정지, 1/60초 이동, 시점 회전을 해 보세요. 편집 후 **원본과 비교**로 기록 시점의 스킬을 확인합니다. 입력 기록을 다른 스킬에서 열 수 있습니다. 동영상에 효과음을 넣을 수 있으며 느리게 재생하면 음높이가 내려갑니다. 프로젝트와 연결된 녹음은 따로 저장하세요.
@@ -31,6 +33,11 @@
 **스페이스바**를 길게 눌렀다 놓으면 발사합니다. 발사 전 **1, 2, 3**으로 명중, 방어, 지면을 선택하세요. **Esc**로 중단합니다. 마우스 오른쪽 버튼으로 드래그하거나 회전 버튼을 켜고 드래그하면 뒤에서도 볼 수 있습니다. **자동 발사**로 완전히 충전한 뒤 한 번 재생합니다.
 
 방어를 `ground`에 연결해 두 번 발사해 비교하세요. 충전 시간, 밝기, 크기, 효과음 볼륨을 조정할 수 있습니다. 창을 닫으면 변경 사항이 사라지며 적용 후에는 한 번에 취소할 수 있습니다. 내 작품에는 **트랙 → 게임 이벤트**에서 충전용 반복 구간 한 개와 단발 구간 한 개 이상을 추가하세요. 조준점을 움직이려면 투사체가 연결되어야 합니다.
+
+![충돌 예제](../web/impacts.png)
+
+[뇌화로](https://tsubunova-demo.h72067341.workers.dev/#play-arc-furnace) · [얼음 거울](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) · [잿불 부채](https://tsubunova-demo.h72067341.workers.dev/#play-cinder-fan) · [칼날 반격](https://tsubunova-demo.h72067341.workers.dev/#play-blade-parry) · [폭풍 연못](https://tsubunova-demo.h72067341.workers.dev/#play-storm-pool)<br>
+[프리즘 폭발](https://tsubunova-demo.h72067341.workers.dev/#play-prism-burst) · [비취 샘](https://tsubunova-demo.h72067341.workers.dev/#play-jade-spring) · [용암 단층](https://tsubunova-demo.h72067341.workers.dev/#play-magma-fault) · [메아리 방벽](https://tsubunova-demo.h72067341.workers.dev/#play-echo-deflect) · [균열 폭풍](https://tsubunova-demo.h72067341.workers.dev/#play-rift-storm)
 
 ![스킬 10종 체험하기](../web/skills.png)
 
