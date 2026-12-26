@@ -45,6 +45,20 @@ self.onmessage=async({data:{key,type,project,options}})=>{
     bank??=load().catch(error=>{bank=undefined;throw error;});
     const sources=await bank;
     if(type==='ready') return self.postMessage({key});
+    if(!import.meta.webDemo&&type==='audition') {
+      const temp=clipRack();
+      const linked=await temp.linkAll(options.audio);
+      const replacements=new Set();
+      for(const [i,item] of linked.entries()) {
+        const target=options.indices[i];
+        if(!Number.isInteger(target)||!project.layers[target]) throw Error('sound.error');
+        project.layers[target].sfx.sample=item.id;
+        replacements.add(item.id);
+      }
+      const samples={get:id=>replacements.has(id)?temp.samples.get(id):rack.samples.get(id)};
+      const mix=mixSound(validate(project),sources,{samples,yaw:options.yaw});
+      return self.postMessage({key,data:mix},mix.channels.map(v=>v.buffer));
+    }
     const result=mixSound(validate(project),sources,{...options,samples:rack.samples});
     if(!import.meta.webDemo&&type==='game-pcm') {
       const bytes=gamePcm(result,options.count);
