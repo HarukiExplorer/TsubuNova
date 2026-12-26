@@ -1,3 +1,4 @@
+import {registerAudio,enabledAudio} from '../lib/mcp-audio.mjs';
 import {registerMovie} from '../lib/mcp-movie.mjs';
 import {movieEncoder} from '../lib/movie-encoder.mjs';
 import {registerShots} from '../lib/mcp-shots.mjs';
@@ -65,9 +66,11 @@ const guide=
   'Pass impactId to reuse an unlocked effect on a hit. Preview times are in seconds, distances in '+
   'centimeters. The target is a preview guide only.\n'+
   'For WAVs inside a game ZIP request gameAudio with mode spatial (mono) or stereo on plan_export and the '+
-  'target export. Only bundled sounds are available through MCP. TsubuNova.audio.json maps effect IDs to '+
+  'target export. Only bundled sounds are available for MCP game exports. TsubuNova.audio.json maps effect IDs to '+
   'cues and Cast sample offsets. Playback must be connected in the game.\n'+
   'When capabilities.local.movie is true, call tsubunova_export_movie with id and optionally replayId for MP4. '+
+  'If capabilities.local.stableAudio is true, use tsubunova_generate_sfx for WAVs or tsubunova_sound_kit for a playable copy. '+
+  'Use the resulting id with sound and generated enabled to render its linked effects. '+
   'Use tsubunova_export_sound with one id for a separate 48 kHz WAV. '+
   'Use settings.audio and layer sfx in tsubunova_edit for a persistent mix. '+
   'Never send audio files or local paths.\n'+
@@ -169,10 +172,10 @@ function result(data,image) {
 function buildServer() {
   const store=workspace();
   const server=new McpServer({name:'tsubunova',title:'TsubuNova',version:appVersion},{instructions:guide});
-  function tool(name,title,description,inputSchema,readOnly,handler) {
+  function tool(name,title,description,inputSchema,readOnly,handler,{idempotent=true}={}) {
     server.registerTool('tsubunova_'+name,{
       title,description,inputSchema:fromJsonSchema(inputSchema),
-      annotations:{readOnlyHint:readOnly,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+      annotations:{readOnlyHint:readOnly,destructiveHint:false,idempotentHint:idempotent,openWorldHint:false}
     },async (args,context)=>{
       try {
         const data=await handler(args,context);
@@ -185,7 +188,7 @@ function buildServer() {
   tool('capabilities','Check editor compatibility',
     'Return the active server version, project format, feature code and catalog counts. '+
     'Compare code with the editor MCP panel. No project or API key is needed.',
-    object({}),true,()=>({version:appVersion,...capabilities(),local:{movie:!!movieEncoder()}}));
+    object({}),true,()=>({version:appVersion,...capabilities(),local:{movie:!!movieEncoder(),stableAudio:enabledAudio()}}));
   tool('list','List projects and presets','List built-in effects and newest saved revisions shared with TsubuNova. Use sample keys under skills with tsubunova_skill, and project ids with other tools.',
     object({offset:{type:'integer',minimum:0,maximum:1000000},limit:{type:'integer',minimum:1,maximum:100}}),
     true,({offset,limit})=>({...store.list(offset,limit),
@@ -199,6 +202,7 @@ function buildServer() {
       const project=skillSample(sample);
       return {...await saveWithCheck(store,project),skill:project.skill};
     });
+  registerAudio({tool,object,number,id,store});
   registerMovie({tool,object,number,id,store});
   registerShots({tool,object,number,id,store,saveWithCheck});
   tool('list_parts','List local VFX parts',
@@ -452,10 +456,10 @@ function buildServer() {
     'Discard only the derived fields, OBJ and shader buffers in this MCP process. All projects, manifests and published files remain intact.',
     object({}),false,()=>store.clearExportCache());
   tool('export_sound','Export a synchronized sound effect',
-    'Mix the local sound bank to a separate 24-bit WAV in the workspace. Stereo by default. '+
+    'Mix the local sound bank to a separate 24-bit WAV. Stereo by default. Include sound kit WAVs with generated=true. '+
     'Optional overrides do not edit the project. Surround is channel-based PCM. '+
     'No file inputs, audio uploads or remote calls.',
-    object({id,layout:{type:'string',enum:layouts},style:{type:'string',enum:styles},
+    object({id,layout:{type:'string',enum:layouts},style:{type:'string',enum:styles},generated:{type:'boolean'},
       take:{type:'integer',minimum:0,maximum:7,description:'Zero-based variation.'},yaw},['id']),
     false,({id,...options})=>store.exportSound(id,options));
   tool('export_pack','Export an editable part pack',
