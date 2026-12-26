@@ -22,6 +22,8 @@ For the full technical reference, see [Authoring in TsubuNova](authoring.md).
 
 **[Fire Thunder Lance](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** or pick one of ten skills. Hold on the stage, aim and release. Try **Guard** and **Ground**, then select **Edit this skill** to keep the layers and event bindings. SE starts muted.
 
+The line below the controls totals the full charge, flight and selected response. Switch Guard to a different event or change the full charge time to see it update. The clock beside Event routes shows the original timeline position.
+
 **Space** holds a charge. Release it to fire. **1**, **2** and **3** choose the contact before firing. Cancel with **Esc**. To see the shot from behind, drag with the right button or turn on the orbit control and drag. **Demo shot** plays once at full charge.
 
 Try routing **Guard** to `ground` and compare two shots. Adjust the charge time, intensity, size and SE volume. Close to discard the session. Applying is one undo. For your own project, add a looping cue for charging and one or more single-play cues under **Tracks → Game events**. Aim is fixed unless the project has a linked Cast.
