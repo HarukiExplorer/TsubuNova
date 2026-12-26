@@ -5,6 +5,7 @@ import {once} from 'node:events';
 import {readFileSync} from 'node:fs';
 import {checkUpdate,checkLinkedAudio} from './check-update.mjs';
 import {checkQuality} from './check-quality.mjs';
+import {checkStudio} from './check-studio.mjs';
 import {checkLive} from './check-live.mjs';
 import {server} from '../server.mjs';
 import {parseProject} from '../web/project.mjs';
@@ -27,6 +28,7 @@ export async function checkSound(browser) {
       python:'3.13',torch:'2.7.1',sdk:'0.1',cached:true}};
     if(action==='unload') return {body:{local:true}};
     if(action==='check') return {body:{ready:true}};
+    if(action==='events') return {body:Buffer.concat(input.events.map(()=>wav)),type:'application/octet-stream'};
     if(input.count) return {body:Buffer.concat(Array(input.count).fill(wav)),type:'application/octet-stream'};
     return {body:wav,type:'audio/wav'};
   };
@@ -187,9 +189,13 @@ export async function checkSound(browser) {
     await page.waitForSelector('.var-card b');
     assert.equal(await page.locator('.var-card b').count(),5);
     await page.click('#var-cancel');
+    // The storage test below intentionally reloads the page. Snapshot the
+    // complete editor session before Chromium drops that document's ranges.
+    const scripts=await page.coverage.stopJSCoverage();
+    await checkStudio(page,requests);
     assert.deepEqual(issues,[]);
     console.log('Chrome verified private sound generation, original WAV download and linking with synthetic audio.');
-    return {origin,scripts:await page.coverage.stopJSCoverage()};
+    return {origin,scripts};
   } finally {
     await page.close();
     app.close();
