@@ -3,6 +3,7 @@
 #include "Containers/Ticker.h"
 #include "TsubuNovaEffectActor.h"
 #include "TsubuNovaCore.h"
+#include "TsubuNovaLibrary.h"
 #include "TsubuNovaSkillPool.h"
 #include "ProceduralMeshComponent.h"
 #include "AssetCompilingManager.h"
@@ -18,6 +19,18 @@
 
 namespace
 {
+struct FProbeFrame
+{
+    float Distance, Height, Time;
+    const TCHAR* Contact;
+};
+
+const FProbeFrame Profiles[] = {
+#include "ProbeViews.inl"
+};
+static_assert(UE_ARRAY_COUNT(Profiles) == TsubuNova::ClipCount);
+const int32 ViewsPerClip = Profiles[0].Contact ? 3 : 1;
+
 bool CheckSkillPool(UWorld* World)
 {
     auto* Pool = World->SpawnActor<ATsubuNovaSkillPool>();
@@ -26,7 +39,7 @@ bool CheckSkillPool(UWorld* World)
     Pool->Capacity = 1;
     Pool->bEnableSound = true;
     if (Pool->BeginShot(TEXT("not-a-skill"),Start,Aim)) return false;
-    const int64 First = Pool->BeginShot(TEXT("thunder-lance"),Start,Aim);
+    const int64 First = Pool->BeginShot(Profiles[0].Contact ? TEXT("arc-furnace") : TEXT("thunder-lance"),Start,Aim);
     if (!First || !Pool->HasShotAudio(First) || Pool->GetActiveShots()!=1 ||
         Pool->BeginShot(FString(),Start,Aim) || Pool->ResolveShot(First,ETsubuNovaContact::Hit,Aim))
         return false;
@@ -83,15 +96,14 @@ void CheckFrame(UWorld* World)
     {
         if (!Weak.IsValid()) return false;
         ATsubuNovaEffectActor* Actor = Weak.Get();
-        const int32 Index = Step / 5;
-        const int32 Frame = Step++ % 5;
-        const float Distance[] = { 575.f, 425.f, 495.f, 920.f, 415.f, 450.f, 642.f };
-        const float Height[] = { 120.f, 55.f, 54.f, 84.f, 0.f, 0.f, 48.f };
-        const float Time[] = { 1.4f, .41f, .85f, 1.48f, .23f, .81f, .29f };
-        const bool Beam = Index == 2;
+        const int32 Capture = Step / 9;
+        const int32 Frame = Step++ % 9;
+        const int32 Index = Capture / ViewsPerClip;
+        const FProbeFrame& Profile = Profiles[Index];
+        const bool Beam = !Profile.Contact && Index == 2;
         const FVector Aim(15., 181., 108.);
         const FRotator Rot = Camera->GetCameraRotation();
-        const bool Blade = Index == 4;
+        const bool Blade = !Profile.Contact && Index == 4;
         auto Socket = [&Rot](double T, double Radius)
         {
             const double Angle = -1.65 + 3.05 * T;
@@ -99,20 +111,37 @@ void CheckFrame(UWorld* World)
         };
         if (Frame == 0)
         {
-            View->SetWorldLocationAndRotation(
-                (Beam ? Aim * .5 : FVector(0.,0.,Height[Index])) - Rot.Vector() * Distance[Index], Rot);
+            FVector Center(0., 0., Profile.Height);
+            if (Profile.Contact)
+            {
+                // Rotate the effect to keep the capture and the player axes used
+                // for camera-facing particles aligned from each direction.
+                const int32 Side = Capture % ViewsPerClip;
+                const FRotator Orbit(Side == 2 ? -70. : -18., Side * 115., 0.);
+                Actor->SetActorRotation(Rot.Quaternion() * Orbit.Quaternion().Inverse());
+                Center = Actor->GetActorQuat().RotateVector(Center);
+            }
+            View->SetWorldLocationAndRotation((Beam ? Aim * .5 : Center) - Rot.Vector() * Profile.Distance, Rot);
             if (Beam) Actor->SetTargetLocation(Aim);
             else Actor->ClearTargetLocation();
             Actor->EffectIndex = Index;
             Actor->RestartEffect();
-            if (Blade)
+            if (Profile.Contact)
+            {
+                if (!Actor->TriggerSkill(TEXT("charge"))) return false;
+                Actor->Tick(.3f);
+                if (!Actor->TriggerSkill(TEXT("release"),3.f) || !Actor->TriggerSkill(Profile.Contact)) return false;
+                Actor->Tick(Profile.Time);
+                UE_LOG(LogTemp, Display, TEXT("TSUBUNOVA_SKILL_OK"));
+            }
+            else if (Blade)
             {
                 for (int32 I=0; I<=16; ++I)
                 {
                     const double T = double(I) / 16.;
                     if (I == 8 && !Actor->SetActorLocation(FVector(31.,-9.,4.))) return false;
                     Actor->SetWeaponEndpoints(Socket(T,14.), Socket(T,105.));
-                    Actor->Tick(I < 16 ? Time[Index] / 8.f : 0.f);
+                    Actor->Tick(I < 16 ? Profile.Time / 8.f : 0.f);
                 }
             }
             else if (Index == 6)
@@ -128,15 +157,22 @@ void CheckFrame(UWorld* World)
                 if (!Actor->TriggerSkill(TEXT("charge")) || !Actor->TriggerSkill(TEXT("cancel"),.34f)) return false;
                 if (!Actor->TriggerSkill(TEXT("charge")) || !Actor->TriggerSkill(TEXT("release"),2.f)) return false;
                 if (!Actor->TriggerSkill(TEXT("hit")) || Actor->GetSkillPower()!=1.f) return false;
-                Actor->Tick(Time[Index]);
+                Actor->Tick(Profile.Time);
                 UE_LOG(LogTemp, Display, TEXT("TSUBUNOVA_SKILL_OK"));
             }
-            else Actor->Tick(Time[Index]);
+            else Actor->Tick(Profile.Time);
             Actor->SetActorTickEnabled(false);
             FAssetCompilingManager::Get().FinishAllCompilation();
         }
         Actor->Tick(0.f);
-        if (Frame != 4) return true;
+        // The first use of a large material can still be preparing a D3D12
+        // pipeline. Prime this offscreen view without advancing skill time.
+        if (Frame == 4)
+        {
+            World->SendAllEndOfFrameUpdates();
+            View->CaptureScene();
+        }
+        if (Frame != 8) return true;
         FProcMeshSection* Section = Actor->Surface->GetProcMeshSection(0);
         if (!Section || Section->ProcVertexBuffer.Num() < 4) return false;
         if (Beam)
@@ -178,12 +214,11 @@ void CheckFrame(UWorld* World)
         }
         TArray64<uint8> Png;
         FImageUtils::PNGCompressImageArray(Width, Width, Pixels, Png);
-        FString Path = FPaths::ProjectDir() / FString::Printf(TEXT("Clip%d.png"),Index);
+        FString Path = FPaths::ProjectDir() / FString::Printf(TEXT("Clip%d.png"),Capture);
         if (!FFileHelper::SaveArrayToFile(Png,*Path)) return false;
         UE_LOG(LogTemp, Display, TEXT("TSUBUNOVA_FRAME %d vertices %d lit %d cyan %d"),
-            Index, Section->ProcVertexBuffer.Num(), Lit, Cyan);
-        if (Index < 3 || Index == 5) return true;
-        if (Index == 3)
+            Capture, Section->ProcVertexBuffer.Num(), Lit, Cyan);
+        if (!Profile.Contact && Index == 3)
         {
             if (!Actor->ChargeComplete() || !Actor->Hit()) return false;
             if (Actor->TriggerEvent(TEXT("missing")) || !Actor->TriggerEvent(TEXT("charge"))) return false;
@@ -202,6 +237,7 @@ void CheckFrame(UWorld* World)
             Actor->SetActorLocation(FVector::ZeroVector);
             return true;
         }
+        if (Capture + 1 < ViewsPerClip * TsubuNova::ClipCount) return true;
         UE_LOG(LogTemp, Display, TEXT("TSUBUNOVA_FRAMES_DONE"));
         FPlatformMisc::RequestExit(false);
         return false;
