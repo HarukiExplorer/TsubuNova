@@ -1,0 +1,13 @@
+[package]
+name = "wanga-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "C ABI for the Wanga VFX runtime (Unreal, Unity, Godot and custom hosts)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wanga-runtime = { path = "../wanga-runtime" }
+wanga-format = { path = "../wanga-format" }

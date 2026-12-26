@@ -28,3 +28,8 @@ Thumbs.db
 **/Intermediate/
 **/Saved/
 **/DerivedDataCache/
+wanga-vfx/target/
+wanga-vfx/crates/wanga-godot/target/
+wanga-vfx/exports/
+__pycache__/
+*.pyc

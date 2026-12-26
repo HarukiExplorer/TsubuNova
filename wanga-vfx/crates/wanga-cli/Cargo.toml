@@ -1,0 +1,24 @@
+[package]
+name = "wanga-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "wanga"
+path = "src/main.rs"
+
+[dependencies]
+wanga-core = { path = "../wanga-core" }
+wanga-format = { path = "../wanga-format" }
+wanga-library = { path = "../wanga-library" }
+wanga-material = { path = "../wanga-material" }
+wanga-mcp = { path = "../wanga-mcp" }
+wanga-sim-cpu = { path = "../wanga-sim-cpu" }
+wanga-sim-gpu = { path = "../wanga-sim-gpu" }
+wanga-render = { path = "../wanga-render" }
+wanga-runtime = { path = "../wanga-runtime" }
+clap.workspace = true
+serde_json.workspace = true
+image.workspace = true
+wgpu.workspace = true

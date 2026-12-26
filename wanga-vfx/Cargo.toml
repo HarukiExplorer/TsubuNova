@@ -1,0 +1,52 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/wanga-core",
+    "crates/wanga-format",
+    "crates/wanga-library",
+    "crates/wanga-material",
+    "crates/wanga-sim-cpu",
+    "crates/wanga-sim-gpu",
+    "crates/wanga-render",
+    "crates/wanga-mcp",
+    "crates/wanga-cli",
+    "crates/wanga-editor",
+    "crates/wanga-runtime",
+    "crates/wanga-ffi",
+    "crates/wanga-wasm",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["Wanga VFX contributors"]
+
+[workspace.dependencies]
+glam = { version = "0.30", features = ["bytemuck"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+blake3 = "1"
+half = { version = "2", features = ["bytemuck"] }
+bytemuck = { version = "1", features = ["derive"] }
+wgpu = "24"
+pollster = "0.4"
+image = { version = "0.25", default-features = false, features = ["png"] }
+rayon = "1.10"
+clap = { version = "4", features = ["derive"] }
+egui = "0.31.1"
+egui_dock = "0.16"
+eframe = { version = "0.31.1", default-features = false, features = ["wgpu", "default_fonts", "x11", "wayland"] }
+egui-wgpu = "0.31.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

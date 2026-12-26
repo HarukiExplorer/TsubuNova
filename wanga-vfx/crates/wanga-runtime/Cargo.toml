@@ -1,0 +1,12 @@
+[package]
+name = "wanga-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Engine-agnostic Wanga VFX runtime (deterministic CPU solver, playback clock, parameters, events)"
+
+[dependencies]
+wanga-core = { path = "../wanga-core" }
+wanga-format = { path = "../wanga-format" }
+wanga-sim-cpu = { path = "../wanga-sim-cpu" }
+serde = { workspace = true }

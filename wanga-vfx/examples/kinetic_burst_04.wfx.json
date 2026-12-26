@@ -1,0 +1,1516 @@
+{
+  "schema_version": 1,
+  "id": "wfx_kinetic_burst_04",
+  "name": "KINETIC_BURST_04",
+  "description": "Arcane kinetic detonation: white-gold core flash, counter-streaming cyan and violet plasma ribbons, amber arc filaments, comet debris, turbulent smoke and drifting stardust.",
+  "duration_sec": 4,
+  "fps": 60,
+  "loop": true,
+  "seed": 417,
+  "bounds_m": {
+    "min": [
+      -3.4,
+      -2.4,
+      -2.4
+    ],
+    "max": [
+      3.4,
+      2.6,
+      2.4
+    ]
+  },
+  "parameters": [
+    {
+      "name": "intensity",
+      "kind": "f32",
+      "default": 1,
+      "min": 0,
+      "max": 4
+    },
+    {
+      "name": "tint",
+      "kind": "color",
+      "default": [
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "scalability": {
+    "distance_lod_m": {
+      "near": 12,
+      "far": 60,
+      "min_spawn_scale": 0.15
+    },
+    "tiers": {
+      "ultra": {
+        "max_particles": 2500000,
+        "fluid_grid": 128
+      },
+      "standard": {
+        "max_particles": 500000,
+        "fluid_grid": 64
+      },
+      "mobile": {
+        "max_particles": 50000,
+        "fluid_grid": 0
+      },
+      "fallback": {
+        "max_particles": 10000,
+        "fluid_grid": 0
+      }
+    }
+  },
+  "nodes": [
+    {
+      "kind": "emitter",
+      "id": "core_ignite",
+      "name": "Core_Burst",
+      "capacity": 4096,
+      "emitter_seed": 11,
+      "spawn": {
+        "mode": "burst",
+        "rate": 0,
+        "bursts": [
+          {
+            "time": 0.12,
+            "count": 500
+          }
+        ],
+        "start_sec": 0,
+        "duration_sec": 0.5,
+        "shape": {
+          "kind": "sphere",
+          "radius": 0.16
+        },
+        "lifetime": {
+          "min": 0.28,
+          "max": 0.8
+        },
+        "size": {
+          "min": 0.02,
+          "max": 0.065
+        },
+        "velocity": {
+          "kind": "radial",
+          "speed": {
+            "min": 0.2,
+            "max": 2.1
+          }
+        }
+      },
+      "forces": [
+        {
+          "kind": "gravity",
+          "accel": [
+            0,
+            -0.25,
+            0
+          ]
+        },
+        {
+          "kind": "drag",
+          "per_sec": 3
+        },
+        {
+          "kind": "curl_noise",
+          "strength": 1.6,
+          "frequency": 1.4,
+          "speed": 0.5
+        }
+      ],
+      "renderer": {
+        "kind": "sprite",
+        "sprite": "glow",
+        "alignment": "billboard",
+        "blend": "additive",
+        "size_scale": 1,
+        "stretch": 0,
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "color_over_life": [
+          {
+            "t": 0,
+            "color": [
+              1.9,
+              1.25,
+              0.6,
+              0.58
+            ]
+          },
+          {
+            "t": 0.2,
+            "color": [
+              1.55,
+              0.5,
+              0.1,
+              0.42
+            ]
+          },
+          {
+            "t": 0.58,
+            "color": [
+              0.85,
+              0.17,
+              0.04,
+              0.2
+            ]
+          },
+          {
+            "t": 1,
+            "color": [
+              0.22,
+              0.04,
+              0.02,
+              0
+            ]
+          }
+        ],
+        "size_over_life": [
+          {
+            "t": 0,
+            "v": 1
+          },
+          {
+            "t": 0.15,
+            "v": 1.4
+          },
+          {
+            "t": 0.6,
+            "v": 0.7
+          },
+          {
+            "t": 1,
+            "v": 0.12
+          }
+        ],
+        "emissive": 0.62,
+        "softness": 0.72
+      }
+    },
+    {
+      "kind": "emitter",
+      "id": "core_embers",
+      "name": "Core_Embers",
+      "capacity": 3000,
+      "emitter_seed": 12,
+      "spawn": {
+        "mode": "rate",
+        "rate": 300,
+        "start_sec": 0.08,
+        "duration_sec": 1.1,
+        "shape": {
+          "kind": "sphere",
+          "radius": 0.18
+        },
+        "lifetime": {
+          "min": 0.5,
+          "max": 1.5
+        },
+        "size": {
+          "min": 0.016,
+          "max": 0.04
+        },
+        "velocity": {
+          "kind": "radial",
+          "speed": {
+            "min": 0.3,
+            "max": 2.2
+          }
+        }
+      },
+      "forces": [
+        {
+          "kind": "gravity",
+          "accel": [
+            0,
+            -0.35,
+            0
+          ]
+        },
+        {
+          "kind": "drag",
+          "per_sec": 1.5
+        },
+        {
+          "kind": "vortex",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "strength": 3.2,
+          "radius": 1.2
+        },
+        {
+          "kind": "curl_noise",
+          "strength": 1.8,
+          "frequency": 1.7,
+          "speed": 0.8
+        }
+      ],
+      "renderer": {
+        "kind": "sprite",
+        "sprite": "spark",
+        "alignment": "velocity",
+        "blend": "additive",
+        "size_scale": 1,
+        "stretch": 0.55,
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "color_over_life": [
+          {
+            "t": 0,
+            "color": [
+              2.25,
+              1.55,
+              0.68,
+              0.85
+            ]
+          },
+          {
+            "t": 0.4,
+            "color": [
+              1.8,
+              0.7,
+              0.14,
+              0.74
+            ]
+          },
+          {
+            "t": 0.78,
+            "color": [
+              0.95,
+              0.2,
+              0.06,
+              0.42
+            ]
+          },
+          {
+            "t": 1,
+            "color": [
+              0.3,
+              0.05,
+              0.035,
+              0
+            ]
+          }
+        ],
+        "size_over_life": [
+          {
+            "t": 0,
+            "v": 1
+          },
+          {
+            "t": 0.25,
+            "v": 0.85
+          },
+          {
+            "t": 1,
+            "v": 0.1
+          }
+        ],
+        "emissive": 0.9,
+        "softness": 0.5
+      }
+    },
+    {
+      "kind": "emitter",
+      "id": "plasma_tendril_a",
+      "name": "Plasma_Tendrils_R",
+      "capacity": 3600,
+      "emitter_seed": 21,
+      "origin": [
+        -0.02,
+        0,
+        0
+      ],
+      "spawn": {
+        "mode": "rate",
+        "rate": 420,
+        "start_sec": 0.06,
+        "duration_sec": 1,
+        "shape": {
+          "kind": "ring",
+          "radius": 0.55,
+          "thickness": 0.14,
+          "axis": "x"
+        },
+        "lifetime": {
+          "min": 0.7,
+          "max": 1.6
+        },
+        "size": {
+          "min": 0.02,
+          "max": 0.05
+        },
+        "velocity": {
+          "kind": "directional",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "speed": {
+            "min": 1.8,
+            "max": 4.2
+          },
+          "spread": 0.2,
+          "jitter": 0.28
+        }
+      },
+      "forces": [
+        {
+          "kind": "gravity",
+          "accel": [
+            0,
+            0.05,
+            0
+          ]
+        },
+        {
+          "kind": "vortex",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "strength": 6.5,
+          "radius": 0.62
+        },
+        {
+          "kind": "drag",
+          "per_sec": 0.85
+        },
+        {
+          "kind": "curl_noise",
+          "strength": 2.8,
+          "frequency": 1.15,
+          "speed": 0.9
+        }
+      ],
+      "renderer": {
+        "kind": "sprite",
+        "sprite": "spark",
+        "alignment": "velocity",
+        "blend": "additive",
+        "size_scale": 1,
+        "stretch": 1.8,
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "color_over_life": [
+          {
+            "t": 0,
+            "color": [
+              0.28,
+              1.2,
+              2.25,
+              0.8
+            ]
+          },
+          {
+            "t": 0.3,
+            "color": [
+              0.24,
+              0.82,
+              2.1,
+              0.72
+            ]
+          },
+          {
+            "t": 0.65,
+            "color": [
+              0.62,
+              0.42,
+              2.25,
+              0.5
+            ]
+          },
+          {
+            "t": 1,
+            "color": [
+              0.95,
+              0.2,
+              1.25,
+              0
+            ]
+          }
+        ],
+        "size_over_life": [
+          {
+            "t": 0,
+            "v": 0.5
+          },
+          {
+            "t": 0.2,
+            "v": 0.9
+          },
+          {
+            "t": 0.75,
+            "v": 0.7
+          },
+          {
+            "t": 1,
+            "v": 0.05
+          }
+        ],
+        "emissive": 0.85,
+        "softness": 0.42
+      }
+    },
+    {
+      "kind": "emitter",
+      "id": "plasma_tendril_b",
+      "name": "Plasma_Tendrils_L",
+      "capacity": 3200,
+      "emitter_seed": 22,
+      "origin": [
+        0.02,
+        0,
+        0
+      ],
+      "spawn": {
+        "mode": "rate",
+        "rate": 420,
+        "start_sec": 0.1,
+        "duration_sec": 0.9,
+        "shape": {
+          "kind": "ring",
+          "radius": 0.58,
+          "thickness": 0.15,
+          "axis": "x"
+        },
+        "lifetime": {
+          "min": 0.68,
+          "max": 1.55
+        },
+        "size": {
+          "min": 0.02,
+          "max": 0.048
+        },
+        "velocity": {
+          "kind": "directional",
+          "direction": [
+            -1,
+            0,
+            0
+          ],
+          "speed": {
+            "min": 1.6,
+            "max": 4
+          },
+          "spread": 0.22,
+          "jitter": 0.3
+        }
+      },
+      "forces": [
+        {
+          "kind": "vortex",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "strength": -6,
+          "radius": 0.66
+        },
+        {
+          "kind": "drag",
+          "per_sec": 0.9
+        },
+        {
+          "kind": "curl_noise",
+          "strength": 2.6,
+          "frequency": 1.25,
+          "speed": 1
+        }
+      ],
+      "renderer": {
+        "kind": "sprite",
+        "sprite": "spark",
+        "alignment": "velocity",
+        "blend": "additive",
+        "size_scale": 1,
+        "stretch": 1.8,
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "color_over_life": [
+          {
+            "t": 0,
+            "color": [
+              1.02,
+              0.4,
+              2.35,
+              0.8
+            ]
+          },
+          {
+            "t": 0.35,
+            "color": [
+              1.3,
+              0.28,
+              2.05,
+              0.72
+            ]
+          },
+          {
+            "t": 0.7,
+            "color": [
+              1.7,
+              0.28,
+              1.2,
+              0.5
+            ]
+          },
+          {
+            "t": 1,
+            "color": [
+              0.55,
+              0.1,
+              0.8,
+              0
+            ]
+          }
+        ],
+        "size_over_life": [
+          {
+            "t": 0,
+            "v": 0.5
+          },
+          {
+            "t": 0.25,
+            "v": 0.9
+          },
+          {
+            "t": 0.75,
+            "v": 0.7
+          },
+          {
+            "t": 1,
+            "v": 0.05
+          }
+        ],
+        "emissive": 0.85,
+        "softness": 0.42
+      }
+    },
+    {
+      "kind": "emitter",
+      "id": "arc_filaments_r",
+      "name": "Arc_Filaments_R",
+      "capacity": 1600,
+      "emitter_seed": 31,
+      "origin": [
+        0.08,
+        0.03,
+        0
+      ],
+      "spawn": {
+        "mode": "rate",
+        "rate": 180,
+        "start_sec": 0.1,
+        "duration_sec": 1.2,
+        "shape": {
+          "kind": "ring",
+          "radius": 0.42,
+          "thickness": 0.12,
+          "axis": "x"
+        },
+        "lifetime": {
+          "min": 0.55,
+          "max": 1.35
+        },
+        "size": {
+          "min": 0.016,
+          "max": 0.038
+        },
+        "velocity": {
+          "kind": "directional",
+          "direction": [
+            1,
+            0.12,
+            0.2
+          ],
+          "speed": {
+            "min": 0.9,
+            "max": 3.3
+          },
+          "spread": 0.35,
+          "jitter": 0.45
+        }
+      },
+      "forces": [
+        {
+          "kind": "attractor",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "strength": 1.4,
+          "radius": 2
+        },
+        {
+          "kind": "vortex",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "strength": 5,
+          "radius": 0.7
+        },
+        {
+          "kind": "drag",
+          "per_sec": 1
+        },
+        {
+          "kind": "curl_noise",
+          "strength": 4.2,
+          "frequency": 1.6,
+          "speed": 1.25
+        }
+      ],
+      "renderer": {
+        "kind": "sprite",
+        "sprite": "bolt",
+        "alignment": "velocity",
+        "blend": "additive",
+        "size_scale": 1,
+        "stretch": 1.4,
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "color_over_life": [
+          {
+            "t": 0,
+            "color": [
+              2.35,
+              1.2,
+              0.26,
+              1
+            ]
+          },
+          {
+            "t": 0.45,
+            "color": [
+              1.9,
+              0.58,
+              0.08,
+              0.85
+            ]
+          },
+          {
+            "t": 0.8,
+            "color": [
+              1.35,
+              0.26,
+              0.14,
+              0.5
+            ]
+          },
+          {
+            "t": 1,
+            "color": [
+              0.45,
+              0.08,
+              0.14,
+              0
+            ]
+          }
+        ],
+        "size_over_life": [
+          {
+            "t": 0,
+            "v": 0.8
+          },
+          {
+            "t": 0.2,
+            "v": 1.1
+          },
+          {
+            "t": 1,
+            "v": 0.1
+          }
+        ],
+        "emissive": 1.25,
+        "softness": 0.4
+      }
+    },
+    {
+      "kind": "emitter",
+      "id": "arc_filaments_l",
+      "name": "Arc_Filaments_L",
+      "capacity": 1600,
+      "emitter_seed": 32,
+      "origin": [
+        -0.08,
+        -0.02,
+        0
+      ],
+      "spawn": {
+        "mode": "rate",
+        "rate": 170,
+        "start_sec": 0.12,
+        "duration_sec": 1.15,
+        "shape": {
+          "kind": "ring",
+          "radius": 0.4,
+          "thickness": 0.12,
+          "axis": "x"
+        },
+        "lifetime": {
+          "min": 0.55,
+          "max": 1.3
+        },
+        "size": {
+          "min": 0.016,
+          "max": 0.036
+        },
+        "velocity": {
+          "kind": "directional",
+          "direction": [
+            -1,
+            -0.1,
+            0.2
+          ],
+          "speed": {
+            "min": 0.85,
+            "max": 3
+          },
+          "spread": 0.38,
+          "jitter": 0.45
+        }
+      },
+      "forces": [
+        {
+          "kind": "attractor",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "strength": 1.3,
+          "radius": 2
+        },
+        {
+          "kind": "vortex",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "strength": -4.8,
+          "radius": 0.7
+        },
+        {
+          "kind": "drag",
+          "per_sec": 1
+        },
+        {
+          "kind": "curl_noise",
+          "strength": 4.1,
+          "frequency": 1.65,
+          "speed": 1.2
+        }
+      ],
+      "renderer": {
+        "kind": "sprite",
+        "sprite": "bolt",
+        "alignment": "velocity",
+        "blend": "additive",
+        "size_scale": 1,
+        "stretch": 1.4,
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "color_over_life": [
+          {
+            "t": 0,
+            "color": [
+              2.25,
+              1.1,
+              0.24,
+              1
+            ]
+          },
+          {
+            "t": 0.45,
+            "color": [
+              1.85,
+              0.52,
+              0.08,
+              0.82
+            ]
+          },
+          {
+            "t": 0.8,
+            "color": [
+              1.25,
+              0.24,
+              0.2,
+              0.48
+            ]
+          },
+          {
+            "t": 1,
+            "color": [
+              0.42,
+              0.08,
+              0.16,
+              0
+            ]
+          }
+        ],
+        "size_over_life": [
+          {
+            "t": 0,
+            "v": 0.8
+          },
+          {
+            "t": 0.2,
+            "v": 1.1
+          },
+          {
+            "t": 1,
+            "v": 0.1
+          }
+        ],
+        "emissive": 1.2,
+        "softness": 0.4
+      }
+    },
+    {
+      "kind": "emitter",
+      "id": "smoke_volume",
+      "name": "Turbulent_Smoke",
+      "capacity": 1400,
+      "emitter_seed": 41,
+      "origin": [
+        0,
+        0.03,
+        0
+      ],
+      "spawn": {
+        "mode": "rate",
+        "rate": 260,
+        "start_sec": 0.05,
+        "duration_sec": 1.15,
+        "shape": {
+          "kind": "sphere",
+          "radius": 0.45
+        },
+        "lifetime": {
+          "min": 1.4,
+          "max": 2.7
+        },
+        "size": {
+          "min": 0.32,
+          "max": 0.58
+        },
+        "velocity": {
+          "kind": "radial",
+          "speed": {
+            "min": 0.25,
+            "max": 1.1
+          }
+        }
+      },
+      "forces": [
+        {
+          "kind": "gravity",
+          "accel": [
+            0,
+            0.12,
+            0
+          ]
+        },
+        {
+          "kind": "vortex",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "strength": 1.5,
+          "radius": 1.7
+        },
+        {
+          "kind": "drag",
+          "per_sec": 1.5
+        },
+        {
+          "kind": "curl_noise",
+          "strength": 1,
+          "frequency": 0.8,
+          "speed": 0.3
+        }
+      ],
+      "renderer": {
+        "kind": "sprite",
+        "sprite": "smoke",
+        "alignment": "billboard",
+        "blend": "alpha",
+        "size_scale": 1,
+        "stretch": 0,
+        "color": [
+          0.34,
+          0.36,
+          0.5,
+          1
+        ],
+        "color_over_life": [
+          {
+            "t": 0,
+            "color": [
+              0.28,
+              0.3,
+              0.52,
+              0
+            ]
+          },
+          {
+            "t": 0.14,
+            "color": [
+              0.2,
+              0.22,
+              0.4,
+              0.22
+            ]
+          },
+          {
+            "t": 0.62,
+            "color": [
+              0.11,
+              0.1,
+              0.24,
+              0.15
+            ]
+          },
+          {
+            "t": 1,
+            "color": [
+              0.05,
+              0.04,
+              0.1,
+              0
+            ]
+          }
+        ],
+        "size_over_life": [
+          {
+            "t": 0,
+            "v": 0.5
+          },
+          {
+            "t": 0.3,
+            "v": 1
+          },
+          {
+            "t": 1,
+            "v": 1.5
+          }
+        ],
+        "emissive": 0.95,
+        "softness": 0.95
+      }
+    },
+    {
+      "kind": "emitter",
+      "id": "smoke_inner_glow",
+      "name": "Smoke_Inner_Glow",
+      "capacity": 900,
+      "emitter_seed": 42,
+      "spawn": {
+        "mode": "rate",
+        "rate": 120,
+        "start_sec": 0.08,
+        "duration_sec": 0.85,
+        "shape": {
+          "kind": "sphere",
+          "radius": 0.28
+        },
+        "lifetime": {
+          "min": 0.7,
+          "max": 1.55
+        },
+        "size": {
+          "min": 0.2,
+          "max": 0.36
+        },
+        "velocity": {
+          "kind": "radial",
+          "speed": {
+            "min": 0.5,
+            "max": 1.8
+          }
+        }
+      },
+      "forces": [
+        {
+          "kind": "vortex",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "strength": 2.1,
+          "radius": 1.25
+        },
+        {
+          "kind": "drag",
+          "per_sec": 1.8
+        },
+        {
+          "kind": "curl_noise",
+          "strength": 1.5,
+          "frequency": 1.1,
+          "speed": 0.5
+        }
+      ],
+      "renderer": {
+        "kind": "sprite",
+        "sprite": "glow",
+        "alignment": "billboard",
+        "blend": "additive",
+        "size_scale": 1,
+        "stretch": 0,
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "color_over_life": [
+          {
+            "t": 0,
+            "color": [
+              1.9,
+              0.82,
+              0.28,
+              0.09
+            ]
+          },
+          {
+            "t": 0.35,
+            "color": [
+              1.4,
+              0.38,
+              0.6,
+              0.065
+            ]
+          },
+          {
+            "t": 0.72,
+            "color": [
+              0.75,
+              0.24,
+              0.78,
+              0.04
+            ]
+          },
+          {
+            "t": 1,
+            "color": [
+              0.22,
+              0.06,
+              0.28,
+              0
+            ]
+          }
+        ],
+        "size_over_life": [
+          {
+            "t": 0,
+            "v": 0.6
+          },
+          {
+            "t": 0.4,
+            "v": 1.1
+          },
+          {
+            "t": 1,
+            "v": 1.6
+          }
+        ],
+        "emissive": 0.2,
+        "softness": 0.95
+      }
+    },
+    {
+      "kind": "emitter",
+      "id": "debris_scatter",
+      "name": "Debris_Scatter",
+      "capacity": 1400,
+      "emitter_seed": 51,
+      "spawn": {
+        "mode": "rate",
+        "rate": 40,
+        "bursts": [
+          {
+            "time": 0.18,
+            "count": 140
+          }
+        ],
+        "start_sec": 0.18,
+        "duration_sec": 0.65,
+        "shape": {
+          "kind": "sphere_shell",
+          "radius": 0.3
+        },
+        "lifetime": {
+          "min": 0.9,
+          "max": 2.1
+        },
+        "size": {
+          "min": 0.02,
+          "max": 0.052
+        },
+        "velocity": {
+          "kind": "directional",
+          "direction": [
+            0,
+            0.9,
+            0.12
+          ],
+          "speed": {
+            "min": 1.2,
+            "max": 4.9
+          },
+          "spread": 1.35,
+          "jitter": 0.5
+        }
+      },
+      "forces": [
+        {
+          "kind": "gravity",
+          "accel": [
+            0,
+            -1.9,
+            0
+          ]
+        },
+        {
+          "kind": "vortex",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "strength": 2.4,
+          "radius": 1.25
+        },
+        {
+          "kind": "drag",
+          "per_sec": 0.4
+        }
+      ],
+      "renderer": {
+        "kind": "sprite",
+        "sprite": "shard",
+        "alignment": "velocity",
+        "blend": "additive",
+        "size_scale": 1,
+        "stretch": 0.8,
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "color_over_life": [
+          {
+            "t": 0,
+            "color": [
+              2.4,
+              1.65,
+              0.5,
+              1
+            ]
+          },
+          {
+            "t": 0.35,
+            "color": [
+              1.9,
+              0.82,
+              0.16,
+              0.9
+            ]
+          },
+          {
+            "t": 0.72,
+            "color": [
+              1.15,
+              0.32,
+              1.25,
+              0.58
+            ]
+          },
+          {
+            "t": 1,
+            "color": [
+              0.38,
+              0.1,
+              0.6,
+              0
+            ]
+          }
+        ],
+        "size_over_life": [
+          {
+            "t": 0,
+            "v": 1
+          },
+          {
+            "t": 0.6,
+            "v": 0.72
+          },
+          {
+            "t": 1,
+            "v": 0.1
+          }
+        ],
+        "emissive": 1.25,
+        "softness": 0.4
+      }
+    },
+    {
+      "kind": "emitter",
+      "id": "stardust",
+      "name": "Stardust",
+      "capacity": 2200,
+      "emitter_seed": 61,
+      "spawn": {
+        "mode": "rate",
+        "rate": 280,
+        "start_sec": 0,
+        "duration_sec": 1.2,
+        "shape": {
+          "kind": "sphere",
+          "radius": 1.05
+        },
+        "lifetime": {
+          "min": 1.2,
+          "max": 2.4
+        },
+        "size": {
+          "min": 0.012,
+          "max": 0.028
+        },
+        "velocity": {
+          "kind": "random",
+          "speed": {
+            "min": 0.05,
+            "max": 0.35
+          }
+        }
+      },
+      "forces": [
+        {
+          "kind": "gravity",
+          "accel": [
+            0,
+            0.04,
+            0
+          ]
+        },
+        {
+          "kind": "vortex",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "strength": 1.1,
+          "radius": 1.8
+        },
+        {
+          "kind": "drag",
+          "per_sec": 0.6
+        },
+        {
+          "kind": "curl_noise",
+          "strength": 0.7,
+          "frequency": 0.7,
+          "speed": 0.3
+        }
+      ],
+      "renderer": {
+        "kind": "sprite",
+        "sprite": "star",
+        "alignment": "billboard",
+        "blend": "additive",
+        "size_scale": 1,
+        "stretch": 0,
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "color_over_life": [
+          {
+            "t": 0,
+            "color": [
+              0.55,
+              1.2,
+              2,
+              0
+            ]
+          },
+          {
+            "t": 0.15,
+            "color": [
+              0.6,
+              1.15,
+              2,
+              0.85
+            ]
+          },
+          {
+            "t": 0.6,
+            "color": [
+              0.35,
+              0.6,
+              1.5,
+              0.5
+            ]
+          },
+          {
+            "t": 1,
+            "color": [
+              0.2,
+              0.18,
+              0.7,
+              0
+            ]
+          }
+        ],
+        "size_over_life": [
+          {
+            "t": 0,
+            "v": 0.8
+          },
+          {
+            "t": 0.3,
+            "v": 1
+          },
+          {
+            "t": 1,
+            "v": 0.1
+          }
+        ],
+        "emissive": 1.7,
+        "softness": 0.35
+      }
+    }
+  ],
+  "events": [
+    {
+      "name": "on_burst_peak",
+      "payload": [
+        "vec3:pos",
+        "f32:energy"
+      ]
+    },
+    {
+      "name": "on_finished",
+      "payload": []
+    }
+  ],
+  "audio_cues": [
+    {
+      "id": "cue_charge",
+      "asset": "charge_sfx",
+      "at_sec": 0.02,
+      "gain_db": -8,
+      "pitch_semi": 0,
+      "spatial": true
+    },
+    {
+      "id": "cue_impact",
+      "asset": "impact_sfx",
+      "at_sec": 0.12,
+      "gain_db": -1.5,
+      "pitch_semi": 0,
+      "spatial": true
+    },
+    {
+      "id": "cue_tail",
+      "asset": "tail_sfx",
+      "at_sec": 0.35,
+      "gain_db": -6,
+      "pitch_semi": -2,
+      "spatial": true
+    }
+  ]
+}

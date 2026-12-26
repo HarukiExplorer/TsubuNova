@@ -1,0 +1,283 @@
+// Wanga VFX procedural sprite shading for Unreal materials.
+//
+// AWangaEffectActor writes per-particle data into the ProceduralMesh section:
+//   COLOR    = HDR rgb * alpha (gradient x tint x emissive x intensity), alpha in A
+//   TEXCOORD0 = quad UV in [0, 1] (soft-dot mask)
+//   TEXCOORD1 = (sprite shape code 0..12, per-particle seed [0, 1])
+//   TEXCOORD2 = (normalized age [0, 1], softness [0, 1])
+//   TEXCOORD3 = (emitter dispersion, emitter stretch)  // runtime ABI 3
+//
+// Material graph (Additive, Unlit, Two Sided):
+//   Custom node -> Output Emissive. Inputs: uv = TexCoord[0], color = VertexColor,
+//   extra = float4(TexCoord[1].x, TexCoord[1].y, TexCoord[2].x, TexCoord[2].y),
+//   dispersion = TexCoord[3].x (per-emitter renderer.dispersion; a ScalarParameter
+//                also works as a material-wide fallback when UV3 is unconnected).
+//   Paste the functions below into the Custom node body (or a Custom HLSL include)
+//   and call:  return WangaShadeSprite(uv, color, extra, dispersion);
+//   The returned colour is premultiplied (rgb * alpha); feed it to Emissive of an
+//   additive material.
+//   Shape codes: 0=glow 1=spark 2=star 3=shard 4=petal 5=smoke 6=ring 7=rune 8=bolt 9=orb 10=prism 11=caustic 12=contour.
+
+float WangaBand(float x, float w)
+{
+    float k = x / w;
+    return exp(-k * k);
+}
+
+float2 WangaRot2(float2 p, float a)
+{
+    float c = cos(a), s = sin(a);
+    return float2(p.x * c - p.y * s, p.x * s + p.y * c);
+}
+
+float WangaHash21(float2 p)
+{
+    float2 q = frac(p * float2(123.34, 456.21));
+    return frac((q.x + q.y) * dot(q, q + 45.32));
+}
+
+float WangaNoise2(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    float2 w = f * f * (3.0 - 2.0 * f);
+    float a = WangaHash21(i);
+    float b = WangaHash21(i + float2(1.0, 0.0));
+    float c = WangaHash21(i + float2(0.0, 1.0));
+    float d = WangaHash21(i + float2(1.0, 1.0));
+    return lerp(lerp(a, b, w.x), lerp(c, d, w.x), w.y);
+}
+
+float WangaFbm3(float2 p)
+{
+    float v = 0.0;
+    float amp = 0.52;
+    for (int i = 0; i < 3; i++)
+    {
+        v += amp * WangaNoise2(p);
+        p = WangaRot2(p * 2.07 + float2(17.3, 9.2), 0.65);
+        amp *= 0.5;
+    }
+    return v;
+}
+
+// Returns (shape, core_boost) for procedural sprite kinds 1..8, 10 and 12.
+// Kinds 0 (glow), 9 (orb) and 11 (chromatic caustic) return RGB directly in WangaShadeSprite.
+float2 WangaSpriteShape(float2 p, int kind, float seed, float age, float soft)
+{
+    const float TAU = 6.2831853;
+    float r = length(p);
+    float2 q;
+    float2 dq;
+    float shape = 0.0;
+    float core = 0.0;
+
+    if (kind == 1)
+    {
+        // Plasma Spark — crisp tapered needle with a hot incandescent core.
+        float ends = smoothstep(1.0, 0.04, abs(p.x));
+        float w = lerp(0.045, 0.11, soft) * (0.35 + 0.65 * ends);
+        float streak = WangaBand(p.y, w) * ends;
+        float hot = WangaBand(r, 0.15) * smoothstep(1.0, 0.72, r);
+        shape = saturate(streak + hot * 0.85);
+        core = hot * 0.6;
+    }
+    else if (kind == 2)
+    {
+        // Gleam Star — 4 main rays + 4 diagonal diffraction spikes + bright center.
+        float spin = (seed - 0.5) * TAU + age * (seed - 0.5) * 2.2;
+        q = WangaRot2(p, spin);
+        dq = WangaRot2(q, 0.785398);
+        float rays = WangaBand(q.y, 0.075) * smoothstep(1.0, 0.0, abs(q.x))
+                   + WangaBand(q.x, 0.075) * smoothstep(1.0, 0.0, abs(q.y));
+        float diag = WangaBand(dq.y, 0.06) * smoothstep(0.72, 0.0, abs(dq.x))
+                   + WangaBand(dq.x, 0.06) * smoothstep(0.72, 0.0, abs(dq.y));
+        float hot = WangaBand(r, 0.2);
+        shape = saturate((rays * 0.72 + diag * 0.45 + hot) * smoothstep(1.0, 0.8, r));
+        core = hot * 0.7;
+    }
+    else if (kind == 3)
+    {
+        // Crystal Shard — faceted asymmetric diamond with a crisp specular bevel.
+        q = WangaRot2(p, seed * TAU + age * (seed - 0.5) * 5.2);
+        float d = abs(q.x) * 1.6 + abs(q.y) * 0.95 + max(0.0, -q.y) * 0.35;
+        float edge = 1.0 - smoothstep(0.78 - soft * 0.14, 0.88, d);
+        float facet = 0.58 + 0.42 * smoothstep(-0.3, 0.35, q.x * 0.8 + q.y * 0.45);
+        float bevel = smoothstep(0.55, 0.80, d) * edge;
+        shape = edge * facet;
+        core = bevel * 0.65;
+    }
+    else if (kind == 4)
+    {
+        // Blossom Petal — pointed base, broad round lobes and a heart notch at the top.
+        float dir = seed > 0.5 ? 1.0 : -1.0;
+        q = WangaRot2(p, seed * TAU + age * (1.2 + seed * 2.6) * dir);
+        float s = saturate((q.y + 0.82) / 1.62);
+        float lobe = 1.32 * s * pow(max(1.0 - s, 0.0), 0.3);
+        float aa = lerp(0.035, 0.11, soft);
+        float body = smoothstep(-aa, aa, lobe - abs(q.x));
+        float notch = WangaBand(q.x, 0.14) * smoothstep(0.34, 0.9, s);
+        float mask = body * smoothstep(1.0, 0.9, s) * smoothstep(0.0, 0.03, s) * (1.0 - notch * 0.8);
+        float vein = WangaBand(q.x, 0.075) * smoothstep(0.66, 0.08, s) * smoothstep(0.0, 0.1, s);
+        shape = mask * (0.55 + 0.45 * smoothstep(-0.85, 0.65, q.y));
+        core = vein * mask * 0.5;
+    }
+    else if (kind == 5)
+    {
+        // Wispy Smoke — 3-octave fBM billow eroded over the particle lifetime.
+        q = WangaRot2(p, seed * TAU + age * (seed - 0.5) * 1.4);
+        float n = WangaFbm3(q * 2.7 + float2(seed * 19.3, seed * 7.1 + age * 0.45));
+        float radial = pow(saturate(1.0 - r), lerp(1.6, 0.9, soft)) * smoothstep(1.0, 0.58, r);
+        float erode = smoothstep(0.28 + age * 0.34, 0.92, n * 0.95 + radial * 0.55);
+        shape = saturate(radial * erode);
+    }
+    else if (kind == 6)
+    {
+        // Shock Ring — crisp energy ring with a faint inner echo.
+        float radius = lerp(0.62, 0.84, age * 0.35);
+        float ring = WangaBand(r - radius, lerp(0.075, 0.15, soft));
+        float echo = WangaBand(r - radius * 0.65, 0.1) * 0.26;
+        shape = saturate((ring + echo) * smoothstep(1.0, 0.88, r));
+        core = ring * 0.45;
+    }
+    else if (kind == 7)
+    {
+        // Arcane Rune — concentric rings, 18 ticks and a hexagram (two of triangles).
+        float dir = seed > 0.5 ? 1.0 : -1.0;
+        q = WangaRot2(p, seed * TAU + age * 1.25 * dir);
+        float ang = atan2(q.y, q.x);
+        float outer = WangaBand(r - 0.88, 0.032);
+        float mid = WangaBand(r - 0.68, 0.022) * 0.8;
+        float ticks = smoothstep(0.55, 0.95, cos(ang * 18.0)) * WangaBand(r - 0.78, 0.04) * 0.7;
+        float R = 0.74;
+        float star = 0.0;
+        for (int k = 0; k < 6; k++)
+        {
+            float a = (float)k * 1.0471976 + 0.5235988;
+            float d = abs(dot(q, float2(cos(a), sin(a))) - R * 0.5);
+            star = max(star, WangaBand(d, 0.034));
+        }
+        star *= 1.0 - smoothstep(R * 0.94, R, r);
+        float hot = WangaBand(r, 0.07) * 0.55;
+        shape = saturate(outer + mid + ticks + star * 0.85 + hot);
+        core = (outer + hot) * 0.45;
+    }
+    else if (kind == 8)
+    {
+        // Spectral Lightning Bolt — jagged high-voltage arc filament.
+        float jag = (WangaNoise2(float2(p.x * 6.5 + seed * 31.0, age * 14.0 + seed * 11.0)) - 0.5) * 0.46
+                  + (WangaNoise2(float2(p.x * 16.0 + seed * 13.0, age * 26.0)) - 0.5) * 0.16;
+        float d = abs(p.y - jag);
+        float filament = WangaBand(d, 0.036) + WangaBand(d, 0.15) * 0.52;
+        float ends = smoothstep(1.0, 0.65, abs(p.x));
+        shape = saturate(filament * ends);
+        core = WangaBand(d, 0.036) * 0.92;
+    }
+    else if (kind == 10)
+    {
+        // Metallic / Crystal Prism — rotating beveled 3D faceted prism imposter.
+        q = WangaRot2(p, seed * TAU + age * (seed - 0.5) * 4.2);
+        float bx = max(abs(q.x) * 1.25, abs(q.y) * 1.05);
+        float edge = 1.0 - smoothstep(0.72 - soft * 0.08, 0.80, bx);
+        float bevel = smoothstep(0.52, 0.74, bx) * edge;
+        float facet = 0.48 + 0.52 * smoothstep(-0.4, 0.4, q.x * 0.9 + q.y * 0.6);
+        float spec = pow(saturate(1.0 - abs(q.x - q.y * 0.6) * 2.4), 5.0) * edge;
+        shape = edge * facet;
+        core = bevel * 0.85 + spec * 0.9;
+    }
+    else
+    {
+        // Topographic Contour Isolines — razor-sharp glowing rings.
+        float warp = (WangaFbm3(p * 2.4 + float2(seed * 7.0, age * 0.8)) - 0.5) * 0.32;
+        float wave = frac((r + warp) * 5.0 - age * 1.8);
+        float ring = WangaBand(wave - 0.5, lerp(0.06, 0.14, soft));
+        shape = ring * smoothstep(1.0, 0.72, r);
+        core = ring * 0.65;
+    }
+    return float2(shape, core);
+}
+
+// uv = TEXCOORD0, color = vertex color (HDR rgb + alpha),
+// extra = (sprite code, seed, ageNorm, softness), dispersion = renderer.dispersion (0..1).
+float4 WangaShadeSprite(float2 uv, float4 color, float4 extra, float dispersion)
+{
+    const float TAU = 6.2831853;
+    float2 p = uv * 2.0 - 1.0;
+    int kind = (int)round(extra.x);
+    float seed = extra.y;
+    float age = extra.z;
+    float soft = saturate(extra.w);
+    float alpha = color.a;
+    float r2 = dot(p, p);
+    float r = sqrt(max(r2, 0.0));
+    float peak = max(max(color.r, color.g), color.b);
+    float shape = 0.0;
+    float core = 0.0;
+
+    if (kind == 0)
+    {
+        if (r2 > 1.0) return float4(0.0, 0.0, 0.0, 0.0);
+        float e = saturate(1.0 - r);
+        float a0 = pow(e, lerp(4.0, 1.2, soft)) * alpha;
+        return float4(color.rgb * a0, a0);
+    }
+    if (r2 > 1.0) return float4(0.0, 0.0, 0.0, 0.0);
+
+    if (kind == 11)
+    {
+        // Chromatic Voronoi Caustic — dual-layer RGB dispersion light caustic.
+        float2 q = WangaRot2(p, seed * TAU) * 2.8 + float2(seed * 11.0, age * 1.4);
+        float n_r = abs(WangaNoise2(q + float2(0.16, 0.08)) - 0.5);
+        float n_g = abs(WangaNoise2(q) - 0.5);
+        float n_b = abs(WangaNoise2(q - float2(0.16, 0.08)) - 0.5);
+        float3 c_rgb = float3(exp(-n_r * 14.0), exp(-n_g * 14.0), exp(-n_b * 14.0));
+        float mask = smoothstep(1.0, 0.35, r);
+        float a = saturate(max(c_rgb.r, max(c_rgb.g, c_rgb.b)) * mask * alpha);
+        if (a <= 0.002) return float4(0.0, 0.0, 0.0, 0.0);
+        return float4(color.rgb * c_rgb * 1.55 * mask * alpha, a);
+    }
+
+    if (kind == 9)
+    {
+        // Liquid Chrome / Iridescent Orb — true 3D per-pixel raycast sphere imposter.
+        float z = sqrt(max(1.0 - r2, 0.0));
+        float3 n = normalize(float3(p, z));
+        float3 v = float3(0.0, 0.0, 1.0);
+        float NoV = max(n.z, 0.001);
+        float fres = pow(1.0 - NoV, 2.8);
+        float3 l1 = normalize(float3(-0.55, 0.65, 0.52));
+        float3 l2 = normalize(float3(0.62, -0.25, 0.74));
+        float s1 = pow(max(dot(n, normalize(l1 + v)), 0.0), 42.0);
+        float s2 = pow(max(dot(n, normalize(l2 + v)), 0.0), 22.0);
+        float film_nm = 440.0 + 260.0 * frac(seed + age * 0.35 + n.y * 0.25);
+        float path = 12.56637 * 2.1 * film_nm * sqrt(0.8142 + 0.1858 * NoV * NoV);
+        float3 irid = pow(max(0.5 + 0.5 * cos(path / float3(615.0, 537.0, 452.0) + float3(0.37, 0.37, 0.37)), float3(0.0)), float3(1.25));
+        float edge_aa = smoothstep(1.0, 0.90, r);
+        float a = edge_aa * alpha;
+        float refl_band = 0.25 + 0.75 * smoothstep(-0.35, 0.75, reflect(-v, n).y);
+        float3 base_c = lerp(color.rgb * refl_band * 0.65, irid * peak * 0.95, saturate(0.45 + dispersion * 0.5));
+        float3 rgb = base_c * (0.35 + 1.15 * fres) + float3(1.6, 1.7, 1.9) * (s1 * 1.4 + s2 * 0.65);
+        return float4(rgb * a, a);
+    }
+
+    float2 sc = WangaSpriteShape(p, kind, seed, age, soft);
+    shape = sc.x;
+    core = sc.y;
+    if (shape <= 0.002) return float4(0.0, 0.0, 0.0, 0.0);
+
+    if (kind == 8 && dispersion > 0.05)
+    {
+        // Spectral edge iridescence on the lightning bolt (sprite.wgsl fade.y).
+        float jag = (WangaNoise2(float2(p.x * 6.5 + seed * 31.0, age * 14.0 + seed * 11.0)) - 0.5) * 0.46
+                  + (WangaNoise2(float2(p.x * 16.0 + seed * 13.0, age * 26.0)) - 0.5) * 0.16;
+        float d = abs(p.y - jag);
+        float3 spec = 0.55 + 0.45 * cos(TAU * (float3(p.x * 1.6 + seed * 3.0, p.x * 1.6 + seed * 3.0 + 0.30, p.x * 1.6 + seed * 3.0 + 0.64)));
+        float a = shape * alpha;
+        float3 rgb = lerp(color.rgb, spec * peak * 1.2, smoothstep(0.03, 0.14, d) * saturate(dispersion));
+        return float4((rgb + core * 1.4) * a, a);
+    }
+
+    float a = shape * alpha;
+    float3 rgb = color.rgb + core * peak * 0.35;
+    return float4(rgb * a, a);
+}

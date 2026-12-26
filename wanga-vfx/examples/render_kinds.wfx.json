@@ -1,0 +1,452 @@
+{
+ "schema_version": 1,
+ "id": "render_kinds",
+ "name": "Render Kinds",
+ "description": "Four-emitter fixture: sprite, ribbon, beam and mesh renderers.",
+ "duration_sec": 4,
+ "fps": 60,
+ "loop": true,
+ "seed": 417,
+ "bounds_m": {
+  "min": [
+   -3.4,
+   -2.4,
+   -2.4
+  ],
+  "max": [
+   3.4,
+   2.6,
+   2.4
+  ]
+ },
+ "parameters": [
+  {
+   "name": "intensity",
+   "kind": "f32",
+   "default": 1,
+   "min": 0,
+   "max": 4
+  },
+  {
+   "name": "tint",
+   "kind": "color",
+   "default": [
+    1,
+    1,
+    1,
+    1
+   ]
+  }
+ ],
+ "scalability": {
+  "distance_lod_m": {
+   "near": 12,
+   "far": 60,
+   "min_spawn_scale": 0.15
+  },
+  "tiers": {
+   "ultra": {
+    "max_particles": 8192,
+    "fluid_grid": 0
+   },
+   "standard": {
+    "max_particles": 1024,
+    "fluid_grid": 0
+   },
+   "mobile": {
+    "max_particles": 512,
+    "fluid_grid": 0
+   },
+   "fallback": {
+    "max_particles": 256,
+    "fluid_grid": 0
+   }
+  }
+ },
+ "nodes": [
+  {
+   "kind": "emitter",
+   "id": "sprite_emitter",
+   "name": "Sprite_Emitter",
+   "capacity": 512,
+   "emitter_seed": 11,
+   "spawn": {
+    "mode": "burst",
+    "rate": 0,
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": 64
+     }
+    ],
+    "start_sec": 0,
+    "duration_sec": 0.1,
+    "shape": {
+     "kind": "point"
+    },
+    "lifetime": {
+     "min": 2.0,
+     "max": 2.0
+    },
+    "size": {
+     "min": 0.02,
+     "max": 0.065
+    },
+    "velocity": {
+     "kind": "directional",
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "speed": {
+      "min": 1.0,
+      "max": 2.0
+     },
+     "spread": 0.3,
+     "jitter": 0
+    }
+   },
+   "forces": [
+    {
+     "kind": "drag",
+     "per_sec": 0.5
+    }
+   ],
+   "renderer": {
+    "kind": "sprite",
+    "alignment": "billboard",
+    "blend": "additive",
+    "size_scale": 1,
+    "color": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "color_over_life": [
+     {
+      "t": 0,
+      "color": [
+       1.8,
+       1.2,
+       0.6,
+       1.0
+      ]
+     },
+     {
+      "t": 1,
+      "color": [
+       0.4,
+       0.15,
+       0.4,
+       0.0
+      ]
+     }
+    ],
+    "size_over_life": [
+     {
+      "t": 0,
+      "v": 1.0
+     },
+     {
+      "t": 1,
+      "v": 0.5
+     }
+    ],
+    "emissive": 1.0,
+    "softness": 0.5,
+    "sprite": "glow"
+   }
+  },
+  {
+   "kind": "emitter",
+   "id": "ribbon_emitter",
+   "name": "Ribbon_Emitter",
+   "capacity": 512,
+   "emitter_seed": 11,
+   "spawn": {
+    "mode": "burst",
+    "rate": 0,
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": 64
+     }
+    ],
+    "start_sec": 0,
+    "duration_sec": 0.1,
+    "shape": {
+     "kind": "point"
+    },
+    "lifetime": {
+     "min": 2.0,
+     "max": 2.0
+    },
+    "size": {
+     "min": 0.02,
+     "max": 0.065
+    },
+    "velocity": {
+     "kind": "directional",
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "speed": {
+      "min": 1.0,
+      "max": 2.0
+     },
+     "spread": 0.3,
+     "jitter": 0
+    }
+   },
+   "forces": [
+    {
+     "kind": "drag",
+     "per_sec": 0.5
+    }
+   ],
+   "renderer": {
+    "kind": "ribbon",
+    "alignment": "billboard",
+    "blend": "additive",
+    "size_scale": 1,
+    "color": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "color_over_life": [
+     {
+      "t": 0,
+      "color": [
+       1.8,
+       1.2,
+       0.6,
+       1.0
+      ]
+     },
+     {
+      "t": 1,
+      "color": [
+       0.4,
+       0.15,
+       0.4,
+       0.0
+      ]
+     }
+    ],
+    "size_over_life": [
+     {
+      "t": 0,
+      "v": 1.0
+     },
+     {
+      "t": 1,
+      "v": 0.5
+     }
+    ],
+    "emissive": 1.0,
+    "softness": 0.5,
+    "trail_segments": 8,
+    "stretch": 0.4
+   }
+  },
+  {
+   "kind": "emitter",
+   "id": "beam_emitter",
+   "name": "Beam_Emitter",
+   "capacity": 512,
+   "emitter_seed": 11,
+   "spawn": {
+    "mode": "burst",
+    "rate": 0,
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": 64
+     }
+    ],
+    "start_sec": 0,
+    "duration_sec": 0.1,
+    "shape": {
+     "kind": "point"
+    },
+    "lifetime": {
+     "min": 2.0,
+     "max": 2.0
+    },
+    "size": {
+     "min": 0.02,
+     "max": 0.065
+    },
+    "velocity": {
+     "kind": "directional",
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "speed": {
+      "min": 1.0,
+      "max": 2.0
+     },
+     "spread": 0.3,
+     "jitter": 0
+    }
+   },
+   "forces": [
+    {
+     "kind": "drag",
+     "per_sec": 0.5
+    }
+   ],
+   "renderer": {
+    "kind": "beam",
+    "alignment": "billboard",
+    "blend": "additive",
+    "size_scale": 1,
+    "color": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "color_over_life": [
+     {
+      "t": 0,
+      "color": [
+       1.8,
+       1.2,
+       0.6,
+       1.0
+      ]
+     },
+     {
+      "t": 1,
+      "color": [
+       0.4,
+       0.15,
+       0.4,
+       0.0
+      ]
+     }
+    ],
+    "size_over_life": [
+     {
+      "t": 0,
+      "v": 1.0
+     },
+     {
+      "t": 1,
+      "v": 0.5
+     }
+    ],
+    "emissive": 1.0,
+    "softness": 0.5,
+    "trail_segments": 10,
+    "branch_depth": 1
+   }
+  },
+  {
+   "kind": "emitter",
+   "id": "mesh_emitter",
+   "name": "Mesh_Emitter",
+   "capacity": 512,
+   "emitter_seed": 11,
+   "spawn": {
+    "mode": "burst",
+    "rate": 0,
+    "bursts": [
+     {
+      "time": 0.0,
+      "count": 64
+     }
+    ],
+    "start_sec": 0,
+    "duration_sec": 0.1,
+    "shape": {
+     "kind": "point"
+    },
+    "lifetime": {
+     "min": 2.0,
+     "max": 2.0
+    },
+    "size": {
+     "min": 0.02,
+     "max": 0.065
+    },
+    "velocity": {
+     "kind": "directional",
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "speed": {
+      "min": 1.0,
+      "max": 2.0
+     },
+     "spread": 0.3,
+     "jitter": 0
+    }
+   },
+   "forces": [
+    {
+     "kind": "drag",
+     "per_sec": 0.5
+    }
+   ],
+   "renderer": {
+    "kind": "mesh",
+    "alignment": "billboard",
+    "blend": "additive",
+    "size_scale": 1,
+    "color": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "color_over_life": [
+     {
+      "t": 0,
+      "color": [
+       1.8,
+       1.2,
+       0.6,
+       1.0
+      ]
+     },
+     {
+      "t": 1,
+      "color": [
+       0.4,
+       0.15,
+       0.4,
+       0.0
+      ]
+     }
+    ],
+    "size_over_life": [
+     {
+      "t": 0,
+      "v": 1.0
+     },
+     {
+      "t": 1,
+      "v": 0.5
+     }
+    ],
+    "emissive": 1.0,
+    "softness": 0.5,
+    "mesh": "orb"
+   }
+  }
+ ],
+ "events": [],
+ "audio_cues": []
+}

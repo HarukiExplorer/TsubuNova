@@ -1,0 +1,11 @@
+[package]
+name = "wanga-library"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+wanga-core = { path = "../wanga-core" }
+wanga-format = { path = "../wanga-format" }
+serde.workspace = true
+serde_json.workspace = true

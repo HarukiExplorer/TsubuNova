@@ -1,0 +1,17 @@
+[package]
+name = "wanga-material"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Procedural PBR & optical material library, calibration meshes, and multi-target shader codegen for Wanga VFX Studio"
+
+[dependencies]
+wanga-format = { path = "../wanga-format" }
+bytemuck.workspace = true
+glam.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# Compile-checks exported WGSL (wgsl-in) and GLSL 450 (glsl-in) shaders; same version as wgpu 24.
+naga = { version = "24", features = ["wgsl-in", "glsl-in"] }

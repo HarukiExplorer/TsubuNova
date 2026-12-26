@@ -105,6 +105,16 @@ JSON 또는 편집 가능한 원본 PNG를 여세요. 편집 가능한 PNG에는
 
 </details>
 
+## Wanga VFX Studio(별도 Rust 도구)
+
+`wanga-vfx/` 폴더에는 데스크톱 VFX 제작과 게임 엔진 내보내기를 위한 별도 Rust 작업 공간인 Wanga VFX Studio가 있습니다. TsubuNova 편집기나 배포 빌드에는 포함되지 않습니다.
+
+- `wanga-vfx/`에서 `cargo run -p wanga-editor`를 실행하면 `.wfx.json` 효과(스프라이트, 리본, 빔, 메시, 이미터 변환)를 편집하고 미리 볼 수 있습니다.
+- three.js, Unity, Unreal Engine, Godot용 번들은 하나의 공용 내보내기 도구로 만듭니다: `cargo run -q -p wanga-cli -- export examples/render_kinds.wfx.json --target three`.
+- 런타임 ABI 3은 월드 공간 파티클, 이미터 렌더 데이터, 리본/빔 중심선을 제공합니다. 실행 중 바꿀 수 있는 매개변수는 `intensity`와 `tint`뿐입니다. 등급 0–3은 시뮬레이션 용량을 제한합니다.
+- 플러그인 상태: three.js(Node 테스트 16개 통과, 브라우저와 실제 three.js는 미실행), Unity(Unity 6000.5.4f1과 2022.3.22f1에서 URP/HDRP/Built-in 셰이더 컴파일 완료, GPU 장면 렌더링은 미실행), Unreal(UE 5.8.4에서 컴파일 완료, 머티리얼 에셋과 PIE는 미실행), Godot(이 PC에 미설치라 스크립트 미실행).
+- 전체 실시간 효과의 최소 GPU는 NVIDIA GeForce RTX 3060입니다. 설치 방법과 제한은 `wanga-vfx/README.md`를 참고하세요.
+
 ## 관련 자료
 
 - [사용 가이드](guide.ko.md) · [제작 참고서(영어)](authoring.md) · [변경 기록](../CHANGELOG.md)

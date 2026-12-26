@@ -105,6 +105,16 @@ Open the original JSON or editable PNG in TsubuNova. Editable PNGs include all l
 
 </details>
 
+## Wanga VFX Studio (separate Rust tool)
+
+The `wanga-vfx/` folder holds Wanga VFX Studio, a separate Rust workspace for desktop VFX authoring and engine runtime export. It is not part of the TsubuNova editor or its release build.
+
+- Author and preview `.wfx.json` effects (sprites, ribbons, beams, meshes and emitter transforms) with `cargo run -p wanga-editor` inside `wanga-vfx/`.
+- Export a bundle for three.js, Unity, Unreal Engine or Godot with one shared exporter: `cargo run -q -p wanga-cli -- export examples/render_kinds.wfx.json --target three`.
+- Runtime ABI 3 supplies world-space particles, emitter render data and ribbon/beam centerlines. Active parameters are only `intensity` and `tint`. Tiers 0–3 clamp simulation capacity.
+- Plugin status: three.js (16 Node tests pass; browser and real three.js not run), Unity (URP/HDRP/Built-in shaders compiled in Unity 6000.5.4f1 and 2022.3.22f1; no GPU scene draw run), Unreal (compiled in UE 5.8.4; no material assets or PIE run), Godot (scripts not run; Godot is not installed on this machine).
+- Minimum GPU for full real-time effects: NVIDIA GeForce RTX 3060. See `wanga-vfx/README.md` for setup and limits.
+
 ## Project resources
 
 - [Browse the guide](docs/guide.md) · [Technical reference](docs/authoring.md) · [All changes](CHANGELOG.md)

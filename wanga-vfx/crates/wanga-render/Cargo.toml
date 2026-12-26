@@ -1,0 +1,19 @@
+[package]
+name = "wanga-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+wanga-core = { path = "../wanga-core" }
+wanga-format = { path = "../wanga-format" }
+wanga-material = { path = "../wanga-material" }
+wanga-sim-cpu = { path = "../wanga-sim-cpu" }
+wanga-sim-gpu = { path = "../wanga-sim-gpu" }
+wgpu.workspace = true
+pollster.workspace = true
+bytemuck.workspace = true
+image.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true

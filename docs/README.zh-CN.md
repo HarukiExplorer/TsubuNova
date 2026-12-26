@@ -105,6 +105,16 @@
 
 </details>
 
+## Wanga VFX Studio（单独的 Rust 工具）
+
+`wanga-vfx/` 目录包含 Wanga VFX Studio，这是一个用于桌面特效制作和游戏引擎导出的独立 Rust 工作区，不属于 TsubuNova 编辑器或发布包。
+
+- 在 `wanga-vfx/` 中运行 `cargo run -p wanga-editor`，可编辑并预览 `.wfx.json` 特效（精灵、丝带、光束、网格和发射器变换）。
+- 使用同一个导出器生成 three.js、Unity、Unreal Engine 或 Godot 资源包：`cargo run -q -p wanga-cli -- export examples/render_kinds.wfx.json --target three`。
+- 运行时 ABI 3 提供世界空间粒子、发射器渲染数据和丝带/光束中心线。运行时参数只有 `intensity` 和 `tint`。档位 0–3 会限制模拟容量。
+- 插件状态：three.js（16 项 Node 测试通过；未在浏览器和真实 three.js 中运行）、Unity（已在 Unity 6000.5.4f1 和 2022.3.22f1 中编译 URP/HDRP/Built-in 着色器；未执行 GPU 场景绘制）、Unreal（已在 UE 5.8.4 中编译；未运行材质资产和 PIE）、Godot（本机未安装，脚本未运行）。
+- 完整实时特效的最低显卡为 NVIDIA GeForce RTX 3060。安装方法和限制见 `wanga-vfx/README.md`。
+
 ## 相关资料
 
 - [使用指南](guide.zh-CN.md) · [创作参考手册（英文）](authoring.md) · [更新日志](../CHANGELOG.md)

@@ -1,0 +1,15 @@
+[package]
+name = "wanga-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Plain WebAssembly C-ABI build of the Wanga VFX runtime (no wasm-bindgen)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wanga-runtime = { path = "../wanga-runtime" }
+wanga-format = { path = "../wanga-format" }
+serde = { workspace = true }
+serde_json = { workspace = true }

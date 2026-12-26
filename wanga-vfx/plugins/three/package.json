@@ -1,0 +1,29 @@
+{
+  "name": "@wanga-vfx/three",
+  "version": "0.2.0",
+  "description": "Wanga VFX WebAssembly runtime (ABI 3) + full three.js renderer: sprites, ribbons, beams and procedural meshes",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./wanga_runtime.wasm": "./wanga_runtime.wasm"
+  },
+  "files": [
+    "index.js",
+    "wanga_runtime.wasm",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node test/runtime.test.mjs",
+    "build:wasm": "cargo build -p wanga-wasm --target wasm32-unknown-unknown --release && cp ../../target/wasm32-unknown-unknown/release/wanga_wasm.wasm ./wanga_runtime.wasm"
+  },
+  "peerDependencies": {
+    "three": ">=0.150.0"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
+  },
+  "license": "MIT OR Apache-2.0"
+}

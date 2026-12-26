@@ -1,0 +1,15 @@
+[package]
+name = "wanga-sim-gpu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+wanga-core = { path = "../wanga-core" }
+wanga-format = { path = "../wanga-format" }
+wgpu.workspace = true
+pollster.workspace = true
+bytemuck.workspace = true
+
+[dev-dependencies]
+wanga-sim-cpu = { path = "../wanga-sim-cpu" }

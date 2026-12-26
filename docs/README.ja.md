@@ -105,6 +105,16 @@ JSONか編集用PNGをそのまま開けます。編集用PNGには非表示の�
 
 </details>
 
+## Wanga VFX Studio（別の Rust ツール）
+
+`wanga-vfx/` は、デスクトップ向け VFX 制作とゲームエンジン用書き出しを行う別の Rust ワークスペースです。TsubuNova 本体や配布ビルドには含まれません。
+
+- `wanga-vfx/` で `cargo run -p wanga-editor` を実行すると、`.wfx.json` エフェクト（スプライト、リボン、ビーム、メッシュ、エミッター変換）を編集・プレビューできます。
+- three.js、Unity、Unreal Engine、Godot 向けのバンドルは共通の書き出し処理で作成します: `cargo run -q -p wanga-cli -- export examples/render_kinds.wfx.json --target three`。
+- ランタイム ABI 3 は、ワールド空間のパーティクル、エミッター描画情報、リボン／ビームの中心線を渡します。実行時に変えられるパラメータは `intensity` と `tint` だけです。ティア 0〜3 はシミュレーション容量を制限します。
+- プラグインの状態: three.js（Node テスト 16 件成功、ブラウザーと実 three.js は未実行）、Unity（Unity 6000.5.4f1 と 2022.3.22f1 で URP/HDRP/Built-in シェーダーをコンパイル済み、GPU 描画は未実行）、Unreal（UE 5.8.4 でコンパイル済み、マテリアル資産と PIE は未実行）、Godot（この PC に未インストールのため未実行）。
+- フル機能のリアルタイム表示には NVIDIA GeForce RTX 3060 以上が必要です。設定と制限は `wanga-vfx/README.md` を参照してください。
+
 ## 関連資料
 
 - [使い方ガイド](guide.ja.md) · [制作リファレンス（英語）](authoring.md) · [変更履歴](../CHANGELOG.md)

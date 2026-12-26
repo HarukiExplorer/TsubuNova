@@ -1,0 +1,30 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.2.0",
+  "FriendlyName": "Wanga VFX",
+  "Description": "Plays Wanga .wfx.json effects through the native wanga runtime (wanga-ffi C ABI). Runtime ABI 3: particles, emitter metadata and ribbon/beam centerlines are exposed to Blueprint and drawn with ProceduralMesh renderers for sprites, ribbons, beams and 3D meshes with full emitter transforms, scalability tiers and additive/alpha materials.",
+  "Category": "FX",
+  "CreatedBy": "Wanga VFX",
+  "CanContainContent": true,
+  "IsBetaVersion": true,
+  "Installed": false,
+  "Modules": [
+    {
+      "Name": "WangaRuntime",
+      "Type": "Runtime",
+      "LoadingPhase": "PreDefault"
+    },
+    {
+      "Name": "WangaVFX",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "ProceduralMeshComponent",
+      "Enabled": true
+    }
+  ]
+}

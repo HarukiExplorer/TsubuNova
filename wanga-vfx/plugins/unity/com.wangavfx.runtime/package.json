@@ -1,0 +1,19 @@
+{
+  "name": "com.wangavfx.runtime",
+  "version": "0.2.0",
+  "displayName": "Wanga VFX Runtime",
+  "description": "Plays Wanga .wfx.json effects through the native wanga runtime (wanga-ffi ABI 3) with full sprite, ribbon, beam and procedural mesh rendering and emitter transforms for URP, HDRP and the Built-in Render Pipeline.",
+  "unity": "2022.3",
+  "keywords": [
+    "vfx",
+    "particles",
+    "wanga",
+    "effects",
+    "urp",
+    "hdrp"
+  ],
+  "author": {
+    "name": "Wanga VFX"
+  },
+  "dependencies": {}
+}

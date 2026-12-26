@@ -1,0 +1,92 @@
+// Wanga VFX ribbon and beam shading for Unreal materials (runtime ABI 3).
+//
+// AWangaEffectActor expands every ribbon/beam strand from WangaTrailPoint samples into
+// a camera-facing strip and writes per-vertex data:
+//   COLOR     = HDR rgb * alpha (gradient x tint x emissive x intensity), alpha in A
+//   TEXCOORD0 = (s along strand 0..1, across 0..1 -> 0 = left edge, 1 = right edge)
+//   TEXCOORD1 = (mode: 0 ribbon / 1 beam, per-particle seed [0, 1])
+//   TEXCOORD2 = (normalized age [0, 1], emitter softness [0, 1])
+//   TEXCOORD3 = (emitter dispersion, beam branch depth)
+//
+// Material graph (Unlit, Two Sided; Additive for section 0, AlphaComposite/Translucent for
+// section 1):
+//   Custom node -> Output Emissive. Inputs:
+//     uv        = TexCoord[0]
+//     color     = VertexColor
+//     extra     = float4(TexCoord[1].x, TexCoord[1].y, TexCoord[2].x, TexCoord[2].y)
+//     extra2    = float4(TexCoord[3].x, TexCoord[3].y, 0, 0)
+//     softness  = TexCoord[2].y (or a scalar parameter)
+//     time      = Time (seconds)
+//   Body: return WangaShadeTrail(uv, color, extra, extra2, softness, time);
+//   The returned colour is premultiplied (rgb * alpha); feed it to Emissive of an additive
+//   material, or split rgb/alpha for a translucent material.
+//
+// Ported from crates/wanga-render/shaders/ribbon_vfx.wgsl (ribbon streaks, beam lightning
+// core and orbital arc falloff). The runtime already applies the per-point gradient,
+// tint, emissive and intensity to COLOR; this function adds the cross-strip falloff.
+
+float3 WangaTrailSpectral(float x)
+{
+    const float TAU = 6.2831853;
+    return 0.55 + 0.45 * cos(TAU * (x + float3(0.0, 0.28, 0.62)));
+}
+
+float4 WangaShadeTrail(float2 uv, float4 color, float4 extra, float4 extra2, float softness, float time)
+{
+    const float TAU = 6.2831853;
+    float along = saturate(uv.x);
+    float across = abs(uv.y * 2.0 - 1.0);
+    int mode = (int)round(extra.x);
+    float seed = extra.y;
+    float soft = saturate(softness);
+    float disp = extra2.x;
+    int branchDepth = (int)round(extra2.y);
+    float3 rgb = color.rgb;
+    float core = 0.0;
+    float halo = 0.0;
+    float streak = 1.0;
+    float fade = 1.0;
+
+    if (mode == 0)
+    {
+        // Flowing volumetric plasma ribbon with silky streaked filaments.
+        streak = 0.68 + 0.32 * sin(along * 22.0 - time * 9.0 + seed * TAU) * cos((uv.y * 2.0 - 1.0) * 5.0);
+        core = exp(-pow(across / lerp(0.22, 0.45, soft), 2.0));
+        halo = exp(-pow(across / 0.82, 2.0)) * 0.45;
+        fade = smoothstep(0.0, 0.06, along) * pow(1.0 - along, 0.65);
+        if (disp > 0.05)
+        {
+            float3 spec = WangaTrailSpectral(along * 1.4 + (uv.y * 2.0 - 1.0) * 0.35 + seed);
+            rgb = lerp(rgb, rgb * (0.6 + 0.9 * spec), saturate(disp * 0.55) * 0.85);
+        }
+    }
+    else if (branchDepth > 0)
+    {
+        // Branched lightning: hot core with soft spectral halo and electric flicker.
+        streak = 0.72 + 0.28 * sin(along * 34.0 - time * 18.0 + seed * TAU);
+        core = exp(-pow(across / lerp(0.16, 0.38, soft), 2.0));
+        halo = exp(-pow(across / 0.80, 2.0)) * 0.55;
+        fade = smoothstep(0.0, 0.04, along) * (1.0 - 0.30 * along);
+        if (disp > 0.05)
+        {
+            float3 spec = WangaTrailSpectral(along * 2.1 + seed * 1.7);
+            rgb = lerp(rgb, rgb * (0.55 + 1.0 * spec), saturate(disp * 0.65));
+        }
+    }
+    else
+    {
+        // Orbital wireframe arc: razor-thin core with a faint halo.
+        core = exp(-pow(across / lerp(0.07, 0.20, soft), 2.0));
+        halo = exp(-pow(across / 0.62, 2.0)) * 0.20;
+        fade = smoothstep(0.0, 0.08, along) * smoothstep(1.0, 0.92, along);
+        if (disp > 0.05)
+        {
+            float3 spec = WangaTrailSpectral(along * 1.2 + seed);
+            rgb = lerp(rgb, rgb * (0.6 + 0.8 * spec), saturate(disp * 0.5));
+        }
+    }
+
+    float energy = (core + halo) * streak * fade;
+    float alpha = saturate(color.a * energy * 1.25);
+    return float4(rgb * energy * color.a * 1.25, alpha);
+}
