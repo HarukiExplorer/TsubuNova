@@ -211,7 +211,7 @@ Choose **Add a shader → Lava** or edit a rock shader. Rotate the preview and t
 
 Export a shorter flipbook range to get `loop: false` in `Atlas.json`. Only the full timeline inherits the project’s loop setting. The embedded project keeps its original setting.
 
-**Add the mix to a ZIP.** Sound starts off. Choose **Mono · 3D source** or **Stereo · mixed** and keep the WAVs within 64 MiB. Linked recordings need your permission to distribute the mix. MCP accepts bundled sounds only. In the [Godot demo](authoring.md#play-exported-sound-in-the-godot-demo) press **S** to listen. In a game, use the included `TsubuNova.audio.json` to sync playback. Include the same sound setting on updates to keep those files.
+**Add the mix to a ZIP.** Sound starts off. Choose **Mono · 3D source** or **Stereo · mixed** and keep the WAVs within 64 MiB. Linked recordings need your permission to distribute the mix. MCP game ZIPs support bundled sounds only. In the [Godot demo](authoring.md#play-exported-sound-in-the-godot-demo) press **S** to listen. In a game, use the included `TsubuNova.audio.json` to sync playback. Include the same sound setting on updates to keep those files.
 
 **Updating an Unreal project?** Rebuild the exported plugin, run `TsubuNova.InstallMaterial` and replace any manually assigned material with the new one. This fixes a 5.8 build error and blue rectangles in smoke. Existing assets stay in place.
 
@@ -225,7 +225,9 @@ Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakur
 
 **Replay an MCP shot** · Ask your client to call `tsubunova_impact` with `sample: thunder-lance`, `material: water`, `path: reflect` and `branch: guard`. Pass its revision ID and the same branch to `tsubunova_replay`. Open the revision from MCP, then load the returned `.tsubunova.replay.json` in Shot replay. This file stores up to 30 seconds of input only. Keep the project separately.
 
-**Render a movie from chat** · Set `TSUBUNOVA_MCP_FFMPEG` to the absolute path of a trusted FFmpeg executable with libx264 and AAC in the MCP launcher. Reconnect and ask for a vertical MP4 of the replay with sound. `tsubunova_export_movie` uses the CPU and bundled audio. It defaults to silent 360p at 24 fps. Limit each attempt to 30 seconds, 128 MiB and 10 minutes of processing. The editor can still export movies without FFmpeg.
+**Render a movie from chat** · Set `TSUBUNOVA_MCP_FFMPEG` to the absolute path of a trusted FFmpeg executable with libx264 and AAC in the MCP launcher. Reconnect and ask for a vertical MP4 of the replay with sound. `tsubunova_export_movie` renders on the CPU. It defaults to silent 360p at 24 fps. Limit each attempt to 30 seconds, 128 MiB and 10 minutes of processing. The editor can still export movies without FFmpeg.
+
+**Local sound from MCP** · After setting up the model, give the MCP server its own `TSUBUNOVA_SFX_PYTHON` and `TSUBUNOVA_MCP_STABLE_AUDIO=1`. Reconnect. Ask for one to four takes with `tsubunova_generate_sfx` or a skill set with `tsubunova_sound_kit`. A kit needs a skill without linked recordings. Open the returned `.tsubunova` file to hear the new sounds, or pass the new ID and `generated: true` to the WAV or movie tool. Movies also need `sound: true`. For game packages, confirm permission and export in the editor.
 
 - **Codex or Claude via [MCP](../mcp/README.md)** — Your client’s model can create, preview, compare and export projects through the local server. TsubuNova needs no provider API key for this workflow. Use **MCP** in the editor to share a revision with the client on the same computer.
 

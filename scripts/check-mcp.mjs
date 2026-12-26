@@ -13,14 +13,15 @@ try {
   await client.connect(transport);
   assert.equal(client.getServerVersion().version,version);
   const {tools}=await client.listTools();
-  assert.equal(tools.length,34);
-  for(const name of ['tsubunova_replay','tsubunova_impact','tsubunova_export_movie'])
+  assert.equal(tools.length,36);
+  for(const name of ['tsubunova_replay','tsubunova_impact','tsubunova_export_movie','tsubunova_generate_sfx','tsubunova_sound_kit'])
     assert.ok(tools.some(t=>t.name===name));
   assert.equal(tools.find(t=>t.name==='tsubunova_skill').inputSchema.properties.sample.enum.length,10);
   assert.ok(tools.find(t=>t.name==='tsubunova_capabilities')?.annotations.readOnlyHint);
   const info=await client.callTool({name:'tsubunova_capabilities',arguments:{}});
   assert.equal(info.structuredContent.version,version);
   assert.equal(typeof info.structuredContent.local.movie,'boolean');
+  assert.equal(typeof info.structuredContent.local.stableAudio,'boolean');
   assert.ok(info.structuredContent.features.includes('beam'));
   assert.ok(info.structuredContent.features.includes('replay'));
   const exact=await client.callTool({name:'tsubunova_list_parts',arguments:{query:'ion-gate'}});

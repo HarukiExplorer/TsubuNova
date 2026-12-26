@@ -49,6 +49,7 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 3. Paste the printed `TSUBUNOVA_SFX_PYTHON=` line into `.env` beside `server.mjs` (`app/.env` on the Windows ZIP). Restart the server, select the same model and use **Check model**.
 4. **Check environment** shows the local device and cache. To try several sounds, optionally keep one model loaded for two minutes after each use.
 5. For a skill, choose **Generate a set for this skill**. Preview the mix with the VFX and save favorite WAVs and prompts in this browser.
+6. For [MCP](mcp/README.md#generate-sound-effects-locally), also set `TSUBUNOVA_SFX_PYTHON` and `TSUBUNOVA_MCP_STABLE_AUDIO=1` in the client launcher. Ask for a skill sound kit, then open the `.tsubunova` file. Up to four WAVs per call.
 
 Try a thunderclap. [Compare takes and link the best one](docs/guide.md#audio). Each model needs its own download. Generation runs offline. Medium uses more memory.
 

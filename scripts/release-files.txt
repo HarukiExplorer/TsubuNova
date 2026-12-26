@@ -101,8 +101,10 @@ lib/flipbook.mjs
 lib/game-audio.mjs
 lib/gpu.mjs
 lib/live.mjs
+lib/mcp-audio.mjs
 lib/mcp-movie.mjs
 lib/mcp-shots.mjs
+lib/mcp-sound-files.mjs
 lib/movie-encoder.mjs
 lib/movie-frames.mjs
 lib/performance.mjs
@@ -212,6 +214,7 @@ test/managed/generated/TsubuNovaLive.cs
 test/managed/packages.lock.json
 test/manipulation.test.mjs
 test/materials.test.mjs
+test/mcp-audio.test.mjs
 test/mcp-client.mjs
 test/mcp-edit.test.mjs
 test/mcp-export.test.mjs
