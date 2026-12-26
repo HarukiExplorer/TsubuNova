@@ -2,6 +2,7 @@ import {tr} from './i18n.mjs';
 import {soundContext,soundJob,playbackBuffer} from './sound.mjs';
 import {batchType,defaultStableModel,maxTakes,stableModels,takeWaves,validBatch} from './takes.mjs';
 import {fileBudget} from './recording.mjs';
+import {bindRuntime,runtimeMarkup} from './sfx-runtime.mjs';
 import {setupGuide} from './sfx-setup.mjs';
 
 // Suggestions use only the mixer gesture. Never copy a project or layer
@@ -68,10 +69,7 @@ export function soundGenerator({post,download,waveform}) {
                 <span>${title}</span></label>`).join('')}
           </div>
           <div class="hint" id="sfx-info"></div>
-          <div class="mix-row">
-            <button type="button" id="sfx-guide" aria-expanded="false" aria-controls="sfx-steps">${label('guide')}</button>
-            <div class="spacer"></div><button id="sfx-check" disabled>${label('check')}</button>
-          </div>
+          ${runtimeMarkup()}
           <div class="hint" id="sfx-setup" hidden>${label('setup')}</div>
           <div id="sfx-steps" hidden></div>
         </div>
@@ -173,10 +171,12 @@ export function soundGenerator({post,download,waveform}) {
     function notice(text='',bad=false) {
       message.textContent=text;message.className=bad?'error':'';
     }
+    const runtime=bindRuntime({root,request,model:()=>localModel,notice});
     function controls() {
       const busy=!!job||linking;
       const cloud=remote(),typed=!!key.value.trim(),stored=account&&account.source!=='none';
       check.disabled=busy||!local;
+      runtime.busy(check.disabled);
       const availableSlots=Math.max(1,capacity-takes.length);
       batch.disabled=busy||availableSlots<=1;
       for(const option of batch.options) option.disabled=Number(option.value)>availableSlots;
@@ -200,7 +200,7 @@ export function soundGenerator({post,download,waveform}) {
       play.disabled=!clip;
       play.textContent=source?label('stop'):tr('main.play');
       for(const node of list.children) node.disabled=linking;
-      cancel.hidden=!job||!['check','generate'].includes(job.action);
+      cancel.hidden=!job||!['diagnose','check','generate'].includes(job.action);
     }
     for(const field of [prompt,seconds,seed,influence]) field.oninput=controls;
     key.oninput=()=>{keyNotice.className='hint';keyNotice.textContent=label('unverified');controls();};
@@ -318,6 +318,8 @@ export function soundGenerator({post,download,waveform}) {
         const response=await post('sfx/'+action,input,controller.signal);
         const result=action==='generate'?new Uint8Array(await response.arrayBuffer()):await response.json();
         if(!alive()||controller.signal.aborted) return;
+        if(input.provider==='stable'&&['check','generate'].includes(action))
+          runtime.update(input.keep?{loaded:input.model,until:Date.now()+120000}:{});
         if(action==='generate') {
           const type=input.count?batchType:'audio/wav';
           if(response.headers.get('content-type')!==type||result.length<44||result.length>fileBudget)
@@ -327,6 +329,7 @@ export function soundGenerator({post,download,waveform}) {
           done(waves);
         } else done(result);
       } catch(e) {
+        if(input.provider==='stable'&&['check','generate'].includes(action)) runtime.update();
         if(alive()&&!controller.signal.aborted) {
           const error=e instanceof TypeError?tr('api.server'):e.message;
           if(remote()&&action!=='generate') {
@@ -360,7 +363,7 @@ export function soundGenerator({post,download,waveform}) {
       localModel=id;
       for(const radio of models) radio.checked=radio.value===id;
       $('sfx-info').textContent=label(id==='medium'?'mediumInfo':'info');
-      showSetup(id);
+      showSetup(id);runtime.reset();
       notice(takes.length>=capacity?label('full'):'');
     }
     for(const radio of models) radio.onchange=()=>chooseModel(radio.value);
@@ -386,7 +389,7 @@ export function soundGenerator({post,download,waveform}) {
     };
     check.onclick=()=>{
       const model=stableModels[localModel];
-      request('check',{provider:'stable',model:localModel},tr('sfx.checking',{model}),
+      request('check',{provider:'stable',model:localModel,...runtime.options()},tr('sfx.checking',{model}),
         ()=>notice(tr('sfx.ready',{model})));
     };
     run.onclick=()=>{
@@ -398,6 +401,7 @@ export function soundGenerator({post,download,waveform}) {
       }
       else {
         input.model=localModel;
+        Object.assign(input,runtime.options());
         input.seed=seed.value===''?crypto.getRandomValues(new Uint32Array(1))[0]>>>1:seed.valueAsNumber;
         if(Number(batch.value)>1) input.count=Number(batch.value);
       }
@@ -406,6 +410,7 @@ export function soundGenerator({post,download,waveform}) {
       request('generate',input,progress,waves=>{
         if(remote()) keyNotice.textContent=label('cloudOk');
         const {count,...settings}=input;
+        delete settings.keep;
         const index=takes.length;
         for(const [i,wave] of waves.entries()) {
           const item={...settings,bytes:count?wave.slice():wave,id:++serial};
@@ -418,7 +423,7 @@ export function soundGenerator({post,download,waveform}) {
       });
     };
     function close() {
-      job?.controller.abort();key.value='';stop();
+      job?.controller.abort();key.value='';runtime.close();stop();
       document.removeEventListener('visibilitychange',visibility);
       dialog.removeEventListener('cancel',escape);
       dialog.removeEventListener('close',close);
@@ -437,7 +442,7 @@ export function soundGenerator({post,download,waveform}) {
     select(takes.at(-1));
     back.focus({preventScroll:true});
     request('status',{},'',status=>{
-      local=status.local;$('sfx-setup').hidden=local;
+      runtime.update(status);local=status.local;$('sfx-setup').hidden=local;
       notice(takes.length>=capacity?label('full'):'');
     });
   };
