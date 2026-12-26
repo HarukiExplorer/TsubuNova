@@ -71,11 +71,41 @@ share this target, so use separate instances to track different points.
 Other layers place their focus at the target. Update the point each frame
 to track a moving object. ClearTargetLocation() restores the original paths,
 including any beam bends. Timing and hit or miss effects stay as authored.
-Your game handles collisions, damage and sound playback.
+Your game handles collisions and damage. The optional skill pool handles sound.
+
+Unity skill pool and prefab (optional)
+1. Export a playable skill such as Thunder Lance. Copy Assets/TsubuNova
+   from the ZIP. Wait for scripts to compile and choose Tools > TsubuNova >
+   Create Skill Pool Prefab. This creates a uniquely named prefab in Assets.
+2. Drag it into a scene with a Main Camera. Put it a few metres in front of
+   the camera and press Play. The prefab runs one full shot using the first
+   playable clip. Adjust Example Offset and Target Camera in the Inspector.
+   The pool passes Sample Scene Depth (and, in URP or HDRP, Sample Scene
+   Color) to every new shot. Enable these only after setting up the camera.
+   Disable Play Example On Start when connecting game input.
+3. For automatic skill sounds, export with game sound. Copy the Audio
+   folder to Assets/TsubuNova/Resources/TsubuNova/Audio. Import Clip*.wav
+   as PCM, Decompress On Load, Preserve Sample Rate (48 kHz). Disable Force
+   To Mono and Load In Background. Turn on Enable Sound on the pool.
+   Mono exports use linear falloff. Stereo is non-spatial. Missing or
+   incompatible audio is skipped. Keep the credits.
+4. Use one TsubuNovaSkillPool on a stationary, unscaled parent. Call these
+   methods on the same pool from separate input and collision callbacks.
+   World positions are in metres. Store a long ticket per projectile.
+       long id = pool.BeginShot("", origin, target); // or use the effect ID
+       if (id == 0) return; // invalid skill or full
+       pool.AimShot(id, movingTarget);
+       pool.ReleaseShot(id);
+       pool.ResolveShot(id, "hit", hit.point); // or "guard" or "ground"
+   GetFlightSeconds(id) reports the authored travel time. InterruptShot(id)
+   plays the cancel cue. StopShot(id) frees the slot immediately. Ignore late
+   callbacks that return false. The game confirms collisions and damage.
+   Capacity is 1 to 8, default 4. A charge expires at 30 s, a miss 5 s after
+   flight ends. For high-frequency playback, preload audio in your game.
 
 Game events (optional)
 Use Tracks > Game events in the editor to add named playback ranges.
-Playable skills
+Playable skills (without the pool)
 Only clips with TriggerSkill entries below have a skill binding. Use the same
 instance throughout one shot. Call these from separate game events.
 
