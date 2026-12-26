@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {skillSample} from '../web/skill-samples.mjs';
 import {signals} from '../web/skill.mjs';
 import {exportPackage} from '../lib/export.mjs';
-import {playbackTable,cppCueMap} from '../lib/skill-kit.mjs';
+import {playbackTable,cppCueMap,managedCueMap} from '../lib/skill-kit.mjs';
 
 const key='TsubuNova/Source/TsubuNova/';
 const map=key+'Private/TsubuNovaCueMap.h';
@@ -80,4 +80,40 @@ test('only the sound-enabled skill tracks are staged in UE builds',()=>{
   assert.equal(matches(render([two],sound,{allLevels:true})),'0');
   assert.equal(matches(render([one],{})),'');
   assert.equal(matches(render([plain])),'');
+});
+
+test('all Unity pipelines ship a prefab builder and matching runtime in the exported namespace',()=>{
+  for(const pipeline of ['builtin','urp','hdrp']) {
+    const out=exportPackage([one,two],'unity',{pipeline},undefined,sound);
+    const {files}=out;
+    const read=name=>files.get('Assets/TsubuNova/'+name+'.cs').toString();
+    for(const name of ['TsubuNovaEffect','TsubuNovaSkillPool','Editor/TsubuNovaPrefab','TsubuNovaSkillRuntime']) {
+      assert.match(read(name),/^namespace TsubuNova\s*\{/m);
+      assert.doesNotMatch(read(name),/UnityTemplate/);
+    }
+    assert.match(read('Editor/TsubuNovaPrefab'),/GenerateUniqueAssetPath\("Assets\/TsubuNova Skill Pool\.prefab"\)/);
+    assert.match(read('TsubuNovaSkillPool'),/Resources\.Load<AudioClip>\("TsubuNova\/Audio\/Clip"\+row\.Track\)/);
+    assert.equal(read('TsubuNovaCueMap'),managedCueMap(playbackTable([one,two],sheet(out))));
+    assert.ok(files.get('README.txt').includes('Create Skill Pool Prefab'));
+  }
+});
+
+test('GDScript uses the exported pool and both managed runtimes agree on silent and audible shots',()=>{
+  const plain=structuredClone(one);
+  delete plain.skill;
+  for(const clips of [[plain],[plain,two]]) for(const ctx of [{},{gameAudio:{mode:'stereo'}}]) {
+    const [gd,cs]=['godot','unity'].map(engine=>exportPackage(clips,engine,undefined,undefined,ctx));
+    const addon=name=>gd.files.get('addons/tsubunova/'+name+'.cs').toString();
+    const unity=name=>cs.files.get('Assets/TsubuNova/'+name+'.cs').toString();
+    const table=playbackTable(clips,ctx.gameAudio?sheet(gd):undefined);
+    assert.equal(addon('TsubuNovaCueMap'),managedCueMap(table));
+    assert.equal(addon('TsubuNovaCueMap'),unity('TsubuNovaCueMap'));
+    assert.equal(addon('TsubuNovaSkillRuntime'),unity('TsubuNovaSkillRuntime'));
+    assert.match(addon('GameWave'),/res:\/\/Audio\/Clip\{track\}\.wav/);
+    assert.match(addon('TsubuNovaSkillPool'),/public bool ResolveShot/);
+    assert.ok(gd.files.get('SkillArena.tscn').includes('res://addons/tsubunova/TsubuNovaSkillPool.cs'));
+    assert.ok(gd.files.get('SkillArena.gd').includes('pool.ResolveShot(ticket, branch, point)'));
+    assert.ok(gd.files.get('README.txt').includes('SkillArena.tscn'));
+    assert.equal(gd.files.has('Audio/Clip0.wav'),Boolean(ctx.gameAudio));
+  }
 });

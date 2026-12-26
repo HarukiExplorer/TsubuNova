@@ -93,6 +93,8 @@ if(render&&!skills&&!allLevels&&!process.argv.includes('--materials')&&(check.ma
   throw Error('Missing a Sakura Drift coverage check.');
 if(render&&!skills&&!allLevels&&!process.argv.includes('--materials')&&!check.includes('Verified opaque contact'))
   throw Error('The contact probe did not run.');
+if(skills&&!check.includes('Verified GDScript, pooled contacts, reuse and 74400-frame game sound.'))
+  throw Error('The GDScript skill pool did not run.');
 if(skills&&!check.includes('Verified 10 playable skills')) throw Error('Missing skill checks.');
 if(gameAudio&&!check.includes('Verified game sound on '+count+' clips'))
   throw Error('The game sound probe did not run.');

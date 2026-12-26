@@ -8,7 +8,7 @@ Run this ZIP
 4. When exported with sound, press S to audition or mute the WAV. Orbit and
    zoom to hear the mono source in space. Stereo stays fixed. Live Link
    mutes this baked audio. Keep the Audio folder with the preview. For a
-   game, connect your own player to TsubuNova.audio.json as described below.
+   game, use the skill pool or connect a player to TsubuNova.audio.json.
 
 Use the scene in your own game
 1. Copy addons/tsubunova to res://addons/tsubunova in a Godot .NET project.
@@ -71,11 +71,35 @@ share this target, so use separate instances to track different points.
 Other layers place their focus at the target. Update the point each frame
 to track a moving object. ClearTargetLocation() restores the original paths,
 including any beam bends. Timing and hit or miss effects stay as authored.
-Your game handles collisions, damage and sound playback.
+Your game handles collisions and damage. The optional skill pool handles sound.
+
+GDScript skill example (optional)
+1. Export a playable skill such as Thunder Lance. Build the .NET project,
+   open SkillArena.tscn and press F6. The scene uses GDScript to drive the
+   C# player. It needs Godot 4.8 .NET, even in a GDScript game.
+2. Hold Space and release. Press 1, 2 or 3 before releasing to choose hit,
+   guard or ground. Esc interrupts the latest shot. S toggles the sound for
+   new cues if game audio was exported. Keep Audio/Clip*.wav at res://Audio/
+   as uncompressed 16-bit PCM at 48 kHz. Keep Audio/CREDITS.txt. Mono uses
+   linear falloff. Stereo is non-spatial. Missing audio leaves the VFX usable.
+3. In your game, attach addons/tsubunova/TsubuNovaSkillPool.cs to a Node3D
+   named SkillPool. Use a stationary, unscaled parent. From GDScript, keep
+   the ticket per projectile and call these from separate callbacks.
+       var id = $SkillPool.BeginShot("", origin, target) # or pass an effect ID
+       if id == 0: return # invalid skill or full
+       $SkillPool.AimShot(id, moving_target)
+       $SkillPool.ReleaseShot(id)
+       $SkillPool.ResolveShot(id, "guard", collision.position)
+   Positions are global in metres. Replace the demonstration timer with
+   your own collision result and damage logic. GetFlightSeconds(id) reports
+   the authored travel time. InterruptShot(id) plays the cancel cue and
+   StopShot(id) frees the slot immediately. A charge expires at 30 seconds.
+   A miss expires 5 seconds after flight ends. The pool holds up to 8 shots
+   (default 4). For high-frequency playback, preload audio in your game.
 
 Game events (optional)
 Use Tracks > Game events in the editor to add named playback ranges.
-Playable skills
+Playable skills (without the pool)
 Only clips with TriggerSkill entries below have a skill binding. Use the same
 instance throughout one shot. Call these from separate game events.
 
