@@ -1,3 +1,4 @@
+import {stillImpact} from './impact-camera.mjs';
 import {tr} from './i18n.mjs';
 import {maxReplayBytes,prepareShot,readShot,shotMoment,shotRecorder,zeroOffset} from './shot-record.mjs';
 import {moviePanel} from './movie-panel.mjs';
@@ -28,7 +29,7 @@ export const replayMarkup=()=>`<details id="take-tools">
 
 // Only the last input and one source revision are kept, in memory. Loading
 // a trace intentionally leaves the draft, sample list and mixer untouched.
-export function bindReplay({memory,current,stopLive,audition,download,active,now,error,el}) {
+export function bindReplay({memory,style,showStyle,current,stopLive,audition,download,active,now,error,el}) {
   let capture,started,shot,source,at=0,since,offset=zeroOffset(),reference=false,loadId=0;
   const rate=()=>+$('speed').value;
   const clock=$('clock'),scrub=$('time'),play=$('play'),original=$('original');
@@ -64,11 +65,18 @@ export function bindReplay({memory,current,stopLive,audition,download,active,now
   function track(t,eye,aim) {
     if(capture) capture.push(t,eye,aim);
   }
+  function inputForPlayback() {
+    const input={...memory.record};
+    const camera=style();
+    if(Object.values(camera).some(Boolean)) input.camera={...camera};
+    else delete input.camera;
+    return input;
+  }
   function seek(t,playing=false) {
     if(!memory.record) return;
     const p=reference?memory.original:current();
     try {
-      const plan=prepareShot(p,memory.record,offset,rate());
+      const plan=prepareShot(p,inputForPlayback(),offset,rate());
       source=p;shot=plan;capture=null;
       stopLive();
       scrub.max=plan.plan.duration;
@@ -117,11 +125,12 @@ export function bindReplay({memory,current,stopLive,audition,download,active,now
       const input=readShot(current(),raw);
       memory.duration=prepareShot(current(),input).duration;
       memory.record=input;memory.original=structuredClone(current());
+      showStyle(input.camera??stillImpact());
       reset();seek(0);
     } catch(e) {if(token===loadId&&active())error(e.message);}
   };
   $('save').onclick=()=>{
-    if(memory.record) download(new Blob([JSON.stringify(memory.record)],{type:'application/json'}),
+    if(memory.record) download(new Blob([JSON.stringify(inputForPlayback())],{type:'application/json'}),
       '.tsubunova.replay.json',current().name);
   };
   $('movie').onclick=()=>{
@@ -142,7 +151,7 @@ export function bindReplay({memory,current,stopLive,audition,download,active,now
   return {begin,store,track,reset,read,orbit,
     resetView:()=>{if(!shot)return false; Object.assign(offset,zeroOffset());return true;},
     stopCapture:()=>{capture=null;},
-    edited:()=>{if(shot&&!reference) seek(at,since!=null);},
+    edited:()=>{if(shot) seek(at,since!=null);},
     resume:()=>{if(shot) {seek(0,true);return true;}return false;}
   };
 }

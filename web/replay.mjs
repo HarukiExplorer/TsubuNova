@@ -44,7 +44,7 @@ export function shotFrame(p,run,now) {
   // Approach the chosen response during the flight. A tall hit and a
   // low shield can have different framing, with no jump at contact.
   const response=signal==='release'?run.branch:signal;
-  return {signal:run?signal:'idle',time,end:cue.end,impact,response,
+  return {signal:run?signal:'idle',time,elapsed,duration,end:cue.end,impact,response,
     intensity:mix.intensity,radius:mix.radius,volume:mix.volume,power:run?mix.power:0};
 }
 
