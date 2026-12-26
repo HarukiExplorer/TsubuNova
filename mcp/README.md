@@ -139,6 +139,20 @@ Use the returned revision ID with `tsubunova_replay`. Match the branch you just 
 - To compare versions, pass the same `replayId` and a different skill `id`. Alternatively pass the editor’s parsed JSON as `record`, including its original radian keyframes. Never pass a filename. Use either saved input or new shot settings. Preview `time` is in playback seconds at `rate` 1, 0.5 or 0.25. The complete playback must fit 30 seconds. Changing preview time, size or speed leaves the input intact.
 
 
+## Export an MP4
+
+The browser uses its own codecs. To enable the separate CPU renderer for MCP, install a trusted FFmpeg build with libx264 and AAC. Set `TSUBUNOVA_MCP_FFMPEG` to the absolute executable path in the MCP client's server environment, for example `C:/Tools/ffmpeg/bin/ffmpeg.exe` or `/usr/bin/ffmpeg`. Restart the server. FFmpeg is optional and is not included in the downloads. Setting `FFMPEG_PATH` for the CLI does not enable this tool.
+
+Check `tsubunova_capabilities`. A true `local.movie` means the configured file exists. A missing codec or execute permission can still prevent export. Select a project or preset. For a specific skill performance, also pass a `replayId` returned by `tsubunova_replay`.
+
+```json
+{"id":"fx-0123456789abcdef0000","replayId":"shot-0123456789abcdef0000","ratio":"vertical","size":720,"fps":30,"orbit":45,"sound":true}
+```
+
+- Choose `wide`, `vertical` or `square`. The short edge can be 360, 720 or 1080 pixels. Frame rates are 24, 30 and 60. Defaults are wide, 360, 24 and silent. Optional `orbit` adds a turn in degrees. `quality: "fine"` samples twice per frame and supersamples at 360 or 720.
+- Optional `start` and `end` use playback seconds, with a minimum range of 0.05 seconds. A replay supports `rate` 1, 0.5 or 0.25. At most 30 seconds of playback, 128 MiB, ten minutes of CPU rendering and one job per server. Set a suitable tool timeout in the client. Cancel to stop an unfinished render.
+- Audio uses the bundled stereo mix and only the selected replay cues. Export recordings from the editor. The result includes a local MP4 path, SHA-256, dimensions, frame count and exact duration. No upload or output path argument. Omit the environment setting to disable movie export.
+
 ## Build a projectile and attach an impact
 
 Call `tsubunova_cast` with `{"element":"frost","impactId":"frost-nova","charge":0.5,"distance":300,"speed":400,"radius":40,"arc":0}`. The new id contains a five-layer cast and a copy of the source impact. Preview it at `shot.launch` and just after `shot.end` (1.15 s in this example). The source stays unchanged.
@@ -323,6 +337,7 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 | `tsubunova_detail_levels` | Compare `cinematic`, `ultra`, `high`, `medium` and `low` with optional `time`. |
 | `tsubunova_apply_detail` | Save a level by name and return its immutable ID and estimated costs. |
 | `tsubunova_optimize` | Tunes framing, brightness and timing. For a lighter variation without timing or framing edits, set `profile` to `mobile`, `balanced` or `desktop`. Optional `maxParticles` sets a hard budget including disabled layers. Profiles keep locked and hidden layers. Compare the result with the original. |
+| `tsubunova_export_movie` | Renders a local MP4 with optional stereo audio through a configured FFmpeg. |
 | `tsubunova_export_sound` | Saves one 48 kHz, 24-bit PCM WAV. Pass an `id`, optional `style` (`natural`, `cinematic`, `game`), `take` (0–7), `yaw` in degrees and `layout` (`stereo`, `5.1`, `7.1.4`). These overrides do not change the project. Uses the bundled recordings only. For a linked WAV, open the project in the editor, link the same file to the layer and save the mix there. The MCP server never tries to open a recording on disk. |
 | `tsubunova_export_pack` | Creates an editable part pack from 1–24 distinct preset or revision IDs and explicit credits. No original WAVs or browser labels. |
 | `tsubunova_export_card` | Saves one editable 1280 × 720 PNG for `id`. Set `time` in seconds, `yaw` and `pitch` in degrees, `zoom` and `ortho`. The file includes hidden layers and shader source. Send the original file for editing, or use `tsubunova_preview` for an image without the project. |

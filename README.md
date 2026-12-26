@@ -57,7 +57,7 @@ Try a thunderclap. [Compare takes and link the best one](docs/guide.md#audio). E
 [Try all ten skills](docs/guide.md#playtest) · [Build from parts](docs/guide.md#parts) · [Aim a laser or beam](docs/guide.md#beams) · [Animate layers and the camera](docs/guide.md#motion) · [Use images, meshes and shaders](docs/guide.md#art)<br>
 [Mix sound and share video](docs/guide.md#audio) · [Check quality and performance](docs/guide.md#quality) · [Export to a game](docs/guide.md#export) · [Save, share and use AI](docs/guide.md#share)
 
-Connect Codex or Claude to the [bundled MCP server](mcp/README.md) to create, preview and export locally. Try “Give Thunder Lance a water reflection on guard and save a replay.” Shots last up to 30 seconds. Direct OpenAI, Claude or Gemini requests send selected data to the provider and may incur charges.
+Connect Codex or Claude to the [bundled MCP server](mcp/README.md) to create, preview and export locally. Try “Give Thunder Lance a water reflection on guard and save a replay.” Shots last up to 30 seconds. With `TSUBUNOVA_MCP_FFMPEG` set to a trusted FFmpeg executable, request an MP4 with sound (up to 30 s). Direct OpenAI, Claude or Gemini requests send selected data to the provider and may incur charges.
 
 ## Use the effect in your game
 

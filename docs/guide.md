@@ -225,6 +225,8 @@ Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakur
 
 **Replay an MCP shot** · Ask your client to call `tsubunova_impact` with `sample: thunder-lance`, `material: water`, `path: reflect` and `branch: guard`. Pass its revision ID and the same branch to `tsubunova_replay`. Open the revision from MCP, then load the returned `.tsubunova.replay.json` in Shot replay. This file stores up to 30 seconds of input only. Keep the project separately.
 
+**Render a movie from chat** · Set `TSUBUNOVA_MCP_FFMPEG` to the absolute path of a trusted FFmpeg executable with libx264 and AAC in the MCP launcher. Reconnect and ask for a vertical MP4 of the replay with sound. `tsubunova_export_movie` uses the CPU and bundled audio. It defaults to silent 360p at 24 fps. Limit each attempt to 30 seconds, 128 MiB and 10 minutes of processing. The editor can still export movies without FFmpeg.
+
 - **Codex or Claude via [MCP](../mcp/README.md)** — Your client’s model can create, preview, compare and export projects through the local server. TsubuNova needs no provider API key for this workflow. Use **MCP** in the editor to share a revision with the client on the same computer.
 
 Direct generation sends the prompt and selected inputs to the provider. AI review also sends rendered frames and can incur additional charges. You can edit, run local checks and export offline without a key.
