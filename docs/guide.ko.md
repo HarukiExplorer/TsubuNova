@@ -193,6 +193,8 @@ PNG, WebP 또는 간단한 SVG를 열고 적용한 뒤 **텍스처 애니메이�
 
 **게임에서 효과 재사용** · 새로 내보낸 효과에 `SetTargetLocation`으로 월드 좌표를 지정하고 `SetRadius(1.5f)`와 `Play()`를 호출해 1.5배 크기로 재생하세요. 투사체의 첫 다섯 레이어는 순서와 경로, 연결을 유지하세요. 충돌 판정은 게임이 담당합니다. [Unreal](../unreal/INSTALL.txt) · [Unity](../unity/INSTALL.txt) · [Godot](../godot/INSTALL.txt)
 
+**게임 호환성 확인** · 다운로드 버전의 **내보내기 → 게임 호환성 확인**에서 엔진과 Unity 파이프라인을 선택하세요. 설치 단계를 읽고 같은 패널에서 ZIP을 내보낼 수 있습니다. 업데이트 대상 불일치, 잘못된 오디오 거리, 누락된 WAV 또는 미확인 배포 권한은 버튼을 비활성화합니다. 패치와 무음 믹스는 안내만 표시합니다. 실제 기기 감지, 빌드 검증, 프레임 속도 예측은 지원하지 않습니다. `tsubunova_plan_export`의 `compatibility`에 확인 항목이 포함됩니다.
+
 **프리팹과 GDScript 예제** · 스킬을 내보내세요. Unity 6에서 `Assets/TsubuNova`를 가져오고 **Tools → TsubuNova → Create Skill Pool Prefab**으로 만든 프리팹을 메인 카메라 앞에 배치하세요. Godot 4.8 .NET에서 프로젝트를 빌드한 후 `SkillArena.tscn`을 열고 F6을 누릅니다. 1, 2, 3으로 명중, 방어, 지면을 선택하고 Space를 길게 눌렀다 놓으세요. GDScript 예제는 C# 런타임을 호출합니다. 둘 다 처음에는 음소거됩니다. ZIP의 `README.txt`에 따라 48 kHz PCM WAV를 설치하세요. 월드 좌표 단위는 미터입니다. 지연된 충돌이 다음 발사에 영향을 주지 않게 발사 ID를 `ResolveShot`에 전달하세요.
 
 **블루프린트 예제** · Thunder Lance를 내보내고 ZIP 안의 README에 따라 플러그인을 설치하세요. 레벨에 **TsubuNova Skill Pool**을 배치하고 BeginPlay에서 **Play Example**을 호출합니다. 화면에 보이는 월드 좌표 두 개를 cm로 전달하세요. 효과음을 함께 내보냈다면 빌드 전에 `Audio`를 `Plugins/TsubuNova/Audio`에 복사하고 풀에서 소리를 켭니다. **Begin Shot** 번호로 **Release Shot**을 호출하고 게임에서 충돌을 확인한 뒤 **Resolve Shot**을 호출하세요. 0은 스킬이 유효하지 않거나 풀이 찬 상태입니다. 풀당 최대 8발입니다.

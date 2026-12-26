@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Check game package settings before downloading. View engine-specific setup steps, catch missing WAVs or mismatched updates and inspect the same checklist in MCP or the CLI.
+
 - Try a Unity 6 prefab or a Godot 4.8 .NET GDScript scene. Both use pooled shots, per-contact WAVs and the same C# playback rules.
 
 - Drive playable skills from an Unreal 5.8 Blueprint or C++ pool with optional per-cue WAVs, bounded concurrency and explicit hit, guard and ground outcomes.

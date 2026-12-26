@@ -39,7 +39,7 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 
 **着弾** · 「水面」「反射ビーム」「溶ける氷」を選んで試射。適用するとレイヤーを編集できます。着弾を含めて最大24層です。
 
-**ゲームで技を試す** · Thunder Lanceを書き出し、UnrealのBlueprintで **Play Example**、Unityで **Tools → TsubuNova → Create Skill Pool Prefab**、Godot .NETで `SkillArena.tscn` を実行。各プール最大8発で、SEの設定は `README.txt` にあります。
+**ゲームで技を試す** · **書き出し → ゲーム向けの互換性を確認** で書き出し設定と導入手順を確認。UnrealのBlueprintで **Play Example**、Unityで **Skill Pool Prefab** の作成、Godot .NETで `SkillArena.tscn` を実行できます。1プール最大8発。実機の自動診断は行いません。
 
 <details>
 <summary>Stable Audio 3で効果音をローカル生成する設定手順 · Small SFX / Medium（v5.0.1）</summary>

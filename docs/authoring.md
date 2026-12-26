@@ -195,6 +195,8 @@ After a shot or a cancellation, expand **Shot replay**. The range keeps the last
 
 ### Play a skill in a game
 
+For a working example with optional sound, follow the [skill pool guide](guide.md#export) and the ZIP’s README. The pool reuses up to eight shots, plays selected WAV segments and leaves collisions to your game. Keep each shot’s ticket to use with the release, result or cancellation. Use the standalone component below if you want to control every signal and sound yourself.
+
 Export one of the ten skill projects or a project with its own signal bindings. The package README lists the six routes and includes sample code for the chosen engine. Keep the same effect instance until the shot resolves. A single instance tracks one shot.
 
 | Game input | Player call | Effect |
@@ -711,6 +713,10 @@ Each row describes one 160 × 160 frame. `coverage` measures the fraction of pix
 
 ## Export and render
 
+In the download, open **Export → Check game compatibility**. Choose Unreal, a Unity pipeline or Godot before you start a bake. The panel checks the loaded ID and update manifest, active layers, detail levels, shader limits, linked sound sources, permission and distance settings. It lists the steps to set up the selected package. Review warnings about patches, silent mixes or removing game audio. Use its ZIP button when ready. This check runs locally and does not inspect engine installations, predict frame rates or replace testing an actual build.
+
+The CLI’s `--plan` and MCP’s `tsubunova_plan_export` return a `compatibility` object. Use `target`, `skills` (clip count), `lens`, `depth`, `volume` and `checks`. Each check includes a stable code, level and message. Only the editor can use recordings linked in the browser.
+
 Use **Export** to choose [Unreal Engine 5.8](../unreal/INSTALL.txt), [Unity 6](../unity/INSTALL.txt), [Godot 4.8 .NET](../godot/INSTALL.txt) or a **Flipbook**. The engine packages contain source and generated libraries. Keep each package's files together. To combine effects in one engine library, pass the files in the desired Effect Index order.
 
 ```sh
@@ -765,7 +771,7 @@ The sound setting affects only Unreal Engine, Unity and Godot ZIPs. It never cha
 Call `tsubunova_plan_export` with `{"engine":"godot","ids":["solar-vortex"],"gameAudio":{"mode":"spatial","nearMeters":1,"farMeters":30}}`. The reported WAV size includes headers. Repeat `gameAudio` on the target export, including updates. Omitting it on a patch retires previously generated audio. MCP accepts only built-in sounds. Open the editor for linked recordings.
 
 - Choose `spatial` for a point source. Use full level through the near distance and linear attenuation to silence at the far distance in metres. Values must satisfy `0.1 ≤ near < far ≤ 1000`. Choose `stereo` without distances for the mixed left and right channels.
-- Import the 48 kHz, 16-bit WAVs from `Audio/`. Look up the stable `effectId` in `TsubuNova.audio.json`. Start the WAV with the effect and mirror pause, loop and stop in the game. Playback is manual. One original mix serves every detail level. The full audio library must fit 64 MiB, including unchanged WAVs in an update.
+- Import the 48 kHz, 16-bit WAVs from `Audio/`. Look up the stable `effectId` in `TsubuNova.audio.json`. Start the WAV with the effect and mirror pause, loop and stop in the game. The standalone component needs your audio player. The optional skill pool can play each signal automatically. One original mix serves every detail level. The full audio library must fit 64 MiB, including unchanged WAVs in an update.
 - All times are sample frames per channel. Divide by 48000 for seconds. Cast launch and hit offsets are seek points, with null for missing or out-of-range events. Cue times are scheduled layer ranges. `tailSample` ends the last scheduled cue, exclusive, and may coincide with the clip end. Reflections or release can continue after that point. The WAV already contains every cue.
 - Keep the credits and license. For multichannel production audio, use the separate 24-bit WAV export.
 
