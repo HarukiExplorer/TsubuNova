@@ -224,6 +224,7 @@ test/runtime-fields.test.mjs
 test/sample-plan.test.mjs
 test/sfx.test.mjs
 test/shader.test.mjs
+test/shot-record.test.mjs
 test/skill.test.mjs
 test/sound.test.mjs
 test/spatial.test.mjs

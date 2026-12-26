@@ -5,6 +5,7 @@ export const formats=Object.freeze({
   project:1,
   card:envelope('card'),
   views:envelope('views'),
+  replay:envelope('replay'),
   bundle:envelope('bundle'),
   parts:envelope('parts'),
   library:envelope('library'),

@@ -1,6 +1,7 @@
 export default {
   "replay.invalid": "This shot does not fit the skill’s event ranges.",
   "replay.full": "Full shot",
+  "replay.long": "Replay and video each allow 30 seconds. Shorten the charge or choose a faster speed.",
   "try.enter": "Playtest 10 skills",
   "try.hint": "Hold to charge, aim and release. Orbit with the rotate tool or right-drag.",
   "try.canvas": "Press and drag to aim. Hold Space to charge and release to fire. Arrow keys orbit. Esc cancels.",

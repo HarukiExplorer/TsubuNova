@@ -1,6 +1,7 @@
 export default {
   "replay.invalid": "这次操作不符合技能的事件区间。",
   "replay.full": "满蓄力",
+  "replay.long": "回放与视频各限 30 秒。请缩短蓄力或加快播放速度。",
   "try.enter": "试玩十种技能",
   "try.hint": "长按蓄力，瞄准后松开发射。使用旋转工具或按住右键拖动来切换视角。",
   "try.canvas": "拖动瞄准。长按空格键蓄力并松开发射，方向键旋转，Esc 中断。",
