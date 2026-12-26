@@ -35,6 +35,8 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Playtest** · Choose a skill, hold to charge, aim and release. Try **Guard** or **Ground**, then **Edit this skill** to keep the layers and event routes. Sound starts muted.
 
+**Time a shot** · In Playtest, switch Thunder Lance from Hit to Guard to see the full-charge duration of that route. A quick tap shortens the charge.
+
 <details>
 <summary>Generate sound effects locally with Stable Audio 3 · Small SFX or Medium (v5.0.1)</summary>
 

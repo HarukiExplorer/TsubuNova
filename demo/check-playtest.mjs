@@ -23,7 +23,12 @@ export async function checkPlaytest(page,full=false) {
   await page.keyboard.up('Space');
   await phase('release');
   await phase('hit',460);
+  assert.match(await page.textContent('#try-path output'),/2\.98 s/);
   await page.click('#try-guard');
+  assert.match(await page.textContent('#try-path output'),/2\.48 s/);
+  await page.selectOption('#try-route-guard','ground');
+  assert.match(await page.textContent('#try-path output'),/2\.99 s/);
+  await page.selectOption('#try-route-guard','guard');
   await page.click('#try-auto');
   await phase('guard',1690);
   await page.click('#try-ground');

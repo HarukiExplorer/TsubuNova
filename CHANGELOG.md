@@ -6,6 +6,8 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- See how long one fully charged shot lasts in Playtest. Switch contact or remap an event to update the timing breakdown.
+
 ## [v5.0.1](https://github.com/HarukiExplorer/tsubunova/releases/tag/v5.0.1) · 2026-12-21
 
 ### Generate sound effects on your computer

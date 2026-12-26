@@ -39,6 +39,8 @@ dialog:has(#playtest-panel){width:min(1220px,97vw);max-width:97vw;max-height:96d
 .try-branches{gap:2px;margin-left:auto;border:1px solid var(--border);border-radius:7px;background:#101116;padding:3px}
 #playtest-panel .try-branches button{height:29px;padding:0 8px}
 #playtest-panel .try-branches button[aria-pressed=true]{color:#ffb078;background:#402d25}
+#try-path{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;font-variant-numeric:tabular-nums;color:#d9dae3;padding-inline:2px}
+#try-path output{color:#ffbc91;white-space:nowrap}
 .try-help{color:#aeb2be;line-height:1.4;padding-inline:2px}
 .try-info{min-width:0;border:1px solid #35363e;border-radius:10px;background:#202128;padding:14px;display:flex;flex-direction:column;gap:9px}
 .try-info h2{margin:0}
