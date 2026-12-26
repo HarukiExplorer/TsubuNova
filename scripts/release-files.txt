@@ -221,6 +221,7 @@ test/pose.test.mjs
 test/providers.test.mjs
 test/recording.test.mjs
 test/replay.test.mjs
+test/response.test.mjs
 test/review.test.mjs
 test/runtime-fields.test.mjs
 test/sample-plan.test.mjs

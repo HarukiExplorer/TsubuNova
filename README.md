@@ -37,6 +37,8 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Replay a shot** · After firing, open **Shot replay**. Slow it down, orbit and export a clip with optional sound. Save the input JSON separately from the project. Both replay and video are limited to 30 seconds.
 
+**Impact** · Try **Water → Reflected beam → Melting ice**. Apply to keep editable layers. The 24-layer limit also applies to impacts.
+
 <details>
 <summary>Generate sound effects locally with Stable Audio 3 · Small SFX or Medium (v5.0.1)</summary>
 

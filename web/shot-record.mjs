@@ -1,3 +1,4 @@
+import {direction,directContact} from './impact-camera.mjs';
 import {formats,hasFormat} from './formats.mjs';
 import {tr} from './i18n.mjs';
 import {replayAt,replayPlan} from './replay.mjs';
@@ -17,8 +18,11 @@ const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&
 // A recording contains input only, never project layers, prompts, audio or paths.
 // Resolve bindings afresh so a shot can be replayed against an edited skill.
 export function prepareShot(project,record,offset=zeroOffset(),rate=1) {
-  if(!hasFormat(record,formats.replay)||
-    !exact(record,['format','version','branch','hold','cut','aim','keys'])||
+  const fields=['format','version','branch','hold','cut','aim','keys'];
+  if(record&&Object.hasOwn(record,'camera')) {
+    fields.push('camera');direction(record.camera);
+  }
+  if(!hasFormat(record,formats.replay)||!exact(record,fields)||
     !Array.isArray(record.keys)||!record.keys.length||record.keys.length>960||
     !validPoint(record.aim)||!replayRates.includes(rate)||
     !bound(offset?.yaw,-10000,10000)||!bound(offset?.pitch,-4,4)||!bound(offset?.zoom,.1,8)) invalid();
@@ -94,7 +98,7 @@ export function shotMoment(shot,seconds,turn=0) {
   const key=viewAt(record.keys,t),view={yaw:key.yaw+offset.yaw+turn,
     pitch:clamp(key.pitch+offset.pitch,-1.54,1.54),zoom:clamp(key.zoom*offset.zoom,.55,2.6),ortho:false};
   const aim=layout?((sample.signal==='charge'?key.aim:record.aim)??defaultAim(layout,plan.branch)):null;
-  return {sample,view,aim};
+  return {...directContact(sample,view,record.camera),aim};
 }
 
 export function shotPicture(project,shot,seconds,width,height,turn=0) {

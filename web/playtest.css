@@ -134,3 +134,30 @@ dialog:has(#playtest-panel){width:min(1220px,97vw);max-width:97vw;max-height:96d
   #take-time{flex-basis:60%}
   #take-movie{margin-left:0}
 }
+
+.try-info .heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#impact-open{font-weight:600;font-size:11px;border:1px solid #70442f;background:#352824;color:#ffc297;min-height:26px;padding:2px 8px}
+#impact-open[aria-expanded=true]{border-color:#525565;color:#e3e6ed;background:#30313d}
+#playtest-panel .show-impact{display:flex;flex-direction:column}
+#playtest-panel .show-impact>:not(.heading,#impact-settings){display:none}
+#impact-settings:not([hidden]){display:grid;gap:7px}
+#impact-settings label:not([hidden]){display:grid;grid-template-columns:36% minmax(0,1fr);align-items:center;gap:5px;min-height:24px;color:#c3c6d0}
+#impact-settings select,#impact-axis input{width:100%;min-width:0;min-height:28px;background:#15161c;border:1px solid #43434e;color:#eeeff5;padding:2px 5px;border-radius:5px;appearance:auto}
+#impact-axis{display:flex;gap:3px}
+#impact-axis input{appearance:textfield;text-align:center;padding:2px 0}
+#impact-axis input::-webkit-inner-spin-button{appearance:none}
+#impact-axis input:invalid{border-color:#ff9272}
+.impact-value{display:flex;align-items:center;gap:3px;min-width:0}
+.impact-value input{flex:1;min-width:34px;margin:0}
+.impact-value output{font:11px var(--mono);text-align:right;min-width:47px;color:#efeff5}
+.impact-actions{display:flex;justify-content:space-between;gap:8px}
+.impact-actions button{padding:5px 10px;min-height:31px}
+#impact-target,#impact-message{margin:0;color:#ffc295;overflow-wrap:anywhere}
+#impact-settings hr{width:100%;border:none;border-top:1px solid #41414b;margin:0}
+#impact-settings .hint{line-height:1.4;color:#b3b7c5}
+@media (min-width:981px) and (max-height:820px){
+  #impact-settings:not([hidden]){gap:4px}
+  #impact-settings .hint{font-size:11px}
+}
+#impact-settings #impact-fit:not([hidden]){grid-template-columns:18px 1fr;color:#ffbc8d;line-height:1.35}
+#impact-trim{width:16px;height:16px;margin:0;accent-color:var(--accent)}
