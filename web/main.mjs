@@ -26,7 +26,7 @@ import {bindCast} from './action-panel.mjs';
 import {bindAssets} from './model-panel.mjs';
 import {bindVariations} from './variant-panel.mjs';
 import {bindParts} from './parts-editor.mjs';
-import {composeParts} from './parts.mjs';
+import {readSample,samplePrompt} from './editor-examples.mjs';
 import {saveSelection} from './branch-panel.mjs';
 import {bindShaderEditor} from './shader-panel.mjs';
 import {bindLive} from './live-panel.mjs';
@@ -61,17 +61,6 @@ try {setLanguage(localStorage.getItem(languageKey));} catch {}
 // The static build defines import.meta.webDemo at compile time so neither
 // a URL nor browser preferences can enable local server features.
 const demo=location.hash.slice(1)||(import.meta.webDemo?'weave':'');
-const examples={
-  weave:['AuroraWeave','nodes.weavePrompt'],
-  cascade:['EmberCascade','force.prompt'],
-  relay:['PulseRelay','flow.prompt'],
-  stone:['Stone','main.stonePrompt'],
-  shader:['AstralBloom','main.shaderPrompt'],
-  helix:['AzureHelix','main.helixPrompt'],
-  garden:['MoonGarden','main.gardenPrompt'],
-  blade:[()=>composeParts([{id:'moon-cut'}],{name:'Moon Cut'}),'blade.prompt'],
-  beam:[()=>composeParts([{id:'ion-gate'}],{name:'Ion Gate'}),'beam.prompt']
-};
 if(import.meta.webDemo) {
   document.body.inert=true;
   const {bindDemo}=await import('../demo/editor.mjs');
@@ -90,17 +79,9 @@ try {
   notice(tr('main.init',{error:e.message}),0);
   throw e;
 }
-async function readSample(id) {
-  if(!Object.hasOwn(examples,id)) return null;
-  const [source]=examples[id];
-  if(typeof source==='function') return source();
-  const response=await fetch('/examples/'+source+'.tsubunova.json');
-  if(!response.ok) throw Error(tr('demo.loadError'));
-  return validate(await response.json());
-}
 function usePrompt(id) {
   const unchanged=!defaultPrompt||$('prompt').value===tr(defaultPrompt);
-  defaultPrompt=Object.hasOwn(examples,id)?examples[id][1]:'ui.defaultPrompt';
+  defaultPrompt=samplePrompt(id);
   if(unchanged) $('prompt').value=tr(defaultPrompt);
   $('custom-shader').checked=['stone','shader','weave'].includes(id);
 }
