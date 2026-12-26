@@ -1,32 +1,78 @@
-"""One-request offline bridge for Stable Audio 3 Small SFX and Medium."""
+"""Offline Stable Audio 3 bridge. One job by default, a reusable model on request."""
 
 import io
 import json
 import os
+import queue
 import sys
 import threading
 import wave
 
 
-def watch_editor(fd):
-    # A Windows virtual environment can have an intermediate launcher.
-    # The real interpreter sees EOF even if only the launcher was killed.
+def watch_editor(fd, inbox):
+    # A Windows venv may use an intermediate launcher. Exit on a broken
+    # parent pipe even while the real interpreter is loading a checkpoint.
     try:
         if os.name == "nt":
-            # A blocking CRT read can stall other threads importing native
-            # Python packages on Windows. Only look for a broken parent pipe.
+            # Avoid a blocking CRT read during native package imports.
             import ctypes
             import msvcrt
             import time
 
             handle = ctypes.c_void_p(msvcrt.get_osfhandle(fd))
             peek = ctypes.windll.kernel32.PeekNamedPipe
-            while peek(handle, None, 0, None, None, None):
-                time.sleep(0.2)
-        else:
-            os.read(fd, 1)
+            pending = ctypes.c_ulong()
+        while True:
+            if os.name == "nt":
+                if not peek(handle, None, 0, None, ctypes.byref(pending), None):
+                    break
+                if not pending.value:
+                    time.sleep(0.1)
+                    continue
+            raw = sys.stdin.buffer.readline(16384)
+            if not raw or not raw.endswith(b"\n") or inbox is None:
+                break
+            inbox.put_nowait(json.loads(raw))
+            del raw
     finally:
         os._exit(1)
+
+
+def diagnose(model_id):
+    import platform
+    import re
+    from importlib import metadata
+
+    def version(name):
+        try:
+            return re.match(r"\d+(?:\.\d+){0,3}", metadata.version(name))[0]
+        except Exception:
+            return None
+
+    info = dict(python=platform.python_version(), torch=version("torch"),
+                sdk=version("stable-audio-3"), cuda=None, device="unknown",
+                gpu="", free=0, total=0, cached=False)
+    try:
+        from huggingface_hub import try_to_load_from_cache
+
+        repo = "stabilityai/stable-audio-3-" + model_id
+        files = ("model_config.json", "model.safetensors")
+        info["cached"] = all(isinstance(try_to_load_from_cache(repo, f), str) for f in files)
+    except Exception:
+        pass
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            free, total = torch.cuda.mem_get_info()
+            gpu = re.sub(r"[^A-Za-z0-9 ().+_-]", "", torch.cuda.get_device_name(0))[:80]
+            info.update(device="cuda", gpu=gpu, cuda=torch.version.cuda,
+                        free=free // 1048576, total=total // 1048576)
+        else:
+            info["device"] = "mps" if torch.backends.mps.is_available() else "cpu"
+    except Exception:
+        pass
+    return json.dumps(info).encode("ascii")
 
 
 def medium_audio(model, prompt, seconds, seed):
@@ -75,16 +121,40 @@ def render(model, request, np):
     return output.getvalue()
 
 
+def respond(model, request, np):
+    if request.get("check"):
+        return 0, b"ready"
+    count = request.get("count", 1)
+    if type(count) is not int or not 1 <= count <= 4 or not 0.5 <= request["seconds"] <= 30 / count:
+        return 23, None
+    seed = request["seed"]
+    waves = []
+    for i in range(count):
+        request["seed"] = (seed + i) % (2 ** 31)
+        try:
+            waves.append(render(model, request, np))
+        except ValueError:
+            return 23, None
+        except Exception:
+            return 22, None
+    return 0, b"".join(waves)
+
+
 def main():
-    # Third-party progress bars, warnings and native print calls are never
-    # mixed with the audio returned to the editor.
+    # Native calls, progress bars and warnings never enter the reply.
     stream = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
-    request = json.loads(sys.stdin.buffer.readline(8192))
+    request = json.loads(sys.stdin.buffer.readline(16384))
     model_id = request.get("model", "small-sfx")
     if model_id not in ("small-sfx", "medium"):
         return 24
-    threading.Thread(target=watch_editor, args=(sys.stdin.fileno(),), daemon=True).start()
+    keep = request.get("keep") is True
+    inbox = queue.Queue(maxsize=1) if keep else None
+    threading.Thread(target=watch_editor, args=(sys.stdin.fileno(), inbox), daemon=True).start()
+    if request.get("diagnose"):
+        with stream:
+            stream.write(diagnose(model_id))
+        return 0
     try:
         import numpy as np
         from stable_audio_3 import StableAudioModel
@@ -95,24 +165,23 @@ def main():
     except Exception:
         return 21
     with stream:
-        if request.get("check"):
-            stream.write(b"ready")
-            return 0
-        # Generate in sequence to avoid increasing inference batch memory.
-        # The editor validates every WAV before offering any of them.
-        count = request.get("count", 1)
-        if type(count) is not int or not 1 <= count <= 4 or not 0.5 <= request["seconds"] <= 30 / count:
-            return 23
-        seed = request["seed"]
-        for i in range(count):
-            request["seed"] = (seed + i) % (2 ** 31)
+        while True:
+            code, payload = respond(model, request, np)
+            if code:
+                return code
+            if keep:
+                stream.write(len(payload).to_bytes(4, "little"))
+            stream.write(payload)
+            stream.flush()
+            if not keep:
+                return 0
+            del payload, request
             try:
-                stream.write(render(model, request, np))
-            except ValueError:
-                return 23
-            except Exception:
-                return 22
-    return 0
+                request = inbox.get(timeout=150)
+            except queue.Empty:
+                return 0
+            if request.get("model") != model_id or request.get("keep") is not True:
+                return 24
 
 
 if __name__ == "__main__":

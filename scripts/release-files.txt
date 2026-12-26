@@ -101,6 +101,7 @@ lib/quality.mjs
 lib/sample-plan.mjs
 lib/settings.mjs
 lib/sfx.mjs
+lib/stable-runner.mjs
 lib/stable_audio.py
 lib/unity.mjs
 lib/version.mjs
