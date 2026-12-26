@@ -163,6 +163,15 @@ Open **Playtest 10 skills** in Simple or Full, or link directly to a sample with
 
 **Edit this skill** replaces the current project with editable layers, sound settings and routes. **Current project** uses a detached copy of your project, including any existing bindings. A project needs at least one looping event for charge and one single-play event for the other inputs. Add more under **Tracks → Game events** to give each input a distinct response. To use the effect without skill controls, select **Tracks → Game events → Remove skill bindings**. All saved markers and layers stay in place. Undo restores the bindings. A complete Cast allows movable targets. Other effects play in place. For each sample, the panel remembers draft edits until it closes. Close without applying to discard all drafts. One undo restores the previous project. Camera moves, test targets, temporary power, guide lines and selected contact stay in the range.
 
+### Replay one shot
+
+After a shot or a cancellation, expand **Shot replay**. The range keeps the last shot in this tab. Its clock starts at zero and follows just the branches you played. A 1.10 s charge on Thunder Lance takes 2.98 s to hit or 2.48 s to meet a guard. Changing the routing or shortening the charge changes the total.
+
+- Pause and step by 1/60 s. Right-drag or use the orbit controls to offset the recorded camera. Reset restores the recorded view. Fire again to replace the last input.
+- Edit the effect and return to Playtest. Select **Current project** and replay the shot. Toggle **Compare with original** to play the captured revision with the same input. The reference lasts until the next shot, import or reload.
+- **Save replay** writes a small `.tsubunova.replay.json` with the hold time, contact or interruption, aim and camera samples. Open it on a compatible skill. The current skill supplies the event ranges and the new reference. The recording excludes the project, audio, prompts, preview speed and camera adjustments. Save a portable project to keep your artwork and recordings.
+- **Export shot** opens the video controls. Choose the recorded camera or add an orbit, trim, set the aspect ratio and optionally include stereo sound. Charge repeats, release stops at the recorded contact or interruption, and only the selected reaction plays. A slower speed stretches sound and lowers pitch. Use 1× to keep its original pitch. The video uses the initial listening direction. Both input duration and output video are limited to 30 seconds. A later flight cut needs a long enough release on the target skill.
+
 ### Play a skill in a game
 
 Export one of the ten skill projects or a project with its own signal bindings. The package README lists the six routes and includes sample code for the chosen engine. Keep the same effect instance until the shot resolves. A single instance tracks one shot.
