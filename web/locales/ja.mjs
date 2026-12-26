@@ -1,5 +1,6 @@
 export default {
   "replay.invalid": "この操作は技のイベント区間に収まりません。",
+  "replay.full": "フルチャージ時",
   "try.enter": "10種類の技を試し撃ち",
   "try.hint": "長押しして狙い、離すと発射。回転ツールか右ドラッグで視点を変更。",
   "try.canvas": "ドラッグで照準を移動。Space長押しで溜め、離すと発射。矢印で視点回転、Escで中断。",

@@ -6,6 +6,7 @@ import {gameCues} from './timeline-range.mjs';
 import {contacts,signals,skillControls} from './skill.mjs';
 import {skillSample,skillIds} from './skill-samples.mjs';
 import {playProject,shotLayout,defaultAim,windUp,fire,advanceShot,shotFrame,shotCamera} from './playtest.mjs';
+import {replayPlan} from './replay.mjs';
 import {bindRange,rangeGuides} from './playtest-stage.mjs';
 
 const $=id=>document.getElementById(id);
@@ -44,6 +45,7 @@ function markup() {
           ${contacts.map((key,i)=>`<button class="plain" id="try-${key}"><kbd>${i+1}</kbd>${label(key)}</button>`).join('')}
         </div>
       </div>
+      <div id="try-path"><span></span><output></output></div>
       <div class="try-help"><span id="try-hint"></span> <span>${word('guide')}</span></div>
     </section>
     <div class="try-info">
@@ -62,7 +64,7 @@ function markup() {
   </div>`;
 }
 
-function controls({project,el,changed}) {
+function controls({project,el,changed,refresh}) {
   const cues=gameCues(project);
   for(const signal of signals) {
     const pick=$('try-route-'+signal);
@@ -84,7 +86,7 @@ function controls({project,el,changed}) {
     input.value=project.skill[key];
     const format=()=>{value.value=key==='seconds'?project.skill[key].toFixed(2)+' s':
       Math.round(100*project.skill[key])+'%';};
-    input.oninput=()=>{project.skill[key]=input.valueAsNumber;format();};
+    input.oninput=()=>{project.skill[key]=input.valueAsNumber;format();refresh();};
     format();
     row.append(el('span','',word(key==='seconds'?'full':key)),input,value);
     root.append(row);
@@ -116,10 +118,16 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
     const busy=()=>run?.signal==='charge'||run?.signal==='release';
     const focus=()=>stage.focus({preventScroll:true});
     function reset() {run=null;lastState=null;audition.stop();}
+    function refresh() {
+      const summary=$('try-path'),plan=replayPlan(project,{branch});
+      const route=plan.parts.map(part=>label(part.signal)+' '+(part.until-part.at).toFixed(2)+' s');
+      summary.querySelector('span').textContent=route.join(' → ');
+      summary.querySelector('output').value=tr('replay.full')+' · '+plan.duration.toFixed(2)+' s';
+    }
     function choose(i) {
       if(!contacts[i]||run?.signal==='release') return;
       branch=contacts[i];lastState=null;
-      aim=defaultAim(layout,branch);
+      aim=defaultAim(layout,branch);refresh();
       contacts.forEach(k=>$('try-'+k).setAttribute('aria-pressed',k===branch));
     }
     function begin(auto) {
@@ -172,7 +180,7 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
         $('try-note').textContent=word(id?'applyInfo':'unchanged');
         for(const [k,b] of choices) b.setAttribute('aria-pressed',k===id);
         reveal();
-        controls({project:p,el,changed:reset});
+        controls({project:p,el,changed:()=>{reset();refresh();},refresh});
         applyButton.textContent=word(id?'apply':'save');
         error.textContent='';applyButton.disabled=false;
         focus();
