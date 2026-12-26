@@ -13,8 +13,8 @@ export const azure=JSON.parse(readFileSync(new URL('../examples/AzureHelix.tsubu
 
 // Exercise the wire format using a real child, including the handshake used
 // by pre-2026 clients. Test the release without any external packages.
-export async function connect(t,dir,version='2025-06-18') {
-  const proc=spawn(process.execPath,[entry],{cwd:dir,windowsHide:true,env:{...process.env,TSUBUNOVA_MCP_DIR:dir}});
+export async function connect(t,dir,version='2025-06-18',env={}) {
+  const proc=spawn(process.execPath,[entry],{cwd:dir,windowsHide:true,env:{...process.env,...env,TSUBUNOVA_MCP_DIR:dir}});
   const lines=createInterface({input:proc.stdout});
   let sequence=0,stderr='';
   proc.stderr.on('data',chunk=>stderr+=chunk);
