@@ -6,6 +6,8 @@ import {gameCues} from './timeline-range.mjs';
 import {contacts,signals,skillControls} from './skill.mjs';
 import {skillSample,skillIds} from './skill-samples.mjs';
 import {playProject,shotLayout,defaultAim,windUp,fire,advanceShot,shotFrame,shotCamera} from './playtest.mjs';
+import {startView} from './shot-record.mjs';
+import {replayMarkup,bindReplay} from './replay-controls.mjs';
 import {replayPlan} from './replay.mjs';
 import {bindRange,rangeGuides} from './playtest-stage.mjs';
 
@@ -13,7 +15,6 @@ const $=id=>document.getElementById(id);
 const label=key=>tr('skill.'+key);
 const word=key=>tr('try.'+key);
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-const startView=()=>({yaw:.34,pitch:.23,zoom:1,ortho:false});
 const turn=(id,key,glyph)=>`<button id="try-${id}" class="plain" title="${word(key)}" aria-label="${word(key)}">${glyph}</button>`;
 const route=key=>`<label data-step="${key}"><span>${label(key)}</span>
   <span class="select"><select id="try-route-${key}" aria-label="${label(key)} · ${word('range')}"></select></span></label>`;
@@ -46,6 +47,7 @@ function markup() {
         </div>
       </div>
       <div id="try-path"><span></span><output></output></div>
+      ${replayMarkup()}
       <div class="try-help"><span id="try-hint"></span> <span>${word('guide')}</span></div>
     </section>
     <div class="try-info">
@@ -93,7 +95,8 @@ function controls({project,el,changed,refresh}) {
   }
 }
 
-export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapshot,audition,bindSound}) {
+export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapshot,audition,bindSound,download}) {
+  const memory={};
   let core,surface,draw;
   $('playtest').onclick=()=>open();
   return open;
@@ -117,7 +120,11 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
     let project,key,layout,aim,cam,run,view=startView(),branch='hit',revision=0,last=0,lastState;
     const busy=()=>run?.signal==='charge'||run?.signal==='release';
     const focus=()=>stage.focus({preventScroll:true});
-    function reset() {run=null;lastState=null;audition.stop();}
+    let rendered;
+    function stopLive() {run=null;lastState=null;audition.stop();}
+    const replay=bindReplay({memory,el,download,audition,current:()=>project,stopLive,active,now,
+      error:message=>{error.textContent=message;}});
+    function reset() {stopLive();replay.reset();}
     function refresh() {
       const summary=$('try-path'),plan=replayPlan(project,{branch});
       const route=plan.parts.map(part=>label(part.signal)+' '+(part.until-part.at).toFixed(2)+' s');
@@ -126,25 +133,35 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
     }
     function choose(i) {
       if(!contacts[i]||run?.signal==='release') return;
+      if(!run) reset();
       branch=contacts[i];lastState=null;
       aim=defaultAim(layout,branch);refresh();
       contacts.forEach(k=>$('try-'+k).setAttribute('aria-pressed',k===branch));
     }
     function begin(auto) {
       if(!project) return;
-      audition.stop();
+      stopLive();
       run=windUp(project,now(),auto);
-      // A second shot can start while the impact camera is still close.
+      replay.begin(run.at,view,aim);
       cam=shotCamera(project,layout,aim,shotFrame(project,run,run.at),view,stage.width,stage.height);
-      lastState=null;
+    }
+    function send(t,cancel=false) {
+      if(!busy()) return;
+      replay.track(t,view,run.aim??aim);
+      run=fire(project,run,t,aim,branch,cancel);
+      if(run) replay.store(run);
     }
     function finish() {
-      if(run?.signal==='charge') run=fire(project,run,now(),aim,branch);
+      if(run?.signal==='charge') send(now());
     }
     function interrupt() {
-      if(busy()) run=fire(project,run,now(),aim,branch,true);
+      if(!busy()) return;
+      const t=now();
+      if(run.signal==='release'&&t-run.at>=run.cue.end-run.cue.start) return;
+      send(t,true);
     }
     function changeView(yaw,pitch,zoom=1) {
+      if(replay.orbit(yaw,pitch,zoom)) return;
       view.yaw+=yaw;
       view.pitch=clamp(view.pitch+pitch,-1.54,1.54);
       view.zoom=clamp(view.zoom*zoom,.55,2.6);
@@ -170,7 +187,7 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
       try {
         const p=drafts.get(id)??(id?skillSample(id):local);
         if(!p) return;
-        validate(p);draw.prepare(p);core.set(p);
+        validate(p);draw.prepare(p);core.set(p);rendered=p;
         unhold();reset();revision++;
         drafts.set(id,p);project=p;key=id;cam=null;
         layout=shotLayout(p);view=startView();choose(contacts.indexOf(branch));
@@ -180,7 +197,7 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
         $('try-note').textContent=word(id?'applyInfo':'unchanged');
         for(const [k,b] of choices) b.setAttribute('aria-pressed',k===id);
         reveal();
-        controls({project:p,el,changed:()=>{reset();refresh();},refresh});
+        controls({project:p,el,changed:()=>{reset();refresh();},refresh:()=>{refresh();replay.edited();}});
         applyButton.textContent=word(id?'apply':'save');
         error.textContent='';applyButton.disabled=false;
         focus();
@@ -209,7 +226,7 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
     contacts.forEach((k,i)=>{$('try-'+k).onclick=()=>{choose(i);focus();};});
     $('try-auto').onclick=()=>{unhold();begin(true);focus();};
     $('try-stop').onclick=()=>{unhold();interrupt();focus();};
-    $('try-reset').onclick=()=>{view=startView();aim=defaultAim(layout,branch);focus();};
+    $('try-reset').onclick=()=>{if(replay.resetView())return;view=startView();aim=defaultAim(layout,branch);focus();};
     applyButton.onclick=()=>{
       try {
         if(!active()||!project||applyButton.disabled) return;
@@ -218,7 +235,7 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
         dialog.close();
       } catch(e) {fail(e);}
     };
-    bindSound($('try-sound'),()=>{if(active()) {begin(true);focus();}});
+    bindSound($('try-sound'),()=>{if(active()&&!replay.resume()) {begin(true);focus();}});
     select(skillIds.includes(sample)?sample:local?null:skillIds[0]);
     function frame(stamp) {
       if(!active()) {controller.abort();return;}
@@ -227,26 +244,36 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
       last=stamp;
       try {
         const t=now();
-        run=advanceShot(project,run,t,aim,branch);
-        const sample=shotFrame(project,run,t),where=run?.aim??aim;
+        if(run?.auto&&run.signal==='charge'&&t>=run.at+project.skill.seconds)
+          send(run.at+project.skill.seconds);
+        if(run) {
+          run=advanceShot(project,run,t,aim,branch);
+          if(run) replay.track(t,view,run.aim??aim);
+          else replay.stopCapture();
+        }
+        const watch=replay.read(t),p=watch?.project??project,eye=watch?.view??view;
+        if(p!==rendered) {draw.prepare(p);core.set(p);rendered=p;revision++;}
+        const sample=watch?.sample??shotFrame(project,run,t),where=watch?watch.aim:run?.aim??aim;
         const scale=Math.min(1.5,devicePixelRatio||1,1320/Math.max(1,stage.clientWidth));
         const w=Math.max(2,Math.round(stage.clientWidth*scale)),h=Math.max(2,Math.round(stage.clientHeight*scale));
         if(stage.width!==w||stage.height!==h) {stage.width=picture.width=w;stage.height=picture.height=h;}
-        cam=shotCamera(project,layout,where,sample,view,w,h);
-        draw(draw.sample(project.seed,sample.time,cam),cam,w,h,false);
+        cam=shotCamera(p,watch?watch.layout:layout,where,sample,eye,w,h);
+        draw(draw.sample(p.seed,sample.time,cam),cam,w,h,false);
         ctx.drawImage(surface,0,0,w,h);
-        rangeGuides(stage,cam,layout,where,sample,run?.branch??branch);
-        if(audition.enabled) audition.sync(project,revision,sample.time,1,!!run,view.yaw,sample.end,sample.volume);
+        const route=watch?.branch??run?.branch??branch;
+        rangeGuides(stage,cam,watch?watch.layout:layout,where,sample,route);
+        if(audition.enabled) audition.sync(p,revision,sample.time,watch?.rate??1,
+          watch?watch.playing:!!run,eye.yaw,sample.end,sample.volume);
         if(lastState!==sample.signal) {
           root.dataset.phase=lastState=sample.signal;
-          $('try-status').textContent=run?label(run.signal):word('idle');
+          $('try-status').textContent=watch||run?label(sample.signal):word('idle');
           hold.querySelector('span').textContent=word(run?.signal==='charge'&&!run.auto?'letGo':'hold');
           $('try-stop').disabled=!busy();
           for(const k of contacts) $('try-'+k).disabled=sample.signal==='release';
           for(const k of signals) {
             const step=root.querySelector('[data-step="'+k+'"]');
             step.classList.toggle('on',k===sample.signal);
-            step.classList.toggle('in-path',contacts.includes(k)&&k===branch);
+            step.classList.toggle('in-path',contacts.includes(k)&&k===route);
           }
         }
         $('try-clock').textContent=sample.time.toFixed(2)+' s';

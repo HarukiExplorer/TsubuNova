@@ -117,3 +117,20 @@ dialog:has(#playtest-panel){width:min(1220px,97vw);max-width:97vw;max-height:96d
   #try-current,#try-apply{white-space:normal;padding:0 7px;max-width:49%}
   #try-field{min-height:clamp(242px,37dvh,366px)}
 }
+
+#take-tools{background:#181a20;border:1px solid #35363e;border-radius:8px;font-size:12px;min-width:0}
+#take-tools summary{cursor:pointer;padding:7px 10px;font-weight:600}
+#take-info{font-weight:400;margin-left:7px;color:#c4c8d4}
+.take-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:2px 9px 5px}
+.take-actions button,.take-actions select{font-size:12px;min-height:29px;padding:3px 9px}
+.take-actions select{background:#101116;color:#e3e4ea;border-radius:7px;border:1px solid var(--border);appearance:auto}
+#take-tools .hint{padding:1px 10px 8px;line-height:1.45;color:#adb2bf}
+#take-original[aria-pressed=true]{background:#442b1e;color:#ffbb85}
+#take-clock{font:11px var(--mono);min-width:54px;text-align:right}
+#take-time{min-width:75px;flex:1;width:auto}
+#take-movie{margin-left:auto}
+@media(max-width:680px){
+  .take-actions button,.take-actions select{min-height:34px}
+  #take-time{flex-basis:60%}
+  #take-movie{margin-left:0}
+}

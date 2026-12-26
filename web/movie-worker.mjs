@@ -1,13 +1,17 @@
 import {validate} from './project.mjs';
 import {camera,createRenderer,kernel} from './renderer.mjs';
 import {codecOptions,movieAt,moviePlan,movieSound} from './movie.mjs';
+import {prepareShot,shotPicture} from './shot-record.mjs';
+import {shotAudio} from './shot-audio.mjs';
 import {muxMovie,maxMovieBytes} from './movie-mux.mjs';
 
 // Only the current frame and encoder queue are live as uncompressed
 // pictures. Closing the dialog terminates this dedicated worker.
-async function movie({project,view,slots,options,channels}) {
+async function movie({project,view,slots,options,channels,replay}) {
   validate(project);
-  const plan=moviePlan(project.duration,view,slots,options);
+  const shot=replay?prepareShot(project,replay.record,replay.offset,replay.rate):null;
+  if(shot&&(shot.duration>30||options.end>shot.duration||options.mode==='move')) throw Error('movie.options');
+  const plan=moviePlan(shot?Math.max(.5,shot.duration):project.duration,view,slots,options);
   const config=await codecOptions(plan);
   if(!config) throw Error('movie.unsupported');
   const hd=project.look?.quality==='high'&&project.layers.some(l=>l.enabled&&l.motion==='volume');
@@ -43,8 +47,9 @@ async function movie({project,view,slots,options,channels}) {
   function check() {if(issue) throw issue;}
   async function picture(index,offset,opacity) {
     const eye=movieAt(plan,index,offset);
-    const cam=camera(eye,project,w*scale,h*scale);
-    const data=draw.sample(project.seed,eye.time,cam);
+    const {cam,time}=shot?shotPicture(project,shot,eye.time,w*scale,h*scale,eye.yaw):
+      {cam:camera(eye,project,w*scale,h*scale),time:eye.time};
+    const data=draw.sample(project.seed,time,cam);
     if(cam.gas.length) backend=await draw.field(cam,1);
     draw(data,cam,w*scale,h*scale,false);
     ctx.globalAlpha=opacity;
@@ -54,7 +59,7 @@ async function movie({project,view,slots,options,channels}) {
     encoder=new VideoEncoder({output:output('video',video),error});
     encoder.configure(config.video);
     if(plan.sound) {
-      const pcm=movieSound(plan,channels);
+      const pcm=movieSound(plan,shot?shotAudio(shot,channels):channels);
       sound=new AudioEncoder({output:output('audio',audio),error});
       sound.configure(config.audio);
       const track=new AudioData({format:'f32-planar',sampleRate:48000,numberOfChannels:2,

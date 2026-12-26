@@ -70,7 +70,7 @@ export function shotRecorder(at,view,aim) {
   }
   push(at,view,aim);
   return {push,finish({hold,branch,cut=null,aim:locked}) {
-    return shotInput({hold,branch,cut,aim:locked,keys});
+    return shotInput({hold:Math.round(hold*1e9)/1e9,branch,cut,aim:locked,keys});
   }};
 }
 
