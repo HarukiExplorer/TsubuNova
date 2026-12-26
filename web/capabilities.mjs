@@ -19,7 +19,7 @@ const requirements=[
   ['pose','pose.title','4.7.0',layer=>!!layer.pose]
 ];
 const combinations=parts.filter(p=>p.group==='recipes').length;
-const features=requirements.map(([key])=>key);
+const features=[...requirements.map(([key])=>key),'impact','replay'];
 export const capabilityCode=['TN'+formats.project,parts.length,...features].join('-');
 
 export function capabilities() {

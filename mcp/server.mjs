@@ -1,3 +1,4 @@
+import {registerShots} from '../lib/mcp-shots.mjs';
 import {version as appVersion} from '../lib/version.mjs';
 import {skillIds,skillSample} from '../web/skill-samples.mjs';
 import {signalSkill,signals} from '../web/skill.mjs';
@@ -33,7 +34,7 @@ const gameAudio={...object({
   mode:{type:'string',enum:['spatial','stereo']},
   nearMeters:number(.1,1000,'Spatial only. Full volume through this distance, default 1 m.'),
   farMeters:number(.1,1000,'Spatial only. Fade to silence here, default 30 m. Must exceed nearMeters.')
-},['mode']),description:'Optional 48 kHz 16-bit WAV and event sheet with manual playback instructions. Spatial uses mono. Omit for visual assets only. Bundled sounds only.'};
+},['mode']),description:'Optional 48 kHz 16-bit WAV and event sheet with playback instructions and optional skill pool controls. Spatial uses mono. Omit for visual assets only. Bundled sounds only.'};
 const exportInput={gameAudio,ids:{...list(id,64),uniqueItems:true},
   allLevels:{type:'boolean',description:'Expand one revision into five independent game IDs, from -cinematic to -low. Repeat on updates. Returns sourceId and level per clip.'},
   previousManifestId:{type:'string',pattern:'^export-[0-9a-f]{20}$',description:'Previous local manifestId. Preserve indices, require all previous effect IDs and append new effects.'},
@@ -56,6 +57,8 @@ const guide=
   'Use tsubunova_get to inspect layer indices. With the creator\'s name and terms, use tsubunova_export_pack '+
   'to share up to 24 revisions. Never guess a license.\n'+
   'Use tsubunova_skill to start with a playable sample. Inspect the saved events with tsubunova_get. '+
+  'With tsubunova_impact use a sample and material to replace a contact or a skill id to append layers. '+
+  'Use tsubunova_replay with a skill revision id to see the chosen branch, save its input and obtain a replayId for comparisons. '+
   'For linked charging, projectile flight and contact events call tsubunova_cast. '+
   'Pass impactId to reuse an unlocked effect on a hit. Preview times are in seconds, distances in '+
   'centimeters. The target is a preview guide only.\n'+
@@ -193,6 +196,7 @@ function buildServer() {
       const project=skillSample(sample);
       return {...await saveWithCheck(store,project),skill:project.skill};
     });
+  registerShots({tool,object,number,id,store,saveWithCheck});
   tool('list_parts','List local VFX parts',
     'Browse the offline parts library. Exact part IDs and localized titles come first. Filter by group or query to narrow the results. '+
     'Each entry includes the identifier, motions, layer and particle cost and scale limit for compose. '+
