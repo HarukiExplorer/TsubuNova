@@ -21,11 +21,13 @@
 
 WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종료할 때 Ctrl+C를 누르세요.
 
-**소재만 필요하신가요?** [조합 예제 88개를 한눈에 보세요](media/combinations.png). v5.0.1에서는 `index.ko.html`에서 고를 수 있는 [편집용 파츠 256개, 조합 예제 88개, 플레이 가능한 스킬 10개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)와 각각 64프레임으로 구성된 [투명 PNG 시트 88개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
+**소재만 필요하신가요?** [조합 예제 88개를 한눈에 보세요](media/combinations.png). v5.1.0에서는 `index.ko.html`에서 고를 수 있는 [파츠 256개, 조합 예제 88개, 스킬 10종 및 리플레이가 있는 충돌 예제 10종](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)과 각각 64프레임으로 구성된 [투명 PNG 시트 88개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
 
 [다운로드 검증](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
 ## 무엇을 할 수 있나요?
+
+**[v5.1.0 새 기능](../CHANGELOG.md)** · 새 충돌 예제 10종을 재생하고 스킬에 맞춰 로컬에서 효과음을 만들어 게임에서 확인하세요. 추가 도구를 설정하면 Codex나 Claude에서 MCP로 동영상을 내보내고 효과음을 생성할 수도 있습니다.
 
 **간편 → 조합 둘러보기 → 달의 정원**을 열어 꽃잎 색을 바꿔 보세요. 효과음을 켜고 여러 각도에서 확인할 수 있습니다.
 
@@ -42,7 +44,7 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 **게임에서 스킬 테스트** · **내보내기 → 게임 호환성 확인**에서 설정 단계를 보세요. Unreal 블루프린트에서 **Play Example**을 호출하거나 Unity에서 **Skill Pool Prefab**을 만들거나 Godot .NET에서 `SkillArena.tscn`을 실행하세요. 풀마다 최대 8발입니다. 내보내기 설정만 확인합니다.
 
 <details>
-<summary>Stable Audio 3로 로컬에서 효과음 만들기 · Small SFX / Medium 설정 방법 (v5.0.1)</summary>
+<summary>Stable Audio 3로 로컬에서 효과음 만들기 · Small SFX / Medium 설정 방법 (v5.1.0)</summary>
 
 1. 다운로드 버전에서 **믹스 → 효과음 생성… → Stable Audio 3**을 엽니다. **Small SFX** 또는 **Medium**을 선택하고 **설정 가이드**에서 운영체제에 맞는 명령어를 복사합니다.
 2. Hugging Face에서 선택한 모델의 약관을 확인하고 접근 권한을 받습니다. Git과 uv로 편집기 폴더 밖에 Python 환경을 만든 뒤 터미널에서 로그인하고 모델을 다운로드합니다. Python과 모델 가중치는 ZIP에 포함되지 않습니다.
