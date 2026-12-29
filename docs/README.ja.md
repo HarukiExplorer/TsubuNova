@@ -108,6 +108,7 @@ JSONか編集用PNGをそのまま開けます。編集用PNGには非表示の�
 ## 関連資料
 
 - [使い方ガイド](guide.ja.md) · [制作リファレンス（英語）](authoring.md) · [変更履歴](../CHANGELOG.md)
+- [Oxlint で JavaScript をチェック](../CONTRIBUTING.md#check-javascript) · `npm run lint` で未定義の名前や未使用の変数を確認できます。
 - [MCP の設定とツール一覧](../mcp/README.md) · [開発とテスト](../CONTRIBUTING.md)
 - [Node.js 24 と Wrangler で Web 体験版をローカル起動](../CONTRIBUTING.md#check-the-web-demo) · `/#weave` を開いて編集用 PNG を保存できます。
 - [Playwright で Chrome のエディタ操作をテスト](../CONTRIBUTING.md#check-the-local-editor)
