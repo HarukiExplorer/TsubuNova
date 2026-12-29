@@ -200,7 +200,7 @@ test('Pixi3D preview pages are served from an isolated loopback origin with hash
   const csp=pageRes.headers.get('content-security-policy');
   const scriptSrc=csp.split('; ').find(d=>d.startsWith('script-src '));
   assert.doesNotMatch(scriptSrc,/'unsafe-inline'|'unsafe-hashes'|\*/);
-  const inline=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+  const inline=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map(m=>m[1]);
   assert.equal(inline.length,2,'import map and module script');
   const hashes=inline.map(text=>"'sha256-"+createHash('sha256').update(text).digest('base64')+"'");
   assert.deepEqual(scriptSrc.match(/'sha256-[^']+'/g),hashes);
@@ -213,6 +213,15 @@ test('Pixi3D preview pages are served from an isolated loopback origin with hash
   assert.deepEqual(scriptSrc.split(' ').slice(0,4),['script-src',"'self'","'unsafe-eval'","'wasm-unsafe-eval'"]);
   for(const directive of ["default-src 'self'","connect-src 'self'","object-src 'none'","base-uri 'none'","form-action 'none'","frame-ancestors 'none'"])
     assert.ok(csp.split('; ').includes(directive),'missing '+directive);
+
+  // The hashes are only safe while the page holds no project text. A project named like a script tag
+  // must get the same static page and the same policy.
+  const taggedRes=await post({engine:'pixi3d',project:{...structuredClone(presets[0]),name:'<script>alert(1)</script>'}});
+  assert.equal(taggedRes.status,200);
+  const taggedPage=await fetch((await taggedRes.json()).url);
+  assert.equal(taggedPage.headers.get('content-security-policy'),csp);
+  assert.equal(await taggedPage.text(),html);
+  assert.equal(html,readFileSync(new URL('../pixi3d/index.html',import.meta.url),'utf8'));
 
   const base=url.slice(0,url.lastIndexOf('/')+1);
   const libRes=await fetch(base+'TsubuNovaLibrary.json');

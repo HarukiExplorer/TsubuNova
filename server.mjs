@@ -36,8 +36,10 @@ const types={wav:'audio/wav',png:'image/png',svg:'image/svg+xml',wgsl:'text/plai
 // newline normalization, so a CRLF checkout needs the same step here.
 // From other hosts, only the exact module files in the page's import map load:
 // its import targets and the on-demand chunks listed under "integrity".
+// The page is the static pixi3d/index.html. Project data never enters it, so
+// every hash comes from repository content.
 function previewPolicy(html) {
-  const inline=[...html.replace(/\r\n?/g,'\n').matchAll(/<script\b(?![^>]*\ssrc\s*=)([^>]*)>([\s\S]*?)<\/script>/gi)];
+  const inline=[...html.replace(/\r\n?/g,'\n').matchAll(/<script\b(?![^>]*\ssrc\s*=)([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)];
   const hashes=inline.map(m=>"'sha256-"+createHash('sha256').update(m[2]).digest('base64')+"'");
   let modules=[];
   try {
