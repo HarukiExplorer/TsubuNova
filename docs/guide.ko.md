@@ -229,7 +229,7 @@ Unity와 Godot용으로 다시 내보내면 꽃잎과 빛의 궤적이 더 매�
 
 ## PixiJS 3D에서 사용하기
 
-편집기 미리보기를 추가하지 않고도 내 PixiJS 3D(`pixi.js` 8.24 이상, `@pixi/3d` 0.2.x) 장면으로 내보내할 수 있습니다. 소스 디렉터리에서 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`을 실행하거나 `POST /api/export`에 `"engine":"pixi3d"`를 전달하세요. MCP에서는 `tsubunova_export_pixi3d`를 호출하며(`tsubunova_plan_export`에 `engine: "pixi3d"`를 지정해 먼저 예상할 수 있습니다), 자세한 설정은 ZIP의 `README.txt`([상세 문서](../pixi3d/INSTALL.txt))에 들어 있습니다.
+에디터 미리보기 캔버스는 그대로 두고 내 PixiJS 3D(`pixi.js` 8.24 이상, `@pixi/3d` 0.2.x) 장면으로 볼륨 런타임을 내보내할 수 있습니다. 에디터에서 **내보내기 → PixiJS 3D**를 클릭하면 ZIP을 바로 저장합니다(패치·게임 오디오 설정 없이 항상 완전한 ZIP). 소스 디렉터리에서 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`을 실행하거나 `POST /api/export`에 `"engine":"pixi3d"`를 전달하세요. MCP에서는 `tsubunova_export_pixi3d`를 호출하며(`tsubunova_plan_export`에 `engine: "pixi3d"`를 지정해 먼저 예상할 수 있습니다), 자세한 설정은 ZIP의 `README.txt`([상세 문서](../pixi3d/INSTALL.txt))에 들어 있습니다.
 
 ZIP에는 두 런타임이 들어 있습니다. 기본값인 `TsubuNovaPixi3DNative.mjs`는 파편과 커스텀 셰이더 파티클을 인스턴스의 `anchor`(`Container3D`) 아래 실제 3D 메시로 배치해 장면과 픽셀 단위 깊이 테스트를 수행하고, 체적 연기는 3D 텍스처를 입힌 박스 메시에서 레이마칭합니다. 커스텀 GLSL 셰이더는 내보 시 GLSL과 WGSL로 미리 생성되므로 WebGPU와 WebGL2 모두 동작합니다. 참고용으로 WebGL2 화면을 하나의 사각 메시에 입히는 `TsubuNovaPixi3D.mjs`도 함께 제공합니다.
 

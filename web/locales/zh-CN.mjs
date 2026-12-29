@@ -1366,6 +1366,7 @@ export default {
   "review.tryShell": "将 {n} 个平面图层转为立体曲面并对比",
   "review.shellVersion": "立体方案 {n}",
   "export.godot": "C# 3D 场景、空间着色器与可交互预览",
+  "export.pixi3d": "面向 @pixi/3d 的 3D 网格、粒子与烟雾",
   "part.silk-bloom": "光之花瓣",
   "part.solar-trails": "太阳轨迹",
   "part.cyan-fountain": "翡翠喷泉",

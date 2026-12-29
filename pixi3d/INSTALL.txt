@@ -118,5 +118,6 @@ Limits and notes
   - Volume smoke depth-tests against opaque scene meshes at the volume box
     surface; it does not read an interior scene depth texture per step, so
     objects deep inside smoke rely on particle and rock depth occlusion.
-  - Native export is a runtime package, not an editor renderer; it is exported
-    through the CLI, HTTP /api/export or MCP, not from the editor preview canvas.
+  - It renders in your own PixiJS 3D scene, not in the editor preview canvas.
+    Export it from the editor's Export → PixiJS 3D card, the CLI, HTTP
+    /api/export or MCP. The editor card always writes a complete ZIP.

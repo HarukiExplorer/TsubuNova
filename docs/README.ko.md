@@ -69,7 +69,7 @@ Codex나 Claude를 [내장 MCP 서버](../mcp/README.md)에 연결하면 로컬�
 | Unreal Engine 5.8 | C++ 플러그인 및 머티리얼 설치 코드 | [Unreal 안내](../unreal/INSTALL.txt) |
 | Unity 6 | Built-in, URP 또는 HDRP용 C# 컴포넌트 및 셰이더 | [Unity 안내](../unity/INSTALL.txt) |
 | Godot 4.8 .NET | 재사용 가능한 3D 씬, 공간 셰이더 및 회전 미리 보기(.NET 10 SDK) | [Godot 안내](../godot/INSTALL.txt) |
-| PixiJS 3D | `@pixi/3d`용 3D meshes, particles and volume smoke (CLI, API, MCP) | [게임으로 내보내기]](guide.ko.md#pixi3d) |
+| PixiJS 3D | `@pixi/3d`용 3D meshes, particles and volume smoke (Export panel, CLI, API, MCP) | [게임으로 내보내기]](guide.ko.md#pixi3d) |
 | 플립북 | 고정 시점의 투명 PNG 시트와 프레임 시간 정보가 담긴 JSON | [제작 가이드](guide.ko.md#export) |
 
 ## 직접 편집할 수 있는 예제

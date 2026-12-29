@@ -229,7 +229,7 @@ Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakur
 
 ## Use in PixiJS 3D
 
-Export effects for your own PixiJS 3D (`pixi.js` 8.24+ and `@pixi/3d` 0.2.x) scene without the editor preview. From a checkout run `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`, call `POST /api/export` with `"engine":"pixi3d"`, or ask MCP to call `tsubunova_export_pixi3d` (estimate first with `tsubunova_plan_export` using `engine: "pixi3d"`). Full [setup and API notes](../pixi3d/INSTALL.txt) ship inside the ZIP as `README.txt`.
+Export effects for your own PixiJS 3D (`pixi.js` 8.24+ and `@pixi/3d` 0.2.x) scene without changing the editor's preview canvas. Open **Export → PixiJS 3D** in the editor to download the ZIP (it always exports a complete archive and ignores patch and game-audio settings). Or from a checkout run `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`, call `POST /api/export` with `"engine":"pixi3d"`, or ask MCP to call `tsubunova_export_pixi3d` (estimate first with `tsubunova_plan_export` using `engine: "pixi3d"`). Full [setup and API notes](../pixi3d/INSTALL.txt) ship inside the ZIP as `README.txt`.
 
 The ZIP contains two runtimes. `TsubuNovaPixi3DNative.mjs` (default) places debris and custom-shader particles as real 3D meshes under each instance's `anchor` (`Container3D`) with per-particle depth testing against your scene, and raymarches volumetric smoke in a 3D-textured box mesh. Custom GLSL surface shaders are precompiled to GLSL and WGSL during export, so both WebGPU and WebGL2 work in the browser. `TsubuNovaPixi3D.mjs` renders the reference WebGL2 pipeline onto a single quad if you prefer a quick comparison.
 

@@ -229,7 +229,7 @@ Unity・Godot向けに再書き出しすると、花びらや光の軌跡が滑�
 
 ## PixiJS 3D で使う
 
-エディターのプレビューを使わず、自分の PixiJS 3D（`pixi.js` 8.24 以降、`@pixi/3d` 0.2.x）シーンへ書き出せます。ソースフォルダでは `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json` を実行するか、`POST /api/export` に `"engine":"pixi3d"` を渡します。MCPでは `tsubunova_export_pixi3d` を呼び出します（事前確認は `tsubunova_plan_export` に `engine: "pixi3d"` を指定）。セットアップ手順はZIP内の `README.txt` にも同梱されています（[英語の詳細](../pixi3d/INSTALL.txt)）。
+エディターのプレビューはそのままに、自分の PixiJS 3D（`pixi.js` 8.24 以降、`@pixi/3d` 0.2.x）シーンへ書き出せます。エディターで **書き出し → PixiJS 3D** を選ぶとZIPを保存できます（パッチやゲーム音声の設定は使わず、常に完全なZIPになります）。ソースフォルダでは `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json` を実行するか、`POST /api/export` に `"engine":"pixi3d"` を渡します。MCPでは `tsubunova_export_pixi3d` を呼び出します（事前確認は `tsubunova_plan_export` に `engine: "pixi3d"` を指定）。セットアップ手順はZIP内の `README.txt` にも同梱されています（[英語の詳細](../pixi3d/INSTALL.txt)）。
 
 ZIPには2つのランタイムが入っています。デフォルトの `TsubuNovaPixi3DNative.mjs` は、破片やカスタムシェーダーの粒子をインスタンスの `anchor`（`Container3D`）配下の実際の3Dメッシュとして描き、シーンとのピクセル単位の深度テストを行います。煙は3Dテクスチャを持つボックスメッシュ内でレイマーチングされます。カスタムGLSLシェーダーは書き出し時にGLSLとWGSLへ事前変換されるため、WebGPUとWebGL2の両方で動作します。比較用に参照WebGL2描画を1枚の面片に写す `TsubuNovaPixi3D.mjs` も含まれます。
 

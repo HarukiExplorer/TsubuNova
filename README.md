@@ -69,7 +69,7 @@ Connect Codex or Claude to the [bundled MCP server](mcp/README.md) to create, pr
 | Unreal Engine 5.8 | C++ plugin and material installer | [Unreal guide](unreal/INSTALL.txt) |
 | Unity 6 | C# component and shader for Built-in, URP or HDRP | [Unity guide](unity/INSTALL.txt) |
 | Godot 4.8 .NET | Reusable 3D scene, spatial shader and orbit preview (.NET 10 SDK) | [Godot guide](godot/INSTALL.txt) |
-| PixiJS 3D | Native 3D meshes, particles and volume smoke for `@pixi/3d` (`pixi.js` 8.24+), exported via CLI, API or MCP | [PixiJS 3D export](docs/guide.md#pixi3d) |
+| PixiJS 3D | Native 3D meshes, particles and volume smoke for `@pixi/3d` (`pixi.js` 8.24+), Export card, CLI, API or MCP | [PixiJS 3D export](docs/guide.md#pixi3d) |
 | Flipbook | Fixed-view RGBA PNG atlas with JSON frame timing | [Authoring guide](docs/guide.md#export) |
 
 ## Examples you can edit

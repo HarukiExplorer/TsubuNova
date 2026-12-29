@@ -1366,6 +1366,7 @@ export default {
   "review.tryShell": "평면 레이어 {n}개를 입체 곡면으로 바꿔 비교",
   "review.shellVersion": "입체 시안 {n}",
   "export.godot": "C# 3D 씬, 공간 셰이더 및 인터랙티브 미리 보기",
+  "export.pixi3d": "@pixi/3d용 3D 메시, 파티클, 연기",
   "part.silk-bloom": "빛의 꽃잎",
   "part.solar-trails": "태양 궤적",
   "part.cyan-fountain": "비취 분수",

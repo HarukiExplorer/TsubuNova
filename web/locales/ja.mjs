@@ -1366,6 +1366,7 @@ export default {
   "review.tryShell": "平面レイヤー{n}個を立体化して比較",
   "review.shellVersion": "立体化案 {n}",
   "export.godot": "C# の 3D シーン・空間シェーダー・操作可能なプレビュー",
+  "export.pixi3d": "@pixi/3d 向けの 3D メッシュ・粒子・煙",
   "part.silk-bloom": "光の花びら",
   "part.solar-trails": "陽炎の軌跡",
   "part.cyan-fountain": "翡翠の噴水",

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {checkPlaytest} from './check-playtest.mjs';
 import {once} from 'node:events';
-import {appendFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {appendFileSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {chromium} from 'playwright-core';
 import {skillSample} from '../web/skill-samples.mjs';
 import {presets} from '../web/presets.mjs';
@@ -88,7 +88,7 @@ try {
   await page.waitForSelector('#cast-marks .hit');
   await page.click('#cast-cancel');
   await page.click('#export');
-  for(const target of ['unreal','unity','godot']) assert.ok(await page.isVisible('.target[value='+target+']'));
+  for(const target of ['unreal','unity','godot','pixi3d']) assert.ok(await page.isVisible('.target[value='+target+']'));
   await page.selectOption('#game-mix','spatial');
   assert.ok(await page.isVisible('#game-distance'));
   await page.selectOption('#game-mix','');
@@ -120,7 +120,16 @@ try {
   await page.waitForSelector('#compat-list [data-code=pool-unreal]');
   await page.waitForSelector('#compat-go:enabled');
   await page.click('#close');
-  console.log('Chrome verified missing WAV warnings and a valid silent skill export plan.');
+
+  // PixiJS 3D exports a complete ZIP from the card even with sound/update options in the panel.
+  await page.click('#export');
+  const pixiDownload=page.waitForEvent('download');
+  await page.click('.target[value=pixi3d]');
+  const dl=await pixiDownload;
+  assert.match(dl.suggestedFilename(),/Pixi3D\.zip$/);
+  await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+  assert.equal(readFileSync(await dl.path()).readUInt32LE(0),0x04034b50);
+  console.log('Chrome verified PixiJS 3D ZIP download and missing WAV warnings.');
   assert.deepEqual(errors,[]);
   const editing=await page.coverage.stopJSCoverage();
   await page.close();

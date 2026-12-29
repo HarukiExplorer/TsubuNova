@@ -229,7 +229,7 @@
 
 ## 在 PixiJS 3D 中使用
 
-无需在编辑器预览里添加渲染器，即可把特效导出到你自己的 PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）三维场景中。在源码目录运行 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`，或向 `POST /api/export` 传入 `"engine":"pixi3d"`，也可以在 MCP 中调用 `tsubunova_export_pixi3d`（先用 `tsubunova_plan_export` 并指定 `engine: "pixi3d"` 估算）。完整接入步骤见 ZIP 内随附的 `README.txt`（[详细说明](../pixi3d/INSTALL.txt)）。
+编辑器预览画布保持不变，你可以把特效导出到自己的 PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）三维场景中。在编辑器中点击 **导出 → PixiJS 3D** 即可下载 ZIP（始终导出完整包，不使用面板中的增量或游戏音频设置）。或在源码目录运行 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`，或向 `POST /api/export` 传入 `"engine":"pixi3d"`，也可以在 MCP 中调用 `tsubunova_export_pixi3d`（先用 `tsubunova_plan_export` 并指定 `engine: "pixi3d"` 估算）。完整接入步骤见 ZIP 内随附的 `README.txt`（[详细说明](../pixi3d/INSTALL.txt)）。
 
 ZIP 包含两个运行时。默认的 `TsubuNovaPixi3DNative.mjs` 把碎石和自定义着色器粒子作为真实三维网格挂到每个实例的 `anchor`（`Container3D`）下，与你的场景逐像素深度遮挡；体积烟则在绑定 3D 体素纹理的盒体网格中做光线步进。自定义 GLSL 曲面着色器会在导出时预生成 GLSL 和 WGSL，因此 WebGPU 和 WebGL2 后端都能运行。包内也附带 `TsubuNovaPixi3D.mjs`（把参考 WebGL2 画面贴到一张三维面片上），便于对照效果。
 

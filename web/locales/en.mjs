@@ -1366,6 +1366,7 @@ export default {
   "review.tryShell": "Try 3D shells ({n})",
   "review.shellVersion": "3D variation {n}",
   "export.godot": "C# scene, spatial shader and interactive 3D preview",
+  "export.pixi3d": "3D meshes, particles and smoke for @pixi/3d",
   "part.silk-bloom": "Silk Bloom",
   "part.solar-trails": "Solar Trails",
   "part.cyan-fountain": "Jade Fountain",

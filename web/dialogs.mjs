@@ -209,6 +209,8 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           <span><strong>Unity 6</strong><small>${tr('export.unity')}</small></span></button>
         <button class="target" value="godot"><span class="engine-icon">3D</span>
           <span><strong>Godot 4.8 .NET</strong><small>${tr('export.godot')}</small></span></button>
+        <button class="target" value="pixi3d"><span class="engine-icon">JS</span>
+          <span><strong>PixiJS 3D</strong><small>${tr('export.pixi3d')}</small></span></button>
         <button class="target" value="live"><span class="engine-icon">↔</span>
           <span><strong>Live Link</strong><small>${tr('live.hint')}</small></span></button>
         <button class="target" value="flipbook" aria-expanded="false" aria-controls="flip-options"><span class="engine-icon">PNG</span>
@@ -330,7 +332,8 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     }
     sheet.oninput=detail;
     detail();
-    const names={unreal:'Unreal Engine',unity:'Unity',godot:'Godot',flipbook:tr('export.png')},suffix={unreal:'-UE5.zip',unity:'-Unity.zip',godot:'-Godot.zip',flipbook:'-Flipbook.zip'};
+    const names={unreal:'Unreal Engine',unity:'Unity',godot:'Godot',pixi3d:'PixiJS 3D',flipbook:tr('export.png')},
+      suffix={unreal:'-UE5.zip',unity:'-Unity.zip',godot:'-Godot.zip',pixi3d:'-Pixi3D.zip',flipbook:'-Flipbook.zip'};
     function unityDetail() {
       const id=pipeline.value;
       suffix.unity=id==='builtin'?'-Unity.zip':'-Unity-'+id.toUpperCase()+'.zip';
@@ -353,9 +356,11 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       $('export-state').hidden=false;
       $('export-progress').textContent=tr('export.working',{target:names[engine]});
       try {
-        if(engine!=='flipbook') data.update=await update();
+        // PixiJS 3D (like flipbooks) exports a complete archive without patch or game-audio settings.
+        const standalone=engine==='flipbook'||engine==='pixi3d';
+        if(!standalone) data.update=await update();
         signal.throwIfAborted();
-        if(engine!=='flipbook') await sound.attach(data,signal);
+        if(!standalone) await sound.attach(data,signal);
         signal.throwIfAborted();
         const route=data.gameAudio?'export-with-audio':data.update?.previous?'update-export':'export';
         const res=await post(route,data,signal);
