@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TsubuNova × PixiJS 3D</title>
+  <link rel="icon" href="data:,">
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1015; color: #e8eaf0; font: 13px/1.4 system-ui, sans-serif; }
     #hud { position: fixed; top: 12px; left: 12px; z-index: 10; background: rgba(20,23,30,.88); border: 1px solid #323744;
-      border-radius: 10px; padding: 12px 14px; width: 290px; backdrop-filter: blur(8px); }
+      border-radius: 10px; padding: 12px 14px; width: 310px; backdrop-filter: blur(8px); }
     #hud h1 { font-size: 15px; margin: 0 0 4px; }
     #hud p { margin: 4px 0 10px; color: #9aa3b2; font-size: 12px; }
     .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
@@ -31,26 +32,26 @@
 <body>
   <div id="hud">
     <h1>TsubuNova × PixiJS 3D</h1>
-    <p id="modeDesc">原生模式：粒子与碎石是真实三维网格，与立柱逐像素深度遮挡；体积烟为三维体块步进。</p>
-    <label>渲染模式</label>
+    <p id="modeDesc">Native mode: 3D particle and debris meshes depth-tested per pixel against pillars, plus volumetric smoke.</p>
+    <label for="mode">Render mode</label>
     <select id="mode">
-      <option value="native">原生 3D 网格 / 粒子 + 三维体烟</option>
-      <option value="offscreen">预乘面片（整屏离屏渲染）</option>
+      <option value="native">Native 3D meshes / particles + volume</option>
+      <option value="offscreen">Premultiplied quad (offscreen render)</option>
     </select>
-    <div class="row"><select id="effect"></select></div>
+    <div class="row"><select id="effect" aria-label="Effect"></select></div>
     <div class="row">
-      <button id="spawn" class="primary">生成一个实例</button>
-      <button id="clear">清除全部</button>
+      <button id="spawn" class="primary">Spawn instance</button>
+      <button id="clear">Clear all</button>
     </div>
     <div class="row">
-      <button id="play">播放/重播</button>
-      <label><input type="checkbox" id="loop" checked> 循环</label>
-      <label><input type="checkbox" id="rotate"> 自动环绕</label>
-      <label><input type="checkbox" id="pillars" checked> 遮挡立柱</label>
+      <button id="play">Play / Restart</button>
+      <label><input type="checkbox" id="loop" checked> Loop</label>
+      <label><input type="checkbox" id="rotate"> Auto-orbit</label>
+      <label><input type="checkbox" id="pillars" checked> Occluders</label>
     </div>
-    <div class="row"><label style="width:100%">速度 <span id="speedVal">1.0</span>×</label><input type="range" id="speed" min="0.1" max="2" step="0.05" value="1"></div>
-    <div class="row"><input type="range" id="scrub" min="0" max="1" step="0.01" value="0.18"></div>
-    <div id="status">加载中…</div>
+    <div class="row"><label style="width:100%">Speed <span id="speedVal">1.0</span>×</label><input type="range" id="speed" min="0.1" max="2" step="0.05" value="1"></div>
+    <div class="row"><input type="range" id="scrub" min="0" max="1" step="0.01" value="0.18" aria-label="Timeline"></div>
+    <div id="status">Loading…</div>
   </div>
   <script type="module">
     import { Application } from 'pixi.js';
@@ -115,7 +116,7 @@
     const nativeRt = await loadTsubuNovaPixi3DNative(app, view, libraryUrl ? { libraryUrl } : {});
     const offscreenRt = await loadTsubuNovaPixi3D(app, view, libraryUrl ? { libraryUrl } : {});
     const modeSel = document.getElementById('mode');
-    modeSel.value = params.get('mode') === 'offscreen' ? 'offscreen' : 'native';
+    modeSel.value = initialMode;
     const select = document.getElementById('effect');
     const items = nativeRt.list();
     items.forEach((it, i) => {
@@ -130,10 +131,10 @@
     const modeDesc = document.getElementById('modeDesc');
     function currentRt() { return modeSel.value === 'native' ? nativeRt : offscreenRt; }
     function updateStatus() {
-      document.getElementById('status').textContent = `${items.length} 个特效 · 当前 ${instances.length} 个实例`;
+      document.getElementById('status').textContent = `${items.length} effect${items.length === 1 ? '' : 's'} · ${instances.length} instance${instances.length === 1 ? '' : 's'}`;
       modeDesc.textContent = modeSel.value === 'native'
-        ? '原生模式：粒子与碎石是真实三维网格，与立柱逐像素深度遮挡；体积烟为三维体块步进。'
-        : '面片模式：整屏离屏渲染后贴到单张三维面片上（作为画质对照）。';
+        ? 'Native mode: 3D particle and debris meshes depth-tested per pixel against pillars, plus volumetric smoke.'
+        : 'Quad mode: full reference render mapped onto one 3D plane (visual comparison).';
     }
     function spawnOne(time) {
       const inst = currentRt().spawn(select.value, {
@@ -150,13 +151,12 @@
     function clearAll() { while (instances.length) instances.pop().destroy(); }
 
     spawnOne(0.18);
-    document.getElementById('status').textContent = `${items.length} 个特效 · 当前 ${instances.length} 个实例`;
+    view.passes = initialMode === 'native' ? [bloomPass] : [];
 
     document.getElementById('spawn').onclick = () => spawnOne();
     document.getElementById('clear').onclick = () => { clearAll(); updateStatus(); };
     document.getElementById('play').onclick = () => { for (const inst of instances) inst.play(true); };
     select.onchange = () => { clearAll(); spawnOne(0.18); };
-    view.passes = modeSel.value === 'native' ? [bloomPass] : [];
     modeSel.onchange = () => {
       view.passes = modeSel.value === 'native' ? [bloomPass] : [];
       clearAll(); spawnOne(0.18);

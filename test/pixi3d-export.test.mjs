@@ -115,6 +115,9 @@ test('Standalone runtime package is self-contained and separate from data export
   assert.ok(rt.has('TsubuNovaPixi3DNative.mjs')&&rt.has('library.mjs')&&rt.has('index.html'));
   assert.ok(rt.has('TsubuNovaLibrary.json'),'Runtime carries a bundled sample JSON');
   assert.ok(!rt.has('Projects/0.tsubunova.json'));
+  const demoHtml=rt.get('index.html').toString();
+  assert.match(demoHtml,/<html lang="en">/);
+  assert.doesNotMatch(demoHtml,/[一-鿿]/,'Demo index.html should use English UI labels');
   for(const wasm of ['runtime/web/tsubunova.wasm','runtime/web/tsubunova-hd.wasm'])
     assert.ok(WebAssembly.validate(rt.get(wasm)));
   for(const [name,body] of rt) {
