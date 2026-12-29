@@ -383,43 +383,67 @@ test('URL library parameters load validated JSON only and never import modules w
 });
 
 // Execute the exported demo's real module script with browser globals mocked.
-async function runDemoPage(html,{search='',hostConfig}={}) {
+async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failWebGpuInit=false}={}) {
   const code=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]
     .replace(/^\s*import\s+[^\n]*from\s+'[^']+';\s*$/gm,'')
     .replace(/\bimport\(/g,'__dynamicImport(');
   const location=new URL('https://demo.example/index.html'+search);
   const elements=new Map();
   const element=id=>{
-    if(!elements.has(id)) elements.set(id,{id,value:id==='speed'?'1':'',checked:id==='loop'||id==='pillars',textContent:'',appendChild(){}});
+    if(!elements.has(id)) {
+      const el={
+        id,value:id==='speed'?'1':'',checked:id==='loop'||id==='pillars',textContent:'',
+        children:[],options:[],disabled:false,appendChild(c){this.children.push(c);this.options.push(c);if(!this.value)this.value=c.value;}
+      };
+      elements.set(id,el);
+    }
     return elements.get(id);
   };
   const dynamicImports=[];
   const loaderCalls=[];
   const errors=[];
-  const fakeRuntime={
-    list:()=>[{id:'fx0',name:'FX0',duration:2}],
-    spawn:()=>({duration:2,time:0,destroy(){},pause(){},seek(t){this.time=t;},play(){}})
+  const apps=[];
+  let clock=1000;
+  const advanceTime=ms=>{clock+=ms;};
+  const makeFakeRuntime=app=>{
+    let destroyed=false;
+    return {
+      app,get destroyed(){return destroyed;},
+      destroy(){destroyed=true;},
+      list:()=>[{id:'fx0',name:'FX0',duration:2},{id:'fx1',name:'FX1',duration:3}],
+      spawn:(id,opts)=>({id,runtimeApp:app,duration:2,time:0,playing:opts?.autoPlay??true,destroyed:false,destroy(){this.destroyed=true;},pause(){this.playing=false;},seek(t){this.time=t;},play(){this.playing=true;}})
+    };
   };
   const sandbox={
-    location,
+    location,navigator:webgpuAvailable?{gpu:{requestAdapter:async()=>({})}}:{},
+    performance:{now:()=>clock},advanceTime,
     URL,URLSearchParams,Promise,Number,Math,
     console:{error:(...a)=>errors.push(a.map(String).join(' ')),warn(){},log(){}},
-    addEventListener(){},innerWidth:1280,innerHeight:720,
+    addEventListener(){},removeEventListener(){},innerWidth:1280,innerHeight:720,
     document:{
       baseURI:location.href,activeElement:null,
       getElementById:element,
-      createElement:tag=>({tagName:tag,value:'',textContent:''}),
-      body:{appendChild(){}}
+      createElement:tag=>({tagName:tag,value:'',textContent:'',remove(){this.removed=true;}}),
+      body:{appended:[],appendChild(c){this.appended.push(c);c.removed=false;}}
     },
     Application:class{
-      constructor(){this.ticker={add(){}};this.stage={addChild(){}};}
-      async init(){this.canvas={};this.renderer={name:'WebGL2'};}
+      constructor(){
+        this.ticker={fns:new Set(),add(fn){this.fns.add(fn);},remove(fn){this.fns.delete(fn);}};
+        this.stage={addChild(){}};this.destroyed=false;apps.push(this);
+      }
+      async init(opts){
+        this.initOptions=opts;
+        if(failWebGpuInit&&opts.preference==='webgpu') throw new Error('no webgpu adapter at init');
+        this.canvas={remove(){this.removed=true;}};
+        this.renderer={name:opts.preference==='webgpu'?'webgpu':'webgl'};
+      }
+      destroy(){this.destroyed=true;}
     },
     View3D:class{
-      constructor(){this.camera={position:{set(){}},lookAt(){}};this.root={addChild(){}};}
+      constructor(){this.camera={position:{set(){}},lookAt(){}};this.root={addChild(){},children:[]};this.passes=[];}
       setSize(){}
     },
-    Mesh3D:class{constructor(){this.position={set(){}};this.rotation={x:0};}},
+    Mesh3D:class{constructor(){this.position={set(){}};this.rotation={x:0};this.visible=true;}},
     PlaneGeometry:class{},CubeGeometry:class{},Material3D:class{},FlatMaterial:class{},
     DirectionalLight:class{constructor(){this.position={set(){}};}},AmbientLight:class{},
     OrbitCamera:class{constructor(){this.autoRotate=false;}update(){}},
@@ -427,18 +451,22 @@ async function runDemoPage(html,{search='',hostConfig}={}) {
     __dynamicImport:async specifier=>{
       dynamicImports.push(specifier);
       return {
-        loadTsubuNovaPixi3DNative:async(_app,_view,opts)=>{loaderCalls.push({kind:'native',opts});return fakeRuntime;},
-        loadTsubuNovaPixi3D:async(_app,_view,opts)=>{loaderCalls.push({kind:'quad',opts});return fakeRuntime;}
+        loadTsubuNovaPixi3DNative:async(app,_view,opts)=>{loaderCalls.push({kind:'native',opts,app});return makeFakeRuntime(app);},
+        loadTsubuNovaPixi3D:async(app,_view,opts)=>{loaderCalls.push({kind:'quad',opts,app});return makeFakeRuntime(app);}
       };
     }
   };
+  if(webgpuAvailable===false) delete sandbox.navigator.gpu;
   if(hostConfig) sandbox.tsubunovaPixi3D=hostConfig;
   sandbox.window=sandbox;
   const context=vm.createContext(sandbox);
   vm.runInContext(code,context);
-  for(let i=0;i<100&&!sandbox.tsubunova&&errors.length===0;i++)
+  for(let i=0;i<200&&!sandbox.tsubunova?.app&&errors.length===0;i++)
     await new Promise(resolve=>setTimeout(resolve,5));
-  return {sandbox,dynamicImports,loaderCalls,errors,elements};
+  // Ensure initial scene finished spawning and handlers are bound.
+  for(let i=0;i<50&&!elements.get('gpu').onchange&&errors.length===0;i++)
+    await new Promise(resolve=>setTimeout(resolve,5));
+  return {sandbox,dynamicImports,loaderCalls,errors,elements,apps,advanceTime,clock:()=>clock};
 }
 
 test('Demo URL parameters cannot load external modules and URL libraries stay JSON-only',async()=>{
@@ -480,6 +508,71 @@ test('Demo URL parameters cannot load external modules and URL libraries stay JS
     'https://cdn.example/trusted-rt/TsubuNovaPixi3D.mjs'
   ]);
   assert.equal(trusted.loaderCalls[0].opts.allowModuleLibrary,true);
+});
+
+test('Demo defaults to WebGPU when supported, switches live between WebGPU and WebGL 2, and displays FPS',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  assert.match(html,/<select id="gpu">[\s\S]*value="webgpu"[\s\S]*value="webgl"[\s\S]*<\/select>/);
+  assert.match(html,/id="fps"/);
+
+  // WebGPU available: defaults to WebGPU, live switch to WebGL 2 and back, preserving effect and state.
+  const page=await runDemoPage(html);
+  assert.deepEqual(page.errors,[]);
+  assert.equal(page.apps[0].initOptions.preference,'webgpu');
+  assert.equal(page.elements.get('gpu').value,'webgpu');
+  assert.equal(page.elements.get('backendLabel').textContent,'WebGPU');
+  assert.equal(page.sandbox.tsubunova.instances.length,1);
+
+  // Run ticker frames over 300 ms at a simulated 20 ms frame interval -> ~50 FPS.
+  const tickFns=[...page.apps[0].ticker.fns];
+  for(let i=0;i<15;i++){page.advanceTime(20);for(const fn of tickFns)fn({deltaMS:20});}
+  const fpsText=page.elements.get('fps').textContent;
+  assert.match(fpsText,/^\d+ FPS$/);
+  const fpsValue=Number(fpsText.split(' ')[0]);
+  assert.ok(fpsValue>=40&&fpsValue<=60,`expected ~50 FPS, got ${fpsText}`);
+
+  // Switch to WebGL 2 without reloading.
+  page.elements.get('effect').value='fx1';
+  page.elements.get('gpu').value='webgl';
+  await page.elements.get('gpu').onchange();
+  assert.deepEqual(page.errors,[]);
+  assert.equal(page.apps.length,2);
+  assert.equal(page.apps[0].destroyed,true,'old WebGPU Application is destroyed');
+  assert.equal(page.apps[1].initOptions.preference,'webgl');
+  assert.equal(page.sandbox.tsubunova.app,page.apps[1]);
+  assert.equal(page.elements.get('backendLabel').textContent,'WebGL 2');
+  assert.equal(page.elements.get('gpu').value,'webgl');
+  assert.equal(page.sandbox.tsubunova.instances.length,1);
+  assert.equal(page.sandbox.tsubunova.instances[0].id,'fx1','selected effect survives GPU switch');
+  page.advanceTime(300);
+  for(const fn of page.apps[1].ticker.fns)fn({deltaMS:16.67});
+  assert.match(page.elements.get('fps').textContent,/^\d+ FPS$/);
+
+  // Switch back to WebGPU.
+  page.elements.get('gpu').value='webgpu';
+  await page.elements.get('gpu').onchange();
+  assert.deepEqual(page.errors,[]);
+  assert.equal(page.apps[1].destroyed,true,'WebGL Application cleaned up when switching back');
+  assert.equal(page.apps[2].initOptions.preference,'webgpu');
+  assert.equal(page.elements.get('backendLabel').textContent,'WebGPU');
+
+  // ?gpu=webgl still preselects WebGL 2 initially.
+  const forcedGl=await runDemoPage(html,{search:'?gpu=webgl'});
+  assert.equal(forcedGl.apps[0].initOptions.preference,'webgl');
+  assert.equal(forcedGl.elements.get('gpu').value,'webgl');
+
+  // No WebGPU adapter: defaults to WebGL 2.
+  const noAdapter=await runDemoPage(html,{webgpuAvailable:false});
+  assert.equal(noAdapter.apps[0].initOptions.preference,'webgl');
+  assert.equal(noAdapter.elements.get('gpu').value,'webgl');
+  assert.equal(noAdapter.elements.get('backendLabel').textContent,'WebGL 2');
+
+  // WebGPU adapter reported, but Application.init rejects for WebGPU: automatic WebGL 2 fallback.
+  const initFail=await runDemoPage(html,{failWebGpuInit:true});
+  assert.equal(initFail.apps[0].destroyed,true,'failed WebGPU app cleaned up');
+  assert.equal(initFail.apps[1].initOptions.preference,'webgl');
+  assert.equal(initFail.elements.get('gpu').value,'webgl');
+  assert.equal(initFail.elements.get('backendLabel').textContent,'WebGL 2');
 });
 
 test('Both loaders resolve documented npm example URLs and default to package-root JSON and runtime/web WASM',async t=>{

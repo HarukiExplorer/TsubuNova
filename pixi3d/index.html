@@ -22,19 +22,28 @@
     .sub { color: #9aa4b8; font-size: 12px; margin-bottom: 10px; }
     label { display: block; margin-top: 8px; color: #c8d0de; }
     select, button { width: 100%; margin-top: 4px; padding: 6px 9px; border-radius: 7px; border: 1px solid rgba(255,255,255,.14); background: #242b38; color: #eef2f8; font: inherit; cursor: pointer; }
+    select:disabled { opacity: 0.6; cursor: wait; }
     .row { display: flex; gap: 8px; }
     .row > * { flex: 1; }
     button.primary { background: #ff5d2b; border-color: #ff5d2b; color: #141414; font-weight: 600; }
     .chk { display: flex; align-items: center; gap: 5px; margin-top: 8px; }
     .chk input { margin: 0; }
     input[type="range"] { width: 100%; margin-top: 4px; }
-    #status { margin-top: 10px; font: 11px/1.4 ui-monospace, Menlo, monospace; color: #8ee3b0; white-space: pre-wrap; }
+    .metrics { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+    #fps { color: #ffd479; font-weight: 600; }
+    #backendLabel { color: #9cc7ff; }
+    #status { margin-top: 4px; font: 11px/1.4 ui-monospace, Menlo, monospace; color: #8ee3b0; white-space: pre-wrap; }
   </style>
 </head>
 <body>
   <div id="hud">
     <h1>TsubuNova × PixiJS 3D</h1>
     <div class="sub" id="modeDesc">Native mode: 3D particle and debris meshes depth-tested per pixel against occluders, plus volumetric smoke.</div>
+    <label for="gpu">GPU backend (switches live)</label>
+    <select id="gpu">
+      <option value="webgpu">WebGPU</option>
+      <option value="webgl">WebGL 2</option>
+    </select>
     <label for="mode">Render mode</label>
     <select id="mode">
       <option value="native">Native 3D meshes / particles + volume</option>
@@ -54,6 +63,10 @@
     <label class="chk"><input type="checkbox" id="pillars" checked> Occluders</label>
     <label>Speed <span id="speedVal">1.0</span>×<input id="speed" type="range" min="0.1" max="2" step="0.05" value="1"></label>
     <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Timeline">
+    <div class="metrics">
+      <span id="fps">-- FPS</span>
+      <span id="backendLabel">WebGPU</span>
+    </div>
     <div id="status">Loading…</div>
   </div>
   <script type="module">
@@ -62,8 +75,49 @@
     import { OrbitCamera, BloomEffect } from '@pixi/3d/extras';
 
     const statusEl = document.getElementById('status');
+    const fpsEl = document.getElementById('fps');
+    const backendLabelEl = document.getElementById('backendLabel');
     const fail = err => { statusEl.textContent = 'Load failed: ' + (err?.message || err); console.error(err); };
     window.addEventListener('unhandledrejection', e => fail(e.reason));
+
+    const backendLabel = name => String(name).toLowerCase() === 'webgpu' ? 'WebGPU' : 'WebGL 2';
+    const preferenceOfLabel = label => (label === 'WebGPU' ? 'webgpu' : 'webgl');
+
+    // Probe for a real WebGPU adapter rather than only checking navigator.gpu,
+    // because some browsers expose navigator.gpu without an available adapter.
+    async function webgpuSupported() {
+      try {
+        if (typeof navigator === 'undefined' || !navigator.gpu || typeof navigator.gpu.requestAdapter !== 'function') return false;
+        return Boolean(await navigator.gpu.requestAdapter());
+      } catch {
+        return false;
+      }
+    }
+
+    async function createApplication(preference) {
+      const tryPreference = async pref => {
+        const app = new Application();
+        try {
+          await app.init({ resizeTo: window, backgroundColor: 0x0e1015, preference: pref });
+        } catch (err) {
+          try { app.destroy(false); } catch {}
+          throw err;
+        }
+        return app;
+      };
+      if (preference !== 'webgpu') return tryPreference('webgl');
+      try {
+        const app = await tryPreference('webgpu');
+        // Some environments accept preference 'webgpu' but still create a WebGL renderer.
+        if (backendLabel(app.renderer.name) === 'WebGPU') return app;
+        const canvas = app.canvas;
+        app.destroy(true);
+        canvas?.remove?.();
+      } catch (err) {
+        console.warn('WebGPU initialization failed, falling back to WebGL 2:', err?.message || err);
+      }
+      return tryPreference('webgl');
+    }
 
     async function main() {
       const params = new URLSearchParams(location.search);
@@ -87,98 +141,216 @@
       // JSON. Only trusted host configuration may allow legacy .mjs libraries.
       const allowModuleLibrary = !libraryFromUrl && hostConfig.allowModuleLibrary === true;
 
-      const app = new Application();
-      await app.init({ resizeTo: window, backgroundColor: 0x0e1015, preference: params.get('gpu') || 'webgpu' });
-      document.body.appendChild(app.canvas);
-      const view = new View3D();
-      view.setSize(window.innerWidth, window.innerHeight);
-      window.addEventListener('resize', () => view.setSize(window.innerWidth, window.innerHeight));
-      app.stage.addChild(view);
-      view.camera.position.set(0.4, 2.1, 6.8);
-      view.camera.lookAt({ x: 0, y: 0.9, z: 0 });
-
-      const ground = new Mesh3D({ geometry: new PlaneGeometry({ width: 24, height: 24 }), material: new Material3D({ baseColor: 0x1d2230, roughness: 0.95 }) });
-      ground.rotation.x = -Math.PI / 2;
-      view.root.addChild(ground);
-      const ringMat = new FlatMaterial({ baseColor: 0x2d3648 });
-      for (let i = 0; i < 32; i++) {
-        const a = (i / 32) * Math.PI * 2;
-        const m = new Mesh3D({ geometry: new CubeGeometry({ width: 0.12, height: 0.04, depth: 0.12 }), material: ringMat });
-        m.position.set(Math.cos(a) * 3.2, 0.02, Math.sin(a) * 3.2);
-        m.rotation.y = -a;
-        view.root.addChild(m);
-      }
-      const pillarMat = new Material3D({ baseColor: 0x6b768c, roughness: 0.75 });
-      const pillar1 = new Mesh3D({ geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }), material: pillarMat });
-      pillar1.position.set(0.85, 1.25, 0.65);
-      const pillar2 = new Mesh3D({ geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }), material: pillarMat });
-      pillar2.position.set(-0.95, 1.25, -0.75);
-      view.root.addChild(pillar1, pillar2);
-      const key = new DirectionalLight({ intensity: 1.8 });
-      key.position.set(4, 6, 3);
-      view.root.addChild(key, new AmbientLight({ color: 0xb8c4dc, intensity: 0.6 }));
-
-      const orbit = new OrbitCamera({ view, target: { x: 0, y: 0.9, z: 0 }, autoUpdate: false, minDistance: 1.5, maxDistance: 40 });
-      app.ticker.add(t => orbit.update(t));
-
-      const bloom = new BloomEffect({ threshold: 0.5, intensity: 0.9, radius: 0.72, levels: 6 });
-      const initialMode = params.get('mode') === 'offscreen' ? 'offscreen' : 'native';
       const modeSel = document.getElementById('mode');
-      modeSel.value = initialMode;
-      view.passes = initialMode === 'native' ? [bloom] : [];
-
-      let nativeRt = null, quadRt = null;
-      const loadCurrent = async () => {
-        if (modeSel.value === 'native') return nativeRt ??= await nativeMod.loadTsubuNovaPixi3DNative(app, view, { libraryUrl, wasmBaseUrl, allowModuleLibrary });
-        return quadRt ??= await quadMod.loadTsubuNovaPixi3D(app, view, { libraryUrl, wasmBaseUrl, allowModuleLibrary });
-      };
-
-      const items = (await loadCurrent()).list();
+      const gpuSel = document.getElementById('gpu');
       const effectSel = document.getElementById('effect');
-      for (const it of items) {
-        const o = document.createElement('option');
-        o.value = it.id;
-        o.textContent = `${it.name} (${Number(it.duration).toFixed(1)}s)`;
-        effectSel.appendChild(o);
-      }
-      const instances = [];
+      const loopEl = document.getElementById('loop');
+      const speedEl = document.getElementById('speed');
+      const pillarsEl = document.getElementById('pillars');
+      const rotateEl = document.getElementById('rotate');
+      const scrub = document.getElementById('scrub');
+
+      modeSel.value = params.get('mode') === 'offscreen' ? 'offscreen' : 'native';
+
+      // Default to WebGPU when an adapter is available (unless ?gpu= or host
+      // configuration explicitly requests a backend); otherwise WebGL 2.
+      const requestedGpu = params.get('gpu') || hostConfig.gpu;
+      const initialGpu = requestedGpu === 'webgl' || requestedGpu === 'webgpu'
+        ? requestedGpu
+        : (await webgpuSupported() ? 'webgpu' : 'webgl');
+
+      const handle = { app: null, view: null, instances: [], items: [], runtimeBase, backend: null };
+      window.tsubunova = handle;
+
+      let current = null;
+      let activeGpu = null;
+      let switching = false;
+      let optionsPopulated = false;
+
       function updateStatus() {
-        statusEl.textContent = `${items.length} effect${items.length === 1 ? '' : 's'} · ${instances.length} instance${instances.length === 1 ? '' : 's'} · ${app.renderer.name}`;
+        if (!current) return;
+        const label = backendLabel(current.app.renderer.name);
+        handle.backend = label;
+        backendLabelEl.textContent = label;
+        statusEl.textContent = `${handle.items.length} effect${handle.items.length === 1 ? '' : 's'} · ${handle.instances.length} instance${handle.instances.length === 1 ? '' : 's'} · ${label}`;
         document.getElementById('modeDesc').textContent = modeSel.value === 'native'
           ? 'Native mode: 3D particle and debris meshes depth-tested per pixel against occluders, plus volumetric smoke.'
           : 'Quad mode: full reference render mapped onto one 3D plane (visual comparison).';
       }
+
       async function spawnOne(t) {
-        const rt = await loadCurrent();
-        for (const inst of instances.splice(0)) inst.destroy();
-        const inst = rt.spawn(effectSel.value || items[0].id, {
+        const state = current;
+        if (!state) return;
+        const rt = await state.loadCurrent();
+        if (current !== state) return;
+        for (const inst of handle.instances.splice(0)) inst.destroy();
+        const inst = rt.spawn(effectSel.value || handle.items[0].id, {
           position: { x: 0, y: 0, z: 0 },
-          loop: document.getElementById('loop').checked,
-          speed: Number(document.getElementById('speed').value),
+          loop: loopEl.checked,
+          speed: Number(speedEl.value),
           autoPlay: true
         });
         if (t !== undefined) { inst.pause(); inst.seek(t); }
-        instances.push(inst);
+        handle.instances.push(inst);
         updateStatus();
       }
-      await spawnOne(0.89);
+
+      function destroyScene(state) {
+        if (!state) return;
+        state.app.ticker.remove(state.orbitTick);
+        state.app.ticker.remove(state.fpsTick);
+        state.app.ticker.remove(state.scrubTick);
+        window.removeEventListener('resize', state.onResize);
+        state.nativeRt?.destroy();
+        state.quadRt?.destroy();
+        for (const inst of handle.instances.splice(0)) inst.destroy();
+        const canvas = state.app.canvas;
+        try { state.app.destroy(true); } catch (err) { console.warn('Renderer cleanup warning:', err?.message || err); }
+        canvas?.remove?.();
+      }
+
+      async function buildScene(preference, saved = {}) {
+        const app = await createApplication(preference);
+        document.body.appendChild(app.canvas);
+        const view = new View3D();
+        view.setSize(window.innerWidth, window.innerHeight);
+        const onResize = () => view.setSize(window.innerWidth, window.innerHeight);
+        window.addEventListener('resize', onResize);
+        app.stage.addChild(view);
+        view.camera.position.set(0.4, 2.1, 6.8);
+        view.camera.lookAt({ x: 0, y: 0.9, z: 0 });
+
+        const ground = new Mesh3D({ geometry: new PlaneGeometry({ width: 24, height: 24 }), material: new Material3D({ baseColor: 0x1d2230, roughness: 0.95 }) });
+        ground.rotation.x = -Math.PI / 2;
+        view.root.addChild(ground);
+        const ringMat = new FlatMaterial({ baseColor: 0x2d3648 });
+        for (let i = 0; i < 32; i++) {
+          const a = (i / 32) * Math.PI * 2;
+          const m = new Mesh3D({ geometry: new CubeGeometry({ width: 0.12, height: 0.04, depth: 0.12 }), material: ringMat });
+          m.position.set(Math.cos(a) * 3.2, 0.02, Math.sin(a) * 3.2);
+          m.rotation.y = -a;
+          view.root.addChild(m);
+        }
+        const pillarMat = new Material3D({ baseColor: 0x6b768c, roughness: 0.75 });
+        const pillar1 = new Mesh3D({ geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }), material: pillarMat });
+        pillar1.position.set(0.85, 1.25, 0.65);
+        const pillar2 = new Mesh3D({ geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }), material: pillarMat });
+        pillar2.position.set(-0.95, 1.25, -0.75);
+        pillar1.visible = pillar2.visible = pillarsEl.checked;
+        view.root.addChild(pillar1, pillar2);
+        const key = new DirectionalLight({ intensity: 1.8 });
+        key.position.set(4, 6, 3);
+        view.root.addChild(key, new AmbientLight({ color: 0xb8c4dc, intensity: 0.6 }));
+
+        const orbit = new OrbitCamera({ view, target: { x: 0, y: 0.9, z: 0 }, autoUpdate: false, minDistance: 1.5, maxDistance: 40 });
+        orbit.autoRotate = rotateEl.checked;
+        const orbitTick = t => orbit.update(t);
+        app.ticker.add(orbitTick);
+
+        const bloom = new BloomEffect({ threshold: 0.5, intensity: 0.9, radius: 0.72, levels: 6 });
+        view.passes = modeSel.value === 'native' ? [bloom] : [];
+
+        let nativeRt = null, quadRt = null;
+        const loadCurrent = async () => {
+          if (modeSel.value === 'native') return nativeRt ??= await nativeMod.loadTsubuNovaPixi3DNative(app, view, { libraryUrl, wasmBaseUrl, allowModuleLibrary });
+          return quadRt ??= await quadMod.loadTsubuNovaPixi3D(app, view, { libraryUrl, wasmBaseUrl, allowModuleLibrary });
+        };
+
+        // Frame-count based FPS measurement updated every 250 ms.
+        let frames = 0;
+        let windowStart = performance.now();
+        const fpsTick = () => {
+          frames++;
+          const now = performance.now();
+          const elapsed = now - windowStart;
+          if (elapsed >= 250) {
+            fpsEl.textContent = `${Math.round(frames * 1000 / elapsed)} FPS`;
+            frames = 0;
+            windowStart = now;
+          }
+        };
+        fpsEl.textContent = '-- FPS';
+        app.ticker.add(fpsTick);
+        const scrubTick = () => {
+          const inst = handle.instances[0];
+          if (inst && document.activeElement !== scrub) scrub.value = String(inst.time / inst.duration);
+        };
+        app.ticker.add(scrubTick);
+
+        const state = {
+          app, view, bloom, orbit, pillar1, pillar2, loadCurrent,
+          get nativeRt() { return nativeRt; },
+          get quadRt() { return quadRt; },
+          orbitTick, fpsTick, scrubTick, onResize
+        };
+        current = state;
+        handle.app = app;
+        handle.view = view;
+        handle.instances.length = 0;
+
+        const rt = await loadCurrent();
+        handle.items = rt.list();
+        if (!optionsPopulated) {
+          optionsPopulated = true;
+          for (const it of handle.items) {
+            const o = document.createElement('option');
+            o.value = it.id;
+            o.textContent = `${it.name} (${Number(it.duration).toFixed(1)}s)`;
+            effectSel.appendChild(o);
+          }
+          if (!effectSel.value) effectSel.value = handle.items[0]?.id ?? '';
+        }
+        if (saved.effectId && handle.items.some(it => it.id === saved.effectId)) effectSel.value = saved.effectId;
+        activeGpu = preferenceOfLabel(backendLabel(app.renderer.name));
+        gpuSel.value = activeGpu;
+        await spawnOne(saved.time ?? 0.89);
+        if (saved.play) for (const inst of handle.instances) inst.play();
+        updateStatus();
+        return state;
+      }
+
+      async function switchBackend(preference) {
+        if (switching || !current) return;
+        if (activeGpu === preference) { gpuSel.value = activeGpu; return; }
+        switching = true;
+        gpuSel.disabled = true;
+        modeSel.disabled = true;
+        const saved = {
+          effectId: effectSel.value,
+          time: handle.instances[0]?.time ?? 0.89,
+          play: handle.instances[0]?.playing ?? false
+        };
+        const previous = current;
+        try {
+          destroyScene(previous);
+          current = null;
+          await buildScene(preference, saved);
+        } catch (err) {
+          fail(err);
+          if (activeGpu) gpuSel.value = activeGpu;
+        } finally {
+          switching = false;
+          gpuSel.disabled = false;
+          modeSel.disabled = false;
+        }
+      }
+
+      await buildScene(initialGpu, { time: 0.89 });
+      gpuSel.onchange = () => switchBackend(gpuSel.value);
 
       document.getElementById('spawn').onclick = () => spawnOne().catch(fail);
-      document.getElementById('clear').onclick = () => { for (const inst of instances.splice(0)) inst.destroy(); updateStatus(); };
-      document.getElementById('play').onclick = () => { for (const inst of instances) inst.play(true); };
+      document.getElementById('clear').onclick = () => { for (const inst of handle.instances.splice(0)) inst.destroy(); updateStatus(); };
+      document.getElementById('play').onclick = () => { for (const inst of handle.instances) inst.play(true); };
       effectSel.onchange = () => spawnOne(0.89).catch(fail);
       modeSel.onchange = () => {
-        view.passes = modeSel.value === 'native' ? [bloom] : [];
+        if (current) current.view.passes = modeSel.value === 'native' ? [current.bloom] : [];
         spawnOne(0.89).catch(fail);
       };
-      document.getElementById('pillars').onchange = e => { pillar1.visible = pillar2.visible = e.target.checked; };
-      document.getElementById('loop').onchange = e => { for (const inst of instances) inst.loop = e.target.checked; };
-      document.getElementById('rotate').onchange = e => { orbit.autoRotate = e.target.checked; };
-      document.getElementById('speed').oninput = e => { document.getElementById('speedVal').textContent = Number(e.target.value).toFixed(2); for (const inst of instances) inst.speed = Number(e.target.value); };
-      const scrub = document.getElementById('scrub');
-      scrub.oninput = () => { for (const inst of instances) { inst.pause(); inst.seek(Number(scrub.value) * inst.duration); } };
-      app.ticker.add(() => { if (instances[0] && document.activeElement !== scrub) scrub.value = String(instances[0].time / instances[0].duration); });
-      window.tsubunova = { app, view, instances, items, runtimeBase };
+      document.getElementById('pillars').onchange = e => { if (current) current.pillar1.visible = current.pillar2.visible = e.target.checked; };
+      document.getElementById('loop').onchange = e => { for (const inst of handle.instances) inst.loop = e.target.checked; };
+      document.getElementById('rotate').onchange = e => { if (current) current.orbit.autoRotate = e.target.checked; };
+      document.getElementById('speed').oninput = e => { document.getElementById('speedVal').textContent = Number(e.target.value).toFixed(2); for (const inst of handle.instances) inst.speed = Number(e.target.value); };
+      scrub.oninput = () => { for (const inst of handle.instances) { inst.pause(); inst.seek(Number(scrub.value) * inst.duration); } };
     }
     main().catch(fail);
   </script>

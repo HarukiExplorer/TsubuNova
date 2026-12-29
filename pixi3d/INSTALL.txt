@@ -20,9 +20,14 @@ Quick start (VS Code Live Server, python http.server, or any static host)
 3. Open index.html directly in the browser. It loads ./runtime/ and ./TsubuNovaLibrary.json.
 
 Optional URL parameters (data and view settings only, never executable code):
-  ?gpu=webgl              Use WebGL2 instead of WebGPU (default: webgpu)
+  ?gpu=webgl              Start with WebGL 2 instead of WebGPU (default: WebGPU when an adapter is
+                          available, falling back to WebGL 2 automatically; ?gpu=webgpu also accepted)
   ?mode=offscreen         Start in transparent premultiplied quad comparison mode
   ?library=<url>          Load a different TsubuNovaLibrary.json (fetched and validated as JSON only)
+
+The demo panel also includes a live "GPU backend" selector (WebGPU / WebGL 2) to switch
+renderers in place without reloading the page (it keeps the selected effect and position)
+and shows a live FPS readout next to the active backend name.
 
 URL parameters cannot select external JavaScript modules or enable .mjs library imports.
 If a host page must load a runtime from a trusted external location, it can set

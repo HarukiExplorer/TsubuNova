@@ -233,7 +233,7 @@ Unity와 Godot용으로 다시 내보내면 꽃잎과 빛의 궤적이 더 매�
 
 편집기에서 **내보내기 → PixiJS 3D**를 클릭하거나 `node scripts/export.mjs --engine pixi3d`, `POST /api/export`(`"engine":"pixi3d"`), MCP `tsubunova_export_pixi3d`로 데이터를 낸 뒤 ZIP 안의 `README.txt`([상세](../pixi3d/INSTALL.txt))를 참고하세요.
 
-압축 해제한 폴더를 Live Server나 `python3 -m http.server` 같은 정적 HTTP 서버로 제공하고 `index.html`을 바로 엽니다. `./runtime/`과 `TsubuNovaLibrary.json`을 자동으로 읽으며 `?gpu=webgl`로 WebGL2, `?mode=offscreen`으로 투명 사각형 모드, `?library=`로 다른 JSON 라이브러리(JSON으로만 가져오고 검증하며 URL 매개변수로 JS 모듈을 불러올 수 없음)를 지정할 수 있습니다. 신뢰할 수 있는 외부 런타임은 모듈 스크립트 전에 `window.tsubunovaPixi3D = { runtimeBaseUrl }`를 설정하세요.
+압축 해제한 폴더를 Live Server나 `python3 -m http.server` 같은 정적 HTTP 서버로 제공하고 `index.html`을 바로 엽니다. `./runtime/`과 `TsubuNovaLibrary.json`을 자동으로 읽습니다. 데모 패널에는 실시간으로 전환되는 **GPU backend** 선택기(**WebGPU** / **WebGL 2**)가 있어 WebGPU를 지원하면 기본적으로 WebGPU를 사용하고(어댑터가 없거나 초기화 실패 시 WebGL 2로 자동 대체) 페이지 새로고침 없이 전환할 수 있으며, 실시간 **FPS** 표시도 제공합니다. `?gpu=webgl` / `?gpu=webgpu`로 초기 백엔드, `?mode=offscreen`으로 투명 사각형 모드, `?library=`로 다른 JSON 라이브러리(JSON으로만 가져오고 검증하며 URL 매개변수로 JS 모듈을 불러올 수 없음)를 지정할 수 있습니다. 신뢰할 수 있는 외부 런타임은 모듈 스크립트 전에 `window.tsubunovaPixi3D = { runtimeBaseUrl }`를 설정하세요.
 
 npm 프로젝트(`pixi.js@^8.24.0`, `@pixi/3d@^0.2.1`)에서는 `runtime/` 폴더와 ZIP 루트의 `TsubuNovaLibrary.json`을 정적 자산에 함께 복사한 뒤(예: `public/effects/runtime/`, `public/effects/TsubuNovaLibrary.json`) `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: '/effects/TsubuNovaLibrary.json', wasmBaseUrl: '/effects/runtime/web/' })`를 호출하고 `fx.spawn`으로 배치하세요. 상대 URL은 페이지의 절대 base URI 기준으로 해석되며, 옵션 없이 호출하면 변경하지 않은 `runtime/` 모듈 기준 `../TsubuNovaLibrary.json`과 `./web/` WASM을 찾습니다. 쿼드 버퍼는 필요할 때만 확장·재사용되며 한도 초과는 `onQuadLimit`과 `instance.droppedQuads`로 보고됩니다. 네이티브 모드는 선형 HDR 색을 출력하므로 `BloomEffect`를 함께 쓰면 좋습니다.
 
