@@ -108,6 +108,7 @@ JSON 또는 편집 가능한 원본 PNG를 여세요. 편집 가능한 PNG에는
 ## 관련 자료
 
 - [사용 가이드](guide.ko.md) · [제작 참고서(영어)](authoring.md) · [변경 기록](../CHANGELOG.md)
+- [Oxlint로 JavaScript 검사](../CONTRIBUTING.md#check-javascript) · `npm run lint`로 정의되지 않은 이름과 사용하지 않는 변수를 확인하세요.
 - [MCP 설정과 도구 목록](../mcp/README.md) · [개발과 테스트](../CONTRIBUTING.md)
 - [Wrangler로 웹 데모를 로컬에서 실행](../CONTRIBUTING.md#check-the-web-demo) · [Playwright로 Chrome에서 편집기 테스트](../CONTRIBUTING.md#check-the-local-editor)
 - [MIT 라이선스](../LICENSE) · [번들 의존성 라이선스 고지](../mcp/THIRD-PARTY.txt) · [미리 듣기 효과음 출처](../web/SOUND-CREDITS.md)
