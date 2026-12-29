@@ -9,12 +9,14 @@ Each effect ZIP is self-contained and unpacks into a clean layout:
   README.txt                This guide and the exported effect index
   LICENSE.txt               MIT license
 
-No other folders are created. pixi.js, @pixi/3d and dat.gui (UI panel) are loaded via the
-page's import map (defaults to jsDelivr; edit the <script type="importmap"> block to use
-local files offline). The import map pins each module to an exact version and a SHA-384
-digest, including the renderer chunks @pixi/3d loads on demand, so browsers that support
-import map integrity refuse a different file. When you change a URL or a version, update
-its entries under "integrity" or remove them.
+No other folders are created. pixi.js, @pixi/3d (including its WebGL2/WebGPU and meshopt chunks)
+and dat.GUI ship bundled inside runtime/vendor/ and are mapped by the page's import map to
+those local files. The import map also lists a SHA-384 digest for each of those files (and the
+on-demand chunks), so browsers that support import map integrity refuse a modified file.
+No CDN or internet connection is needed to run the demo or the preview offline.
+Bundled versions: pixi.js@8.24.0, @pixi/3d@0.2.1, dat.gui@0.7.9.
+Third-party licenses: PixiJS and @pixi/3d are MIT (PIXJS-LICENSE.txt), dat.GUI is Apache-2.0
+(DATGUI-LICENSE.txt, Data Arts Team / Google Creative Lab).
 
 Quick start (VS Code Live Server, python http.server, or any static host)
 ------------------------------------------------------------------------
@@ -29,13 +31,25 @@ Optional URL parameters (data and view settings only, never executable code):
   ?mode=offscreen         Start in transparent premultiplied quad comparison mode
   ?library=<url>          Load a different TsubuNovaLibrary.json from the same site (see below)
 
-The demo UI is built with dat.GUI and includes a live "GPU backend" selector (WebGPU /
+The demo starts playing automatically on open (Loop on by default). Its dat.GUI panel includes a live "GPU backend" selector (WebGPU /
 WebGL 2) to switch renderers in place without reloading the page (it keeps the selected
 effect and position), render-mode and effect selectors, loop/speed/timeline controls,
-and a live FPS readout. In the editor, Export -> PixiJS 3D also has a "Preview" button
-in front of the Export button that opens this preview page in a new browser tab
-without downloading a ZIP. The preview runs on its own local address, separate from the
-editor, and needs network access to load the import map modules from jsDelivr.
+and a Ground grid toggle (editor-style 25 cm / 100 cm anti-aliased grid with radial fade on a
+black background, on in both native and offscreen quad modes). Effect names are set as plain
+text after giving dat.GUI fixed option labels. Action buttons sit at the bottom of the panel,
+and the bottom-left status area shows the live FPS readout alongside the instance count and
+active backend. The camera auto-fits each effect.
+
+In the editor, clicking the PixiJS 3D card in the Export list opens a live preview dialog (like
+Export Video) with editor-styled parameters, timeline, Reset view, an "Open in new tab" button
+for the full dat.GUI page above, and an "Export ZIP" button that downloads this package.
+The dialog's iframe loads from a separate isolated loopback address, never the editor's
+address. The editor's CSP adds a frame-src for exactly that preview origin (its script-src is
+unchanged), the preview's CSP frame-ancestors allows only that editor's origin instead of
+'none', and inline scripts run by SHA-256 hash without 'unsafe-inline'. The dialog and the
+preview page communicate only through postMessage: messages are sent to the exact origin,
+event.origin and event.source are checked on receipt, and only whitelisted commands with
+checked values are accepted.
 
 URL parameters cannot select external JavaScript modules or enable .mjs library imports.
 If a host page must load a runtime from a trusted external location, it can set

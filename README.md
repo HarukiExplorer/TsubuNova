@@ -69,7 +69,7 @@ Connect Codex or Claude to the [bundled MCP server](mcp/README.md) to create, pr
 | Unreal Engine 5.8 | C++ plugin and material installer | [Unreal guide](unreal/INSTALL.txt) |
 | Unity 6 | C# component and shader for Built-in, URP or HDRP | [Unity guide](unity/INSTALL.txt) |
 | Godot 4.8 .NET | Reusable 3D scene, spatial shader and orbit preview (.NET 10 SDK) | [Godot guide](godot/INSTALL.txt) |
-| PixiJS 3D | `index.html` + `TsubuNovaLibrary.json` + one `runtime/` folder (self-contained ZIP; `?library=` loads validated project JSON from the same site, never JS modules; Preview opens on its own local address and needs network access) | [PixiJS 3D export](docs/guide.md#pixi3d) |
+| PixiJS 3D | Self-contained offline ZIP (`index.html` + JSON + one `runtime/` folder with bundled local JS, no CDN; `?library=` loads validated project JSON from the same site, never JS modules; in-editor preview panel uses an isolated local origin) | [PixiJS 3D export](docs/guide.md#pixi3d) |
 | Flipbook | Fixed-view RGBA PNG atlas with JSON frame timing | [Authoring guide](docs/guide.md#export) |
 
 ## Examples you can edit

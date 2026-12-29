@@ -158,7 +158,7 @@ test('The compressed editor boots and exports outside a checkout with no package
       body:JSON.stringify({engine:'pixi3d',project})});
     assert.equal(pixiResponse.status,200);
     const pixiArchive=Buffer.from(await pixiResponse.arrayBuffer());
-    for(const entry of ['index.html','TsubuNovaLibrary.json','runtime/TsubuNovaPixi3DNative.mjs','runtime/TsubuNovaPixi3D.mjs','runtime/web/tsubunova.wasm'])
+    for(const entry of ['index.html','TsubuNovaLibrary.json','runtime/TsubuNovaPixi3DNative.mjs','runtime/TsubuNovaPixi3D.mjs','runtime/web/tsubunova.wasm','runtime/vendor/pixi.min.mjs'])
       assert.ok(pixiArchive.includes(entry),`Pixi3D HTTP export missing ${entry}`);
   } finally {
     app.closeAllConnections();
@@ -166,6 +166,6 @@ test('The compressed editor boots and exports outside a checkout with no package
   }
   execFileSync(process.execPath,['scripts/export.mjs','--engine','pixi3d','examples/MoonGarden.tsubunova.json'],{cwd:dir,stdio:'pipe'});
   const cliArchive=readFileSync(join(dir,'output','TsubuNova-Pixi3D.zip'));
-  for(const entry of ['index.html','TsubuNovaLibrary.json','runtime/TsubuNovaPixi3DNative.mjs'])
+  for(const entry of ['index.html','TsubuNovaLibrary.json','runtime/TsubuNovaPixi3DNative.mjs','runtime/vendor/pixi.min.mjs'])
     assert.ok(cliArchive.includes(entry),`Pixi3D CLI export missing ${entry}`);
 });

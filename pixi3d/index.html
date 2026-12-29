@@ -8,19 +8,19 @@
   <script type="importmap">
     {
       "imports": {
-        "pixi.js": "https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.min.mjs",
-        "@pixi/3d": "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d.min.mjs",
-        "@pixi/3d/extras": "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d-extras.min.mjs",
-        "dat.gui": "https://cdn.jsdelivr.net/npm/dat.gui@0.7.9/build/dat.gui.module.js"
+        "pixi.js": "./runtime/vendor/pixi.min.mjs",
+        "@pixi/3d": "./runtime/vendor/pixijs-3d.min.mjs",
+        "@pixi/3d/extras": "./runtime/vendor/pixijs-3d-extras.min.mjs",
+        "dat.gui": "./runtime/vendor/dat.gui.module.mjs"
       },
       "integrity": {
-        "https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.min.mjs": "sha384-sO7/Q7PR/NPwiP3FXmI6+4wQJd6zg6J78FqeMiSgyz1auq8hR7aOjQ0eF3zWk3Uq",
-        "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d.min.mjs": "sha384-X8C+LB+6IOcQqakPICGeRHMeEgp541Q9mr2cwxYSR1SfGplRZ6Q48tzGUNCsupwY",
-        "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d-extras.min.mjs": "sha384-QREE/Og6s9fNWGY926stnjQzJzqee+XCz9z+v7v8AkVjG7Fx5OS95VKcetaF60mm",
-        "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d-webgl.min.mjs": "sha384-eveBvhJJG5DyCdJyJoH0OFB2Bb5ufU8sgI+tZlabeptbRo4g+QAEGC4pfJE/DXOS",
-        "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d-webgpu.min.mjs": "sha384-5AGuQg3TPhnkTARFx2NmgGLfKnoE803B4FHmEL0VkKqDPmDfDe9cNBJvZW400yGM",
-        "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d-meshopt.min.mjs": "sha384-+z+JKCvQ0W9KvA4zd3A4i2Qgz4QTBLln0EQzbvW2JYOdrgKPSjz6HUlJTLE0fFY3",
-        "https://cdn.jsdelivr.net/npm/dat.gui@0.7.9/build/dat.gui.module.js": "sha384-9rDrmgDjyoKnOhDjhcNGXuWIKL5cBKJgIot0G/0LAqRgmrtTl6oljcxaBWVJkcZC"
+        "./runtime/vendor/pixi.min.mjs": "sha384-sO7/Q7PR/NPwiP3FXmI6+4wQJd6zg6J78FqeMiSgyz1auq8hR7aOjQ0eF3zWk3Uq",
+        "./runtime/vendor/pixijs-3d.min.mjs": "sha384-X8C+LB+6IOcQqakPICGeRHMeEgp541Q9mr2cwxYSR1SfGplRZ6Q48tzGUNCsupwY",
+        "./runtime/vendor/pixijs-3d-extras.min.mjs": "sha384-QREE/Og6s9fNWGY926stnjQzJzqee+XCz9z+v7v8AkVjG7Fx5OS95VKcetaF60mm",
+        "./runtime/vendor/pixijs-3d-webgl.min.mjs": "sha384-eveBvhJJG5DyCdJyJoH0OFB2Bb5ufU8sgI+tZlabeptbRo4g+QAEGC4pfJE/DXOS",
+        "./runtime/vendor/pixijs-3d-webgpu.min.mjs": "sha384-5AGuQg3TPhnkTARFx2NmgGLfKnoE803B4FHmEL0VkKqDPmDfDe9cNBJvZW400yGM",
+        "./runtime/vendor/pixijs-3d-meshopt.min.mjs": "sha384-+z+JKCvQ0W9KvA4zd3A4i2Qgz4QTBLln0EQzbvW2JYOdrgKPSjz6HUlJTLE0fFY3",
+        "./runtime/vendor/dat.gui.module.mjs": "sha384-9rDrmgDjyoKnOhDjhcNGXuWIKL5cBKJgIot0G/0LAqRgmrtTl6oljcxaBWVJkcZC"
       }
     }
   </script>
@@ -31,8 +31,10 @@
     #title { position: fixed; top: 14px; left: 16px; z-index: 10; pointer-events: none; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
     #title h1 { margin: 0 0 3px; font-size: 16px; font-weight: 600; }
     #title .sub { color: #9aa4b8; font-size: 12px; }
-    #status { position: fixed; left: 16px; bottom: 14px; z-index: 10; max-width: 60vw; padding: 6px 10px; border-radius: 6px; background: rgba(20,24,32,.82); font: 12px/1.4 ui-monospace, Menlo, monospace; color: #8ee3b0; white-space: pre-wrap; }
+    #status { position: fixed; left: 16px; bottom: 14px; z-index: 10; max-width: 70vw; padding: 6px 10px; border-radius: 6px; background: rgba(20,24,32,.82); font: 12px/1.4 ui-monospace, Menlo, monospace; color: #8ee3b0; white-space: pre-wrap; }
+    #statusFps { color: #ffd479; font-weight: 600; margin-right: 10px; }
     .dg.main { z-index: 20 !important; }
+    .embed #title, .embed #status { display: none; }
     .dg .cr.number input[type=text] { color: #ffd479; }
   </style>
 </head>
@@ -41,15 +43,16 @@
     <h1>TsubuNova × PixiJS 3D</h1>
     <div class="sub">Drag to orbit · Scroll to zoom · Configure in dat.GUI</div>
   </div>
-  <div id="status">Loading…</div>
+  <div id="status"><span id="statusFps">-- FPS</span> <span id="statusInfo">Loading…</span></div>
   <script type="module">
     import { Application } from 'pixi.js';
-    import { View3D, Mesh3D, PlaneGeometry, CubeGeometry, Material3D, FlatMaterial, DirectionalLight, AmbientLight } from '@pixi/3d';
+    import { View3D, Mesh3D, PlaneGeometry, BaseMaterial3D } from '@pixi/3d';
     import { OrbitCamera, BloomEffect } from '@pixi/3d/extras';
     import { GUI } from 'dat.gui';
 
-    const statusEl = document.getElementById('status');
-    const fail = err => { statusEl.textContent = 'Load failed: ' + (err?.message || err); console.error(err); };
+    const statusFpsEl = document.getElementById('statusFps');
+    const statusInfoEl = document.getElementById('statusInfo');
+    const fail = err => { statusInfoEl.textContent = 'Load failed: ' + (err?.message || err); console.error(err); };
     window.addEventListener('unhandledrejection', e => fail(e.reason));
 
     const backendLabel = name => String(name).toLowerCase() === 'webgpu' ? 'WebGPU' : 'WebGL 2';
@@ -70,7 +73,7 @@
       const tryPreference = async pref => {
         const app = new Application();
         try {
-          await app.init({ resizeTo: window, backgroundColor: 0x0e1015, preference: pref });
+          await app.init({ resizeTo: window, backgroundColor: 0x000000, preference: pref });
         } catch (err) {
           try { app.destroy(false); } catch {}
           throw err;
@@ -99,10 +102,70 @@
       const pageBase = document.baseURI || location.href;
       const runtimeRoot = new URL(hostConfig.runtimeBaseUrl || './runtime/', pageBase).href;
       const runtimeBase = runtimeRoot.endsWith('/') ? runtimeRoot : runtimeRoot + '/';
-      const [nativeMod, quadMod] = await Promise.all([
+      const [nativeMod, quadMod, { nativeTemplate }] = await Promise.all([
         import(runtimeBase + 'TsubuNovaPixi3DNative.mjs'),
-        import(runtimeBase + 'TsubuNovaPixi3D.mjs')
+        import(runtimeBase + 'TsubuNovaPixi3D.mjs'),
+        import(runtimeBase + 'TsubuNovaNativeMaterials.mjs')
       ]);
+
+      // Ground grid matching the editor's stage grid (web/webgl-renderer.mjs):
+      // 25 cm minor / 100 cm major anti-aliased lines (fwidth), weights .105 / .08,
+      // and the same exp(-3.2*r^2/span^2) radial fade.
+      class GroundGridMaterial extends BaseMaterial3D {
+        constructor() {
+          const bit = {
+            name: 'tsubunovaGroundGrid',
+            attributes: { aPosition: 'float32x3' },
+            bindings: { material: { uCell: 'f32', uMajor: 'f32', uSpan: 'f32' } },
+            gpu: {
+              vertex: { input: 'position = vec4<f32>(input.aPosition, 1.0);' },
+              fragment: { material: `
+  let gp = vec2<f32>(input.vPosition.x, input.vPosition.z);
+  let p1 = gp / material.uCell;
+  let f1 = abs(fract(p1 - 0.5) - 0.5) / max(fwidth(p1), vec2<f32>(0.0001));
+  let l1 = 1.0 - min(1.0, min(f1.x, f1.y));
+  let p2 = gp / material.uMajor;
+  let f2 = abs(fract(p2 - 0.5) - 0.5) / max(fwidth(p2), vec2<f32>(0.0001));
+  let l2 = 1.0 - min(1.0, min(f2.x, f2.y));
+  let pattern = 0.105 * l1 + 0.08 * l2;
+  let fade = exp(-3.2 * dot(gp, gp) / max(material.uSpan * material.uSpan, 0.01));
+  let ga = min(0.85, pattern * fade * 5.0);
+  tnOutputColor = vec4<f32>(vec3<f32>(0.25, 0.28, 0.34) * ga, ga);
+` }
+            },
+            gl: {
+              vertex: { input: 'position = vec4(aPosition, 1.0);' },
+              fragment: { material: `
+  vec2 gp = vec2(vPosition.x, vPosition.z);
+  vec2 p1 = gp / uMaterial.uCell;
+  vec2 f1 = abs(fract(p1 - 0.5) - 0.5) / max(fwidth(p1), vec2(0.0001));
+  float l1 = 1.0 - min(1.0, min(f1.x, f1.y));
+  vec2 p2 = gp / uMaterial.uMajor;
+  vec2 f2 = abs(fract(p2 - 0.5) - 0.5) / max(fwidth(p2), vec2(0.0001));
+  float l2 = 1.0 - min(1.0, min(f2.x, f2.y));
+  float pattern = 0.105 * l1 + 0.08 * l2;
+  float fade = exp(-3.2 * dot(gp, gp) / max(uMaterial.uSpan * uMaterial.uSpan, 0.01));
+  float ga = min(0.85, pattern * fade * 5.0);
+  tnOutputColor = vec4(vec3(0.25, 0.28, 0.34) * ga, ga);
+` }
+            }
+          };
+          super({ descriptor: { bitsGpu: [bit], bitsGl: [bit], template: nativeTemplate }, fog: false, doubleSided: true });
+          this.colorSpace = 'display';
+          this._skipsToneCurve = true; // Display-space premultiplied grid in both composite and direct passes.
+          this.lit = false;
+          this.data.uCell = 0.25; // 25 cm minor lines (editor ground/25.)
+          this.data.uMajor = 1.0; // 100 cm major lines (editor ground/100.)
+          this.data.uSpan = 5.0;
+          this.alphaMode = 'blend';
+          this.state.blend = true;
+          this.state.blendMode = 'normal'; // premultiplied ONE, ONE_MINUS_SRC_ALPHA
+          this.state.depthTest = true;
+          this.state.depthMask = false;
+          this.state.culling = false;
+        }
+      }
+
       // ?library= is untrusted input. It may only name a library on this site,
       // or on an origin the host page lists in tsubunovaPixi3D.libraryOrigins.
       const libraryFromUrl = query.has('library');
@@ -138,7 +201,7 @@
         effect: '',
         loop: true,
         rotate: false,
-        pillars: true,
+        grid: true,
         speed: 1,
         scrub: 0
       };
@@ -149,16 +212,48 @@
       let current = null;
       let activeGpu = null;
       let switching = false;
-      let gpuCtrl = null, effectCtrl = null, scrubCtrl = null, fpsCtrl = null;
+      let gpuCtrl = null, effectCtrl = null, scrubCtrl = null;
 
       function updateStatus() {
         if (!current) return;
         const label = backendLabel(current.app.renderer.name);
         handle.backend = label;
-        statusEl.textContent = `${handle.items.length} effect${handle.items.length === 1 ? '' : 's'} · ${handle.instances.length} instance${handle.instances.length === 1 ? '' : 's'} · ${label}`;
+        statusInfoEl.textContent = `${handle.items.length} effect${handle.items.length === 1 ? '' : 's'} · ${handle.instances.length} instance${handle.instances.length === 1 ? '' : 's'} · ${label}`;
       }
 
-      async function spawnOne(t) {
+      // Fit the camera so the effect fills most of the frame instead of sitting tiny in the distance.
+      function frameProjectCamera(project, unitScale, state) {
+        if (!state || !state.view) return;
+        const view = state.view, orbit = state.orbit;
+        const layers = (project?.layers ?? []).filter(l => l.enabled !== false);
+        let reachCm = 110, ySum = 0;
+        for (const l of layers) {
+          const r = Number(l.radius) || 60;
+          const sz = Number(l.size) || 0;
+          const h = Number(l.height) || 0, off = Number(l.offset) || 0;
+          reachCm = Math.max(reachCm, r + Math.min(sz, 60) * 0.5 + 16, Math.hypot(r, h * 0.5) + 14);
+          ySum += off + h * 0.5;
+        }
+        const targetY = (layers.length ? ySum / layers.length : 90) * unitScale;
+        const radiusM = Math.max(0.35, reachCm * unitScale);
+        const halfTan = Math.tan((view.camera.fov ?? 50) * Math.PI / 360);
+        const size = view.getSize?.() ?? { width: window.innerWidth, height: window.innerHeight };
+        const aspect = size.width > 0 && size.height > 0 ? size.width / size.height : 1.6;
+        const fitHalfTan = halfTan * Math.min(1, aspect);
+        const distance = Math.max(1.1, radiusM * 1.15 / fitHalfTan);
+        const elev = 0.23, nx = 0.14, ny = Math.sin(elev), nz = Math.cos(elev);
+        const len = Math.hypot(nx, ny, nz);
+        view.camera.position.set(nx / len * distance, targetY + ny / len * distance, nz / len * distance);
+        view.camera.lookAt({ x: 0, y: targetY, z: 0 });
+        if (orbit) {
+          orbit.target.x = 0; orbit.target.y = targetY; orbit.target.z = 0;
+          orbit.minDistance = Math.max(0.4, distance * 0.3);
+          orbit.maxDistance = Math.max(20, distance * 4);
+          orbit.update?.(0);
+        }
+      }
+
+      async function spawnOne(t, saved = {}) {
         const state = current;
         if (!state) return;
         const rt = await state.loadCurrent();
@@ -172,6 +267,14 @@
         });
         if (t !== undefined) { inst.pause(); inst.seek(t); }
         handle.instances.push(inst);
+        if (state.gridMat) state.gridMat.data.uSpan = Math.max(1.5, (inst.project?.span ?? 500) * (inst.unitScale ?? 0.01));
+        if (saved.camPos) {
+          state.view.camera.position.set(saved.camPos.x, saved.camPos.y, saved.camPos.z);
+          state.orbit.target.x = 0; state.orbit.target.y = saved.targetY ?? 0.9; state.orbit.target.z = 0;
+          state.orbit.update?.(0);
+        } else if (saved.reframe !== false) {
+          frameProjectCamera(inst.project, inst.unitScale ?? 0.01, state);
+        }
         updateStatus();
       }
 
@@ -200,27 +303,14 @@
         view.camera.position.set(0.4, 2.1, 6.8);
         view.camera.lookAt({ x: 0, y: 0.9, z: 0 });
 
-        const ground = new Mesh3D({ geometry: new PlaneGeometry({ width: 24, height: 24 }), material: new Material3D({ baseColor: 0x1d2230, roughness: 0.95 }) });
-        ground.rotation.x = -Math.PI / 2;
-        view.root.addChild(ground);
-        const ringMat = new FlatMaterial({ baseColor: 0x2d3648 });
-        for (let i = 0; i < 32; i++) {
-          const a = (i / 32) * Math.PI * 2;
-          const m = new Mesh3D({ geometry: new CubeGeometry({ width: 0.12, height: 0.04, depth: 0.12 }), material: ringMat });
-          m.position.set(Math.cos(a) * 3.2, 0.02, Math.sin(a) * 3.2);
-          m.rotation.y = -a;
-          view.root.addChild(m);
-        }
-        const pillarMat = new Material3D({ baseColor: 0x6b768c, roughness: 0.75 });
-        const pillar1 = new Mesh3D({ geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }), material: pillarMat });
-        pillar1.position.set(0.85, 1.25, 0.65);
-        const pillar2 = new Mesh3D({ geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }), material: pillarMat });
-        pillar2.position.set(-0.95, 1.25, -0.75);
-        pillar1.visible = pillar2.visible = params.pillars;
-        view.root.addChild(pillar1, pillar2);
-        const key = new DirectionalLight({ intensity: 1.8 });
-        key.position.set(4, 6, 3);
-        view.root.addChild(key, new AmbientLight({ color: 0xb8c4dc, intensity: 0.6 }));
+        // Single shader-driven grid plane on a pure black background (no floor plane, ring, or pillars).
+        const gridMat = new GroundGridMaterial();
+        const gridMesh = new Mesh3D({ geometry: new PlaneGeometry({ width: 80, height: 80 }), material: gridMat });
+        gridMesh.rotation.x = -Math.PI / 2;
+        gridMesh.position.set(0, 0.002, 0);
+        gridMesh.visible = params.grid;
+        gridMesh.renderOrder = -1;
+        view.root.addChild(gridMesh);
 
         const orbit = new OrbitCamera({ view, target: { x: 0, y: 0.9, z: 0 }, autoUpdate: false, minDistance: 1.5, maxDistance: 40 });
         orbit.autoRotate = params.rotate;
@@ -245,12 +335,13 @@
           const elapsed = now - windowStart;
           if (elapsed >= 250) {
             params.fps = `${Math.round(frames * 1000 / elapsed)} FPS`;
-            fpsCtrl?.updateDisplay();
+            statusFpsEl.textContent = params.fps;
             frames = 0;
             windowStart = now;
           }
         };
         params.fps = '-- FPS';
+        statusFpsEl.textContent = params.fps;
         app.ticker.add(fpsTick);
         const scrubTick = () => {
           const inst = handle.instances[0];
@@ -262,7 +353,7 @@
         app.ticker.add(scrubTick);
 
         const state = {
-          app, view, bloom, orbit, pillar1, pillar2, loadCurrent,
+          app, view, bloom, orbit, gridMesh, gridMat, loadCurrent,
           get nativeRt() { return nativeRt; },
           get quadRt() { return quadRt; },
           orbitTick, fpsTick, scrubTick, onResize
@@ -279,7 +370,7 @@
         activeGpu = preferenceOfLabel(backendLabel(app.renderer.name));
         params.gpu = activeGpu;
         gpuCtrl?.updateDisplay();
-        await spawnOne(saved.time ?? 0.89);
+        await spawnOne(saved.time ?? 0.89, saved);
         if (saved.play) for (const inst of handle.instances) inst.play();
         updateStatus();
         return state;
@@ -293,10 +384,14 @@
         }
         switching = true;
         if (gpuCtrl) { gpuCtrl.domElement.style.pointerEvents = 'none'; gpuCtrl.domElement.style.opacity = '0.5'; }
+        const cam = current.view?.camera?.position;
         const saved = {
           effectId: params.effect,
           time: handle.instances[0]?.time ?? 0.89,
-          play: handle.instances[0]?.playing ?? false
+          play: handle.instances[0]?.playing ?? false,
+          reframe: false,
+          camPos: cam ? { x: cam.x, y: cam.y, z: cam.z } : null,
+          targetY: current.orbit?.target?.y
         };
         const previous = current;
         try {
@@ -312,42 +407,155 @@
         }
       }
 
-      await buildScene(initialGpu, { time: 0.89 });
+      // In the editor dialog this page runs inside a cross-origin iframe and is
+      // controlled by postMessage. Opened in its own tab it shows dat.GUI.
+      const embed = query.get('embed') === '1' || (window.parent && window.parent !== window);
+      await buildScene(initialGpu, { time: 0, play: true });
+
+      // Shared programmatic control surface used by both dat.GUI and the editor's modal preview.
+      const controlsApi = {
+        setGpu: v => switchBackend(v),
+        setMode: v => { params.mode = v; if (current) current.view.passes = v === 'native' ? [current.bloom] : []; return spawnOne(); },
+        setEffect: v => { params.effect = v; effectCtrl?.updateDisplay(); return spawnOne(); },
+        fitCamera: () => { const inst = handle.instances[0]; if (inst) frameProjectCamera(inst.project, inst.unitScale ?? 0.01, current); },
+        setLoop: v => { params.loop = v; for (const inst of handle.instances) inst.loop = v; },
+        setSpeed: v => { params.speed = v; for (const inst of handle.instances) inst.speed = v; },
+        setOrbit: v => { params.rotate = v; if (current) current.orbit.autoRotate = v; },
+        setGrid: v => { params.grid = v; if (current) current.gridMesh.visible = v; },
+        seekFraction: v => { for (const inst of handle.instances) { inst.pause(); inst.seek(v * inst.duration); } },
+        restart: () => { for (const inst of handle.instances) inst.play(true); },
+        info: () => ({ items: handle.items.map(it => ({ id: it.id, name: it.name, duration: it.duration })), backend: handle.backend })
+      };
+      handle.controls = controlsApi;
+      handle.params = params;
+
+      if (embed) {
+        document.body.classList.add('embed');
+        // Cross-origin bridge to the embedding editor dialog. All communication
+        // goes through postMessage to the exact parent origin; incoming events
+        // are checked against event.origin and event.source, and every message
+        // is treated as data with whitelisted commands and checked values.
+        let expectedOrigin = null;
+        try {
+          const ancestors = window.location.ancestorOrigins;
+          if (ancestors && ancestors.length) expectedOrigin = new URL(ancestors[0]).origin;
+        } catch { /* ancestorOrigins unavailable: bind on the first valid parent message */ }
+
+        const stateMessage = () => {
+          const inst = handle.instances[0];
+          return {
+            type: 'tsubunova-pixi3d:state',
+            time: inst ? inst.time : 0,
+            duration: inst ? inst.duration : 0,
+            fps: params.fps,
+            gpu: activeGpu || params.gpu,
+            backend: handle.backend || ''
+          };
+        };
+        const sendToParent = msg => {
+          if (expectedOrigin && window.parent && window.parent !== window)
+            window.parent.postMessage(msg, expectedOrigin);
+        };
+        const handleCommand = async (command, value) => {
+          switch (command) {
+            case 'hello':
+              sendToParent({
+                type: 'tsubunova-pixi3d:ready',
+                items: handle.items.map(it => ({ id: String(it.id), name: String(it.name), duration: Number(it.duration) })),
+                gpu: activeGpu || params.gpu
+              });
+              sendToParent(stateMessage());
+              return;
+            case 'setGpu':
+              if (value === 'webgpu' || value === 'webgl') await switchBackend(value);
+              break;
+            case 'setMode':
+              if (value === 'native' || value === 'offscreen') await controlsApi.setMode(value);
+              break;
+            case 'setEffect':
+              if (typeof value === 'string' && handle.items.some(it => it.id === value)) await controlsApi.setEffect(value);
+              break;
+            case 'setSpeed':
+              if (typeof value === 'number' && Number.isFinite(value)) controlsApi.setSpeed(Math.min(2, Math.max(0.1, value)));
+              break;
+            case 'setLoop':
+              if (typeof value === 'boolean') controlsApi.setLoop(value);
+              break;
+            case 'setOrbit':
+              if (typeof value === 'boolean') controlsApi.setOrbit(value);
+              break;
+            case 'setGrid':
+              if (typeof value === 'boolean') controlsApi.setGrid(value);
+              break;
+            case 'seekFraction':
+              if (typeof value === 'number' && Number.isFinite(value)) controlsApi.seekFraction(Math.min(1, Math.max(0, value)));
+              break;
+            case 'fitCamera':
+              controlsApi.fitCamera();
+              break;
+            default:
+              return; // Unknown command: ignore.
+          }
+          sendToParent(stateMessage());
+        };
+        window.addEventListener('message', event => {
+          if (event.source !== window.parent) return;
+          const origin = typeof event.origin === 'string' ? event.origin : '';
+          if (expectedOrigin) {
+            if (origin !== expectedOrigin) return;
+          } else if (/^https?:\/\/[^\s/]+$/.test(origin)) {
+            expectedOrigin = origin;
+          } else {
+            return;
+          }
+          const data = event.data;
+          if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+          if (data.type !== 'tsubunova-pixi3d:command' || typeof data.command !== 'string') return;
+          handleCommand(data.command, data.value).catch(fail);
+        });
+        if (expectedOrigin) {
+          handleCommand('hello').catch(fail);
+          const bridgeTimer = setInterval(() => sendToParent(stateMessage()), 150);
+          window.addEventListener('pagehide', () => clearInterval(bridgeTimer), { once: true });
+        }
+        return;
+      }
 
       // Build the dat.GUI control panel in a single place.
       const gui = new GUI({ width: 350 });
-      fpsCtrl = gui.add(params, 'fps').name('FPS').listen();
-      fpsCtrl.domElement.style.pointerEvents = 'none';
       gpuCtrl = gui.add(params, 'gpu', { WebGPU: 'webgpu', 'WebGL 2': 'webgl' }).name('GPU backend').onChange(value => { switchBackend(value); });
       gui.add(params, 'mode', { 'Native 3D meshes + volume': 'native', 'Offscreen quad': 'offscreen' }).name('Render mode').onChange(value => {
         if (current) current.view.passes = value === 'native' ? [current.bloom] : [];
-        spawnOne(0.89).catch(fail);
+        spawnOne().catch(fail);
       });
       // dat.GUI writes option labels with innerHTML, so it only receives fixed
       // placeholder labels. Effect names come from library data and are set
       // afterwards as plain text.
       const effectChoices = {};
       handle.items.forEach((it, i) => { effectChoices[`Effect ${i + 1}`] = it.id; });
-      effectCtrl = gui.add(params, 'effect', effectChoices).name('Effect').onChange(() => spawnOne(0.89).catch(fail));
+      effectCtrl = gui.add(params, 'effect', effectChoices).name('Effect').onChange(() => spawnOne().catch(fail));
       const effectOptions = effectCtrl.domElement.querySelectorAll('option');
       handle.items.forEach((it, i) => {
         if (effectOptions[i]) effectOptions[i].textContent = `${it.name} (${Number(it.duration).toFixed(1)}s)`;
       });
-      const actions = {
-        spawn: () => spawnOne().catch(fail),
-        clear: () => { for (const inst of handle.instances.splice(0)) inst.destroy(); updateStatus(); },
-        restart: () => { for (const inst of handle.instances) inst.play(true); }
-      };
-      gui.add(actions, 'spawn').name('Spawn instance');
-      gui.add(actions, 'clear').name('Clear all');
-      gui.add(actions, 'restart').name('Play / Restart');
       gui.add(params, 'loop').name('Loop').onChange(v => { for (const inst of handle.instances) inst.loop = v; });
       gui.add(params, 'rotate').name('Auto-orbit').onChange(v => { if (current) current.orbit.autoRotate = v; });
-      gui.add(params, 'pillars').name('Occluders').onChange(v => { if (current) current.pillar1.visible = current.pillar2.visible = v; });
+      gui.add(params, 'grid').name('Ground grid').onChange(v => { if (current) current.gridMesh.visible = v; });
       gui.add(params, 'speed', 0.1, 2, 0.05).name('Speed').onChange(v => { for (const inst of handle.instances) inst.speed = v; });
       scrubCtrl = gui.add(params, 'scrub', 0, 1, 0.001).name('Timeline').onChange(v => {
         for (const inst of handle.instances) { inst.pause(); inst.seek(v * inst.duration); }
       });
+      // Action buttons sit at the bottom of the dat.GUI panel, below all parameter controls.
+      const actions = {
+        fit: () => { const inst = handle.instances[0]; if (inst) frameProjectCamera(inst.project, inst.unitScale ?? 0.01, current); },
+        spawn: () => spawnOne().catch(fail),
+        clear: () => { for (const inst of handle.instances.splice(0)) inst.destroy(); updateStatus(); },
+        restart: () => { for (const inst of handle.instances) inst.play(true); }
+      };
+      gui.add(actions, 'fit').name('Reset camera');
+      gui.add(actions, 'spawn').name('Spawn instance');
+      gui.add(actions, 'clear').name('Clear all');
+      gui.add(actions, 'restart').name('Play / Restart');
       handle.gui = gui;
       handle.params = params;
     }

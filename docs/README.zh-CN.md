@@ -69,7 +69,7 @@
 | Unreal Engine 5.8 | C++ 插件及材质安装程序 | [Unreal 指南](../unreal/INSTALL.txt) |
 | Unity 6 | 适用于 Built-in、URP 或 HDRP 的 C# 组件和着色器 | [Unity 指南](../unity/INSTALL.txt) |
 | Godot 4.8 .NET | 可复用的 3D 场景、空间着色器和环绕预览（.NET 10 SDK） | [Godot 指南](../godot/INSTALL.txt) |
-| PixiJS 3D | 自带 `index.html` 演示页、JSON 库与单个 `runtime/` 目录的开箱即用包（`?library=` 仅加载同一站点上经过校验的项目 JSON，不加载 JS 模块；预览在独立的本地地址打开，需要联网） | [导出指南](guide.zh-CN.md#pixi3d) |
+| PixiJS 3D | 完全离线自包含 ZIP（`index.html` + JSON + 内置本地 JS 库的单个 `runtime/` 目录，不走 CDN；`?library=` 仅加载同一站点经校验的项目 JSON，绝不加载 JS；编辑器内预览面板运行在独立本地地址） | [导出指南](guide.zh-CN.md#pixi3d) |
 | 序列图集 | 固定视角的透明 PNG 图集和 JSON 帧时间信息 | [制作指南](guide.zh-CN.md#export) |
 
 ## 可以直接编辑的示例

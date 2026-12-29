@@ -209,11 +209,8 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           <span><strong>Unity 6</strong><small>${tr('export.unity')}</small></span></button>
         <button class="target" value="godot"><span class="engine-icon">3D</span>
           <span><strong>Godot 4.8 .NET</strong><small>${tr('export.godot')}</small></span></button>
-        <div class="pixi3d-entry">
-          <button type="button" id="pixi3d-preview">${icon('eye',18)}<span>${tr('export.pixi3dPreview')}</span></button>
-          <button class="target" value="pixi3d"><span class="engine-icon">JS</span>
-            <span><strong>PixiJS 3D</strong><small>${tr('export.pixi3d')}</small></span></button>
-        </div>
+        <button class="target" value="pixi3d"><span class="engine-icon">JS</span>
+          <span><strong>PixiJS 3D</strong><small>${tr('export.pixi3d')}</small></span></button>
         <button class="target" value="live"><span class="engine-icon">↔</span>
           <span><strong>Live Link</strong><small>${tr('live.hint')}</small></span></button>
         <button class="target" value="flipbook" aria-expanded="false" aria-controls="flip-options"><span class="engine-icon">PNG</span>
@@ -255,7 +252,6 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       $('export-cast').hidden=false;
     }
     const issue=$('export-issue'),buttons=[...dialog.querySelectorAll('.target')];
-    const previewPixi3d=$('pixi3d-preview');
     const sheet=$('flip-options'),info=$('export-info'),save=$('flip-download');
     const unity=$('unity-options'),pipeline=$('unity-pipeline'),saveUnity=$('unity-download');
     const levels=$('export-levels'),levelNote=$('export-detail-note');
@@ -299,7 +295,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     $('game-sound').oninput=()=>{issue.textContent='';checker.refresh();};
     levels.addEventListener('change',checker.refresh);
     changes.onchange=checker.refresh;
-    const controls=[...checker.controls,...sound.controls,...buttons,previewPixi3d,wipe,save,saveUnity,pipeline,levels,base,reset,changes,...sheet.querySelectorAll('input,select')];
+    const controls=[...checker.controls,...sound.controls,...buttons,wipe,save,saveUnity,pipeline,levels,base,reset,changes,...sheet.querySelectorAll('input,select')];
     function changeBase() {
       reset.disabled=changes.disabled=!base.files.length;
       if(changes.disabled) changes.checked=false;
@@ -391,36 +387,135 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
         }
       }
     }
-    async function preview() {
-      if(request||!previewPixi3d.isConnected) return;
-      // Open the tab synchronously inside the click gesture so popup blockers allow it.
-      const win=window.open('about:blank','_blank');
-      request=new AbortController();
-      const {signal}=request;
-      issue.textContent='';
-      for(const item of controls) item.disabled=true;
-      $('export-state').hidden=false;
-      $('export-progress').textContent=tr('export.pixi3dPreviewWorking');
-      try {
-        const res=await post('pixi3d-preview',{engine:'pixi3d',project:p},signal);
-        const {url}=await res.json();
-        if(signal.aborted||!issue.isConnected){win?.close();return;}
-        if(win){win.location.href=url;win.opener=null;}
-        else notice(tr('export.pixi3dPopupBlocked'),6000);
-      } catch(e) {
-        win?.close();
-        if(issue.isConnected) issue.textContent=signal.aborted?tr('export.cancelled'):e.message;
-      } finally {
-        request=null;
-        if(issue.isConnected) {
-          $('export-state').hidden=true;
-          for(const item of controls) item.disabled=false;
-          wipe.disabled=!stored||checking;
-          changeBase();detail();checker.refresh();
+    async function openPixi3DPanel() {
+      const label=k=>tr('export.'+k);
+      const selectOpt=(id,text,selected)=>`<option value="${id}"${id===selected?' selected':''}>${text}</option>`;
+      modal('PixiJS 3D',`
+        <div id="pixi3d-panel">
+          <div class="film-stage">
+            <iframe id="pixi3d-frame" title="PixiJS 3D preview" style="width:100%;aspect-ratio:16/10;border:0;border-radius:8px;display:block;background:#0e1015"></iframe>
+          </div>
+          <input type="range" id="pixi3d-time" min="0" max="1" step="0.001" value="0" aria-label="${tr('ui.scrub')}">
+          <output id="pixi3d-summary"></output>
+          <fieldset id="pixi3d-settings">
+            <label>${label('pixi3dGpu')}<select id="px3-gpu">${selectOpt('webgpu','WebGPU')}${selectOpt('webgl','WebGL 2')}</select></label>
+            <label>${label('pixi3dMode')}<select id="px3-mode">${selectOpt('native',label('pixi3dModeNative'))}${selectOpt('offscreen',label('pixi3dModeQuad'))}</select></label>
+            <label>${label('pixi3dEffect')}<select id="px3-effect" disabled></select></label>
+            <label>${label('pixi3dSpeed')}<input type="number" id="px3-speed" min="0.1" max="2" step="0.05" value="1"></label>
+            <label class="film-audio"><input type="checkbox" id="px3-loop" checked> ${label('pixi3dLoop')}</label>
+            <label class="film-audio"><input type="checkbox" id="px3-rotate"> ${label('pixi3dOrbit')}</label>
+            <label class="film-audio"><input type="checkbox" id="px3-grid" checked> ${label('pixi3dGrid')}</label>
+          </fieldset>
+          <p class="hint">${label('pixi3dPanelHint')}</p>
+          <div id="pixi3d-message" role="status">${label('pixi3dPreviewWorking')}</div>
+          <div class="buttons">
+            <button id="px3-cancel">${tr('main.cancel')}</button>
+            <button id="px3-fit" disabled>${label('pixi3dFitView')}</button>
+            <button id="px3-tab" disabled>${label('pixi3dOpenTab')}</button>
+            <button id="px3-export" class="primary" disabled>${label('pixi3dDownload')}</button>
+          </div>
+        </div>`);
+      const panel=$('pixi3d-panel'),frame=$('pixi3d-frame'),settings=$('pixi3d-settings');
+      const message=$('pixi3d-message'),summary=$('pixi3d-summary'),time=$('pixi3d-time');
+      const exportBtn=$('px3-export'),tabBtn=$('px3-tab');
+      const ac=new AbortController(),dlAc=new AbortController();
+      let previewUrl=null,previewOrigin=null,ready=false,scrubbing=false,exporting=false,cleaned=false;
+      const open=()=>dialog.open&&panel.isConnected;
+      const cleanup=()=>{
+        if(cleaned) return;
+        cleaned=true;
+        ac.abort();
+        dlAc.abort();
+        window.removeEventListener('message',onMessage);
+        frame.src='about:blank';
+      };
+      dialog.addEventListener('close',cleanup,{once:true});
+      // The preview page lives on its own origin. Talk to it only via postMessage,
+      // always addressed to that exact origin, and accept replies only from that
+      // origin and this exact iframe window. Incoming data is treated as plain data.
+      const sendCmd=(command,value)=>{
+        if(!previewOrigin||!frame.contentWindow) return;
+        const msg=value===undefined?{type:'tsubunova-pixi3d:command',command}:{type:'tsubunova-pixi3d:command',command,value};
+        frame.contentWindow.postMessage(msg,previewOrigin);
+      };
+      const onMessage=event=>{
+        if(!previewOrigin||event.origin!==previewOrigin||event.source!==frame.contentWindow) return;
+        const data=event.data;
+        if(!data||typeof data!=='object'||Array.isArray(data)||!open()) return;
+        if(data.type==='tsubunova-pixi3d:ready'&&Array.isArray(data.items)){
+          const items=data.items.filter(it=>it&&typeof it.id==='string'&&it.id.length>0&&it.id.length<=100&&
+            typeof it.name==='string'&&it.name.length<=200&&Number.isFinite(it.duration)&&it.duration>0);
+          if(!ready){
+            ready=true;
+            settings.disabled=false;
+            const effectSel=$('px3-effect');
+            effectSel.replaceChildren(...items.map(it=>{
+              const o=document.createElement('option');o.value=it.id;o.textContent=`${it.name} (${it.duration.toFixed(1)}s)`;return o;
+            }));
+            effectSel.disabled=false;
+            tabBtn.disabled=false;
+            $('px3-fit').disabled=false;
+            exportBtn.disabled=false;
+            message.textContent='';
+          }
+          return;
         }
+        if(data.type==='tsubunova-pixi3d:state'){
+          const t=Number.isFinite(data.time)?Math.max(0,data.time):0;
+          const d=Number.isFinite(data.duration)&&data.duration>0?data.duration:0;
+          const gpu=data.gpu==='webgpu'?'WebGPU':data.gpu==='webgl'?'WebGL 2':'';
+          const fps=typeof data.fps==='string'&&data.fps.length<32?data.fps:'';
+          if(!scrubbing&&d>0) time.value=String(Math.min(1,t/d));
+          const gpuSel=$('px3-gpu');
+          if(gpuSel&&(data.gpu==='webgpu'||data.gpu==='webgl')&&document.activeElement!==gpuSel) gpuSel.value=data.gpu;
+          summary.textContent=`${t.toFixed(2)} / ${d.toFixed(2)} s${gpu?' · '+gpu:''}${fps?' · '+fps:''}`;
+        }
+      };
+      window.addEventListener('message',onMessage);
+      frame.addEventListener('load',()=>{if(!ac.signal.aborted&&previewOrigin) sendCmd('hello');});
+      time.addEventListener('pointerdown',()=>{scrubbing=true;});
+      time.addEventListener('change',()=>{scrubbing=false;});
+
+      $('px3-loop').onchange=e=>sendCmd('setLoop',Boolean(e.target.checked));
+      $('px3-rotate').onchange=e=>sendCmd('setOrbit',Boolean(e.target.checked));
+      $('px3-grid').onchange=e=>sendCmd('setGrid',Boolean(e.target.checked));
+      $('px3-speed').onchange=e=>sendCmd('setSpeed',Math.max(0.1,Math.min(2,Number(e.target.value)||1)));
+      $('px3-mode').onchange=e=>sendCmd('setMode',e.target.value);
+      $('px3-effect').onchange=e=>sendCmd('setEffect',e.target.value);
+      $('px3-gpu').onchange=e=>sendCmd('setGpu',e.target.value);
+      time.oninput=()=>sendCmd('seekFraction',Number(time.value));
+      $('px3-cancel').onclick=()=>dialog.close();
+      tabBtn.onclick=()=>{if(previewUrl) window.open(previewUrl,'_blank');};
+      $('px3-fit').onclick=()=>sendCmd('fitCamera');
+      exportBtn.onclick=async()=>{
+        if(exporting||dlAc.signal.aborted) return;
+        exporting=true;exportBtn.disabled=true;message.textContent=label('pixi3dDownloadWorking');
+        try {
+          const res=await post('export',{engine:'pixi3d',project:p},dlAc.signal);
+          const blob=await res.blob();
+          if(dlAc.signal.aborted||!open()) return;
+          download(blob,'-Pixi3D.zip',p.name);
+          notice(tr('export.success',{target:'PixiJS 3D'}));
+          dialog.close();
+        } catch(e) {
+          if(!dlAc.signal.aborted&&open()) {message.className='error';message.textContent=e.message;exportBtn.disabled=false;}
+        } finally {exporting=false;}
+      };
+      try {
+        const res=await post('pixi3d-preview',{engine:'pixi3d',project:p},ac.signal);
+        const {url}=await res.json();
+        if(ac.signal.aborted||!open()) return;
+        const parsed=new URL(url);
+        if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(parsed.origin)) throw Error(label('pixi3dPreviewFailed'));
+        previewUrl=parsed.href;
+        previewOrigin=parsed.origin;
+        // Load the exact URL returned by POST /api/pixi3d-preview. The page sees
+        // window.self !== window.top in the dialog and runs in framed embed mode.
+        frame.src=previewUrl;
+      } catch(e) {
+        if(!ac.signal.aborted&&open()) {message.className='error';message.textContent=e.message;}
       }
     }
-    previewPixi3d.onclick=preview;
     save.onclick=()=>run('flipbook');
     saveUnity.onclick=()=>run('unity');
     for(const b of buttons) {
@@ -428,6 +523,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       b.onclick=()=>{
         if(b.value==='live') return live.show();
         if(b.value==='movie') return moviePanel({project:p,view:mark,slots:shots(),modal,download});
+        if(b.value==='pixi3d') return openPixi3DPanel();
         if(b.value==='card'||b.value==='bundle') {
           const panel=b.value==='card'?cardPanel:bundlePanel;
           return panel({project:p,view:mark,slots:shots(),modal,notice,download,

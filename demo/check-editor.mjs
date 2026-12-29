@@ -30,7 +30,9 @@ try {
   page.on('response',res=>{if(!res.ok()) errors.push(res.status()+' '+new URL(res.url()).pathname);});
   await page.context().route('**/*',route=>{
     const req=route.request(),url=new URL(req.url());
-    if(url.origin===origin) return route.continue();
+    // Local loopback HTTP only: the editor origin and the isolated preview origin
+    // (a different local port). Any external host such as a CDN is rejected.
+    if(url.protocol==='http:'&&url.hostname==='127.0.0.1') return route.continue();
     errors.push('Off-site request');
     return route.abort();
   });
@@ -121,10 +123,39 @@ try {
   await page.waitForSelector('#compat-go:enabled');
   await page.click('#close');
 
-  // PixiJS 3D exports a complete ZIP from the card even with sound/update options in the panel.
+  // PixiJS 3D opens an in-editor live preview panel (like Export Video) framed from an isolated loopback origin.
   await page.click('#export');
-  const pixiDownload=page.waitForEvent('download');
   await page.click('.target[value=pixi3d]');
+  await page.waitForSelector('#pixi3d-panel');
+  let previewReady=false,previewSrc='';
+  for(let i=0;i<200;i++) {
+    previewReady=await page.evaluate(()=>{const b=document.getElementById('px3-export');return !!(b&&!b.disabled&&/\d+\.\d+ \/ /.test(document.getElementById('pixi3d-summary')?.textContent||''));});
+    previewSrc=await page.getAttribute('#pixi3d-frame','src')||'';
+    if(previewReady&&previewSrc.startsWith('http://127.0.0.1:')) break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.ok(previewReady,'PixiJS 3D modal preview becomes ready');
+  const previewOrigin=new URL(previewSrc).origin;
+  assert.notEqual(previewOrigin,origin,'preview iframe runs on an isolated local origin');
+  // Switch GPU backend through the dialog (postMessage to the exact preview origin).
+  await page.selectOption('#px3-gpu','webgl');
+  let webglShown=false;
+  for(let i=0;i<100;i++) {
+    const text=await page.textContent('#pixi3d-summary')||'';
+    if(text.includes('WebGL 2')){webglShown=true;break;}
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.ok(webglShown,'dialog postMessage switches cross-origin preview to WebGL 2');
+  await page.selectOption('#px3-gpu','webgpu');
+  let webgpuShown=false;
+  for(let i=0;i<100;i++) {
+    const text=await page.textContent('#pixi3d-summary')||'';
+    if(text.includes('WebGPU')){webgpuShown=true;break;}
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.ok(webgpuShown,'dialog postMessage switches cross-origin preview back to WebGPU');
+  const pixiDownload=page.waitForEvent('download');
+  await page.click('#px3-export');
   const dl=await pixiDownload;
   assert.match(dl.suggestedFilename(),/Pixi3D\.zip$/);
   await page.waitForFunction(()=>!document.querySelector('dialog[open]'));

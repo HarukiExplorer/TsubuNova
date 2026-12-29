@@ -136,6 +136,15 @@ pixi3d/TsubuNovaPixi3DNative.mjs
 pixi3d/index.html
 pixi3d/library.mjs
 pixi3d/offscreen.mjs
+pixi3d/vendor/DATGUI-LICENSE.txt
+pixi3d/vendor/PIXJS-LICENSE.txt
+pixi3d/vendor/dat.gui.module.mjs
+pixi3d/vendor/pixi.min.mjs
+pixi3d/vendor/pixijs-3d-extras.min.mjs
+pixi3d/vendor/pixijs-3d-meshopt.min.mjs
+pixi3d/vendor/pixijs-3d-webgl.min.mjs
+pixi3d/vendor/pixijs-3d-webgpu.min.mjs
+pixi3d/vendor/pixijs-3d.min.mjs
 scripts/GodotProbe.cs
 scripts/UnrealProbe.cpp
 scripts/benchmark.mjs
