@@ -14,6 +14,7 @@
 - [音を付けて動画を作る](#audio)
 - [品質と描画負荷を確認する](#quality)
 - [ゲームに書き出す](#export)
+- [PixiJS 3D で使う](#pixi3d)
 - [作品を保存・共有する、AIを使う](#share)
 
 <a id="playtest"></a>
@@ -223,6 +224,20 @@ PNG、WebP、簡易SVGを開いて適用し、**テクスチャを動かす** �
 **Unrealの既存プロジェクトを更新する場合** は、書き出したプラグインを再ビルドし、`TsubuNova.InstallMaterial` を実行してください。手動で割り当てたマテリアルは新しいものに差し替えます。5.8のビルドエラーと煙が青い四角になる問題を修正しました。古いアセットは残ります。
 
 Unity・Godot向けに再書き出しすると、花びらや光の軌跡が滑らかに表示されます。GodotではSakura Driftを開き、カメラを回して輪郭を確認できます。
+
+<a id="pixi3d"></a>
+
+## PixiJS 3D で使う
+
+エディターのプレビューを使わず、自分の PixiJS 3D（`pixi.js` 8.24 以降、`@pixi/3d` 0.2.x）シーンへ書き出せます。ソースフォルダでは `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json` を実行するか、`POST /api/export` に `"engine":"pixi3d"` を渡します。MCPでは `tsubunova_export_pixi3d` を呼び出します（事前確認は `tsubunova_plan_export` に `engine: "pixi3d"` を指定）。セットアップ手順はZIP内の `README.txt` にも同梱されています（[英語の詳細](../pixi3d/INSTALL.txt)）。
+
+ZIPには2つのランタイムが入っています。デフォルトの `TsubuNovaPixi3DNative.mjs` は、破片やカスタムシェーダーの粒子をインスタンスの `anchor`（`Container3D`）配下の実際の3Dメッシュとして描き、シーンとのピクセル単位の深度テストを行います。煙は3Dテクスチャを持つボックスメッシュ内でレイマーチングされます。カスタムGLSLシェーダーは書き出し時にGLSLとWGSLへ事前変換されるため、WebGPUとWebGL2の両方で動作します。比較用に参照WebGL2描画を1枚の面片に写す `TsubuNovaPixi3D.mjs` も含まれます。
+
+そのまま試すには、ZIPを展開してフォルダをHTTPで配信し（`python3 -m http.server 8080`）、`http://localhost:8080` を開いてください。同梱の `index.html` は初期状態でWebGPUとネイティブランタイムを使い、`?gpu=webgl` でWebGL2になります。`pixi.js` と `@pixi/3d` はimport map経由でjsDelivrから読み込むため、オフラインで使う場合はimport mapを書き換えてください。
+
+npmプロジェクトでは `pixi.js@^8.24.0` と `@pixi/3d@^0.2.1` をインストールし、書き出した `.mjs` ファイルと `runtime/` フォルダをソースツリーにコピーします。`runtime/web/tsubunova.wasm` と `tsubunova-hd.wasm` は静的配信フォルダへ置いてください。自分の `Application` と `View3D` を作成し、`loadTsubuNovaPixi3DNative(app, view, { library: { effects, surfaceShaders }, wasmBaseUrl: '/pixi-fx/web/' })` と `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })` で再生します。ネイティブ版はリニアHDR色を出力するため、炎の光量には `@pixi/3d` の `BloomEffect` を追加します。既定のスケールは1cmあたり0.01m（`unitScale` で変更可能）です。
+
+制限：書き出しは常に完全なZIPで、`previous`、`changesOnly`、`allLevels` は使用できません。ゲーム用WAV音源は同梱しないため、`onCue` コールバックでアプリ側の音を再生してください。加算発光とブルームの明るさは、シーンのトーンマッピングと `BloomEffect` の設定によりエディターとわずかに異なります。煙の体積深度はボックス表面での深度テストのみで、内部の各ステップでは行いません。`@pixi/3d` はオープンベータのためバージョンを固定してください。エディター本体のプレビュー表示は変わりません。
 
 <a id="share"></a>
 

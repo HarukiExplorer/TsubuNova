@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TsubuNova × PixiJS 3D</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1015; color: #e8eaf0; font: 13px/1.4 system-ui, sans-serif; }
+    #hud { position: fixed; top: 12px; left: 12px; z-index: 10; background: rgba(20,23,30,.88); border: 1px solid #323744;
+      border-radius: 10px; padding: 12px 14px; width: 290px; backdrop-filter: blur(8px); }
+    #hud h1 { font-size: 15px; margin: 0 0 4px; }
+    #hud p { margin: 4px 0 10px; color: #9aa3b2; font-size: 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+    button, select { background: #272c38; color: #eef; border: 1px solid #3b4252; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+    button.primary { background: #ff6b35; border-color: #ff6b35; color: #111; font-weight: 600; }
+    select { width: 100%; }
+    input[type=range] { width: 100%; }
+    label { font-size: 12px; color: #b9c0cc; }
+    #status { margin-top: 8px; font-size: 11px; color: #7ee2a8; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "pixi.js": "https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.min.mjs",
+      "@pixi/3d": "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d.min.mjs",
+      "@pixi/3d/extras": "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d-extras.min.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <h1>TsubuNova × PixiJS 3D</h1>
+    <p id="modeDesc">原生模式：粒子与碎石是真实三维网格，与立柱逐像素深度遮挡；体积烟为三维体块步进。</p>
+    <label>渲染模式</label>
+    <select id="mode">
+      <option value="native">原生 3D 网格 / 粒子 + 三维体烟</option>
+      <option value="offscreen">预乘面片（整屏离屏渲染）</option>
+    </select>
+    <div class="row"><select id="effect"></select></div>
+    <div class="row">
+      <button id="spawn" class="primary">生成一个实例</button>
+      <button id="clear">清除全部</button>
+    </div>
+    <div class="row">
+      <button id="play">播放/重播</button>
+      <label><input type="checkbox" id="loop" checked> 循环</label>
+      <label><input type="checkbox" id="rotate"> 自动环绕</label>
+      <label><input type="checkbox" id="pillars" checked> 遮挡立柱</label>
+    </div>
+    <div class="row"><label style="width:100%">速度 <span id="speedVal">1.0</span>×</label><input type="range" id="speed" min="0.1" max="2" step="0.05" value="1"></div>
+    <div class="row"><input type="range" id="scrub" min="0" max="1" step="0.01" value="0.18"></div>
+    <div id="status">加载中…</div>
+  </div>
+  <script type="module">
+    import { Application } from 'pixi.js';
+    import { View3D, Mesh3D, PlaneGeometry, CubeGeometry, Material3D, FlatMaterial, DirectionalLight, AmbientLight } from '@pixi/3d';
+    import { OrbitCamera, BloomEffect } from '@pixi/3d/extras';
+    import { loadTsubuNovaPixi3D } from './TsubuNovaPixi3D.mjs';
+    import { loadTsubuNovaPixi3DNative } from './TsubuNovaPixi3DNative.mjs';
+
+    const params = new URLSearchParams(location.search);
+    const app = new Application();
+    await app.init({ resizeTo: window, backgroundColor: 0x0e1015, preference: params.get('gpu') || 'webgpu' });
+    document.body.appendChild(app.canvas);
+
+    const initialMode = params.get('mode') === 'offscreen' ? 'offscreen' : 'native';
+    const view = new View3D({ autoResize: true, toneMapping: 'none' });
+    const bloomPass = new BloomEffect({ threshold: 0.5, intensity: 0.85, radius: 0.72, levels: 6 });
+    app.stage.addChild(view);
+    view.camera.position.set(0.4, 2.1, 6.8);
+    view.camera.lookAt({ x: 0, y: 0.9, z: 0 });
+
+    const ground = new Mesh3D({
+      geometry: new PlaneGeometry({ width: 24, height: 24 }),
+      material: new Material3D({ baseColor: 0x1d2230, roughness: 0.95 })
+    });
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    view.root.addChild(ground);
+
+    const ringMat = new FlatMaterial({ baseColor: 0x2d3648 });
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      const marker = new Mesh3D({ geometry: new CubeGeometry({ width: 0.12, height: 0.04, depth: 0.12 }), material: ringMat });
+      marker.position.set(Math.cos(a) * 3.2, 0.02, Math.sin(a) * 3.2);
+      marker.rotation.y = -a;
+      view.root.addChild(marker);
+    }
+
+    // Two real 3D pillars intersecting the blast volume to demonstrate native per-particle depth.
+    const pillarGroup = new Mesh3D({
+      geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }),
+      material: new Material3D({ baseColor: 0x6b768c, roughness: 0.75 })
+    });
+    pillarGroup.position.set(0.85, 1.25, 0.65);
+    const pillar2 = new Mesh3D({
+      geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }),
+      material: pillarGroup.material
+    });
+    pillar2.position.set(-0.95, 1.25, -0.75);
+    view.root.addChild(pillarGroup, pillar2);
+
+    const key = new DirectionalLight({ intensity: 1.8 });
+    key.position.set(4, 6, 3);
+    view.root.addChild(key, new AmbientLight({ color: 0xb8c4dc, intensity: 0.6 }));
+
+    const orbit = new OrbitCamera({
+      view, target: { x: 0, y: 0.9, z: 0 }, autoUpdate: false, autoRotateSpeed: 4,
+      minDistance: 1.5, maxDistance: 40
+    });
+    app.ticker.add(ticker => orbit.update(ticker));
+
+    const nativeRt = await loadTsubuNovaPixi3DNative(app, view);
+    const offscreenRt = await loadTsubuNovaPixi3D(app, view);
+    const modeSel = document.getElementById('mode');
+    modeSel.value = params.get('mode') === 'offscreen' ? 'offscreen' : 'native';
+    const select = document.getElementById('effect');
+    const items = nativeRt.list();
+    items.forEach((it, i) => {
+      const o = document.createElement('option');
+      o.value = it.id;
+      o.textContent = `${it.name} (${it.duration.toFixed(1)}s)`;
+      if (i === 0) o.selected = true;
+      select.appendChild(o);
+    });
+
+    const instances = [];
+    const modeDesc = document.getElementById('modeDesc');
+    function currentRt() { return modeSel.value === 'native' ? nativeRt : offscreenRt; }
+    function updateStatus() {
+      document.getElementById('status').textContent = `${items.length} 个特效 · 当前 ${instances.length} 个实例`;
+      modeDesc.textContent = modeSel.value === 'native'
+        ? '原生模式：粒子与碎石是真实三维网格，与立柱逐像素深度遮挡；体积烟为三维体块步进。'
+        : '面片模式：整屏离屏渲染后贴到单张三维面片上（作为画质对照）。';
+    }
+    function spawnOne(time) {
+      const inst = currentRt().spawn(select.value, {
+        position: { x: 0, y: 0, z: 0 },
+        loop: document.getElementById('loop').checked,
+        speed: Number(document.getElementById('speed').value),
+        autoPlay: true
+      });
+      if (time !== undefined) inst.seek(time);
+      instances.push(inst);
+      updateStatus();
+      return inst;
+    }
+    function clearAll() { while (instances.length) instances.pop().destroy(); }
+
+    spawnOne(0.18);
+    document.getElementById('status').textContent = `${items.length} 个特效 · 当前 ${instances.length} 个实例`;
+
+    document.getElementById('spawn').onclick = () => spawnOne();
+    document.getElementById('clear').onclick = () => { clearAll(); updateStatus(); };
+    document.getElementById('play').onclick = () => { for (const inst of instances) inst.play(true); };
+    select.onchange = () => { clearAll(); spawnOne(0.18); };
+    view.passes = modeSel.value === 'native' ? [bloomPass] : [];
+    modeSel.onchange = () => {
+      view.passes = modeSel.value === 'native' ? [bloomPass] : [];
+      clearAll(); spawnOne(0.18);
+    };
+    document.getElementById('pillars').onchange = e => {
+      pillarGroup.visible = pillar2.visible = e.target.checked;
+    };
+    document.getElementById('loop').onchange = e => { for (const inst of instances) inst.loop = e.target.checked; };
+    document.getElementById('rotate').onchange = e => { orbit.autoRotate = e.target.checked; };
+    document.getElementById('speed').oninput = e => {
+      document.getElementById('speedVal').textContent = Number(e.target.value).toFixed(2);
+      for (const inst of instances) inst.speed = Number(e.target.value);
+    };
+    const scrub = document.getElementById('scrub');
+    scrub.oninput = () => {
+      for (const inst of instances) { inst.pause(); inst.seek(Number(scrub.value) * inst.duration); }
+    };
+    app.ticker.add(() => {
+      if (instances[0] && document.activeElement !== scrub) scrub.value = instances[0].time / instances[0].duration;
+    });
+
+    window.tsubunova = { app, view, orbit, nativeRt, offscreenRt, modeSel, instances, spawnOne };
+  </script>
+</body>
+</html>

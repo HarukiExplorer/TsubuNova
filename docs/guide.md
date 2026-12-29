@@ -14,6 +14,7 @@ For the full technical reference, see [Authoring in TsubuNova](authoring.md).
 - [Mix sound and share video](#audio)
 - [Check quality and performance](#quality)
 - [Export to a game](#export)
+- [Use in PixiJS 3D](#pixi3d)
 - [Save, share and use AI](#share)
 
 <a id="playtest"></a>
@@ -223,6 +224,20 @@ Export a shorter flipbook range to get `loop: false` in `Atlas.json`. Only the f
 **Updating an Unreal project?** Rebuild the exported plugin, run `TsubuNova.InstallMaterial` and replace any manually assigned material with the new one. This fixes a 5.8 build error and blue rectangles in smoke. Existing assets stay in place.
 
 Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakura Drift and orbit the camera to check the edges.
+
+<a id="pixi3d"></a>
+
+## Use in PixiJS 3D
+
+Export effects for your own PixiJS 3D (`pixi.js` 8.24+ and `@pixi/3d` 0.2.x) scene without the editor preview. From a checkout run `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`, call `POST /api/export` with `"engine":"pixi3d"`, or ask MCP to call `tsubunova_export_pixi3d` (estimate first with `tsubunova_plan_export` using `engine: "pixi3d"`). Full [setup and API notes](../pixi3d/INSTALL.txt) ship inside the ZIP as `README.txt`.
+
+The ZIP contains two runtimes. `TsubuNovaPixi3DNative.mjs` (default) places debris and custom-shader particles as real 3D meshes under each instance's `anchor` (`Container3D`) with per-particle depth testing against your scene, and raymarches volumetric smoke in a 3D-textured box mesh. Custom GLSL surface shaders are precompiled to GLSL and WGSL during export, so both WebGPU and WebGL2 work in the browser. `TsubuNovaPixi3D.mjs` renders the reference WebGL2 pipeline onto a single quad if you prefer a quick comparison.
+
+To run it standalone, extract the ZIP and serve the folder over HTTP (`python3 -m http.server 8080`), then open `http://localhost:8080`. The included `index.html` defaults to WebGPU and the native runtime; add `?gpu=webgl` for WebGL2. It loads `pixi.js` and `@pixi/3d` from jsDelivr through its import map, so edit that map to host the libraries offline.
+
+In an npm project, install `pixi.js@^8.24.0` and `@pixi/3d@^0.2.1`, copy the exported `.mjs` files and `runtime/` folder into your source tree, and copy `runtime/web/tsubunova.wasm` and `tsubunova-hd.wasm` into your static folder. Create your own `Application` and `View3D`, then call `loadTsubuNovaPixi3DNative(app, view, { library: { effects, surfaceShaders }, wasmBaseUrl: '/pixi-fx/web/' })` and `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })`. Native mode emits linear HDR color; add `@pixi/3d`'s `BloomEffect` for the fire halo. Default unit scale is 0.01 metres per centimetre (`unitScale` option).
+
+Limits: exports are always complete ZIPs, so `previous`, `changesOnly` and `allLevels` are rejected, and game WAV audio is not bundled (use `onCue` callbacks to play your own sounds). Additive and bloom brightness can differ slightly from the editor depending on your scene's tone mapping and `BloomEffect` settings. Volume smoke depth-tests against scene geometry at the box surface rather than per step inside the smoke. `@pixi/3d` is an open beta, so pin its version. The editor's own preview canvas is unchanged.
 
 <a id="share"></a>
 

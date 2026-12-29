@@ -58,7 +58,7 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 </details>
 
 [10種類の技を試し撃ち](guide.ja.md#playtest) · [パーツから組み立てる](guide.ja.md#parts) · [レーザーやビームを狙った位置に向ける](guide.ja.md#beams) · [レイヤーとカメラを動かす](guide.ja.md#motion) · [画像・モデル・シェーダーを使う](guide.ja.md#art)<br>
-[音を付けて動画を作る](guide.ja.md#audio) · [品質と描画負荷を確認する](guide.ja.md#quality) · [ゲームに書き出す](guide.ja.md#export) · [作品を保存・共有する、AIを使う](guide.ja.md#share)
+[音を付けて動画を作る](guide.ja.md#audio) · [品質と描画負荷を確認する](guide.ja.md#quality) · [ゲームに書き出す](guide.ja.md#export) · [PixiJS 3D で使う](guide.ja.md#pixi3d) · [作品を保存・共有する、AIを使う](guide.ja.md#share)
 
 Codex や Claude を[同梱の MCP サーバー](../mcp/README.md)に接続すると、ローカルで制作・確認・書き出しができます。「雷槍を防御した時に水面で反射させてリプレイを保存して」と頼めます。1回30秒までです。 信頼できるFFmpegの絶対パスを `TSUBUNOVA_MCP_FFMPEG` に指定すると、音付きMP4も出力できます（最長30秒）。OpenAI・Claude・Gemini の API に直接接続すると、選択したデータが送信され、利用料が発生する場合があります。
 
@@ -69,6 +69,7 @@ Codex や Claude を[同梱の MCP サーバー](../mcp/README.md)に接続す�
 | Unreal Engine 5.8 | C++ プラグインとマテリアルの導入コード | [Unreal 向けガイド](../unreal/INSTALL.txt) |
 | Unity 6 | Built-in、URP、HDRP 向け C# コンポーネントとシェーダー | [Unity 向けガイド](../unity/INSTALL.txt) |
 | Godot 4.8 .NET | 再利用できる 3D シーン、空間シェーダー、回転プレビュー（.NET 10 SDK） | [Godot 向けガイド](../godot/INSTALL.txt) |
+| PixiJS 3D | `@pixi/3d` 向けの3Dメッシュ・粒子・ボリューム煙（CLI・API・MCPから書き出し） | [書き出しガイド](guide.ja.md#pixi3d) |
 | フリップブック | 視点を固定した透過 PNG シートと再生情報の JSON | [制作ガイド](guide.ja.md#export) |
 
 ## 自分で編集できるサンプル

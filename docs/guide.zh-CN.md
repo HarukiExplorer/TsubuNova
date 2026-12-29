@@ -14,6 +14,7 @@
 - [混合音效并制作视频](#audio)
 - [检查画质与性能](#quality)
 - [导出到游戏](#export)
+- [在 PixiJS 3D 中使用](#pixi3d)
 - [保存、分享和使用 AI](#share)
 
 <a id="playtest"></a>
@@ -223,6 +224,20 @@
 **更新 Unreal 项目时**，请重新构建导出的插件，运行 `TsubuNova.InstallMaterial` 并替换手动指定的材质。这可修复 5.8 编译错误和烟雾中出现蓝色方块的问题。原有资源会保留。
 
 重新导出 Unity 或 Godot 资源后，花瓣和光迹会更平滑。在 Godot 中打开 Sakura Drift 并旋转相机，查看花瓣边缘。
+
+<a id="pixi3d"></a>
+
+## 在 PixiJS 3D 中使用
+
+无需在编辑器预览里添加渲染器，即可把特效导出到你自己的 PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）三维场景中。在源码目录运行 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`，或向 `POST /api/export` 传入 `"engine":"pixi3d"`，也可以在 MCP 中调用 `tsubunova_export_pixi3d`（先用 `tsubunova_plan_export` 并指定 `engine: "pixi3d"` 估算）。完整接入步骤见 ZIP 内随附的 `README.txt`（[详细说明](../pixi3d/INSTALL.txt)）。
+
+ZIP 包含两个运行时。默认的 `TsubuNovaPixi3DNative.mjs` 把碎石和自定义着色器粒子作为真实三维网格挂到每个实例的 `anchor`（`Container3D`）下，与你的场景逐像素深度遮挡；体积烟则在绑定 3D 体素纹理的盒体网格中做光线步进。自定义 GLSL 曲面着色器会在导出时预生成 GLSL 和 WGSL，因此 WebGPU 和 WebGL2 后端都能运行。包内也附带 `TsubuNovaPixi3D.mjs`（把参考 WebGL2 画面贴到一张三维面片上），便于对照效果。
+
+直接体验时，解压 ZIP 并用 HTTP 提供该目录（`python3 -m http.server 8080`），打开 `http://localhost:8080`。自带 `index.html` 默认使用 WebGPU 和原生运行时，加 `?gpu=webgl` 可切到 WebGL2。示例通过 import map 从 jsDelivr 加载 `pixi.js` 和 `@pixi/3d`，离线使用时请把 import map 改为本地地址。
+
+在 npm 项目中，安装 `pixi.js@^8.24.0` 与 `@pixi/3d@^0.2.1`，将导出的 `.mjs` 文件和 `runtime/` 目录复制进源码目录，并把 `runtime/web/tsubunova.wasm`、`tsubunova-hd.wasm` 放到静态目录。创建你自己的 `Application` 和 `View3D` 后，调用 `loadTsubuNovaPixi3DNative(app, view, { library: { effects, surfaceShaders }, wasmBaseUrl: '/pixi-fx/web/' })` 和 `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })`。原生模式输出线性 HDR 颜色，可给 `view.passes` 添加 `@pixi/3d` 的 `BloomEffect` 获得火焰辉光。默认比例为 1 厘米对应 0.01 米（可用 `unitScale` 调整）。
+
+限制：仅支持完整 ZIP 导出，不支持 `previous`、`changesOnly` 和 `allLevels`；不附带游戏 WAV 音频，请用 `onCue` 回调播放自己的声音。加色辉光与泛光亮度会随场景色调映射和 `BloomEffect` 参数与编辑器略有差异。体积烟只在盒体表面对场景几何做深度测试，不对烟内部每一步截断。`@pixi/3d` 目前处于开放测试阶段，建议锁定版本。编辑器自身的预览画布不受影响。
 
 <a id="share"></a>
 

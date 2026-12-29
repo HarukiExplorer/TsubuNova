@@ -94,7 +94,7 @@ const guide=
   'tsubunova_render_sequence. Evaluate silhouette, timing and depth yourself; warnings are heuristics. '+
   'Improve via tsubunova_edit, compare with tsubunova_compare and keep the best revision. '+
   'Use tsubunova_preview to check the effect and tsubunova_export_ue for Unreal C++, tsubunova_export_unity '+
-  'for Unity C# or tsubunova_export_godot for a Godot 4.8 .NET scene. '+
+  'for Unity C#, tsubunova_export_godot for a Godot 4.8 .NET scene or tsubunova_export_pixi3d for PixiJS 3D. '+
   'For a fixed-angle transparent PNG atlas use tsubunova_export_flipbook.\n'+design;
 function complete(l,{duration=6,focus=75,span}) {
   if(l.motion==='shader'||l.motion==='beam') {
@@ -456,7 +456,7 @@ function buildServer() {
     'Includes an engine setup checklist for this package and flags for skill playback, volume, depth and refraction. '+
     'No inspection of the host. Reports clip order, largest per-clip particle and quad budgets, shader slots, OBJ files, cached meshes '+
     'and smoke bakes, and raw voxel bytes before compression. Compressed size remains unknown. Writes no files.',
-    object({...exportInput,engine:{type:'string',enum:['unreal','unity','godot']},
+    object({...exportInput,engine:{type:'string',enum:['unreal','unity','godot','pixi3d']},
       pipeline:{type:'string',enum:['builtin','urp','hdrp']}},['ids','engine']),
     true,({ids,engine,...options})=>store.inspectExport(ids,engine,options));
   tool('clear_export_cache','Clear reusable export data',
@@ -510,6 +510,14 @@ function buildServer() {
     'files.',
     object({...exportInput,pipeline:{type:'string',enum:['builtin','urp','hdrp']}},['ids']),
     false,({ids,pipeline,...update})=>store.exportUnity(ids,pipeline,update));
+  tool('export_pixi3d','Export PixiJS 3D runtime package',
+    'Write a local PixiJS 3D (@pixi/3d 0.2.1 with pixi.js 8.24+) ZIP with a WASM simulation runtime, '+
+    'native 3D particle/debris meshes and volumetric smoke raymarching (TsubuNovaPixi3DNative.mjs), '+
+    'an offscreen comparison runtime (TsubuNovaPixi3D.mjs), TsubuNovaLibrary.mjs, a runnable View3D '+
+    'index.html demo and setup notes in README.txt. Always a complete ZIP (no patches or game audio). '+
+    'Serve the unzipped folder over HTTP. Returns path, SHA-256, manifestId and effect mapping.',
+    object({ids:exportInput.ids},['ids']),
+    false,({ids})=>store.exportPixi3d(ids));
   for(const [key,mimeType,text] of [['guide','text/plain',guide],['schema','application/json',JSON.stringify(schema,null,2)]]) {
     server.registerResource('tsubunova-'+key,'tsubunova://studio/'+key,{mimeType},uri=>({contents:[{uri:uri.href,mimeType,text}]}));
   }
