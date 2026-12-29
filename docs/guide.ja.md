@@ -14,6 +14,7 @@
 - [音を付けて動画を作る](#audio)
 - [品質と描画負荷を確認する](#quality)
 - [ゲームに書き出す](#export)
+- [PixiJS 3D で使う](#pixi3d)
 - [作品を保存・共有する、AIを使う](#share)
 
 <a id="playtest"></a>
@@ -224,7 +225,22 @@ PNG、WebP、簡易SVGを開いて適用し、**テクスチャを動かす** �
 
 Unity・Godot向けに再書き出しすると、花びらや光の軌跡が滑らかに表示されます。GodotではSakura Driftを開き、カメラを回して輪郭を確認できます。
 
+<a id="pixi3d"></a>
+
+## PixiJS 3D で使う
+
+エディターのプレビューキャンバスを変えずに、独自の PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）シーン向けにエフェクトを書き出します。ZIP は解凍するだけで動く構成です：`index.html`（英語のデモページ）、`TsubuNovaLibrary.json`（プロジェクトと GLSL/WGSL シェーダー）、実行時スクリプトと WASM をまとめた単一の `runtime/` フォルダ、マニフェストと説明ファイルのみを含み、それ以外のフォルダは作りません。
+
+エディターでは **書き出し → PixiJS 3D**（パッチやゲーム音声の設定は使わず完全なZIPを書き出し）、または `node scripts/export.mjs --engine pixi3d`、`POST /api/export`（`"engine":"pixi3d"`）、MCPの `tsubunova_export_pixi3d` から書き出せます。詳しい手順はZIP内の `README.txt`（[詳細](../pixi3d/INSTALL.txt)）にあります。
+
+解凍したフォルダを Live Server や `python3 -m http.server` などの静的 HTTP サーバーで配信し、`index.html` をそのまま開きます。`./runtime/` と `TsubuNovaLibrary.json` を自動で読み込みます。デモの UI は **dat.GUI** で構成され、ライブで切り替えられる **GPU backend** セレクター（**WebGPU** / **WebGL 2**）を備えています。WebGPU 対応環境では既定で WebGPU（利用不可や初期化失敗時は WebGL 2 に自動フォールバック）になり、ページを再読み込みせず切り替えられ、リアルタイムの **FPS** 表示も備えています。エディターの書き出し一覧にある PixiJS 3D 項目には書き出しボタンの前に**プレビュー**ボタンもあり、ZIP をダウンロードせず新しいタブでプレビューページを開けます。`?gpu=webgl` / `?gpu=webgpu` で初期バックエンドの指定、`?mode=offscreen` で透明な四辺形モード、`?library=` で別の JSON ライブラリ（JSON としてのみ取得・検証され、URL パラメータから JS モジュールを読み込むことはできません）に切り替えられます。信頼できる外部ランタイムを使う場合は、モジュールスクリプトの前に `window.tsubunovaPixi3D = { runtimeBaseUrl }` を設定します。
+
+npmプロジェクト（`pixi.js@^8.24.0`、`@pixi/3d@^0.2.1`）では `runtime/` と ZIP 直下の `TsubuNovaLibrary.json` を静的アセットにコピーし（例：`public/effects/runtime/` と `public/effects/TsubuNovaLibrary.json`）、自分の `Application` と `View3D` に対して `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: '/effects/TsubuNovaLibrary.json', wasmBaseUrl: '/effects/runtime/web/' })` と `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })` を呼びます。相対 URL はページの絶対 base URI から解決され、引数なしでは未変更の `runtime/` モジュールから `../TsubuNovaLibrary.json` と `./web/` の WASM を探します。四辺形バッファは必要時だけ拡張・再利用され、上限超過は `onQuadLimit` と `instance.droppedQuads` で通知されます。ネイティブ版は線形HDR色を出力するため、炎の光量には `BloomEffect` を追加してください。
+
+制限：完全なデータZIPのみで `previous`、`changesOnly`、`allLevels` は使えません。ゲームWAV音源は同梱しないため `onCue` でアプリ側の音を再生してください。煙の体積はボックス表面での深度テストのみです。`@pixi/3d` はオープンベータのためバージョンを固定してください。
+
 <a id="share"></a>
+
 
 ## 作品を保存・共有する、AIを使う
 

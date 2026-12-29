@@ -40,6 +40,15 @@
         "browser": true,
         "node": true
       }
+    },
+    {
+      "files": [
+        "pixi3d/**/*.mjs"
+      ],
+      "env": {
+        "browser": true,
+        "node": false
+      }
     }
   ]
 }

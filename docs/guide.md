@@ -14,6 +14,7 @@ For the full technical reference, see [Authoring in TsubuNova](authoring.md).
 - [Mix sound and share video](#audio)
 - [Check quality and performance](#quality)
 - [Export to a game](#export)
+- [Use in PixiJS 3D](#pixi3d)
 - [Save, share and use AI](#share)
 
 <a id="playtest"></a>
@@ -224,7 +225,21 @@ Export a shorter flipbook range to get `loop: false` in `Atlas.json`. Only the f
 
 Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakura Drift and orbit the camera to check the edges.
 
+<a id="pixi3d"></a>
+
+## Use in PixiJS 3D
+
+Export effects for your own PixiJS 3D (`pixi.js` 8.24+ and `@pixi/3d` 0.2.x) scene without changing the editor's preview canvas. Each export is a self-contained ZIP that unpacks cleanly into `index.html` (an English demo page), `TsubuNovaLibrary.json` (project data and precompiled GLSL/WGSL shaders) and a single `runtime/` folder holding the runtime scripts and WASM kernels, plus manifest, `README.txt` and `LICENSE.txt`. Root level has no other directories.
+
+Export from the editor via **Export → PixiJS 3D** (the card ignores patch and game-audio settings), with `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`, via `POST /api/export` with `"engine":"pixi3d"`, or through MCP `tsubunova_export_pixi3d`. Full [setup notes](../pixi3d/INSTALL.txt) ship in the ZIP's `README.txt`.
+
+Unzip the package and serve that folder with any static HTTP server (VS Code Live Server, `python3 -m http.server`, or a web host), then open `index.html` directly. It loads `./runtime/` and `./TsubuNovaLibrary.json` automatically. The demo UI uses **dat.GUI** and has a live **GPU backend** selector (**WebGPU** / **WebGL 2**) that defaults to WebGPU when a WebGPU adapter is available and falls back to WebGL 2 otherwise (or if WebGPU initialization fails), switches renderers in place without reloading, and shows a live **FPS** readout. The editor's PixiJS 3D entry in the Export list also has a **Preview** button in front of its Export button, which opens this preview page in a new browser tab without downloading a ZIP. Optional query parameters: `?gpu=webgl` or `?gpu=webgpu` for the initial backend, `?mode=offscreen` for the transparent premultiplied quad comparison, and `?library=` for another JSON library (fetched and validated as JSON only — URL parameters can never select JavaScript modules). A host page can opt into a trusted external runtime via `window.tsubunovaPixi3D = { runtimeBaseUrl }` set before the module script.
+
+In an npm project (`pixi.js@^8.24.0`, `@pixi/3d@^0.2.1`), copy `runtime/` and the ZIP root `TsubuNovaLibrary.json` into static assets (for example `public/effects/runtime/` and `public/effects/TsubuNovaLibrary.json`) and call `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: '/effects/TsubuNovaLibrary.json', wasmBaseUrl: '/effects/runtime/web/' })` inside your own `Application` and `View3D`, then `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })`. Relative URLs resolve against the page's absolute base URI. With no options, the loader finds `../TsubuNovaLibrary.json` and `./web/` WASM next to an unmodified runtime module. Native mode grows quad buffers on demand and reuses them, reporting hard-limit drops via `onQuadLimit` and `instance.droppedQuads`. It renders debris as 3D depth-writing meshes, particles as depth-tested 3D quads and smoke as GPU volume raymarching, emitting linear HDR color; add `BloomEffect` for glow.
+
+Limits: complete data ZIPs only (`previous`, `changesOnly` and `allLevels` are rejected), no bundled game WAV audio (use `onCue` callbacks), and volume smoke depth-tests scene geometry at the box surface rather than per step inside smoke. `@pixi/3d` is an open beta, so pin its version.
 <a id="share"></a>
+
 
 ## Save, share and use AI
 

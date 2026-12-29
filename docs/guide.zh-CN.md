@@ -14,6 +14,7 @@
 - [混合音效并制作视频](#audio)
 - [检查画质与性能](#quality)
 - [导出到游戏](#export)
+- [在 PixiJS 3D 中使用](#pixi3d)
 - [保存、分享和使用 AI](#share)
 
 <a id="playtest"></a>
@@ -224,7 +225,21 @@
 
 重新导出 Unity 或 Godot 资源后，花瓣和光迹会更平滑。在 Godot 中打开 Sakura Drift 并旋转相机，查看花瓣边缘。
 
+<a id="pixi3d"></a>
+
+## 在 PixiJS 3D 中使用
+
+把特效导出到你自己的 PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）场景，编辑器预览画布保持不变。导出的 ZIP 解压后结构干净、开箱即用：根目录只有 `index.html`（英文演示页）、`TsubuNovaLibrary.json`（工程数据和预编译 GLSL/WGSL 曲面着色器）、单个 `runtime/` 目录（内含运行时代码与 WASM 内核）以及清单和说明文件，没有其它目录。
+
+在编辑器点击 **导出 → PixiJS 3D**（自动忽略增量和游戏音频设置），或运行 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`、调用 `POST /api/export`（`"engine":"pixi3d"`）或使用 MCP `tsubunova_export_pixi3d`。完整步骤见包内 `README.txt`（[详细说明](../pixi3d/INSTALL.txt)）。
+
+将解压后的文件夹用任意静态 HTTP 服务器托管（VS Code Live Server、`python3 -m http.server` 或网站服务器），直接打开 `index.html` 即可，它会自动加载 `./runtime/` 和同目录的 `TsubuNovaLibrary.json`。演示页面的控制面板使用 **dat.GUI** 构建，提供可实时切换的 **GPU backend** 下拉框（**WebGPU** / **WebGL 2**）：浏览器支持 WebGPU 时默认使用 WebGPU（无可用适配器或初始化失败时自动回退到 WebGL 2），切换后端无需刷新页面，并显示实时 **FPS** 帧率。编辑器导出列表的 PixiJS 3D 项在导出按钮前面新增了**预览**按钮，点击即可在新窗口打开该预览页面，无需下载 ZIP。可选参数：`?gpu=webgl` 或 `?gpu=webgpu` 指定初始后端，`?mode=offscreen` 进入透明预乘面片对照模式，`?library=` 指定另一个 JSON 库（仅按 JSON 获取并校验，URL 参数绝不会选择加载 JS 模块）。宿主页如需使用受信任的外部运行时，可在模块脚本运行前设置 `window.tsubunovaPixi3D = { runtimeBaseUrl }`。
+
+在 npm 项目（`pixi.js@^8.24.0`、`@pixi/3d@^0.2.1`）中，把 `runtime/` 目录和 ZIP 根目录的 `TsubuNovaLibrary.json` 一起复制到静态资源目录（如 `public/effects/runtime/` 和 `public/effects/TsubuNovaLibrary.json`），在你自己的 `Application` 和 `View3D` 中调用 `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: '/effects/TsubuNovaLibrary.json', wasmBaseUrl: '/effects/runtime/web/' })`，再 `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })`；相对 URL 会基于页面绝对 base URI 解析；不传选项时会自动加载未改动运行时模块上一级的 `../TsubuNovaLibrary.json` 和同级 `./web/` 下的 WASM。原生模式的四边形缓冲按需扩容并复用，超出硬上限时会通过 `onQuadLimit` 和 `instance.droppedQuads` 报告。它以三维网格写深度、三维粒子做深度测试并在盒体内步进体积烟，输出线性 HDR 颜色，可加 `BloomEffect` 获得辉光。
+
+限制：仅支持完整数据 ZIP（拒绝 `previous`、`changesOnly`、`allLevels`）；不附游戏 WAV 音频，请用 `onCue` 回调播放声音；体积烟在盒体表面对场景几何做深度测试。`@pixi/3d` 处于开放测试阶段，请锁定版本。
 <a id="share"></a>
+
 
 ## 保存、分享和使用 AI
 

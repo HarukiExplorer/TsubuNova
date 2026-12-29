@@ -20,7 +20,9 @@ for(const token of tokens) {
 }
 
 const {engine='unreal',pipeline,levels=false,previous,near,far}=values;
-if(!['unreal','unity','godot'].includes(engine)) throw Error('Specify --engine unreal, unity or godot');
+if(!['unreal','unity','godot','pixi3d'].includes(engine)) throw Error('Specify --engine unreal, unity, godot or pixi3d');
+if(engine==='pixi3d'&&(previous!==undefined||values['changes-only']||values['game-audio']||levels))
+  throw Error('Pixi3D exports are complete ZIP packages and do not use --previous, --changes-only, --levels or --game-audio.');
 if(pipeline!==undefined&&(engine!=='unity'||!['builtin','urp','hdrp'].includes(pipeline)))
   throw Error('Use --engine unity --pipeline builtin, urp or hdrp');
 const options=pipeline===undefined?undefined:{pipeline};
@@ -45,7 +47,7 @@ if(values.plan) {
 } else {
   const {files,manifest,summary}=exportPackage(...args);
   const suffix=[
-    engine==='unity'?'Unity':engine==='godot'?'Godot':'',
+    engine==='unity'?'Unity':engine==='godot'?'Godot':engine==='pixi3d'?'Pixi3D':'',
     pipeline&&pipeline!=='builtin'?pipeline.toUpperCase():'',
     inputs.length?'':'Samples',levels?'Levels':'',
     mode==='spatial'?'Spatial':mode==='stereo'?'Stereo':'',
@@ -53,7 +55,7 @@ if(values.plan) {
   ].filter(Boolean);
   const file=join('output',['TsubuNova',...suffix].join('-')+'.zip');
   mkdirSync('output',{recursive:true});
-  writeFileSync(file,zip(files));
+  writeFileSync(file,zip(files,{compress:engine==='pixi3d'}));
   console.log(file,manifest.effects.map(x=>x.effectId));
   if(update.previous||gameAudio) console.log(summary);
 }

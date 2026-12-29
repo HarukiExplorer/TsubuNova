@@ -58,7 +58,7 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 </details>
 
 [스킬 10종 체험하기](guide.ko.md#playtest) · [파츠로 효과 만들기](guide.ko.md#parts) · [레이저와 빔 조준하기](guide.ko.md#beams) · [레이어와 카메라 움직이기](guide.ko.md#motion) · [이미지, 모델과 셰이더 사용하기](guide.ko.md#art)<br>
-[효과음 믹싱과 동영상 만들기](guide.ko.md#audio) · [품질과 렌더링 성능 확인하기](guide.ko.md#quality) · [게임으로 내보내기](guide.ko.md#export) · [저장, 공유 및 AI 활용하기](guide.ko.md#share)
+[효과음 믹싱과 동영상 만들기](guide.ko.md#audio) · [품질과 렌더링 성능 확인하기](guide.ko.md#quality) · [게임으로 내보내기](guide.ko.md#export) · [PixiJS 3D에서 사용하기](guide.ko.md#pixi3d) · [저장, 공유 및 AI 활용하기](guide.ko.md#share)
 
 Codex나 Claude를 [내장 MCP 서버](../mcp/README.md)에 연결하면 로컬에서 효과를 만들고 미리 보고 내보낼 수 있습니다. “뇌창을 방어할 때 수면에서 반사되게 하고 리플레이를 저장해 줘”라고 요청하세요. 한 번에 최대 30초입니다. 신뢰하는 FFmpeg의 절대 경로를 `TSUBUNOVA_MCP_FFMPEG`에 지정하면 소리와 함께 최대 30초 길이의 MP4도 내보낼 수 있습니다. OpenAI, Claude 또는 Gemini에 직접 연결하면 선택한 자료가 제공업체에 전송되며 요금이 발생할 수 있습니다.
 
@@ -69,6 +69,7 @@ Codex나 Claude를 [내장 MCP 서버](../mcp/README.md)에 연결하면 로컬�
 | Unreal Engine 5.8 | C++ 플러그인 및 머티리얼 설치 코드 | [Unreal 안내](../unreal/INSTALL.txt) |
 | Unity 6 | Built-in, URP 또는 HDRP용 C# 컴포넌트 및 셰이더 | [Unity 안내](../unity/INSTALL.txt) |
 | Godot 4.8 .NET | 재사용 가능한 3D 씬, 공간 셰이더 및 회전 미리 보기(.NET 10 SDK) | [Godot 안내](../godot/INSTALL.txt) |
+| PixiJS 3D | `index.html`・JSON과 단일 `runtime/` 폴더를 갖춘 바로 실행 가능한 ZIP(URL 매개변수는 JSON만 로드하고 JS는 로드하지 않음) | [PixiJS 3D](guide.ko.md#pixi3d) |
 | 플립북 | 고정 시점의 투명 PNG 시트와 프레임 시간 정보가 담긴 JSON | [제작 가이드](guide.ko.md#export) |
 
 ## 직접 편집할 수 있는 예제

@@ -108,6 +108,7 @@ lib/mcp-sound-files.mjs
 lib/movie-encoder.mjs
 lib/movie-frames.mjs
 lib/performance.mjs
+lib/pixi3d-shader.mjs
 lib/quality.mjs
 lib/sample-plan.mjs
 lib/settings.mjs
@@ -127,6 +128,14 @@ mcp/server.mjs
 oxlint.json
 package-lock.json
 package.json
+pixi3d/INSTALL.txt
+pixi3d/TsubuNovaNativeMaterials.mjs
+pixi3d/TsubuNovaPixi3D.mjs
+pixi3d/TsubuNovaPixi3DMaterial.mjs
+pixi3d/TsubuNovaPixi3DNative.mjs
+pixi3d/index.html
+pixi3d/library.mjs
+pixi3d/offscreen.mjs
 scripts/GodotProbe.cs
 scripts/UnrealProbe.cpp
 scripts/benchmark.mjs
@@ -157,6 +166,7 @@ scripts/verify-live.mjs
 scripts/verify-parts.mjs
 scripts/verify-shaders.mjs
 scripts/verify-unreal.mjs
+scripts/pixi3d-runtime.mjs
 scripts/verify.mjs
 server.mjs
 test/action.test.mjs
@@ -233,6 +243,7 @@ test/part-pack.test.mjs
 test/part-reuse.test.mjs
 test/parts.test.mjs
 test/performance.test.mjs
+test/pixi3d-export.test.mjs
 test/playtest.test.mjs
 test/pose.test.mjs
 test/providers.test.mjs

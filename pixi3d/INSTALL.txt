@@ -1,0 +1,70 @@
+PixiJS 3D packages (@pixi/3d)
+=============================
+
+Each effect ZIP is self-contained and unpacks into a clean layout:
+  index.html                Thin English demo page (native meshes / volume or offscreen quad mode)
+  TsubuNovaLibrary.json     Effect project data and precompiled GLSL/WGSL surface shaders
+  runtime/                  Single runtime folder (player modules, web modules, lib, and WASM kernels)
+  TsubuNova.manifest.json   Standard export manifest and file hashes
+  README.txt                This guide and the exported effect index
+  LICENSE.txt               MIT license
+
+No other folders are created. pixi.js, @pixi/3d and dat.gui (UI panel) are loaded via the
+page's import map (defaults to jsDelivr; edit the <script type="importmap"> block to use
+local files offline).
+
+Quick start (VS Code Live Server, python http.server, or any static host)
+------------------------------------------------------------------------
+1. Unzip the package into a folder (e.g. D:/fx/bomb or ~/fx/bomb).
+2. Serve that folder over HTTP, e.g. open it in Live Server (http://127.0.0.1:5500/index.html)
+   or run:  python3 -m http.server 8080
+3. Open index.html directly in the browser. It loads ./runtime/ and ./TsubuNovaLibrary.json.
+
+Optional URL parameters (data and view settings only, never executable code):
+  ?gpu=webgl              Start with WebGL 2 instead of WebGPU (default: WebGPU when an adapter is
+                          available, falling back to WebGL 2 automatically; ?gpu=webgpu also accepted)
+  ?mode=offscreen         Start in transparent premultiplied quad comparison mode
+  ?library=<url>          Load a different TsubuNovaLibrary.json (fetched and validated as JSON only)
+
+The demo UI is built with dat.GUI and includes a live "GPU backend" selector (WebGPU /
+WebGL 2) to switch renderers in place without reloading the page (it keeps the selected
+effect and position), render-mode and effect selectors, loop/speed/timeline controls,
+and a live FPS readout. In the editor, Export -> PixiJS 3D also has a "Preview" button
+in front of the Export button that opens this preview page in a new browser tab
+without downloading a ZIP.
+
+URL parameters cannot select external JavaScript modules or enable .mjs library imports.
+If a host page must load a runtime from a trusted external location, it can set
+window.tsubunovaPixi3D = { runtimeBaseUrl: 'https://cdn.example.com/pixi3d-runtime/' }
+in a classic <script> before the module script. Library loading from URLs stays
+JSON-only unless the host explicitly passes allowModuleLibrary: true (trusted config only).
+Native mode grows particle buffers only when a frame needs more capacity and reuses them
+afterwards. maxQuads is an optional per-batch hard limit (default: the WASM kernel's quad
+capacity, above 150,000); if a frame exceeds it, dropped quads are reported via
+options.onQuadLimit, instance.droppedQuads and a console warning.
+
+Export methods
+--------------
+  - Editor: Export -> PixiJS 3D card (complete archive, no patch or game audio)
+  - CLI:    node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json
+  - HTTP:   POST /api/export with {"engine":"pixi3d","project":{...}}
+  - MCP:    tsubunova_export_pixi3d { "ids": ["..."] }
+
+Using in your own npm project (pixi.js@^8.24.0, @pixi/3d@^0.2.1)
+----------------------------------------------------------------
+Copy the runtime/ folder AND the root TsubuNovaLibrary.json from an exported ZIP into
+your static assets, e.g. public/effects/runtime/ and public/effects/TsubuNovaLibrary.json.
+Relative URLs in options are resolved against the page's absolute base URI, and both
+options accept root-relative or relative URLs (trailing slash optional for wasmBaseUrl):
+
+  import { loadTsubuNovaPixi3DNative } from './runtime/TsubuNovaPixi3DNative.mjs';
+  const fx = await loadTsubuNovaPixi3DNative(app, view, {
+    libraryUrl: '/effects/TsubuNovaLibrary.json',
+    wasmBaseUrl: '/effects/runtime/web/'
+  });
+  fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } });
+
+When the runtime files stay in their unmodified runtime/ folder inside an extracted
+ZIP, calling loadTsubuNovaPixi3DNative(app, view) or loadTsubuNovaPixi3D(app, view) with
+no options finds ../TsubuNovaLibrary.json (package root) and ./web/*.wasm (inside runtime/web).
+You can also import the JSON at build time and pass { library: lib }.

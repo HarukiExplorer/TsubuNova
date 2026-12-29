@@ -1,0 +1,889 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync,mkdtempSync,mkdirSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync} from 'node:fs';
+import {once} from 'node:events';
+import {tmpdir} from 'node:os';
+import http from 'node:http';
+import {dirname,isAbsolute,join,posix,relative} from 'node:path';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import vm from 'node:vm';
+import {inflateRawSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import {exportPackage,planExport} from '../lib/export.mjs';
+import {pixi3dRuntimeFiles} from '../scripts/pixi3d-runtime.mjs';
+import {loadPixi3DLibrary,normalizePixi3DLibrary,resolvePixi3DLoaderUrls} from '../pixi3d/library.mjs';
+import {workspace} from '../lib/workspace.mjs';
+import {presets} from '../web/presets.mjs';
+import {factoryProject} from '../web/impact-studies.mjs';
+import {server} from '../server.mjs';
+import {connect,temp} from './mcp-client.mjs';
+
+function withCustomShader(src,name) {
+  const project=structuredClone(presets[0]);
+  project.name=name;
+  const shaderLayer={...project.layers[0],name:'Custom surface',motion:'shader',count:1,trail:0,shader:src};
+  project.layers=[shaderLayer,...project.layers.filter(l=>l.motion!=='shader')];
+  return project;
+}
+
+// Parse a ZIP central directory (handles deflate and data descriptors).
+function readZip(bytes) {
+  let eocd=bytes.length-22;
+  while(eocd>=0&&bytes.readUInt32LE(eocd)!==0x06054b50) eocd--;
+  assert.ok(eocd>=0,'Missing ZIP end-of-central-directory record');
+  const count=bytes.readUInt16LE(eocd+10);
+  let offset=bytes.readUInt32LE(eocd+16);
+  const out=new Map();
+  for(let i=0;i<count;i++) {
+    assert.equal(bytes.readUInt32LE(offset),0x02014b50);
+    const method=bytes.readUInt16LE(offset+10),packed=bytes.readUInt32LE(offset+20);
+    const nameLength=bytes.readUInt16LE(offset+28),extraLength=bytes.readUInt16LE(offset+30),commentLength=bytes.readUInt16LE(offset+32);
+    const localOffset=bytes.readUInt32LE(offset+42);
+    const name=bytes.toString('utf8',offset+46,offset+46+nameLength);
+    const localNameLength=bytes.readUInt16LE(localOffset+26),localExtraLength=bytes.readUInt16LE(localOffset+28);
+    const dataStart=localOffset+30+localNameLength+localExtraLength;
+    const body=bytes.subarray(dataStart,dataStart+packed);
+    out.set(name,method===0?Buffer.from(body):inflateRawSync(body));
+    offset+=46+nameLength+extraLength+commentLength;
+  }
+  return out;
+}
+
+test('Pixi3D export packs data, English index.html and a single self-contained runtime/ folder',()=>{
+  const clips=[presets[0],withCustomShader('float f=exp(-6*r); return vec4(f, x, t, 0.5);','Custom A')];
+  const plan=planExport(clips,'pixi3d');
+  assert.equal(plan.engine,'pixi3d');
+  assert.match(plan.compatibility.target,/PixiJS 3D/);
+
+  const {files,manifest,summary}=exportPackage(clips,'pixi3d');
+  const rootEntries=[...files.keys()].filter(n=>!n.startsWith('runtime/')).sort();
+  assert.deepEqual(rootEntries,['LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json','index.html']);
+  assert.ok([...files.keys()].some(n=>n.startsWith('runtime/')));
+  assert.ok(!files.has('TsubuNovaRuntime.mjs'));
+  // Every relative .mjs import inside the archive must resolve within the archive itself.
+  for(const [name,body] of files) {
+    if(!name.endsWith('.mjs')) continue;
+    for(const m of body.toString().matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) {
+      const target=posix.normalize(posix.join(posix.dirname(name),m[1]));
+      assert.ok(files.has(target),name+' imports missing '+target);
+    }
+  }
+  const html=files.get('index.html').toString();
+  assert.match(html,/<html lang="en">/);
+  assert.doesNotMatch(html,/[一-鿿]/);
+  assert.match(html,/TsubuNovaLibrary\.json/);
+  assert.match(html,/importmap/);
+  assert.match(html,/\.\/runtime\//);
+  assert.equal(manifest.engine,'pixi3d');
+  assert.equal(manifest.effects.length,2);
+  assert.equal(summary.changesOnly,false);
+  for(const [name,bytes] of files)
+    if(name!=='TsubuNova.manifest.json')
+      assert.equal(manifest.files[name],createHash('sha256').update(bytes).digest('hex'));
+
+  const lib=JSON.parse(files.get('TsubuNovaLibrary.json').toString());
+  assert.equal(lib.format,'tsubunova.pixi3d/1');
+  assert.equal(lib.effects.length,2);
+  assert.equal(lib.surfaceShaders.length,2);
+  for(const entry of lib.effects) {
+    assert.ok(entry.project.layers.length>0);
+    assert.ok(entry.surface<lib.surfaceShaders.length);
+  }
+  for(const surface of lib.surfaceShaders) {
+    assert.match(surface.glsl,/fxSurface/);
+    assert.match(surface.wgsl,/fn tnParticleColor/);
+    assert.doesNotMatch(surface.wgsl,/\bvec[234]\(/);
+  }
+});
+
+test('Pixi3D data export deduplicates shared surface shaders without aliasing distinct ones',()=>{
+  const a=withCustomShader('float f=exp(-6*r); return vec4(f, x, t, 0.5);','Same');
+  const b=structuredClone(a);b.name='Same again';
+  const c=withCustomShader('float d=x*r+2.; return vec4(d, y, r, 1.0);','Different');
+  const {files}=exportPackage([a,b,c],'pixi3d');
+  const lib=JSON.parse(files.get('TsubuNovaLibrary.json').toString());
+  assert.equal(lib.effects[0].surface,lib.effects[1].surface);
+  assert.notEqual(lib.effects[0].surface,lib.effects[2].surface);
+  assert.equal(lib.surfaceShaders.length,2);
+});
+
+test('Shared library loader resolves index 0 surface and loads JSON over HTTP',async t=>{
+  const libData=JSON.parse(exportPackage([presets[0]],'pixi3d').files.get('TsubuNovaLibrary.json').toString());
+  // Index 0 must resolve to surfaceShaders[0], not fall through via falsiness.
+  const norm=normalizePixi3DLibrary({effects:[{...libData.effects[0],surface:0}],surfaceShaders:[{glsl:'A',wgsl:'B'}]});
+  assert.deepEqual(norm.effects[0].surface,{glsl:'A',wgsl:'B'});
+
+  const srv=http.createServer((req,res)=>{
+    if(req.url!=='/lib.json') {res.writeHead(404);res.end();return;}
+    res.writeHead(200,{'content-type':'application/json'});
+    res.end(JSON.stringify(libData));
+  });
+  srv.listen(0,'127.0.0.1');
+  await once(srv,'listening');
+  t.after(()=>srv.close());
+  const loaded=await loadPixi3DLibrary({libraryUrl:`http://127.0.0.1:${srv.address().port}/lib.json`});
+  assert.equal(loaded.effects.length,1);
+  assert.equal(loaded.effects[0].effectId,libData.effects[0].effectId);
+  assert.ok(loaded.effects[0].surface.wgsl);
+  // Both runtime entry points must route libraryUrl through the shared JSON/.mjs loader.
+  const offscreenSrc=readFileSync(new URL('../pixi3d/TsubuNovaPixi3D.mjs',import.meta.url),'utf8');
+  assert.match(offscreenSrc,/loadPixi3DLibrary\(/);
+});
+
+test('Standalone runtime package is self-contained and separate from data exports',()=>{
+  const rt=pixi3dRuntimeFiles();
+  assert.ok(rt.has('runtime/TsubuNovaPixi3DNative.mjs')&&rt.has('runtime/library.mjs')&&rt.has('index.html'));
+  assert.ok(rt.has('TsubuNovaLibrary.json'),'Runtime carries a bundled sample JSON');
+  // Offscreen copies 2D canvases (which upload un-premultiplied) -> must ask Pixi to premultiply on upload.
+  const offscreenRtSrc=rt.get('runtime/TsubuNovaPixi3D.mjs').toString();
+  assert.match(offscreenRtSrc,/alphaMode:\s*'premultiply-alpha-on-upload'/);
+  assert.doesNotMatch(offscreenRtSrc,/alphaMode:\s*'premultiplied-alpha'/);
+  assert.ok(!rt.has('Projects/0.tsubunova.json'));
+  const demoHtml=rt.get('index.html').toString();
+  assert.match(demoHtml,/<html lang="en">/);
+  assert.doesNotMatch(demoHtml,/[一-鿿]/,'Demo index.html should use English UI labels');
+  for(const wasm of ['runtime/web/tsubunova.wasm','runtime/web/tsubunova-hd.wasm'])
+    assert.ok(WebAssembly.validate(rt.get(wasm)));
+  for(const [name,body] of rt) {
+    if(!name.endsWith('.mjs')) continue;
+    for(const m of body.toString().matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) {
+      const targetPath=posix.normalize(posix.join(posix.dirname(name),m[1]));
+      assert.ok(rt.has(targetPath),name+' imports missing '+targetPath);
+    }
+  }
+});
+
+test('Pixi3D export and inspection reject patch, quality-level and audio options',()=>{
+  assert.throws(()=>exportPackage([presets[0]],'pixi3d',undefined,{changesOnly:true}),/Pixi3D/);
+  assert.throws(()=>exportPackage([presets[0]],'pixi3d',undefined,{allLevels:true}),/Pixi3D/);
+  assert.throws(()=>exportPackage([presets[0]],'pixi3d',undefined,{previous:{}}),/Pixi3D/);
+  const store=workspace(temp());
+  assert.throws(()=>store.inspectExport(['solar-vortex'],'pixi3d',{gameAudio:{mode:'stereo'}}),/Pixi3D/);
+});
+
+test('HTTP /api/export returns a self-contained Pixi3D archive with index.html and runtime/',async t=>{
+  const app=server({},{}).listen(0,'127.0.0.1');
+  await once(app,'listening');t.after(()=>app.close());
+  const origin='http://127.0.0.1:'+app.address().port;
+  const response=await fetch(origin+'/api/export',{method:'POST',headers:{origin,'content-type':'application/json'},
+    body:JSON.stringify({project:presets[0],engine:'pixi3d'})});
+  assert.equal(response.status,200);
+  const unzipped=readZip(Buffer.from(await response.arrayBuffer()));
+  assert.ok(unzipped.has('index.html')&&unzipped.has('TsubuNovaLibrary.json')&&unzipped.has('runtime/TsubuNovaPixi3DNative.mjs'));
+  for(const k of unzipped.keys()) assert.ok(!k.includes('/')||k.startsWith('runtime/'),'Unexpected root subfolder: '+k);
+  assert.deepEqual(unzipped.get('TsubuNova.manifest.json'),exportPackage([presets[0]],'pixi3d').files.get('TsubuNova.manifest.json'));
+
+  // Preview button backend: creates an in-memory preview package served over HTTP.
+  const previewRes=await fetch(origin+'/api/pixi3d-preview',{method:'POST',headers:{origin,'content-type':'application/json'},
+    body:JSON.stringify({engine:'pixi3d',project:presets[0]})});
+  assert.equal(previewRes.status,200);
+  const {url}=await previewRes.json();
+  assert.match(url,/^\/pixi3d-preview\/[0-9a-f]{32}\/index\.html$/);
+  const pageRes=await fetch(origin+url);
+  assert.equal(pageRes.status,200);
+  assert.match(pageRes.headers.get('content-type'),/text\/html/);
+  assert.match(pageRes.headers.get('content-security-policy'),/https:\/\/cdn\.jsdelivr\.net/);
+  const html=await pageRes.text();
+  assert.match(html,/dat\.gui/);
+  assert.match(html,/new GUI\(/);
+  const base=url.slice(0,url.lastIndexOf('/')+1);
+  const libRes=await fetch(origin+base+'TsubuNovaLibrary.json');
+  assert.equal(libRes.status,200);
+  assert.equal((await libRes.json()).effects.length,1);
+  const modRes=await fetch(origin+base+'runtime/TsubuNovaPixi3DNative.mjs');
+  assert.equal(modRes.status,200);
+  assert.match(modRes.headers.get('content-type'),/text\/javascript/);
+  const wasmRes=await fetch(origin+base+'runtime/web/tsubunova.wasm');
+  assert.equal(wasmRes.status,200);
+  assert.equal(wasmRes.headers.get('content-type'),'application/wasm');
+  assert.ok((await wasmRes.arrayBuffer()).byteLength>1000);
+
+  // Bad tokens, path traversal, and invalid bodies are rejected.
+  assert.equal((await fetch(origin+base+'missing.txt')).status,404);
+  assert.equal((await fetch(origin+url.replace(/[0-9a-f]{32}/,'0'.repeat(32)))).status,404);
+  assert.notEqual((await fetch(origin+'/pixi3d-preview/'+url.split('/')[2]+'/%2e%2e/package.json')).status,200);
+  assert.equal((await fetch(origin+'/api/pixi3d-preview',{method:'POST',headers:{origin,'content-type':'application/json'},body:'{}'})).status,400);
+  assert.equal((await fetch(origin+'/api/pixi3d-preview',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({project:presets[0],extra:1})})).status,400);
+});
+
+test('MCP export_pixi3d and plan_export write self-contained packages',async t=>{
+  const dir=temp();
+  const {call}=await connect(t,dir);
+  const planned=await call('plan_export',{engine:'pixi3d',ids:['solar-vortex']});
+  assert.equal(planned.engine,'pixi3d');
+  const result=await call('export_pixi3d',{ids:['solar-vortex']});
+  assert.match(result.path,/TsubuNova-Pixi3D-[a-f0-9]{20}\.zip$/);
+  assert.equal(result.effects.length,1);
+  const zip=readZip(readFileSync(result.path));
+  assert.ok(zip.has('index.html')&&zip.has('TsubuNovaLibrary.json')&&zip.has('runtime/TsubuNovaPixi3DNative.mjs'));
+  for(const k of zip.keys()) assert.ok(!k.includes('/')||k.startsWith('runtime/'),'Unexpected root subfolder: '+k);
+});
+
+function writeFilesToDir(files,dir) {
+  for(const [name,body] of files) {
+    const file=join(dir,name);
+    mkdirSync(dirname(file),{recursive:true});
+    writeFileSync(file,body);
+  }
+}
+
+// Minimal browser Pixi / @pixi/3d stand-ins so extracted runtime modules load in
+// Node with their real simulation, loader and buffer code. They live only inside
+// the extracted temporary directory, never in the repository.
+function writePixiStubs(dir) {
+  const pixiDir=join(dir,'node_modules','pixi.js');
+  const d3Dir=join(dir,'node_modules','@pixi','3d');
+  mkdirSync(pixiDir,{recursive:true});
+  mkdirSync(d3Dir,{recursive:true});
+  writeFileSync(join(pixiDir,'package.json'),JSON.stringify({name:'pixi.js',type:'module',exports:'./index.mjs'}));
+  writeFileSync(join(pixiDir,'index.mjs'),`
+export const BufferUsage={VERTEX:1,COPY_DST:2,INDEX:4};
+export const buffers=[];
+export class Buffer{
+  constructor(options={}){this.data=options.data;this.byteLength=this.data?.byteLength??0;this.updates=0;this.destroyed=false;buffers.push(this);}
+  update(){this.updates++;}
+  destroy(){this.destroyed=true;}
+}
+export class BufferImageSource{
+  constructor(options={}){Object.assign(this,options);}
+  update(){}
+  destroy(){}
+}
+export class Texture{
+  constructor(options={}){this.source=options.source;}
+  destroy(){}
+}
+export class CanvasSource{
+  constructor(options={}){Object.assign(this,options);}
+  update(){}
+  destroy(){}
+}
+`);
+  writeFileSync(join(d3Dir,'package.json'),JSON.stringify({name:'@pixi/3d',type:'module',exports:'./index.mjs'}));
+  writeFileSync(join(d3Dir,'index.mjs'),`
+const vec=(init={})=>({x:init.x??0,y:init.y??0,z:init.z??0,set(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}});
+export class Vector3{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}}
+export class Box{constructor(min,max){this.min=min;this.max=max;}}
+export class Matrix4{constructor(){this.elements=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);}}
+export class Geometry3D{
+  constructor(options={}){Object.assign(this,options);}
+  destroy(destroyBuffers=true){
+    this.destroyed=true;
+    if(destroyBuffers)for(const attr of Object.values(this.attributes??{}))attr.buffer?.destroy?.();
+  }
+}
+export class PlaneGeometry{constructor(options={}){Object.assign(this,options);}}
+export class Container3D{
+  constructor(options={}){
+    this.position=vec(options.position);
+    this.scale=vec({x:1,y:1,z:1});
+    this.quaternion={x:0,y:0,z:0,w:1};
+    this.rotation={x:0,y:0,z:0};
+    this.children=[];
+    this.parent=null;
+    this.visible=true;
+    this.renderOrder=0;
+    this.worldTransform=new Matrix4();
+  }
+  addChild(...items){for(const item of items){this.children.push(item);item.parent=this;}}
+  removeFromParent(){if(this.parent){this.parent.children=this.parent.children.filter(c=>c!==this);this.parent=null;}}
+  getGlobalTransform(out=new Matrix4()){return out;}
+  getGlobalPosition(){return {x:this.position.x,y:this.position.y,z:this.position.z};}
+}
+export class Mesh3D extends Container3D{
+  constructor(options={}){super(options);this.material=options.material;this.geometry=options.geometry;}
+}
+export class BaseMaterial3D{
+  constructor(options={}){
+    this.state={blend:false,blendMode:'normal',depthTest:false,depthMask:false,culling:false};
+    this.textures=options.textures??{};
+    this.data={};
+    this.alphaMode=options.alphaMode??'blend';
+  }
+  update(){}
+  _toOptions(){return {};}
+  destroy(){this.destroyed=true;}
+}
+`);
+}
+
+function fileResponse(rootDir,relPath) {
+  const rel=decodeURIComponent(relPath).replaceAll('\\','/').replace(/^\/+/,'');
+  const file=join(rootDir,rel);
+  if(!rel||rel.split('/').includes('..')||!existsSync(file)||!statSync(file).isFile())
+    return new Response('not found',{status:404});
+  const type=file.endsWith('.json')?'application/json':file.endsWith('.wasm')?'application/wasm':'text/javascript';
+  return new Response(readFileSync(file),{status:200,headers:{'content-type':type}});
+}
+
+function stubFetch(t,handler) {
+  const original=globalThis.fetch;
+  const requests=[];
+  const fetchMock=async(input,init)=>{
+    const url=typeof input==='string'?input:(input?.href??input?.url);
+    requests.push(url);
+    const response=await handler(url,init);
+    return response??original(input,init);
+  };
+  globalThis.fetch=fetchMock;
+  const restore=()=>{if(globalThis.fetch===fetchMock)globalThis.fetch=original;};
+  t.after(restore);
+  return {requests,restore};
+}
+
+function mockAppView(camPos=[0,2.1,6.8]) {
+  const app={
+    ticker:{fns:new Set(),add(fn){this.fns.add(fn);},remove(fn){this.fns.delete(fn);}},
+    stage:{addChild(){}},
+    renderer:{width:1280,height:720,name:'stub'}
+  };
+  const camera={
+    mode:'perspective',fov:50,zoom:1,
+    worldTransform:{elements:new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,camPos[0],camPos[1],camPos[2],1])},
+    getGlobalTransform(){return this.worldTransform;},
+    getGlobalPosition(){return {x:camPos[0],y:camPos[1],z:camPos[2]};}
+  };
+  const view={root:{addChild(){}},camera,getSize(){return {width:1280,height:720};}};
+  return {app,view};
+}
+
+async function extractedPixi3D(t,projects=[presets[0]]) {
+  const {files}=exportPackage(projects,'pixi3d');
+  const dir=mkdtempSync(join(tmpdir(),'tsubunova-pixi3d-test-'));
+  writeFilesToDir(files,dir);
+  writePixiStubs(dir);
+  const runtimes=[];
+  t.after(()=>{
+    for(const rt of runtimes){try{rt.destroy();}catch{}}
+    rmSync(dir,{recursive:true,force:true});
+  });
+  const nativeUrl=pathToFileURL(join(dir,'runtime','TsubuNovaPixi3DNative.mjs')).href;
+  const quadUrl=pathToFileURL(join(dir,'runtime','TsubuNovaPixi3D.mjs')).href;
+  const nativeMod=await import(nativeUrl);
+  const quadMod=await import(quadUrl);
+  const track=rt=>{runtimes.push(rt);return rt;};
+  return {dir,files,nativeMod,quadMod,track};
+}
+
+test('URL library parameters load validated JSON only and never import modules without trusted opt-in',async t=>{
+  const libData=JSON.parse(exportPackage([presets[0]],'pixi3d').files.get('TsubuNovaLibrary.json').toString());
+  const dir=mkdtempSync(join(tmpdir(),'tsubunova-lib-test-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const legacyFile=join(dir,'legacy.mjs');
+  writeFileSync(legacyFile,`globalThis.__tsubuLegacyModuleExecuted=true;export default {effects:[{id:'legacy',project:{layers:[]}}]};`);
+  const legacyUrl=pathToFileURL(legacyFile).href;
+
+  const {requests}=stubFetch(t,url=>{
+    if(url==='https://fx.example/code.mjs')
+      return new Response(`globalThis.__tsubuUrlModuleExecuted=true;export default {effects:[]};`,{status:200,headers:{'content-type':'text/javascript'}});
+    if(url==='https://fx.example/json-at-mjs.mjs')
+      return new Response(JSON.stringify(libData),{status:200,headers:{'content-type':'application/json'}});
+    if(url==='https://fx.example/no-extension')
+      return new Response(JSON.stringify(libData),{status:200,headers:{'content-type':'application/json'}});
+    if(url==='https://fx.example/invalid-json') return new Response('<script>alert(1)</script>',{status:200});
+    if(url==='https://fx.example/bad-shape.json')
+      return new Response(JSON.stringify({effects:[{id:'missing-project'}]}),{status:200});
+    return null;
+  });
+
+  await assert.rejects(loadPixi3DLibrary({libraryUrl:'https://fx.example/code.mjs'}),/valid JSON/);
+  assert.equal(globalThis.__tsubuUrlModuleExecuted,undefined);
+  assert.equal(requests.filter(u=>u==='https://fx.example/code.mjs').length,1,'module URL was only fetched, not imported');
+
+  // Even when a URL ends in .mjs or has no extension, default loading is fetch + JSON.
+  const fromMjsPath=await loadPixi3DLibrary({libraryUrl:'https://fx.example/json-at-mjs.mjs'});
+  assert.equal(fromMjsPath.effects.length,libData.effects.length);
+  const fromExtensionless=await loadPixi3DLibrary({libraryUrl:'https://fx.example/no-extension'});
+  assert.equal(fromExtensionless.effects.length,libData.effects.length);
+
+  await assert.rejects(loadPixi3DLibrary({libraryUrl:'https://fx.example/invalid-json'}),/valid JSON/);
+  await assert.rejects(loadPixi3DLibrary({libraryUrl:'https://fx.example/bad-shape.json'}),/project\.layers/);
+  await assert.rejects(loadPixi3DLibrary({libraryUrl:'javascript:globalThis.__tsubuUrlModuleExecuted=1'}),/protocol/);
+  assert.equal(globalThis.__tsubuUrlModuleExecuted,undefined);
+
+  // Local .mjs modules are also untouched by default and work with explicit trusted config.
+  await assert.rejects(loadPixi3DLibrary({libraryUrl:legacyUrl}));
+  assert.equal(globalThis.__tsubuLegacyModuleExecuted,undefined);
+  try {
+    const legacy=await loadPixi3DLibrary({libraryUrl:legacyUrl,allowModuleLibrary:true});
+    assert.equal(legacy.effects[0].id,'legacy');
+    assert.equal(globalThis.__tsubuLegacyModuleExecuted,true);
+  } finally {
+    delete globalThis.__tsubuLegacyModuleExecuted;
+    delete globalThis.__tsubuUrlModuleExecuted;
+  }
+});
+
+// Execute the exported demo's real module script with browser globals mocked.
+async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failWebGpuInit=false}={}) {
+  const code=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]
+    .replace(/^\s*import\s+[^\n]*from\s+'[^']+';\s*$/gm,'')
+    .replace(/\bimport\(/g,'__dynamicImport(');
+  const location=new URL('https://demo.example/index.html'+search);
+  const elements=new Map();
+  const element=id=>{
+    if(!elements.has(id)) elements.set(id,{id,value:'',checked:false,textContent:''});
+    return elements.get(id);
+  };
+  const guis=[];
+  class MockController{
+    constructor(object,property,args){this.object=object;this.property=property;this.args=args;this.domElement={style:{}};this.value=object[property];}
+    name(n){this.label=n;return this;}
+    onChange(fn){this.__onChange=fn;return this;}
+    listen(){this.listening=true;return this;}
+    setValue(v){this.object[this.property]=v;this.value=v;this.__onChange?.(v);this.updateDisplay();}
+    updateDisplay(){this.value=this.object[this.property];return this;}
+  }
+  class MockGUI{
+    constructor(opts={}){this.options=opts;this.controllers=[];this.domElement={style:{}};guis.push(this);}
+    add(obj,prop,...args){const c=new MockController(obj,prop,args);this.controllers.push(c);return c;}
+  }
+  const dynamicImports=[];
+  const loaderCalls=[];
+  const errors=[];
+  const apps=[];
+  let clock=1000;
+  const advanceTime=ms=>{clock+=ms;};
+  const makeFakeRuntime=app=>{
+    let destroyed=false;
+    return {
+      app,get destroyed(){return destroyed;},
+      destroy(){destroyed=true;},
+      list:()=>[{id:'fx0',name:'FX0',duration:2},{id:'fx1',name:'FX1',duration:3}],
+      spawn:(id,opts)=>({id,runtimeApp:app,duration:2,time:0,playing:opts?.autoPlay??true,destroyed:false,destroy(){this.destroyed=true;},pause(){this.playing=false;},seek(t){this.time=t;},play(){this.playing=true;}})
+    };
+  };
+  const sandbox={
+    location,navigator:webgpuAvailable?{gpu:{requestAdapter:async()=>({})}}:{},
+    performance:{now:()=>clock},advanceTime,
+    URL,URLSearchParams,Promise,Number,Math,
+    console:{error:(...a)=>errors.push(a.map(String).join(' ')),warn(){},log(){}},
+    addEventListener(){},removeEventListener(){},innerWidth:1280,innerHeight:720,
+    GUI:MockGUI,
+    document:{
+      baseURI:location.href,activeElement:null,
+      getElementById:element,
+      createElement:tag=>({tagName:tag,value:'',textContent:'',remove(){this.removed=true;}}),
+      body:{appended:[],appendChild(c){this.appended.push(c);c.removed=false;}}
+    },
+    Application:class{
+      constructor(){
+        this.ticker={fns:new Set(),add(fn){this.fns.add(fn);},remove(fn){this.fns.delete(fn);}};
+        this.stage={addChild(){}};this.destroyed=false;apps.push(this);
+      }
+      async init(opts){
+        this.initOptions=opts;
+        if(failWebGpuInit&&opts.preference==='webgpu') throw new Error('no webgpu adapter at init');
+        this.canvas={remove(){this.removed=true;}};
+        this.renderer={name:opts.preference==='webgpu'?'webgpu':'webgl'};
+      }
+      destroy(){this.destroyed=true;}
+    },
+    View3D:class{
+      constructor(){this.camera={position:{set(){}},lookAt(){}};this.root={addChild(){},children:[]};this.passes=[];}
+      setSize(){}
+    },
+    Mesh3D:class{constructor(){this.position={set(){}};this.rotation={x:0};this.visible=true;}},
+    PlaneGeometry:class{},CubeGeometry:class{},Material3D:class{},FlatMaterial:class{},
+    DirectionalLight:class{constructor(){this.position={set(){}};}},AmbientLight:class{},
+    OrbitCamera:class{constructor(){this.autoRotate=false;}update(){}},
+    BloomEffect:class{},
+    __dynamicImport:async specifier=>{
+      dynamicImports.push(specifier);
+      return {
+        loadTsubuNovaPixi3DNative:async(app,_view,opts)=>{loaderCalls.push({kind:'native',opts,app});return makeFakeRuntime(app);},
+        loadTsubuNovaPixi3D:async(app,_view,opts)=>{loaderCalls.push({kind:'quad',opts,app});return makeFakeRuntime(app);}
+      };
+    }
+  };
+  if(webgpuAvailable===false) delete sandbox.navigator.gpu;
+  if(hostConfig) sandbox.tsubunovaPixi3D=hostConfig;
+  sandbox.window=sandbox;
+  const context=vm.createContext(sandbox);
+  vm.runInContext(code,context);
+  for(let i=0;i<300&&!sandbox.tsubunova?.gui&&errors.length===0;i++)
+    await new Promise(resolve=>setTimeout(resolve,5));
+  const gui=guis[0];
+  const ctrl=prop=>gui?.controllers.find(c=>c.property===prop);
+  return {sandbox,dynamicImports,loaderCalls,errors,elements,apps,gui,ctrl,advanceTime,clock:()=>clock};
+}
+
+test('Demo URL parameters cannot load external modules and URL libraries stay JSON-only',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+
+  const attacked=await runDemoPage(html,{
+    search:'?runtime=https://evil.example/runtime/&library=https://evil.example/payload.mjs&gpu=webgl'
+  });
+  assert.deepEqual(attacked.errors,[]);
+  assert.ok(attacked.gui,'demo finished loading dat.GUI panel');
+  assert.deepEqual(attacked.dynamicImports,[
+    'https://demo.example/runtime/TsubuNovaPixi3DNative.mjs',
+    'https://demo.example/runtime/TsubuNovaPixi3D.mjs'
+  ]);
+  assert.equal(attacked.loaderCalls[0].opts.libraryUrl,'https://evil.example/payload.mjs');
+  assert.equal(attacked.loaderCalls[0].opts.allowModuleLibrary,false);
+
+  // Switching to offscreen mode via dat.GUI keeps the same JSON-only URL policy.
+  attacked.ctrl('mode').setValue('offscreen');
+  for(let i=0;i<100&&attacked.loaderCalls.length<2;i++) await new Promise(resolve=>setTimeout(resolve,5));
+  assert.equal(attacked.loaderCalls.length,2);
+  assert.equal(attacked.loaderCalls[1].kind,'quad');
+  assert.equal(attacked.loaderCalls[1].opts.allowModuleLibrary,false);
+
+  // Even a host allowModuleLibrary flag does not apply to a library chosen by URL.
+  const mixed=await runDemoPage(html,{
+    search:'?library=https://evil.example/other.mjs',
+    hostConfig:{allowModuleLibrary:true}
+  });
+  assert.deepEqual(mixed.errors,[]);
+  assert.equal(mixed.loaderCalls[0].opts.allowModuleLibrary,false);
+
+  // Trusted host configuration (not the URL) can explicitly select an external runtime.
+  const trusted=await runDemoPage(html,{hostConfig:{runtimeBaseUrl:'https://cdn.example/trusted-rt',allowModuleLibrary:true}});
+  assert.deepEqual(trusted.errors,[]);
+  assert.deepEqual(trusted.dynamicImports,[
+    'https://cdn.example/trusted-rt/TsubuNovaPixi3DNative.mjs',
+    'https://cdn.example/trusted-rt/TsubuNovaPixi3D.mjs'
+  ]);
+  assert.equal(trusted.loaderCalls[0].opts.allowModuleLibrary,true);
+});
+
+test('Demo uses dat.GUI, defaults to WebGPU when supported, switches live, and displays FPS',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  assert.match(html,/"dat\.gui":\s*"https:\/\/cdn\.jsdelivr\.net\/npm\/dat\.gui@0\.7\.9\/build\/dat\.gui\.module\.js"/);
+  assert.match(html,/import\s+\{\s*GUI\s*\}\s+from\s+'dat\.gui'/);
+  assert.doesNotMatch(html,/<select id="gpu"|<button id="spawn"/,'controls are rendered by dat.GUI, not hand-built HTML form markup');
+
+  // WebGPU available: defaults to WebGPU, live switch to WebGL 2 and back, preserving effect and state.
+  const page=await runDemoPage(html);
+  assert.deepEqual(page.errors,[]);
+  assert.ok(page.gui,'dat.GUI instance created');
+  assert.equal(page.apps[0].initOptions.preference,'webgpu');
+  const params=page.sandbox.tsubunova.params;
+  assert.equal(params.gpu,'webgpu');
+  assert.equal(page.ctrl('gpu').value,'webgpu');
+  assert.equal(page.sandbox.tsubunova.instances.length,1);
+  for(const key of ['fps','gpu','mode','effect','loop','rotate','pillars','speed','scrub'])
+    assert.ok(page.ctrl(key),`dat.GUI controller present for ${key}`);
+
+  // Run ticker frames over 300 ms at a simulated 20 ms frame interval -> ~50 FPS.
+  const tickFns=[...page.apps[0].ticker.fns];
+  for(let i=0;i<15;i++){page.advanceTime(20);for(const fn of tickFns)fn({deltaMS:20});}
+  assert.match(params.fps,/^\d+ FPS$/);
+  assert.equal(page.ctrl('fps').value,params.fps,'dat.GUI FPS readout updated');
+  const fpsValue=Number(params.fps.split(' ')[0]);
+  assert.ok(fpsValue>=40&&fpsValue<=60,`expected ~50 FPS, got ${params.fps}`);
+
+  // Select a different effect through dat.GUI.
+  page.ctrl('effect').setValue('fx1');
+  for(let i=0;i<100&&page.sandbox.tsubunova.instances[0]?.id!=='fx1';i++) await new Promise(resolve=>setTimeout(resolve,5));
+
+  // Switch to WebGL 2 via dat.GUI dropdown without reloading.
+  page.ctrl('gpu').setValue('webgl');
+  for(let i=0;i<100&&(page.apps.length<2||page.sandbox.tsubunova.backend!=='WebGL 2'||page.sandbox.tsubunova.instances.length!==1);i++)
+    await new Promise(resolve=>setTimeout(resolve,5));
+  assert.deepEqual(page.errors,[]);
+  assert.equal(page.apps.length,2);
+  assert.equal(page.apps[0].destroyed,true,'old WebGPU Application is destroyed');
+  assert.equal(page.sandbox.tsubunova.app,page.apps[1]);
+  assert.equal(params.gpu,'webgl');
+  assert.equal(page.ctrl('gpu').value,'webgl');
+  assert.equal(page.sandbox.tsubunova.backend,'WebGL 2');
+  assert.equal(page.sandbox.tsubunova.instances.length,1);
+  assert.equal(page.sandbox.tsubunova.instances[0].id,'fx1','selected effect survives GPU switch');
+
+  // Switch back to WebGPU.
+  page.ctrl('gpu').setValue('webgpu');
+  for(let i=0;i<100&&(page.apps.length<3||page.sandbox.tsubunova.backend!=='WebGPU'||page.sandbox.tsubunova.instances.length!==1);i++)
+    await new Promise(resolve=>setTimeout(resolve,5));
+  assert.deepEqual(page.errors,[]);
+  assert.equal(page.apps[1].destroyed,true,'WebGL Application cleaned up when switching back');
+  assert.equal(page.sandbox.tsubunova.backend,'WebGPU');
+
+  // ?gpu=webgl still preselects WebGL 2 initially.
+  const forcedGl=await runDemoPage(html,{search:'?gpu=webgl'});
+  assert.equal(forcedGl.apps[0].initOptions.preference,'webgl');
+  assert.equal(forcedGl.ctrl('gpu').value,'webgl');
+
+  // No WebGPU adapter: defaults to WebGL 2.
+  const noAdapter=await runDemoPage(html,{webgpuAvailable:false});
+  assert.equal(noAdapter.apps[0].initOptions.preference,'webgl');
+  assert.equal(noAdapter.ctrl('gpu').value,'webgl');
+  assert.equal(noAdapter.sandbox.tsubunova.backend,'WebGL 2');
+
+  // WebGPU adapter reported, but Application.init rejects for WebGPU: automatic WebGL 2 fallback.
+  const initFail=await runDemoPage(html,{failWebGpuInit:true});
+  assert.equal(initFail.apps[0].destroyed,true,'failed WebGPU app cleaned up');
+  assert.equal(initFail.apps[1].initOptions.preference,'webgl');
+  assert.equal(initFail.ctrl('gpu').value,'webgl');
+  assert.equal(initFail.sandbox.tsubunova.backend,'WebGL 2');
+});
+
+test('Both loaders resolve documented npm example URLs and default to package-root JSON and runtime/web WASM',async t=>{
+  const {dir,files,nativeMod,quadMod,track}=await extractedPixi3D(t);
+  const {app,view}=mockAppView();
+
+  // 1. Documented npm example (read from the shipped README.txt) with an absolute document.baseURI.
+  const readme=files.get('README.txt').toString();
+  const docExample=readme.match(/libraryUrl:\s*'([^']+)',\s*wasmBaseUrl:\s*'([^']+)'/);
+  assert.ok(docExample,'documented npm example has libraryUrl and wasmBaseUrl');
+  const documented={libraryUrl:docExample[1],wasmBaseUrl:docExample[2]};
+  const savedDoc=globalThis.document;
+  globalThis.document={baseURI:'https://game.example/effects/index.html'};
+  const docMock=stubFetch(t,url=>{
+    const prefix='https://game.example/effects/';
+    return url.startsWith(prefix)?fileResponse(dir,url.slice(prefix.length)):null;
+  });
+  const {requests}=docMock;
+  try {
+    const nativeRt=track(await nativeMod.loadTsubuNovaPixi3DNative(app,view,documented));
+    const quadRt=track(await quadMod.loadTsubuNovaPixi3D(app,view,documented));
+    assert.equal(nativeRt.list().length,1);
+    assert.equal(quadRt.list().length,1);
+    assert.equal(nativeRt.libraryUrl,'https://game.example/effects/TsubuNovaLibrary.json');
+    assert.ok(requests.includes('https://game.example/effects/TsubuNovaLibrary.json'));
+    assert.ok(requests.includes('https://game.example/effects/runtime/web/tsubunova.wasm'));
+    assert.ok(requests.includes('https://game.example/effects/runtime/web/tsubunova-hd.wasm'));
+
+    // Relative paths and a wasmBaseUrl without trailing slash also resolve cleanly.
+    const relative=await nativeMod.loadTsubuNovaPixi3DNative(app,view,{
+      libraryUrl:'TsubuNovaLibrary.json',wasmBaseUrl:'runtime/web'
+    });
+    track(relative);
+    assert.equal(relative.libraryUrl,'https://game.example/effects/TsubuNovaLibrary.json');
+  } finally {
+    docMock.restore();
+    if(savedDoc===undefined) delete globalThis.document; else globalThis.document=savedDoc;
+  }
+
+  // 2. Default options against the unmodified extracted runtime/ folder (file URLs via fetch mock).
+  const realDir=realpathSync(dir);
+  const fileMock=stubFetch(t,url=>{
+    if(!url.startsWith('file:')) return null;
+    const file=fileURLToPath(url);
+    const rel=relative(realDir,file);
+    if(!rel||rel.startsWith('..')||isAbsolute(rel)) return new Response('outside temp dir',{status:403});
+    return fileResponse(realDir,rel);
+  });
+  const {requests:fileRequests}=fileMock;
+  const defaultNative=track(await nativeMod.loadTsubuNovaPixi3DNative(app,view));
+  const defaultQuad=track(await quadMod.loadTsubuNovaPixi3D(app,view));
+  assert.equal(defaultNative.list().length,1);
+  assert.equal(defaultQuad.list().length,1);
+  const rootHref=pathToFileURL(realDir).href+'/';
+  assert.ok(fileRequests.includes(rootHref+'TsubuNovaLibrary.json'),'default library JSON comes from ZIP root');
+  assert.ok(fileRequests.includes(rootHref+'runtime/web/tsubunova.wasm'),'default WASM comes from runtime/web');
+  assert.ok(!fileRequests.includes(rootHref+'runtime/TsubuNovaLibrary.json'));
+
+  // Pure URL helper checks.
+  const pure=resolvePixi3DLoaderUrls({wasmBaseUrl:'/a/web'},'https://x.test/runtime/mod.mjs');
+  assert.equal(pure.wasmBaseUrl,'https://x.test/a/web/');
+  assert.equal(pure.libraryUrl,'https://x.test/TsubuNovaLibrary.json');
+});
+
+test('Native quad batches grow on demand, upload after resizing, reuse buffers and report hard limits',async t=>{
+  const frost=factoryProject('frost-mirror');
+  const {dir,nativeMod,track}=await extractedPixi3D(t,[frost]);
+  stubFetch(t,url=>{
+    const prefix='https://fx.example/';
+    return url.startsWith(prefix)?fileResponse(dir,url.slice(prefix.length)):null;
+  });
+  const {app,view}=mockAppView();
+  const rt=track(await nativeMod.loadTsubuNovaPixi3DNative(app,view,{
+    libraryUrl:'https://fx.example/TsubuNovaLibrary.json',wasmBaseUrl:'https://fx.example/runtime/web/'
+  }));
+
+  // Frost Mirror has batches well above the old 16,384 cap; default hard limit must not drop them.
+  const inst=rt.spawn(rt.list()[0].id,{initialQuads:1024,soundAutoplay:false});
+  const largest=Math.max(inst.solid._active,inst.under._active,inst.over._active);
+  assert.ok(largest>16384,`expected more than 16384 quads in a batch, got ${largest}`);
+  assert.equal(inst.droppedQuads,0);
+  const activeBatch=[inst.solid,inst.under,inst.over].find(b=>b._active===largest);
+  const grownCapacity=activeBatch.capacity;
+  const reusedBuffer=activeBatch.buffer;
+  const reusedGeometry=activeBatch.geometry;
+  const updatesBefore=reusedBuffer.updates;
+  inst.renderFrame();
+  assert.equal(activeBatch.buffer,reusedBuffer,'rendering the same frame again reuses the GPU buffer');
+  assert.equal(activeBatch.geometry,reusedGeometry,'geometry is not rebuilt when capacity suffices');
+  assert.equal(activeBatch.capacity,grownCapacity);
+  assert.ok(reusedBuffer.updates>updatesBefore);
+
+  // Unit-level check: upload count must be computed after growth, not from stale capacity.
+  const limitReports=[];
+  const warnings=[];
+  const batch=new nativeMod.NativeQuadBatch({destroy(){}},{
+    initialQuads:16,maxQuads:150,label:'unit',onLimit:info=>limitReports.push(info)
+  });
+  const out=new Float32Array(200*40).fill(2);
+  const origWarn=console.warn;
+  console.warn=(...args)=>warnings.push(args);
+  try {
+    assert.equal(batch.upload(out,0,100,0.01),100);
+    assert.equal(batch.capacity,100);
+    const b100=batch.buffer;
+    assert.equal(batch.upload(out,0,100,0.01),100);
+    assert.equal(batch.buffer,b100,'same frame count reuses batch buffer');
+    // Grow from capacity 100 toward 200 but hit the hard limit of 150: must upload 150, not stale 100.
+    assert.equal(batch.upload(out,0,200,0.01),150);
+    assert.equal(batch.capacity,150);
+    assert.equal(batch._active,150);
+    assert.ok(Math.abs(batch.data[149*40]-0.02)<1e-6,'quads between old and new capacity are uploaded');
+    assert.equal(batch.lastDropped,50);
+    assert.equal(batch.upload(out,0,200,0.01),150);
+  } finally {
+    console.warn=origWarn;
+    batch.destroy();
+  }
+  assert.equal(warnings.length,1,'hard limit is reported once to console instead of flooding every frame');
+  assert.deepEqual(limitReports.map(r=>[r.requested,r.uploaded,r.dropped]),[[200,150,50],[200,150,50]]);
+  assert.equal(limitReports[0].maxQuads,150);
+});
+
+test('Completion callbacks can destroy or restart instances and onCue fires time-zero markers once per start',async t=>{
+  const {dir,nativeMod,quadMod,track}=await extractedPixi3D(t);
+  stubFetch(t,url=>{
+    const prefix='https://fx.example/';
+    return url.startsWith(prefix)?fileResponse(dir,url.slice(prefix.length)):null;
+  });
+  const {app,view}=mockAppView();
+  const savedDoc=globalThis.document;
+  globalThis.document={
+    createElement:()=>({width:0,height:0,getContext:()=>({globalCompositeOperation:'',drawImage(){}})})
+  };
+  try {
+    for(const [mode,loader] of [['native',nativeMod.loadTsubuNovaPixi3DNative],['quad',quadMod.loadTsubuNovaPixi3D]]) {
+      const rt=track(await loader(app,view,{
+        libraryUrl:'https://fx.example/TsubuNovaLibrary.json',wasmBaseUrl:'https://fx.example/runtime/web/'
+      }));
+      const renderTimes=[];
+      rt._renderInstance=inst=>{renderTimes.push(inst.time);};
+      const makeInst=()=>{
+        const inst=rt.spawn(rt.list()[0].id,{autoPlay:false,soundAutoplay:false});
+        inst.project={...inst.project,duration:1,markers:[{time:0,name:'zero'},{time:0.4,name:'mid'}]};
+        inst.duration=1;
+        inst.loop=false;
+        inst.speed=1;
+        return inst;
+      };
+
+      // destroy() inside onComplete must not render or touch destroyed state afterwards.
+      const doomed=makeInst();
+      const completedAt=[];
+      doomed.onComplete(()=>{completedAt.push([doomed.time,renderTimes.at(-1)]);doomed.destroy();});
+      doomed.play(true);
+      rt.update(2);
+      assert.deepEqual(completedAt,[[1,1]],`${mode}: final frame rendered at duration before onComplete`);
+      assert.equal(doomed.time,1);
+      assert.ok(!rt._instances.has(doomed));
+      rt.update(0.5);
+      doomed.update(0.5);
+      doomed.destroy();
+
+      // play(true) inside onComplete restarts at 0 without repeated completion events.
+      const restarter=makeInst();
+      let completions=0;
+      restarter.onComplete(()=>{completions++;restarter.play(true);});
+      restarter.play(true);
+      rt.update(2);
+      assert.equal(completions,1,`${mode}: one completion for the finished run`);
+      assert.equal(restarter.time,0,`${mode}: restart position is not overwritten by old frame end`);
+      assert.equal(restarter.playing,true);
+      rt.update(0.5);
+      assert.equal(completions,1,`${mode}: no repeated completion right after restart`);
+      assert.ok(Math.abs(restarter.time-0.5)<1e-6);
+      rt.update(2);
+      assert.equal(completions,2,`${mode}: next completion only after another full run`);
+      restarter.destroy();
+
+      // One listener restarting playback does not starve other listeners; destroy stops delivery.
+      const multi=makeInst();
+      const order=[];
+      multi.onComplete(()=>{order.push('restart');multi.play(true);});
+      multi.onComplete(()=>order.push('second'));
+      multi.play(true);
+      rt.update(2);
+      assert.deepEqual(order,['restart','second']);
+      multi.destroy();
+      const multiDestroy=makeInst();
+      const afterDestroy=[];
+      multiDestroy.onComplete(()=>{afterDestroy.push(1);multiDestroy.destroy();});
+      multiDestroy.onComplete(()=>afterDestroy.push(2));
+      multiDestroy.play(true);
+      rt.update(2);
+      assert.deepEqual(afterDestroy,[1]);
+
+      // Time-zero cues fire once on initial playback and once per restart.
+      const cued=makeInst();
+      const cues=[];
+      cued.onCue(info=>cues.push(info.time));
+      cued.play(true);
+      rt.update(0.1);
+      rt.update(0.1);
+      assert.deepEqual(cues,[0],`${mode}: time-zero cue fires once on initial playback`);
+      rt.update(0.25);
+      assert.deepEqual(cues,[0,0.4]);
+      cued.play(true);
+      rt.update(0.1);
+      assert.deepEqual(cues,[0,0.4,0],`${mode}: restart fires time-zero cue once`);
+      rt.update(0.1);
+      assert.deepEqual(cues,[0,0.4,0]);
+      cued.destroy();
+    }
+  } finally {
+    if(savedDoc===undefined) delete globalThis.document; else globalThis.document=savedDoc;
+  }
+});
+
+test('Both modes pass camera distance in meters to LOD and offscreen uses a valid MAG filter',async t=>{
+  const project={...structuredClone(presets[0]),lod:{start:4,end:12}};
+  const {dir,nativeMod,quadMod,track}=await extractedPixi3D(t,[project]);
+  stubFetch(t,url=>{
+    const prefix='https://fx.example/';
+    return url.startsWith(prefix)?fileResponse(dir,url.slice(prefix.length)):null;
+  });
+
+  const savedDoc=globalThis.document;
+  globalThis.document={
+    createElement:()=>({width:0,height:0,getContext:()=>({globalCompositeOperation:'',drawImage(){}})})
+  };
+  try {
+    const nearCam=mockAppView([0,0.6,2]).view;
+    const farCam=mockAppView([0,3,14]).view;
+    const {app}=mockAppView();
+    const native=track(await nativeMod.loadTsubuNovaPixi3DNative(app,nearCam,{
+      libraryUrl:'https://fx.example/TsubuNovaLibrary.json',wasmBaseUrl:'https://fx.example/runtime/web/'
+    }));
+    const inst=native.spawn(native.list()[0].id,{soundAutoplay:false});
+    inst.project={...project,lod:{start:4,end:12}};
+    native.view=nearCam;
+    const simNear=native._simulate(inst);
+    native.view=farCam;
+    const simFar=native._simulate(inst);
+    assert.ok(simNear.cam.distance>1&&simNear.cam.distance<4,`near LOD distance in meters: ${simNear.cam.distance}`);
+    assert.ok(simFar.cam.distance>12&&simFar.cam.distance<18,`far LOD distance in meters: ${simFar.cam.distance}`);
+    assert.ok(simNear.kernel.lodCount(simNear.cam.distance)>simFar.kernel.lodCount(simFar.cam.distance),'near camera gets higher LOD budget than far camera');
+
+    // Quad mode passes meters distance into its offscreen render call.
+    const quadApp=mockAppView().app;
+    const quad=track(await quadMod.loadTsubuNovaPixi3D(quadApp,nearCam,{
+      libraryUrl:'https://fx.example/TsubuNovaLibrary.json',wasmBaseUrl:'https://fx.example/runtime/web/'
+    }));
+    const views=[];
+    quad._pipelineFor=()=>({offscreen:{render(_p,_t,viewArg){views.push(viewArg);return {canvas:{width:64,height:64},aspect:1};}}});
+    const quadInst=quad.spawn(quad.list()[0].id,{soundAutoplay:false});
+    views.length=0;
+    quad._renderInstance(quadInst);
+    quad.view=farCam;
+    quad._renderInstance(quadInst);
+    assert.ok(views[0].distance>1&&views[0].distance<4,`quad near distance in meters: ${views[0].distance}`);
+    assert.ok(views[1].distance>12&&views[1].distance<18,`quad far distance in meters: ${views[1].distance}`);
+  } finally {
+    if(savedDoc===undefined) delete globalThis.document; else globalThis.document=savedDoc;
+  }
+
+  const offscreenSrc=readFileSync(new URL('../pixi3d/offscreen.mjs',import.meta.url),'utf8');
+  assert.match(offscreenSrc,/TEXTURE_MAG_FILTER,\s*gl\.LINEAR\)/);
+  assert.doesNotMatch(offscreenSrc,/TEXTURE_MAG_FILTER,\s*gl\.LINEAR_MIPMAP/);
+  assert.match(offscreenSrc,/cam\.distance\s*=\s*view\.distance/);
+});

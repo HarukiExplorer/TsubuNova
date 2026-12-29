@@ -13,7 +13,7 @@
     "build:managed": "node scripts/build-managed.mjs",
     "build:mcp": "node scripts/build-mcp.mjs",
     "build": "node scripts/build.mjs",
-    "lint": "oxlint --config oxlint.json --max-warnings=0 lib web demo scripts test server.mjs mcp/server.mjs mcp/preview.mjs",
+    "lint": "oxlint --config oxlint.json --max-warnings=0 lib web demo scripts test pixi3d server.mjs mcp/server.mjs mcp/preview.mjs",
     "typecheck": "tsc --project jsconfig.json",
     "test": "node --test test/*.test.mjs",
     "test:coverage": "node scripts/coverage.mjs",
