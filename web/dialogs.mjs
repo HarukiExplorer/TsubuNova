@@ -209,8 +209,11 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           <span><strong>Unity 6</strong><small>${tr('export.unity')}</small></span></button>
         <button class="target" value="godot"><span class="engine-icon">3D</span>
           <span><strong>Godot 4.8 .NET</strong><small>${tr('export.godot')}</small></span></button>
-        <button class="target" value="pixi3d"><span class="engine-icon">JS</span>
-          <span><strong>PixiJS 3D</strong><small>${tr('export.pixi3d')}</small></span></button>
+        <div class="pixi3d-entry">
+          <button type="button" id="pixi3d-preview">${icon('eye',18)}<span>${tr('export.pixi3dPreview')}</span></button>
+          <button class="target" value="pixi3d"><span class="engine-icon">JS</span>
+            <span><strong>PixiJS 3D</strong><small>${tr('export.pixi3d')}</small></span></button>
+        </div>
         <button class="target" value="live"><span class="engine-icon">↔</span>
           <span><strong>Live Link</strong><small>${tr('live.hint')}</small></span></button>
         <button class="target" value="flipbook" aria-expanded="false" aria-controls="flip-options"><span class="engine-icon">PNG</span>
@@ -252,6 +255,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       $('export-cast').hidden=false;
     }
     const issue=$('export-issue'),buttons=[...dialog.querySelectorAll('.target')];
+    const previewPixi3d=$('pixi3d-preview');
     const sheet=$('flip-options'),info=$('export-info'),save=$('flip-download');
     const unity=$('unity-options'),pipeline=$('unity-pipeline'),saveUnity=$('unity-download');
     const levels=$('export-levels'),levelNote=$('export-detail-note');
@@ -295,7 +299,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     $('game-sound').oninput=()=>{issue.textContent='';checker.refresh();};
     levels.addEventListener('change',checker.refresh);
     changes.onchange=checker.refresh;
-    const controls=[...checker.controls,...sound.controls,...buttons,wipe,save,saveUnity,pipeline,levels,base,reset,changes,...sheet.querySelectorAll('input,select')];
+    const controls=[...checker.controls,...sound.controls,...buttons,previewPixi3d,wipe,save,saveUnity,pipeline,levels,base,reset,changes,...sheet.querySelectorAll('input,select')];
     function changeBase() {
       reset.disabled=changes.disabled=!base.files.length;
       if(changes.disabled) changes.checked=false;
@@ -387,6 +391,36 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
         }
       }
     }
+    async function preview() {
+      if(request||!previewPixi3d.isConnected) return;
+      // Open the tab synchronously inside the click gesture so popup blockers allow it.
+      const win=window.open('about:blank','_blank');
+      request=new AbortController();
+      const {signal}=request;
+      issue.textContent='';
+      for(const item of controls) item.disabled=true;
+      $('export-state').hidden=false;
+      $('export-progress').textContent=tr('export.pixi3dPreviewWorking');
+      try {
+        const res=await post('pixi3d-preview',{engine:'pixi3d',project:p},signal);
+        const {url}=await res.json();
+        if(signal.aborted||!issue.isConnected){win?.close();return;}
+        if(win){win.location.href=url;win.opener=null;}
+        else notice(tr('export.pixi3dPopupBlocked'),6000);
+      } catch(e) {
+        win?.close();
+        if(issue.isConnected) issue.textContent=signal.aborted?tr('export.cancelled'):e.message;
+      } finally {
+        request=null;
+        if(issue.isConnected) {
+          $('export-state').hidden=true;
+          for(const item of controls) item.disabled=false;
+          wipe.disabled=!stored||checking;
+          changeBase();detail();checker.refresh();
+        }
+      }
+    }
+    previewPixi3d.onclick=preview;
     save.onclick=()=>run('flipbook');
     saveUnity.onclick=()=>run('unity');
     for(const b of buttons) {

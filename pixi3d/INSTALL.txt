@@ -9,8 +9,9 @@ Each effect ZIP is self-contained and unpacks into a clean layout:
   README.txt                This guide and the exported effect index
   LICENSE.txt               MIT license
 
-No other folders are created. pixi.js and @pixi/3d are loaded via the page's import map
-(defaults to jsDelivr; edit the <script type="importmap"> block to use local files offline).
+No other folders are created. pixi.js, @pixi/3d and dat.gui (UI panel) are loaded via the
+page's import map (defaults to jsDelivr; edit the <script type="importmap"> block to use
+local files offline).
 
 Quick start (VS Code Live Server, python http.server, or any static host)
 ------------------------------------------------------------------------
@@ -25,9 +26,12 @@ Optional URL parameters (data and view settings only, never executable code):
   ?mode=offscreen         Start in transparent premultiplied quad comparison mode
   ?library=<url>          Load a different TsubuNovaLibrary.json (fetched and validated as JSON only)
 
-The demo panel also includes a live "GPU backend" selector (WebGPU / WebGL 2) to switch
-renderers in place without reloading the page (it keeps the selected effect and position)
-and shows a live FPS readout next to the active backend name.
+The demo UI is built with dat.GUI and includes a live "GPU backend" selector (WebGPU /
+WebGL 2) to switch renderers in place without reloading the page (it keeps the selected
+effect and position), render-mode and effect selectors, loop/speed/timeline controls,
+and a live FPS readout. In the editor, Export -> PixiJS 3D also has a "Preview" button
+in front of the Export button that opens this preview page in a new browser tab
+without downloading a ZIP.
 
 URL parameters cannot select external JavaScript modules or enable .mjs library imports.
 If a host page must load a runtime from a trusted external location, it can set

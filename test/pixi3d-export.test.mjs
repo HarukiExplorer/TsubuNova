@@ -172,6 +172,38 @@ test('HTTP /api/export returns a self-contained Pixi3D archive with index.html a
   assert.ok(unzipped.has('index.html')&&unzipped.has('TsubuNovaLibrary.json')&&unzipped.has('runtime/TsubuNovaPixi3DNative.mjs'));
   for(const k of unzipped.keys()) assert.ok(!k.includes('/')||k.startsWith('runtime/'),'Unexpected root subfolder: '+k);
   assert.deepEqual(unzipped.get('TsubuNova.manifest.json'),exportPackage([presets[0]],'pixi3d').files.get('TsubuNova.manifest.json'));
+
+  // Preview button backend: creates an in-memory preview package served over HTTP.
+  const previewRes=await fetch(origin+'/api/pixi3d-preview',{method:'POST',headers:{origin,'content-type':'application/json'},
+    body:JSON.stringify({engine:'pixi3d',project:presets[0]})});
+  assert.equal(previewRes.status,200);
+  const {url}=await previewRes.json();
+  assert.match(url,/^\/pixi3d-preview\/[0-9a-f]{32}\/index\.html$/);
+  const pageRes=await fetch(origin+url);
+  assert.equal(pageRes.status,200);
+  assert.match(pageRes.headers.get('content-type'),/text\/html/);
+  assert.match(pageRes.headers.get('content-security-policy'),/https:\/\/cdn\.jsdelivr\.net/);
+  const html=await pageRes.text();
+  assert.match(html,/dat\.gui/);
+  assert.match(html,/new GUI\(/);
+  const base=url.slice(0,url.lastIndexOf('/')+1);
+  const libRes=await fetch(origin+base+'TsubuNovaLibrary.json');
+  assert.equal(libRes.status,200);
+  assert.equal((await libRes.json()).effects.length,1);
+  const modRes=await fetch(origin+base+'runtime/TsubuNovaPixi3DNative.mjs');
+  assert.equal(modRes.status,200);
+  assert.match(modRes.headers.get('content-type'),/text\/javascript/);
+  const wasmRes=await fetch(origin+base+'runtime/web/tsubunova.wasm');
+  assert.equal(wasmRes.status,200);
+  assert.equal(wasmRes.headers.get('content-type'),'application/wasm');
+  assert.ok((await wasmRes.arrayBuffer()).byteLength>1000);
+
+  // Bad tokens, path traversal, and invalid bodies are rejected.
+  assert.equal((await fetch(origin+base+'missing.txt')).status,404);
+  assert.equal((await fetch(origin+url.replace(/[0-9a-f]{32}/,'0'.repeat(32)))).status,404);
+  assert.notEqual((await fetch(origin+'/pixi3d-preview/'+url.split('/')[2]+'/%2e%2e/package.json')).status,200);
+  assert.equal((await fetch(origin+'/api/pixi3d-preview',{method:'POST',headers:{origin,'content-type':'application/json'},body:'{}'})).status,400);
+  assert.equal((await fetch(origin+'/api/pixi3d-preview',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({project:presets[0],extra:1})})).status,400);
 });
 
 test('MCP export_pixi3d and plan_export write self-contained packages',async t=>{
@@ -390,15 +422,22 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
   const location=new URL('https://demo.example/index.html'+search);
   const elements=new Map();
   const element=id=>{
-    if(!elements.has(id)) {
-      const el={
-        id,value:id==='speed'?'1':'',checked:id==='loop'||id==='pillars',textContent:'',
-        children:[],options:[],disabled:false,appendChild(c){this.children.push(c);this.options.push(c);if(!this.value)this.value=c.value;}
-      };
-      elements.set(id,el);
-    }
+    if(!elements.has(id)) elements.set(id,{id,value:'',checked:false,textContent:''});
     return elements.get(id);
   };
+  const guis=[];
+  class MockController{
+    constructor(object,property,args){this.object=object;this.property=property;this.args=args;this.domElement={style:{}};this.value=object[property];}
+    name(n){this.label=n;return this;}
+    onChange(fn){this.__onChange=fn;return this;}
+    listen(){this.listening=true;return this;}
+    setValue(v){this.object[this.property]=v;this.value=v;this.__onChange?.(v);this.updateDisplay();}
+    updateDisplay(){this.value=this.object[this.property];return this;}
+  }
+  class MockGUI{
+    constructor(opts={}){this.options=opts;this.controllers=[];this.domElement={style:{}};guis.push(this);}
+    add(obj,prop,...args){const c=new MockController(obj,prop,args);this.controllers.push(c);return c;}
+  }
   const dynamicImports=[];
   const loaderCalls=[];
   const errors=[];
@@ -420,6 +459,7 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
     URL,URLSearchParams,Promise,Number,Math,
     console:{error:(...a)=>errors.push(a.map(String).join(' ')),warn(){},log(){}},
     addEventListener(){},removeEventListener(){},innerWidth:1280,innerHeight:720,
+    GUI:MockGUI,
     document:{
       baseURI:location.href,activeElement:null,
       getElementById:element,
@@ -461,12 +501,11 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
   sandbox.window=sandbox;
   const context=vm.createContext(sandbox);
   vm.runInContext(code,context);
-  for(let i=0;i<200&&!sandbox.tsubunova?.app&&errors.length===0;i++)
+  for(let i=0;i<300&&!sandbox.tsubunova?.gui&&errors.length===0;i++)
     await new Promise(resolve=>setTimeout(resolve,5));
-  // Ensure initial scene finished spawning and handlers are bound.
-  for(let i=0;i<50&&!elements.get('gpu').onchange&&errors.length===0;i++)
-    await new Promise(resolve=>setTimeout(resolve,5));
-  return {sandbox,dynamicImports,loaderCalls,errors,elements,apps,advanceTime,clock:()=>clock};
+  const gui=guis[0];
+  const ctrl=prop=>gui?.controllers.find(c=>c.property===prop);
+  return {sandbox,dynamicImports,loaderCalls,errors,elements,apps,gui,ctrl,advanceTime,clock:()=>clock};
 }
 
 test('Demo URL parameters cannot load external modules and URL libraries stay JSON-only',async()=>{
@@ -476,7 +515,7 @@ test('Demo URL parameters cannot load external modules and URL libraries stay JS
     search:'?runtime=https://evil.example/runtime/&library=https://evil.example/payload.mjs&gpu=webgl'
   });
   assert.deepEqual(attacked.errors,[]);
-  assert.ok(attacked.sandbox.tsubunova,'demo finished loading');
+  assert.ok(attacked.gui,'demo finished loading dat.GUI panel');
   assert.deepEqual(attacked.dynamicImports,[
     'https://demo.example/runtime/TsubuNovaPixi3DNative.mjs',
     'https://demo.example/runtime/TsubuNovaPixi3D.mjs'
@@ -484,9 +523,8 @@ test('Demo URL parameters cannot load external modules and URL libraries stay JS
   assert.equal(attacked.loaderCalls[0].opts.libraryUrl,'https://evil.example/payload.mjs');
   assert.equal(attacked.loaderCalls[0].opts.allowModuleLibrary,false);
 
-  // Switching to offscreen mode keeps the same JSON-only URL policy.
-  attacked.elements.get('mode').value='offscreen';
-  attacked.elements.get('mode').onchange();
+  // Switching to offscreen mode via dat.GUI keeps the same JSON-only URL policy.
+  attacked.ctrl('mode').setValue('offscreen');
   for(let i=0;i<100&&attacked.loaderCalls.length<2;i++) await new Promise(resolve=>setTimeout(resolve,5));
   assert.equal(attacked.loaderCalls.length,2);
   assert.equal(attacked.loaderCalls[1].kind,'quad');
@@ -510,69 +548,75 @@ test('Demo URL parameters cannot load external modules and URL libraries stay JS
   assert.equal(trusted.loaderCalls[0].opts.allowModuleLibrary,true);
 });
 
-test('Demo defaults to WebGPU when supported, switches live between WebGPU and WebGL 2, and displays FPS',async()=>{
+test('Demo uses dat.GUI, defaults to WebGPU when supported, switches live, and displays FPS',async()=>{
   const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
-  assert.match(html,/<select id="gpu">[\s\S]*value="webgpu"[\s\S]*value="webgl"[\s\S]*<\/select>/);
-  assert.match(html,/id="fps"/);
+  assert.match(html,/"dat\.gui":\s*"https:\/\/cdn\.jsdelivr\.net\/npm\/dat\.gui@0\.7\.9\/build\/dat\.gui\.module\.js"/);
+  assert.match(html,/import\s+\{\s*GUI\s*\}\s+from\s+'dat\.gui'/);
+  assert.doesNotMatch(html,/<select id="gpu"|<button id="spawn"/,'controls are rendered by dat.GUI, not hand-built HTML form markup');
 
   // WebGPU available: defaults to WebGPU, live switch to WebGL 2 and back, preserving effect and state.
   const page=await runDemoPage(html);
   assert.deepEqual(page.errors,[]);
+  assert.ok(page.gui,'dat.GUI instance created');
   assert.equal(page.apps[0].initOptions.preference,'webgpu');
-  assert.equal(page.elements.get('gpu').value,'webgpu');
-  assert.equal(page.elements.get('backendLabel').textContent,'WebGPU');
+  const params=page.sandbox.tsubunova.params;
+  assert.equal(params.gpu,'webgpu');
+  assert.equal(page.ctrl('gpu').value,'webgpu');
   assert.equal(page.sandbox.tsubunova.instances.length,1);
+  for(const key of ['fps','gpu','mode','effect','loop','rotate','pillars','speed','scrub'])
+    assert.ok(page.ctrl(key),`dat.GUI controller present for ${key}`);
 
   // Run ticker frames over 300 ms at a simulated 20 ms frame interval -> ~50 FPS.
   const tickFns=[...page.apps[0].ticker.fns];
   for(let i=0;i<15;i++){page.advanceTime(20);for(const fn of tickFns)fn({deltaMS:20});}
-  const fpsText=page.elements.get('fps').textContent;
-  assert.match(fpsText,/^\d+ FPS$/);
-  const fpsValue=Number(fpsText.split(' ')[0]);
-  assert.ok(fpsValue>=40&&fpsValue<=60,`expected ~50 FPS, got ${fpsText}`);
+  assert.match(params.fps,/^\d+ FPS$/);
+  assert.equal(page.ctrl('fps').value,params.fps,'dat.GUI FPS readout updated');
+  const fpsValue=Number(params.fps.split(' ')[0]);
+  assert.ok(fpsValue>=40&&fpsValue<=60,`expected ~50 FPS, got ${params.fps}`);
 
-  // Switch to WebGL 2 without reloading.
-  page.elements.get('effect').value='fx1';
-  page.elements.get('gpu').value='webgl';
-  await page.elements.get('gpu').onchange();
+  // Select a different effect through dat.GUI.
+  page.ctrl('effect').setValue('fx1');
+  for(let i=0;i<100&&page.sandbox.tsubunova.instances[0]?.id!=='fx1';i++) await new Promise(resolve=>setTimeout(resolve,5));
+
+  // Switch to WebGL 2 via dat.GUI dropdown without reloading.
+  page.ctrl('gpu').setValue('webgl');
+  for(let i=0;i<100&&(page.apps.length<2||page.sandbox.tsubunova.backend!=='WebGL 2'||page.sandbox.tsubunova.instances.length!==1);i++)
+    await new Promise(resolve=>setTimeout(resolve,5));
   assert.deepEqual(page.errors,[]);
   assert.equal(page.apps.length,2);
   assert.equal(page.apps[0].destroyed,true,'old WebGPU Application is destroyed');
-  assert.equal(page.apps[1].initOptions.preference,'webgl');
   assert.equal(page.sandbox.tsubunova.app,page.apps[1]);
-  assert.equal(page.elements.get('backendLabel').textContent,'WebGL 2');
-  assert.equal(page.elements.get('gpu').value,'webgl');
+  assert.equal(params.gpu,'webgl');
+  assert.equal(page.ctrl('gpu').value,'webgl');
+  assert.equal(page.sandbox.tsubunova.backend,'WebGL 2');
   assert.equal(page.sandbox.tsubunova.instances.length,1);
   assert.equal(page.sandbox.tsubunova.instances[0].id,'fx1','selected effect survives GPU switch');
-  page.advanceTime(300);
-  for(const fn of page.apps[1].ticker.fns)fn({deltaMS:16.67});
-  assert.match(page.elements.get('fps').textContent,/^\d+ FPS$/);
 
   // Switch back to WebGPU.
-  page.elements.get('gpu').value='webgpu';
-  await page.elements.get('gpu').onchange();
+  page.ctrl('gpu').setValue('webgpu');
+  for(let i=0;i<100&&(page.apps.length<3||page.sandbox.tsubunova.backend!=='WebGPU'||page.sandbox.tsubunova.instances.length!==1);i++)
+    await new Promise(resolve=>setTimeout(resolve,5));
   assert.deepEqual(page.errors,[]);
   assert.equal(page.apps[1].destroyed,true,'WebGL Application cleaned up when switching back');
-  assert.equal(page.apps[2].initOptions.preference,'webgpu');
-  assert.equal(page.elements.get('backendLabel').textContent,'WebGPU');
+  assert.equal(page.sandbox.tsubunova.backend,'WebGPU');
 
   // ?gpu=webgl still preselects WebGL 2 initially.
   const forcedGl=await runDemoPage(html,{search:'?gpu=webgl'});
   assert.equal(forcedGl.apps[0].initOptions.preference,'webgl');
-  assert.equal(forcedGl.elements.get('gpu').value,'webgl');
+  assert.equal(forcedGl.ctrl('gpu').value,'webgl');
 
   // No WebGPU adapter: defaults to WebGL 2.
   const noAdapter=await runDemoPage(html,{webgpuAvailable:false});
   assert.equal(noAdapter.apps[0].initOptions.preference,'webgl');
-  assert.equal(noAdapter.elements.get('gpu').value,'webgl');
-  assert.equal(noAdapter.elements.get('backendLabel').textContent,'WebGL 2');
+  assert.equal(noAdapter.ctrl('gpu').value,'webgl');
+  assert.equal(noAdapter.sandbox.tsubunova.backend,'WebGL 2');
 
   // WebGPU adapter reported, but Application.init rejects for WebGPU: automatic WebGL 2 fallback.
   const initFail=await runDemoPage(html,{failWebGpuInit:true});
   assert.equal(initFail.apps[0].destroyed,true,'failed WebGPU app cleaned up');
   assert.equal(initFail.apps[1].initOptions.preference,'webgl');
-  assert.equal(initFail.elements.get('gpu').value,'webgl');
-  assert.equal(initFail.elements.get('backendLabel').textContent,'WebGL 2');
+  assert.equal(initFail.ctrl('gpu').value,'webgl');
+  assert.equal(initFail.sandbox.tsubunova.backend,'WebGL 2');
 });
 
 test('Both loaders resolve documented npm example URLs and default to package-root JSON and runtime/web WASM',async t=>{

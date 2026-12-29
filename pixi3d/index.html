@@ -10,73 +10,36 @@
       "imports": {
         "pixi.js": "https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.min.mjs",
         "@pixi/3d": "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d.min.mjs",
-        "@pixi/3d/extras": "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d-extras.min.mjs"
+        "@pixi/3d/extras": "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d-extras.min.mjs",
+        "dat.gui": "https://cdn.jsdelivr.net/npm/dat.gui@0.7.9/build/dat.gui.module.js"
       }
     }
   </script>
   <style>
     :root { color-scheme: dark; }
     body { margin: 0; overflow: hidden; background: #0e1015; font: 13px/1.45 system-ui, -apple-system, sans-serif; color: #e6e8ee; }
-    #hud { position: fixed; top: 12px; left: 12px; width: 330px; padding: 14px 16px; border-radius: 12px; background: rgba(20,24,32,.88); border: 1px solid rgba(255,255,255,.09); backdrop-filter: blur(10px); z-index: 10; }
-    h1 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
-    .sub { color: #9aa4b8; font-size: 12px; margin-bottom: 10px; }
-    label { display: block; margin-top: 8px; color: #c8d0de; }
-    select, button { width: 100%; margin-top: 4px; padding: 6px 9px; border-radius: 7px; border: 1px solid rgba(255,255,255,.14); background: #242b38; color: #eef2f8; font: inherit; cursor: pointer; }
-    select:disabled { opacity: 0.6; cursor: wait; }
-    .row { display: flex; gap: 8px; }
-    .row > * { flex: 1; }
-    button.primary { background: #ff5d2b; border-color: #ff5d2b; color: #141414; font-weight: 600; }
-    .chk { display: flex; align-items: center; gap: 5px; margin-top: 8px; }
-    .chk input { margin: 0; }
-    input[type="range"] { width: 100%; margin-top: 4px; }
-    .metrics { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
-    #fps { color: #ffd479; font-weight: 600; }
-    #backendLabel { color: #9cc7ff; }
-    #status { margin-top: 4px; font: 11px/1.4 ui-monospace, Menlo, monospace; color: #8ee3b0; white-space: pre-wrap; }
+    canvas { display: block; }
+    #title { position: fixed; top: 14px; left: 16px; z-index: 10; pointer-events: none; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+    #title h1 { margin: 0 0 3px; font-size: 16px; font-weight: 600; }
+    #title .sub { color: #9aa4b8; font-size: 12px; }
+    #status { position: fixed; left: 16px; bottom: 14px; z-index: 10; max-width: 60vw; padding: 6px 10px; border-radius: 6px; background: rgba(20,24,32,.82); font: 12px/1.4 ui-monospace, Menlo, monospace; color: #8ee3b0; white-space: pre-wrap; }
+    .dg.main { z-index: 20 !important; }
+    .dg .cr.number input[type=text] { color: #ffd479; }
   </style>
 </head>
 <body>
-  <div id="hud">
+  <div id="title">
     <h1>TsubuNova × PixiJS 3D</h1>
-    <div class="sub" id="modeDesc">Native mode: 3D particle and debris meshes depth-tested per pixel against occluders, plus volumetric smoke.</div>
-    <label for="gpu">GPU backend (switches live)</label>
-    <select id="gpu">
-      <option value="webgpu">WebGPU</option>
-      <option value="webgl">WebGL 2</option>
-    </select>
-    <label for="mode">Render mode</label>
-    <select id="mode">
-      <option value="native">Native 3D meshes / particles + volume</option>
-      <option value="offscreen">Premultiplied quad (offscreen render)</option>
-    </select>
-    <label for="effect">Effect (from TsubuNovaLibrary.json)</label>
-    <select id="effect"></select>
-    <div class="row">
-      <button id="spawn" class="primary">Spawn instance</button>
-      <button id="clear">Clear all</button>
-    </div>
-    <div class="row">
-      <button id="play">Play / Restart</button>
-      <label class="chk"><input type="checkbox" id="loop" checked> Loop</label>
-      <label class="chk"><input type="checkbox" id="rotate"> Auto-orbit</label>
-    </div>
-    <label class="chk"><input type="checkbox" id="pillars" checked> Occluders</label>
-    <label>Speed <span id="speedVal">1.0</span>×<input id="speed" type="range" min="0.1" max="2" step="0.05" value="1"></label>
-    <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Timeline">
-    <div class="metrics">
-      <span id="fps">-- FPS</span>
-      <span id="backendLabel">WebGPU</span>
-    </div>
-    <div id="status">Loading…</div>
+    <div class="sub">Drag to orbit · Scroll to zoom · Configure in dat.GUI</div>
   </div>
+  <div id="status">Loading…</div>
   <script type="module">
     import { Application } from 'pixi.js';
     import { View3D, Mesh3D, PlaneGeometry, CubeGeometry, Material3D, FlatMaterial, DirectionalLight, AmbientLight } from '@pixi/3d';
     import { OrbitCamera, BloomEffect } from '@pixi/3d/extras';
+    import { GUI } from 'dat.gui';
 
     const statusEl = document.getElementById('status');
-    const fpsEl = document.getElementById('fps');
-    const backendLabelEl = document.getElementById('backendLabel');
     const fail = err => { statusEl.textContent = 'Load failed: ' + (err?.message || err); console.error(err); };
     window.addEventListener('unhandledrejection', e => fail(e.reason));
 
@@ -108,7 +71,6 @@
       if (preference !== 'webgpu') return tryPreference('webgl');
       try {
         const app = await tryPreference('webgpu');
-        // Some environments accept preference 'webgpu' but still create a WebGL renderer.
         if (backendLabel(app.renderer.name) === 'WebGPU') return app;
         const canvas = app.canvas;
         app.destroy(true);
@@ -120,7 +82,7 @@
     }
 
     async function main() {
-      const params = new URLSearchParams(location.search);
+      const query = new URLSearchParams(location.search);
       // Runtime code always comes from the bundled ./runtime/ unless the host
       // application sets globalThis.tsubunovaPixi3D before this module runs.
       // URL parameters never choose which JavaScript modules are imported.
@@ -132,32 +94,34 @@
         import(runtimeBase + 'TsubuNovaPixi3DNative.mjs'),
         import(runtimeBase + 'TsubuNovaPixi3D.mjs')
       ]);
-      const libraryFromUrl = params.has('library');
+      const libraryFromUrl = query.has('library');
       const libraryUrl = libraryFromUrl
-        ? new URL(params.get('library'), pageBase).href
+        ? new URL(query.get('library'), pageBase).href
         : new URL(hostConfig.libraryUrl || './TsubuNovaLibrary.json', pageBase).href;
       const wasmBaseUrl = new URL('web/', runtimeBase).href;
       // A library chosen through ?library= is always fetched and validated as
       // JSON. Only trusted host configuration may allow legacy .mjs libraries.
       const allowModuleLibrary = !libraryFromUrl && hostConfig.allowModuleLibrary === true;
 
-      const modeSel = document.getElementById('mode');
-      const gpuSel = document.getElementById('gpu');
-      const effectSel = document.getElementById('effect');
-      const loopEl = document.getElementById('loop');
-      const speedEl = document.getElementById('speed');
-      const pillarsEl = document.getElementById('pillars');
-      const rotateEl = document.getElementById('rotate');
-      const scrub = document.getElementById('scrub');
-
-      modeSel.value = params.get('mode') === 'offscreen' ? 'offscreen' : 'native';
-
       // Default to WebGPU when an adapter is available (unless ?gpu= or host
       // configuration explicitly requests a backend); otherwise WebGL 2.
-      const requestedGpu = params.get('gpu') || hostConfig.gpu;
+      const requestedGpu = query.get('gpu') || hostConfig.gpu;
       const initialGpu = requestedGpu === 'webgl' || requestedGpu === 'webgpu'
         ? requestedGpu
         : (await webgpuSupported() ? 'webgpu' : 'webgl');
+
+      // dat.GUI model bound to the controls.
+      const params = {
+        fps: '-- FPS',
+        gpu: initialGpu,
+        mode: query.get('mode') === 'offscreen' ? 'offscreen' : 'native',
+        effect: '',
+        loop: true,
+        rotate: false,
+        pillars: true,
+        speed: 1,
+        scrub: 0
+      };
 
       const handle = { app: null, view: null, instances: [], items: [], runtimeBase, backend: null };
       window.tsubunova = handle;
@@ -165,17 +129,13 @@
       let current = null;
       let activeGpu = null;
       let switching = false;
-      let optionsPopulated = false;
+      let gpuCtrl = null, effectCtrl = null, scrubCtrl = null, fpsCtrl = null;
 
       function updateStatus() {
         if (!current) return;
         const label = backendLabel(current.app.renderer.name);
         handle.backend = label;
-        backendLabelEl.textContent = label;
         statusEl.textContent = `${handle.items.length} effect${handle.items.length === 1 ? '' : 's'} · ${handle.instances.length} instance${handle.instances.length === 1 ? '' : 's'} · ${label}`;
-        document.getElementById('modeDesc').textContent = modeSel.value === 'native'
-          ? 'Native mode: 3D particle and debris meshes depth-tested per pixel against occluders, plus volumetric smoke.'
-          : 'Quad mode: full reference render mapped onto one 3D plane (visual comparison).';
       }
 
       async function spawnOne(t) {
@@ -184,10 +144,10 @@
         const rt = await state.loadCurrent();
         if (current !== state) return;
         for (const inst of handle.instances.splice(0)) inst.destroy();
-        const inst = rt.spawn(effectSel.value || handle.items[0].id, {
+        const inst = rt.spawn(params.effect || handle.items[0]?.id, {
           position: { x: 0, y: 0, z: 0 },
-          loop: loopEl.checked,
-          speed: Number(speedEl.value),
+          loop: params.loop,
+          speed: params.speed,
           autoPlay: true
         });
         if (t !== undefined) { inst.pause(); inst.seek(t); }
@@ -236,23 +196,23 @@
         pillar1.position.set(0.85, 1.25, 0.65);
         const pillar2 = new Mesh3D({ geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }), material: pillarMat });
         pillar2.position.set(-0.95, 1.25, -0.75);
-        pillar1.visible = pillar2.visible = pillarsEl.checked;
+        pillar1.visible = pillar2.visible = params.pillars;
         view.root.addChild(pillar1, pillar2);
         const key = new DirectionalLight({ intensity: 1.8 });
         key.position.set(4, 6, 3);
         view.root.addChild(key, new AmbientLight({ color: 0xb8c4dc, intensity: 0.6 }));
 
         const orbit = new OrbitCamera({ view, target: { x: 0, y: 0.9, z: 0 }, autoUpdate: false, minDistance: 1.5, maxDistance: 40 });
-        orbit.autoRotate = rotateEl.checked;
+        orbit.autoRotate = params.rotate;
         const orbitTick = t => orbit.update(t);
         app.ticker.add(orbitTick);
 
         const bloom = new BloomEffect({ threshold: 0.5, intensity: 0.9, radius: 0.72, levels: 6 });
-        view.passes = modeSel.value === 'native' ? [bloom] : [];
+        view.passes = params.mode === 'native' ? [bloom] : [];
 
         let nativeRt = null, quadRt = null;
         const loadCurrent = async () => {
-          if (modeSel.value === 'native') return nativeRt ??= await nativeMod.loadTsubuNovaPixi3DNative(app, view, { libraryUrl, wasmBaseUrl, allowModuleLibrary });
+          if (params.mode === 'native') return nativeRt ??= await nativeMod.loadTsubuNovaPixi3DNative(app, view, { libraryUrl, wasmBaseUrl, allowModuleLibrary });
           return quadRt ??= await quadMod.loadTsubuNovaPixi3D(app, view, { libraryUrl, wasmBaseUrl, allowModuleLibrary });
         };
 
@@ -264,16 +224,20 @@
           const now = performance.now();
           const elapsed = now - windowStart;
           if (elapsed >= 250) {
-            fpsEl.textContent = `${Math.round(frames * 1000 / elapsed)} FPS`;
+            params.fps = `${Math.round(frames * 1000 / elapsed)} FPS`;
+            fpsCtrl?.updateDisplay();
             frames = 0;
             windowStart = now;
           }
         };
-        fpsEl.textContent = '-- FPS';
+        params.fps = '-- FPS';
         app.ticker.add(fpsTick);
         const scrubTick = () => {
           const inst = handle.instances[0];
-          if (inst && document.activeElement !== scrub) scrub.value = String(inst.time / inst.duration);
+          if (inst && inst.duration > 0) {
+            params.scrub = inst.time / inst.duration;
+            scrubCtrl?.updateDisplay();
+          }
         };
         app.ticker.add(scrubTick);
 
@@ -290,19 +254,11 @@
 
         const rt = await loadCurrent();
         handle.items = rt.list();
-        if (!optionsPopulated) {
-          optionsPopulated = true;
-          for (const it of handle.items) {
-            const o = document.createElement('option');
-            o.value = it.id;
-            o.textContent = `${it.name} (${Number(it.duration).toFixed(1)}s)`;
-            effectSel.appendChild(o);
-          }
-          if (!effectSel.value) effectSel.value = handle.items[0]?.id ?? '';
-        }
-        if (saved.effectId && handle.items.some(it => it.id === saved.effectId)) effectSel.value = saved.effectId;
+        params.effect = saved.effectId || (params.effect && handle.items.some(it => it.id === params.effect) ? params.effect : handle.items[0]?.id ?? '');
+        effectCtrl?.updateDisplay();
         activeGpu = preferenceOfLabel(backendLabel(app.renderer.name));
-        gpuSel.value = activeGpu;
+        params.gpu = activeGpu;
+        gpuCtrl?.updateDisplay();
         await spawnOne(saved.time ?? 0.89);
         if (saved.play) for (const inst of handle.instances) inst.play();
         updateStatus();
@@ -310,13 +266,15 @@
       }
 
       async function switchBackend(preference) {
-        if (switching || !current) return;
-        if (activeGpu === preference) { gpuSel.value = activeGpu; return; }
+        if (switching || !current || activeGpu === preference) {
+          params.gpu = activeGpu ?? preference;
+          gpuCtrl?.updateDisplay();
+          return;
+        }
         switching = true;
-        gpuSel.disabled = true;
-        modeSel.disabled = true;
+        if (gpuCtrl) { gpuCtrl.domElement.style.pointerEvents = 'none'; gpuCtrl.domElement.style.opacity = '0.5'; }
         const saved = {
-          effectId: effectSel.value,
+          effectId: params.effect,
           time: handle.instances[0]?.time ?? 0.89,
           play: handle.instances[0]?.playing ?? false
         };
@@ -327,30 +285,49 @@
           await buildScene(preference, saved);
         } catch (err) {
           fail(err);
-          if (activeGpu) gpuSel.value = activeGpu;
+          if (activeGpu) { params.gpu = activeGpu; gpuCtrl?.updateDisplay(); }
         } finally {
           switching = false;
-          gpuSel.disabled = false;
-          modeSel.disabled = false;
+          if (gpuCtrl) { gpuCtrl.domElement.style.pointerEvents = ''; gpuCtrl.domElement.style.opacity = ''; }
         }
       }
 
       await buildScene(initialGpu, { time: 0.89 });
-      gpuSel.onchange = () => switchBackend(gpuSel.value);
 
-      document.getElementById('spawn').onclick = () => spawnOne().catch(fail);
-      document.getElementById('clear').onclick = () => { for (const inst of handle.instances.splice(0)) inst.destroy(); updateStatus(); };
-      document.getElementById('play').onclick = () => { for (const inst of handle.instances) inst.play(true); };
-      effectSel.onchange = () => spawnOne(0.89).catch(fail);
-      modeSel.onchange = () => {
-        if (current) current.view.passes = modeSel.value === 'native' ? [current.bloom] : [];
+      // Build the dat.GUI control panel in a single place.
+      const gui = new GUI({ width: 350 });
+      fpsCtrl = gui.add(params, 'fps').name('FPS').listen();
+      fpsCtrl.domElement.style.pointerEvents = 'none';
+      gpuCtrl = gui.add(params, 'gpu', { WebGPU: 'webgpu', 'WebGL 2': 'webgl' }).name('GPU backend').onChange(value => { switchBackend(value); });
+      gui.add(params, 'mode', { 'Native 3D meshes + volume': 'native', 'Offscreen quad': 'offscreen' }).name('Render mode').onChange(value => {
+        if (current) current.view.passes = value === 'native' ? [current.bloom] : [];
         spawnOne(0.89).catch(fail);
+      });
+      const effectChoices = {};
+      for (const it of handle.items) {
+        const base = `${it.name} (${Number(it.duration).toFixed(1)}s)`;
+        let key = base, n = 2;
+        while (key in effectChoices) key = `${base} #${n++}`;
+        effectChoices[key] = it.id;
+      }
+      effectCtrl = gui.add(params, 'effect', effectChoices).name('Effect').onChange(() => spawnOne(0.89).catch(fail));
+      const actions = {
+        spawn: () => spawnOne().catch(fail),
+        clear: () => { for (const inst of handle.instances.splice(0)) inst.destroy(); updateStatus(); },
+        restart: () => { for (const inst of handle.instances) inst.play(true); }
       };
-      document.getElementById('pillars').onchange = e => { if (current) current.pillar1.visible = current.pillar2.visible = e.target.checked; };
-      document.getElementById('loop').onchange = e => { for (const inst of handle.instances) inst.loop = e.target.checked; };
-      document.getElementById('rotate').onchange = e => { if (current) current.orbit.autoRotate = e.target.checked; };
-      document.getElementById('speed').oninput = e => { document.getElementById('speedVal').textContent = Number(e.target.value).toFixed(2); for (const inst of handle.instances) inst.speed = Number(e.target.value); };
-      scrub.oninput = () => { for (const inst of handle.instances) { inst.pause(); inst.seek(Number(scrub.value) * inst.duration); } };
+      gui.add(actions, 'spawn').name('Spawn instance');
+      gui.add(actions, 'clear').name('Clear all');
+      gui.add(actions, 'restart').name('Play / Restart');
+      gui.add(params, 'loop').name('Loop').onChange(v => { for (const inst of handle.instances) inst.loop = v; });
+      gui.add(params, 'rotate').name('Auto-orbit').onChange(v => { if (current) current.orbit.autoRotate = v; });
+      gui.add(params, 'pillars').name('Occluders').onChange(v => { if (current) current.pillar1.visible = current.pillar2.visible = v; });
+      gui.add(params, 'speed', 0.1, 2, 0.05).name('Speed').onChange(v => { for (const inst of handle.instances) inst.speed = v; });
+      scrubCtrl = gui.add(params, 'scrub', 0, 1, 0.001).name('Timeline').onChange(v => {
+        for (const inst of handle.instances) { inst.pause(); inst.seek(v * inst.duration); }
+      });
+      handle.gui = gui;
+      handle.params = params;
     }
     main().catch(fail);
   </script>
