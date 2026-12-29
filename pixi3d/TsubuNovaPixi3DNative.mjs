@@ -18,6 +18,7 @@ import { portableField, volumetric } from './runtime/web/volume.mjs';
 import { filterLights } from './runtime/web/light-filter.mjs';
 import { buildNativeSurfaceShaders } from './runtime/lib/pixi3d-shader.mjs';
 import { TsubuNovaNativeParticleMaterial, TsubuNovaVolumeMaterial } from './TsubuNovaNativeMaterials.mjs';
+import { loadPixi3DLibrary } from './library.mjs';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -536,15 +537,8 @@ function runtimeSurface(runtime, entry, surfaceIndex) {
 
 export async function loadTsubuNovaPixi3DNative(app, view, options = {}) {
   const base = options.baseUrl ?? import.meta.url;
-  const libraryUrl = options.libraryUrl ?? new URL('./TsubuNovaLibrary.mjs', base).href;
-  const libraryModule = options.library
-    ? (Array.isArray(options.library) ? { effects: options.library } : options.library)
-    : await import(/* @vite-ignore */ libraryUrl);
-  const surfaceShaders = libraryModule.surfaceShaders ?? [];
-  const effects = (libraryModule.effects ?? libraryModule.default ?? []).map((row, i) => ({
-    ...row, id: row.id ?? `fx-${i}`, project: row.project ?? row,
-    surface: row.surface && typeof row.surface === 'number' ? surfaceShaders[row.surface] : row.surface
-  }));
+  const libraryUrl = options.libraryUrl ?? new URL('./TsubuNovaLibrary.json', base).href;
+  const { effects, surfaceShaders } = await loadPixi3DLibrary({ ...options, libraryUrl, baseUrl: base });
   const library = { effects };
   const wasmUrl = name => options.wasmBaseUrl
     ? new URL(name, options.wasmBaseUrl).href

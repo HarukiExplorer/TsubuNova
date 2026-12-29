@@ -397,7 +397,7 @@ Pass all original game IDs once, in any order, and use the same engine and pipel
 | `tsubunova_export_ue` | Packs 1–64 unique `ids` into one Unreal Engine C++ plugin ZIP, in Effect Index order. |
 | `tsubunova_export_godot` | Exports 1–64 unique `ids` in order as a [Godot 4.8 .NET project](../godot/INSTALL.txt) with C# code, reusable scene, spatial shader and orbit preview. |
 | `tsubunova_export_unity` | Packs 1–64 unique `ids` into one Unity 6 ZIP in the same order. Choose `pipeline` from `builtin` (default), `urp` or `hdrp`. Import it in a project with the matching pipeline. |
-| `tsubunova_export_pixi3d` | Packs 1–64 unique `ids` in order into a complete [PixiJS 3D runtime ZIP](../pixi3d/INSTALL.txt) (`pixi.js` 8.24+, `@pixi/3d` 0.2.x) with native 3D meshes, volumetric smoke, precompiled surface shaders, an offscreen comparison runtime and a runnable demo. Pass only `ids`. |
+| `tsubunova_export_pixi3d` | Packs 1–64 unique `ids` in order into a complete data-only [PixiJS 3D ZIP](../pixi3d/INSTALL.txt) (4 files: `TsubuNovaLibrary.json` with project data and precompiled GLSL/WGSL shaders, manifest, `README.txt` and `LICENSE.txt`). Runtime code and WASM are deployed once separately via `scripts/pixi3d-runtime.mjs`. Pass only `ids`. |
 
 Preset IDs are `solar-vortex`, `frost-nova`, `sakura-drift`, `void-gate`, `ember-fall` and `spirit-bloom`. Tool arguments use IDs, never input file paths. For a single preview, sizes 256, 384, 512 and 768 are square. Sizes 720 and 1080 select 16:9 output. Local CPU rendering can differ slightly from the WebGL preview.
 

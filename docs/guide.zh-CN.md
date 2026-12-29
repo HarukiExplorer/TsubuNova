@@ -229,17 +229,18 @@
 
 ## 在 PixiJS 3D 中使用
 
-编辑器预览画布保持不变，你可以把特效导出到自己的 PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）三维场景中。在编辑器中点击 **导出 → PixiJS 3D** 即可下载 ZIP（始终导出完整包，不使用面板中的增量或游戏音频设置）。或在源码目录运行 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`，或向 `POST /api/export` 传入 `"engine":"pixi3d"`，也可以在 MCP 中调用 `tsubunova_export_pixi3d`（先用 `tsubunova_plan_export` 并指定 `engine: "pixi3d"` 估算）。完整接入步骤见 ZIP 内随附的 `README.txt`（[详细说明](../pixi3d/INSTALL.txt)）。
+把特效导出到你自己的 PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）场景，编辑器预览画布保持不变。**代码与数据分离**：每次数据导出都是一个只含**4 个文件**（`TsubuNovaLibrary.json`、`TsubuNova.manifest.json`、`README.txt`、`LICENSE.txt`）的完整 ZIP。JSON 中包含特效工程数据和预编译好的 GLSL/WGSL 曲面着色器，不包含任何运行时脚本或 WASM，不会随每次导出重复传输。
 
-ZIP 包含两个运行时。默认的 `TsubuNovaPixi3DNative.mjs` 把碎石和自定义着色器粒子作为真实三维网格挂到每个实例的 `anchor`（`Container3D`）下，与你的场景逐像素深度遮挡；体积烟则在绑定 3D 体素纹理的盒体网格中做光线步进。自定义 GLSL 曲面着色器会在导出时预生成 GLSL 和 WGSL，因此 WebGPU 和 WebGL2 后端都能运行。包内也附带 `TsubuNovaPixi3D.mjs`（把参考 WebGL2 画面贴到一张三维面片上），便于对照效果。
+在编辑器点击 **导出 → PixiJS 3D**（自动忽略增量和游戏音频设置），或运行 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`、调用 `POST /api/export`（`"engine":"pixi3d"`）或使用 MCP `tsubunova_export_pixi3d`。完整步骤见包内 `README.txt`（[详细说明](../pixi3d/INSTALL.txt)）。
 
-直接体验时，解压 ZIP 并用 HTTP 提供该目录（`python3 -m http.server 8080`），打开 `http://localhost:8080`。自带 `index.html` 默认使用 WebGPU 和原生运行时，加 `?gpu=webgl` 可切到 WebGL2。示例通过 import map 从 jsDelivr 加载 `pixi.js` 和 `@pixi/3d`，离线使用时请把 import map 改为本地地址。
+PixiJS 3D 运行时在你的应用里**只部署一次**。在源码目录运行 `node scripts/pixi3d-runtime.mjs` 可生成 `output/TsubuNova-Pixi3D-Runtime.zip`（内含原生和面片运行时、WASM 内核、演示页 `index.html` 及内置示例特效）。解压并用 HTTP 提供服务后，打开 `/index.html?library=/path/to/TsubuNovaLibrary.json` 即可播放导出的数据包（默认 WebGPU，加 `?gpu=webgl` 用 WebGL2）。
 
-在 npm 项目中，安装 `pixi.js@^8.24.0` 与 `@pixi/3d@^0.2.1`，将导出的 `.mjs` 文件和 `runtime/` 目录复制进源码目录，并把 `runtime/web/tsubunova.wasm`、`tsubunova-hd.wasm` 放到静态目录。创建你自己的 `Application` 和 `View3D` 后，调用 `loadTsubuNovaPixi3DNative(app, view, { library: { effects, surfaceShaders }, wasmBaseUrl: '/pixi-fx/web/' })` 和 `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })`。原生模式输出线性 HDR 颜色，可给 `view.passes` 添加 `@pixi/3d` 的 `BloomEffect` 获得火焰辉光。默认比例为 1 厘米对应 0.01 米（可用 `unitScale` 调整）。
+在 npm 项目（`pixi.js@^8.24.0`、`@pixi/3d@^0.2.1`）中，把运行时文件与 `runtime/` 放在一处，在你自己的 `Application` 和 `View3D` 中调用 `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: '/effects/TsubuNovaLibrary.json', wasmBaseUrl: '/pixi-fx/web/' })`，再 `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })`；也可在构建时 import 该 JSON 并传入 `{ library: lib }`。原生模式用三维网格写深度、三维粒子做深度测试并在盒体内步进体积烟，输出线性 HDR 颜色，可加 `BloomEffect` 获得辉光。
 
-限制：仅支持完整 ZIP 导出，不支持 `previous`、`changesOnly` 和 `allLevels`；不附带游戏 WAV 音频，请用 `onCue` 回调播放自己的声音。加色辉光与泛光亮度会随场景色调映射和 `BloomEffect` 参数与编辑器略有差异。体积烟只在盒体表面对场景几何做深度测试，不对烟内部每一步截断。`@pixi/3d` 目前处于开放测试阶段，建议锁定版本。编辑器自身的预览画布不受影响。
+限制：仅支持完整数据 ZIP（拒绝 `previous`、`changesOnly`、`allLevels`）；不附游戏 WAV 音频，请用 `onCue` 回调播放声音；体积烟在盒体表面对场景几何做深度测试。`@pixi/3d` 处于开放测试阶段，请锁定版本。
 
 <a id="share"></a>
+
 
 ## 保存、分享和使用 AI
 

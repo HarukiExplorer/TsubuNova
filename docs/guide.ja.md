@@ -229,17 +229,18 @@ Unity・Godot向けに再書き出しすると、花びらや光の軌跡が滑�
 
 ## PixiJS 3D で使う
 
-エディターのプレビューはそのままに、自分の PixiJS 3D（`pixi.js` 8.24 以降、`@pixi/3d` 0.2.x）シーンへ書き出せます。エディターで **書き出し → PixiJS 3D** を選ぶとZIPを保存できます（パッチやゲーム音声の設定は使わず、常に完全なZIPになります）。ソースフォルダでは `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json` を実行するか、`POST /api/export` に `"engine":"pixi3d"` を渡します。MCPでは `tsubunova_export_pixi3d` を呼び出します（事前確認は `tsubunova_plan_export` に `engine: "pixi3d"` を指定）。セットアップ手順はZIP内の `README.txt` にも同梱されています（[英語の詳細](../pixi3d/INSTALL.txt)）。
+自分の PixiJS 3D（`pixi.js` 8.24 以降、`@pixi/3d` 0.2.x）シーンへエディターのプレビューを変えずに書き出せます。**コードとデータは分離**されています。データ書き出しは常に**4つのファイル**（`TsubuNovaLibrary.json`、`TsubuNova.manifest.json`、`README.txt`、`LICENSE.txt`）だけの完全なZIPです。JSONにはエフェクトのプロジェクトとGLSL・WGSLへ事前変換したサーフェスシェーダーが入り、ランタイムコードやWASMは含まれません。
 
-ZIPには2つのランタイムが入っています。デフォルトの `TsubuNovaPixi3DNative.mjs` は、破片やカスタムシェーダーの粒子をインスタンスの `anchor`（`Container3D`）配下の実際の3Dメッシュとして描き、シーンとのピクセル単位の深度テストを行います。煙は3Dテクスチャを持つボックスメッシュ内でレイマーチングされます。カスタムGLSLシェーダーは書き出し時にGLSLとWGSLへ事前変換されるため、WebGPUとWebGL2の両方で動作します。比較用に参照WebGL2描画を1枚の面片に写す `TsubuNovaPixi3D.mjs` も含まれます。
+エディターでは **書き出し → PixiJS 3D**（パッチやゲーム音声の設定は使わず完全なZIPを書き出し）、または `node scripts/export.mjs --engine pixi3d`、`POST /api/export`（`"engine":"pixi3d"`）、MCPの `tsubunova_export_pixi3d` から書き出せます。詳しい手順はZIP内の `README.txt`（[詳細](../pixi3d/INSTALL.txt)）にあります。
 
-そのまま試すには、ZIPを展開してフォルダをHTTPで配信し（`python3 -m http.server 8080`）、`http://localhost:8080` を開いてください。同梱の `index.html` は初期状態でWebGPUとネイティブランタイムを使い、`?gpu=webgl` でWebGL2になります。`pixi.js` と `@pixi/3d` はimport map経由でjsDelivrから読み込むため、オフラインで使う場合はimport mapを書き換えてください。
+PixiJS 3Dランタイムはアプリに**一度だけ**配置します。ソースフォルダで `node scripts/pixi3d-runtime.mjs` を実行すると `output/TsubuNova-Pixi3D-Runtime.zip`（ネイティブ／オフスクリーン両ランタイム、WASM、デモ用 `index.html` とサンプルエフェクト入り）が作られます。展開してHTTPで配信し、`/index.html?library=/path/to/TsubuNovaLibrary.json` を開くと書き出したデータZIPを再生できます（初期はWebGPU、`?gpu=webgl` でWebGL2）。
 
-npmプロジェクトでは `pixi.js@^8.24.0` と `@pixi/3d@^0.2.1` をインストールし、書き出した `.mjs` ファイルと `runtime/` フォルダをソースツリーにコピーします。`runtime/web/tsubunova.wasm` と `tsubunova-hd.wasm` は静的配信フォルダへ置いてください。自分の `Application` と `View3D` を作成し、`loadTsubuNovaPixi3DNative(app, view, { library: { effects, surfaceShaders }, wasmBaseUrl: '/pixi-fx/web/' })` と `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })` で再生します。ネイティブ版はリニアHDR色を出力するため、炎の光量には `@pixi/3d` の `BloomEffect` を追加します。既定のスケールは1cmあたり0.01m（`unitScale` で変更可能）です。
+npmプロジェクト（`pixi.js@^8.24.0`、`@pixi/3d@^0.2.1`）ではランタイムのファイルと `runtime/` をまとめて置き、自分の `Application` と `View3D` に対して `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: '/effects/TsubuNovaLibrary.json', wasmBaseUrl: '/pixi-fx/web/' })` と `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })` を呼びます。ビルド時にJSONをimportして `{ library: lib }` を渡すこともできます。ネイティブ版は線形HDR色を出力するため、炎の光量には `BloomEffect` を追加してください。
 
-制限：書き出しは常に完全なZIPで、`previous`、`changesOnly`、`allLevels` は使用できません。ゲーム用WAV音源は同梱しないため、`onCue` コールバックでアプリ側の音を再生してください。加算発光とブルームの明るさは、シーンのトーンマッピングと `BloomEffect` の設定によりエディターとわずかに異なります。煙の体積深度はボックス表面での深度テストのみで、内部の各ステップでは行いません。`@pixi/3d` はオープンベータのためバージョンを固定してください。エディター本体のプレビュー表示は変わりません。
+制限：完全なデータZIPのみで `previous`、`changesOnly`、`allLevels` は使えません。ゲームWAV音源は同梱しないため `onCue` でアプリ側の音を再生してください。煙の体積はボックス表面での深度テストのみです。`@pixi/3d` はオープンベータのためバージョンを固定してください。
 
 <a id="share"></a>
+
 
 ## 作品を保存・共有する、AIを使う
 

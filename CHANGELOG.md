@@ -6,7 +6,7 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
-- Export effects to a PixiJS 3D (`@pixi/3d`) runtime ZIP from the editor's Export → PixiJS 3D card, `node scripts/export.mjs --engine pixi3d`, `/api/export` or MCP (`tsubunova_export_pixi3d`). The package adds native 3D debris and particle meshes, GPU volumetric smoke and precompiled GLSL/WGSL surface shaders to your own PixiJS 3D `View3D` scene, with an offscreen quad runtime for comparison.
+- Export effects to a PixiJS 3D (`@pixi/3d`) data-only ZIP (project JSON plus precompiled GLSL/WGSL shaders, without runtime code or WASM) from the editor's Export → PixiJS 3D card, `node scripts/export.mjs --engine pixi3d`, `/api/export` or MCP (`tsubunova_export_pixi3d`). Deploy the native 3D mesh, particle and volume runtime once with `node scripts/pixi3d-runtime.mjs` and load the JSON via `libraryUrl` or `library`.
 
 ## [v5.1.0](https://github.com/HarukiExplorer/tsubunova/releases/tag/v5.1.0) · 2026-12-26
 

@@ -69,7 +69,7 @@
 | Unreal Engine 5.8 | C++ 插件及材质安装程序 | [Unreal 指南](../unreal/INSTALL.txt) |
 | Unity 6 | 适用于 Built-in、URP 或 HDRP 的 C# 组件和着色器 | [Unity 指南](../unity/INSTALL.txt) |
 | Godot 4.8 .NET | 可复用的 3D 场景、空间着色器和环绕预览（.NET 10 SDK） | [Godot 指南](../godot/INSTALL.txt) |
-| PixiJS 3D | 面向 `@pixi/3d` 的三维网格、粒子和体积烟包（导出面板、CLI、API 或 MCP） | [导出指南](guide.zh-CN.md#pixi3d) |
+| PixiJS 3D | 仅含数据的 JSON 库（4 个文件，预编译 GLSL/WGSL 着色器）；运行时单独部署一次 | [导出指南](guide.zh-CN.md#pixi3d) |
 | 序列图集 | 固定视角的透明 PNG 图集和 JSON 帧时间信息 | [制作指南](guide.zh-CN.md#export) |
 
 ## 可以直接编辑的示例

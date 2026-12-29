@@ -229,18 +229,18 @@ Unity와 Godot용으로 다시 내보내면 꽃잎과 빛의 궤적이 더 매�
 
 ## PixiJS 3D에서 사용하기
 
-에디터 미리보기 캔버스는 그대로 두고 내 PixiJS 3D(`pixi.js` 8.24 이상, `@pixi/3d` 0.2.x) 장면으로 볼륨 런타임을 내보내할 수 있습니다. 에디터에서 **내보내기 → PixiJS 3D**를 클릭하면 ZIP을 바로 저장합니다(패치·게임 오디오 설정 없이 항상 완전한 ZIP). 소스 디렉터리에서 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`을 실행하거나 `POST /api/export`에 `"engine":"pixi3d"`를 전달하세요. MCP에서는 `tsubunova_export_pixi3d`를 호출하며(`tsubunova_plan_export`에 `engine: "pixi3d"`를 지정해 먼저 예상할 수 있습니다), 자세한 설정은 ZIP의 `README.txt`([상세 문서](../pixi3d/INSTALL.txt))에 들어 있습니다.
+편집기 미리보기 캔버스를 바꾸지 않고 내 PixiJS 3D(`pixi.js` 8.24 이상, `@pixi/3d` 0.2.x) 장면으로 효과를 내보내할 수 있습니다. **코드와 데이터는 분리**되어 있으며 데이터 ZIP은 항상 **4개 파일**(`TsubuNovaLibrary.json`, `TsubuNova.manifest.json`, `README.txt`, `LICENSE.txt`)만 담은 완전한 ZIP입니다. JSON에는 프로젝트 데이터와 미리 컴파일된 GLSL/WGSL 셰이더가 들어 있고 runtime 코드나 WASM은 들어 있지 않습니다.
 
-ZIP에는 두 런타임이 들어 있습니다. 기본값인 `TsubuNovaPixi3DNative.mjs`는 파편과 커스텀 셰이더 파티클을 인스턴스의 `anchor`(`Container3D`) 아래 실제 3D 메시로 배치해 장면과 픽셀 단위 깊이 테스트를 수행하고, 체적 연기는 3D 텍스처를 입힌 박스 메시에서 레이마칭합니다. 커스텀 GLSL 셰이더는 내보 시 GLSL과 WGSL로 미리 생성되므로 WebGPU와 WebGL2 모두 동작합니다. 참고용으로 WebGL2 화면을 하나의 사각 메시에 입히는 `TsubuNovaPixi3D.mjs`도 함께 제공합니다.
+편집기에서 **내보내기 → PixiJS 3D**를 클릭하거나 `node scripts/export.mjs --engine pixi3d`, `POST /api/export`(`"engine":"pixi3d"`), MCP `tsubunova_export_pixi3d`로 데이터를 낸 뒤 ZIP 안의 `README.txt`([상세](../pixi3d/INSTALL.txt))를 참고하세요.
 
-바로 실행하려면 ZIP을 풀고 디렉터리를 HTTP로 서빙한 뒤(`python3 -m http.server 8080`) `http://localhost:8080`을 여세요. 포함된 `index.html`은 기본적으로 WebGPU와 네이티브 런타임을 사용하며 `?gpu=webgl`을 붙이면 WebGL2로 실행됩니다. `pixi.js`와 `@pixi/3d`는 import map으로 jsDelivr에서 불러오므로 오프라인에서는 import map을 로컬 경로로 바꾸세요.
+PixiJS 3D runtime은 앱에 **한 번만** 배치하세요. 소스 디렉터리에서 `node scripts/pixi3d-runtime.mjs`를 실행하면 `output/TsubuNova-Pixi3D-Runtime.zip`(네이티브·오프스크린 runtime, WASM, 데모 `index.html`과 샘플 효과 포함)이 만들어집니다. HTTP로 서빙한 뒤 `/index.html?library=/path/to/TsubuNovaLibrary.json`을 열거나 `?gpu=webgl`을 붙여 실행할 수 있습니다.
 
-npm 프로젝트에서는 `pixi.js@^8.24.0`과 `@pixi/3d@^0.2.1`을 설치하고 내보내된 `.mjs` 파일과 `runtime/` 디렉터리를 소스 트리에 복사하세요. `runtime/web/tsubunova.wasm`과 `tsubunova-hd.wasm`은 정적 디렉터리에 두면 됩니다. 직접 `Application`과 `View3D`를 만든 뒤 `loadTsubuNovaPixi3DNative(app, view, { library: { effects, surfaceShaders }, wasmBaseUrl: '/pixi-fx/web/' })`와 `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })`를 호출하세요. 네이티브 모드는 선형 HDR 색을 출력하므로 불꽃 광량은 `@pixi/3d`의 `BloomEffect`를 추가하세요. 기본 배율은 1cm당 0.01m(`unitScale`로 변경 가능)입니다.
+npm 프로젝트(`pixi.js@^8.24.0`, `@pixi/3d@^0.2.1`)에서는 runtime 파일과 `runtime/` 디렉터리를 한곳에 두고 `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: "/effects/TsubuNovaLibrary.json", wasmBaseUrl: "/pixi-fx/web/" })`를 호출한 뒤 `fx.spawn`으로 배치하세요. 네이티브 모드는 선형 HDR 색을 출력하므로 `BloomEffect`를 함께 쓰면 좋습니다.
 
-제한 사항: 항상 완전한 ZIP으로만 내보내되므로 `previous`, `changesOnly`, `allLevels`는 지원하지 않습니다. 게임 WAV 오디오는 포함하지 않으니 `onCue` 콜백으로 앱의 사운드를 재생하세요. 가산 발광과 블룸 밝기는 장면의 톤 매핑 및 `BloomEffect` 설정에 따라 편집기와 약간 다를 수 있습니다. 체적 연기는 박스 표면에서만 장면 기하와 깊이 테스트를 하며 안쪽 각 단계에서는 자르지 않습니다. `@pixi/3d`는 오픈 베타이므로 버전을 고정하세요. 편집기 자체의 미리보기 캔버스는 그대로 유지됩니다.
-
+제한: 완전한 데이터 ZIP만 지원하므로 `previous`, `changesOnly`, `allLevels`는 거부되며 게임 WAV 오디오는 포함되지 않습니다(`onCue`로 앱 사운드 재생). `@pixi/3d`는 오픈 베타이므로 버전을 고정하세요.
 
 <a id="share"></a>
+
 
 ## 저장, 공유 및 AI 활용하기
 

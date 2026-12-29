@@ -134,6 +134,7 @@ pixi3d/TsubuNovaPixi3D.mjs
 pixi3d/TsubuNovaPixi3DMaterial.mjs
 pixi3d/TsubuNovaPixi3DNative.mjs
 pixi3d/index.html
+pixi3d/library.mjs
 pixi3d/offscreen.mjs
 scripts/GodotProbe.cs
 scripts/UnrealProbe.cpp
@@ -165,6 +166,7 @@ scripts/verify-live.mjs
 scripts/verify-parts.mjs
 scripts/verify-shaders.mjs
 scripts/verify-unreal.mjs
+scripts/pixi3d-runtime.mjs
 scripts/verify.mjs
 server.mjs
 test/action.test.mjs

@@ -2,10 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {once} from 'node:events';
+import http from 'node:http';
 import {posix} from 'node:path';
 import {inflateRawSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {exportPackage,planExport} from '../lib/export.mjs';
+import {pixi3dRuntimeFiles} from '../scripts/pixi3d-runtime.mjs';
+import {loadPixi3DLibrary,normalizePixi3DLibrary} from '../pixi3d/library.mjs';
 import {workspace} from '../lib/workspace.mjs';
 import {presets} from '../web/presets.mjs';
 import {server} from '../server.mjs';
@@ -14,8 +17,7 @@ import {connect,temp} from './mcp-client.mjs';
 function withCustomShader(src,name) {
   const project=structuredClone(presets[0]);
   project.name=name;
-  const base=project.layers[0];
-  const shaderLayer={...base,name:'Custom surface',motion:'shader',count:1,trail:0,shader:src};
+  const shaderLayer={...project.layers[0],name:'Custom surface',motion:'shader',count:1,trail:0,shader:src};
   project.layers=[shaderLayer,...project.layers.filter(l=>l.motion!=='shader')];
   return project;
 }
@@ -43,64 +45,85 @@ function readZip(bytes) {
   return out;
 }
 
-test('Pixi3D plan and export package are self-contained for native and offscreen runtimes',async()=>{
+const dataNames=files=>[...files.keys()].sort();
+
+test('Pixi3D data export contains only JSON library, manifest, README and license',()=>{
   const clips=[presets[0],withCustomShader('float f=exp(-6*r); return vec4(f, x, t, 0.5);','Custom A')];
   const plan=planExport(clips,'pixi3d');
   assert.equal(plan.engine,'pixi3d');
   assert.match(plan.compatibility.target,/PixiJS 3D/);
-  assert.equal(plan.compatibility.checks.length,1);
-  assert.equal(plan.gameAudio,undefined);
 
   const {files,manifest,summary}=exportPackage(clips,'pixi3d');
+  assert.deepEqual(dataNames(files),[
+    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json'
+  ]);
   assert.equal(manifest.engine,'pixi3d');
   assert.equal(manifest.effects.length,2);
   assert.equal(summary.changesOnly,false);
-  for(const file of [
-    'TsubuNovaPixi3DNative.mjs','TsubuNovaNativeMaterials.mjs',
-    'TsubuNovaPixi3D.mjs','TsubuNovaPixi3DMaterial.mjs',
-    'TsubuNovaLibrary.mjs','index.html','README.txt','LICENSE.txt',
-    'runtime/lib/pixi3d-shader.mjs','runtime/web/renderer.mjs','runtime/web/volume.mjs',
-    'runtime/web/light-filter.mjs','runtime/web/tsubunova.wasm','runtime/web/tsubunova-hd.wasm',
-    'Projects/0.tsubunova.json','Projects/1.tsubunova.json'
-  ]) assert.ok(files.has(file),'Missing exported file '+file);
+  for(const [name,bytes] of files)
+    if(name!=='TsubuNova.manifest.json')
+      assert.equal(manifest.files[name],createHash('sha256').update(bytes).digest('hex'));
 
-  for(const wasm of ['runtime/web/tsubunova.wasm','runtime/web/tsubunova-hd.wasm'])
-    assert.ok(WebAssembly.validate(files.get(wasm)),wasm+' must be a valid Wasm module');
-
-  for(const [name,bytes] of files) {
-    if(!name.endsWith('.mjs')) continue;
-    const src=bytes.toString();
-    for(const m of src.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) {
-      const target=posix.normalize(posix.join(posix.dirname(name),m[1]));
-      assert.ok(files.has(target),name+' imports missing '+target);
-    }
-    if(manifest.files[name]!==undefined)
-      assert.equal(manifest.files[name],createHash('sha256').update(bytes).digest('hex'),'Manifest hash for '+name);
-  }
-
-  const lib=await import('data:text/javascript;base64,'+files.get('TsubuNovaLibrary.mjs').toString('base64'));
+  const lib=JSON.parse(files.get('TsubuNovaLibrary.json').toString());
+  assert.equal(lib.format,'tsubunova.pixi3d/1');
   assert.equal(lib.effects.length,2);
-  assert.equal(lib.surfaceShaders.length,lib.effects.length);
+  assert.equal(lib.surfaceShaders.length,2);
   for(const entry of lib.effects) {
-    assert.ok(manifest.effects.some(row=>row.effectId===entry.effectId),'Library effectId in manifest');
+    assert.ok(entry.project.layers.length>0);
     assert.ok(entry.surface<lib.surfaceShaders.length);
   }
   for(const surface of lib.surfaceShaders) {
     assert.match(surface.glsl,/fxSurface/);
     assert.match(surface.wgsl,/fn tnParticleColor/);
-    assert.doesNotMatch(surface.wgsl,/\bvec[234]\(/,'GLSL vec constructors must be translated to WGSL');
+    assert.doesNotMatch(surface.wgsl,/\bvec[234]\(/);
   }
 });
 
-test('Pixi3D deduplicates shared surface shaders without aliasing distinct ones',async()=>{
+test('Pixi3D data export deduplicates shared surface shaders without aliasing distinct ones',()=>{
   const a=withCustomShader('float f=exp(-6*r); return vec4(f, x, t, 0.5);','Same');
   const b=structuredClone(a);b.name='Same again';
   const c=withCustomShader('float d=x*r+2.; return vec4(d, y, r, 1.0);','Different');
   const {files}=exportPackage([a,b,c],'pixi3d');
-  const lib=await import('data:text/javascript;base64,'+files.get('TsubuNovaLibrary.mjs').toString('base64'));
-  assert.equal(lib.effects[0].surface,lib.effects[1].surface,'Identical shaders share a precompiled surface');
-  assert.notEqual(lib.effects[0].surface,lib.effects[2].surface,'Distinct shaders must not alias one surface');
+  const lib=JSON.parse(files.get('TsubuNovaLibrary.json').toString());
+  assert.equal(lib.effects[0].surface,lib.effects[1].surface);
+  assert.notEqual(lib.effects[0].surface,lib.effects[2].surface);
   assert.equal(lib.surfaceShaders.length,2);
+});
+
+test('Shared library loader resolves index 0 surface and loads JSON over HTTP',async t=>{
+  const libData=JSON.parse(exportPackage([presets[0]],'pixi3d').files.get('TsubuNovaLibrary.json').toString());
+  // Index 0 must resolve to surfaceShaders[0], not fall through via falsiness.
+  const norm=normalizePixi3DLibrary({effects:[{...libData.effects[0],surface:0}],surfaceShaders:[{glsl:'A',wgsl:'B'}]});
+  assert.deepEqual(norm.effects[0].surface,{glsl:'A',wgsl:'B'});
+
+  const srv=http.createServer((req,res)=>{
+    if(req.url!=='/lib.json') {res.writeHead(404);res.end();return;}
+    res.writeHead(200,{'content-type':'application/json'});
+    res.end(JSON.stringify(libData));
+  });
+  srv.listen(0,'127.0.0.1');
+  await once(srv,'listening');
+  t.after(()=>srv.close());
+  const loaded=await loadPixi3DLibrary({libraryUrl:`http://127.0.0.1:${srv.address().port}/lib.json`});
+  assert.equal(loaded.effects.length,1);
+  assert.equal(loaded.effects[0].effectId,libData.effects[0].effectId);
+  assert.ok(loaded.effects[0].surface.wgsl);
+});
+
+test('Standalone runtime package is self-contained and separate from data exports',()=>{
+  const rt=pixi3dRuntimeFiles();
+  assert.ok(rt.has('TsubuNovaPixi3DNative.mjs')&&rt.has('library.mjs')&&rt.has('index.html'));
+  assert.ok(rt.has('TsubuNovaLibrary.json'),'Runtime carries a bundled sample JSON');
+  assert.ok(!rt.has('Projects/0.tsubunova.json'));
+  for(const wasm of ['runtime/web/tsubunova.wasm','runtime/web/tsubunova-hd.wasm'])
+    assert.ok(WebAssembly.validate(rt.get(wasm)));
+  for(const [name,body] of rt) {
+    if(!name.endsWith('.mjs')) continue;
+    for(const m of body.toString().matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) {
+      const targetPath=posix.normalize(posix.join(posix.dirname(name),m[1]));
+      assert.ok(rt.has(targetPath),name+' imports missing '+targetPath);
+    }
+  }
 });
 
 test('Pixi3D export and inspection reject patch, quality-level and audio options',()=>{
@@ -111,21 +134,21 @@ test('Pixi3D export and inspection reject patch, quality-level and audio options
   assert.throws(()=>store.inspectExport(['solar-vortex'],'pixi3d',{gameAudio:{mode:'stereo'}}),/Pixi3D/);
 });
 
-test('HTTP /api/export accepts pixi3d and returns a complete archive',async t=>{
+test('HTTP /api/export returns a 4-file Pixi3D data archive',async t=>{
   const app=server({},{}).listen(0,'127.0.0.1');
   await once(app,'listening');t.after(()=>app.close());
   const origin='http://127.0.0.1:'+app.address().port;
   const response=await fetch(origin+'/api/export',{method:'POST',headers:{origin,'content-type':'application/json'},
     body:JSON.stringify({project:presets[0],engine:'pixi3d'})});
   assert.equal(response.status,200);
-  const zipBytes=Buffer.from(await response.arrayBuffer());
-  assert.equal(zipBytes.readUInt32LE(0),0x04034b50);
-  const unzipped=readZip(zipBytes);
-  assert.ok(unzipped.get('TsubuNovaPixi3DNative.mjs')?.length>1000);
+  const unzipped=readZip(Buffer.from(await response.arrayBuffer()));
+  assert.deepEqual(dataNames(unzipped),[
+    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json'
+  ]);
   assert.deepEqual(unzipped.get('TsubuNova.manifest.json'),exportPackage([presets[0]],'pixi3d').files.get('TsubuNova.manifest.json'));
 });
 
-test('MCP export_pixi3d and plan_export write and inspect compressed Pixi3D packages',async t=>{
+test('MCP export_pixi3d and plan_export write data-only packages',async t=>{
   const dir=temp();
   const {call}=await connect(t,dir);
   const planned=await call('plan_export',{engine:'pixi3d',ids:['solar-vortex']});
@@ -134,8 +157,7 @@ test('MCP export_pixi3d and plan_export write and inspect compressed Pixi3D pack
   assert.match(result.path,/TsubuNova-Pixi3D-[a-f0-9]{20}\.zip$/);
   assert.equal(result.effects.length,1);
   const zip=readZip(readFileSync(result.path));
-  assert.match(zip.get('TsubuNovaLibrary.mjs').toString(),/tsubunova\.pixi3d\/1/);
-  assert.ok(WebAssembly.validate(zip.get('runtime/web/tsubunova.wasm')));
-  // Raw projects from workspace are also included for playback without library bundling.
-  assert.ok(zip.get('Projects/0.tsubunova.json').length>100);
+  assert.deepEqual(dataNames(zip),[
+    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json'
+  ]);
 });

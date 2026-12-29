@@ -111,8 +111,9 @@
     });
     app.ticker.add(ticker => orbit.update(ticker));
 
-    const nativeRt = await loadTsubuNovaPixi3DNative(app, view);
-    const offscreenRt = await loadTsubuNovaPixi3D(app, view);
+    const libraryUrl = params.get('library') ? new URL(params.get('library'), location.href).href : undefined;
+    const nativeRt = await loadTsubuNovaPixi3DNative(app, view, libraryUrl ? { libraryUrl } : {});
+    const offscreenRt = await loadTsubuNovaPixi3D(app, view, libraryUrl ? { libraryUrl } : {});
     const modeSel = document.getElementById('mode');
     modeSel.value = params.get('mode') === 'offscreen' ? 'offscreen' : 'native';
     const select = document.getElementById('effect');

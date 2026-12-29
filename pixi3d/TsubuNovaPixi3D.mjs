@@ -8,6 +8,7 @@ import { Container3D, Mesh3D, PlaneGeometry } from '@pixi/3d';
 import { createKernel } from './runtime/web/renderer.mjs';
 import { createOffscreenRenderer } from './runtime/web/offscreen.mjs';
 import { TsubuNovaPixi3DMaterial } from './TsubuNovaPixi3DMaterial.mjs';
+import { loadPixi3DLibrary } from './library.mjs';
 
 const v3 = (x = 0, y = 0, z = 0) => [x, y, z];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -375,13 +376,8 @@ export class TsubuNovaPixi3DRuntime {
 //   fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 }, loop: true });
 export async function loadTsubuNovaPixi3D(app, view, options = {}) {
   const base = options.baseUrl ?? import.meta.url;
-  const libraryUrl = options.libraryUrl ?? new URL('./TsubuNovaLibrary.mjs', base).href;
-  const libraryModule = options.library
-    ? { effects: options.library }
-    : await import(/* @vite-ignore */ libraryUrl);
-  const effects = (libraryModule.effects ?? libraryModule.default ?? []).map((row, i) => ({
-    ...row, id: row.id ?? `fx-${i}`, project: row.project ?? row
-  }));
+  const libraryUrl = options.libraryUrl ?? new URL('./TsubuNovaLibrary.json', base).href;
+  const { effects } = await loadPixi3DLibrary({ ...options, libraryUrl, baseUrl: base });
   const library = { effects };
   const wasmUrl = name => options.wasmBaseUrl
     ? new URL(name, options.wasmBaseUrl).href
