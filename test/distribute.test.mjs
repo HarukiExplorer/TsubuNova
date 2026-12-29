@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -104,6 +105,8 @@ test('A missing or different Windows runtime cannot be packaged',()=>{
 test('The compressed editor boots and exports outside a checkout with no package install',async t=>{
   const data=editorFiles(release);
   assert.ok(data.has('mcp/THIRD-PARTY.txt')&&data.has('mcp/sdk.mjs')&&data.has('LICENSE'));
+  for(const name of release.files.keys())
+    if(name.startsWith('pixi3d/')) assert.ok(data.has(name),`Release archive missing ${name}`);
   for(const name of data.keys()) assert.doesNotMatch(name,/(^|\/)(\.|docs\/|test\/|output\/|node_modules\/|package(-lock)?\.json)|\.dpapi$/);
   const dir=mkdtempSync(join(tmpdir(),'tsubunova-release-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
@@ -151,8 +154,18 @@ test('The compressed editor boots and exports outside a checkout with no package
       body:JSON.stringify({engine:'godot',project})});
     assert.equal(response.status,200);
     assert.ok(Buffer.from(await response.arrayBuffer()).includes('project.godot'));
+    const pixiResponse=await fetch(origin+'/api/export',{method:'POST',headers:{origin,'content-type':'application/json'},
+      body:JSON.stringify({engine:'pixi3d',project})});
+    assert.equal(pixiResponse.status,200);
+    const pixiArchive=Buffer.from(await pixiResponse.arrayBuffer());
+    for(const entry of ['index.html','TsubuNovaLibrary.json','runtime/TsubuNovaPixi3DNative.mjs','runtime/TsubuNovaPixi3D.mjs','runtime/web/tsubunova.wasm'])
+      assert.ok(pixiArchive.includes(entry),`Pixi3D HTTP export missing ${entry}`);
   } finally {
     app.closeAllConnections();
     app.close();
   }
+  execFileSync(process.execPath,['scripts/export.mjs','--engine','pixi3d','examples/MoonGarden.tsubunova.json'],{cwd:dir,stdio:'pipe'});
+  const cliArchive=readFileSync(join(dir,'output','TsubuNova-Pixi3D.zip'));
+  for(const entry of ['index.html','TsubuNovaLibrary.json','runtime/TsubuNovaPixi3DNative.mjs'])
+    assert.ok(cliArchive.includes(entry),`Pixi3D CLI export missing ${entry}`);
 });

@@ -67,21 +67,25 @@
 
     async function main() {
       const params = new URLSearchParams(location.search);
-      // Find the shared runtime (deployed once). Data JSON next to this page is
-      // passed via libraryUrl so runtime code and effect data stay separate.
-      // Runtime lives in ./runtime/ inside the package (override with ?runtime= if desired).
-      const runtimeParam = params.get('runtime');
-      const runtimeBase = runtimeParam
-        ? new URL(runtimeParam.endsWith('/') ? runtimeParam : runtimeParam + '/', location.href).href
-        : new URL('./runtime/', location.href).href;
+      // Runtime code always comes from the bundled ./runtime/ unless the host
+      // application sets globalThis.tsubunovaPixi3D before this module runs.
+      // URL parameters never choose which JavaScript modules are imported.
+      const hostConfig = globalThis.tsubunovaPixi3D ?? {};
+      const pageBase = document.baseURI || location.href;
+      const runtimeRoot = new URL(hostConfig.runtimeBaseUrl || './runtime/', pageBase).href;
+      const runtimeBase = runtimeRoot.endsWith('/') ? runtimeRoot : runtimeRoot + '/';
       const [nativeMod, quadMod] = await Promise.all([
         import(runtimeBase + 'TsubuNovaPixi3DNative.mjs'),
         import(runtimeBase + 'TsubuNovaPixi3D.mjs')
       ]);
-      const libraryUrl = params.get('library')
-        ? new URL(params.get('library'), location.href).href
-        : new URL('./TsubuNovaLibrary.json', location.href).href;
+      const libraryFromUrl = params.has('library');
+      const libraryUrl = libraryFromUrl
+        ? new URL(params.get('library'), pageBase).href
+        : new URL(hostConfig.libraryUrl || './TsubuNovaLibrary.json', pageBase).href;
       const wasmBaseUrl = new URL('web/', runtimeBase).href;
+      // A library chosen through ?library= is always fetched and validated as
+      // JSON. Only trusted host configuration may allow legacy .mjs libraries.
+      const allowModuleLibrary = !libraryFromUrl && hostConfig.allowModuleLibrary === true;
 
       const app = new Application();
       await app.init({ resizeTo: window, backgroundColor: 0x0e1015, preference: params.get('gpu') || 'webgpu' });
@@ -125,8 +129,8 @@
 
       let nativeRt = null, quadRt = null;
       const loadCurrent = async () => {
-        if (modeSel.value === 'native') return nativeRt ??= await nativeMod.loadTsubuNovaPixi3DNative(app, view, { libraryUrl, wasmBaseUrl });
-        return quadRt ??= await quadMod.loadTsubuNovaPixi3D(app, view, { libraryUrl, wasmBaseUrl });
+        if (modeSel.value === 'native') return nativeRt ??= await nativeMod.loadTsubuNovaPixi3DNative(app, view, { libraryUrl, wasmBaseUrl, allowModuleLibrary });
+        return quadRt ??= await quadMod.loadTsubuNovaPixi3D(app, view, { libraryUrl, wasmBaseUrl, allowModuleLibrary });
       };
 
       const items = (await loadCurrent()).list();

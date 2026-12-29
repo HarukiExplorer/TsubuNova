@@ -16,9 +16,10 @@ import { shaderPlan } from './runtime/web/shader.mjs';
 import { timeline } from './runtime/web/timing.mjs';
 import { portableField, volumetric } from './runtime/web/volume.mjs';
 import { filterLights } from './runtime/web/light-filter.mjs';
+import { maxQuads as kernelMaxQuads } from './runtime/web/project.mjs';
 import { buildNativeSurfaceShaders } from './runtime/lib/pixi3d-shader.mjs';
 import { TsubuNovaNativeParticleMaterial, TsubuNovaVolumeMaterial } from './TsubuNovaNativeMaterials.mjs';
-import { loadPixi3DLibrary } from './library.mjs';
+import { loadPixi3DLibrary, resolvePixi3DLoaderUrls } from './library.mjs';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -55,14 +56,22 @@ function quadIndices(maxQuads) {
 
 // Dynamic 3D quad mesh fed directly from WASM's 40-byte-quad vertex stream.
 // Each vertex is 10 floats: xyz (rewritten to anchor-local meters), uv, rgb, (intensity, kind).
-class NativeQuadBatch {
-  constructor(material, maxQuads) {
-    this.maxQuads = maxQuads;
+// Buffers start small (initialQuads) and double only when a frame needs more space.
+// maxQuads is a hard safety cap (defaults to the kernel's maximum quad capacity).
+export class NativeQuadBatch {
+  constructor(material, options = {}) {
+    if (typeof options === 'number') options = { maxQuads: options };
+    this.maxQuads = Math.max(1, options.maxQuads ?? kernelMaxQuads);
+    this.initialQuads = Math.max(1, Math.min(this.maxQuads, options.initialQuads ?? 4096));
+    this.onLimit = options.onLimit;
+    this.label = options.label;
     this.material = material;
     this.mesh = new Mesh3D({ material });
     this.mesh.castShadow = false;
     if ('receiveShadow' in this.mesh) this.mesh.receiveShadow = false;
-    this._build(maxQuads);
+    this.lastDropped = 0;
+    this._warnedLimit = false;
+    this._build(this.initialQuads);
   }
 
   _build(capacity) {
@@ -100,21 +109,33 @@ class NativeQuadBatch {
   }
 
   upload(out, startQuad, endQuad, unitScale) {
-    const count = Math.max(0, Math.min(this.capacity, endQuad - startQuad));
-    if (count <= 0) {
+    const sourceQuads = Math.floor(out.length / 40);
+    const begin = Math.max(0, Math.min(sourceQuads, Math.floor(startQuad) || 0));
+    const requested = Math.max(0, Math.min(Math.floor(endQuad), sourceQuads) - begin);
+    if (requested <= 0) {
       // Hide the mesh immediately; previously active slots are left behind but
       // invisible until the next upload collapses them before drawing again.
+      this.lastDropped = 0;
       this.mesh.visible = false;
       this._pendingClear = true;
-      return;
+      return 0;
     }
-    if (endQuad - startQuad > this.capacity) {
-      this._build(Math.min(this.maxQuads, Math.max(endQuad - startQuad, this.capacity * 2)));
+    if (requested > this.capacity) {
+      this._build(Math.min(this.maxQuads, Math.max(requested, this.capacity * 2)));
     }
-    if (count > this.capacity) return;
-    const src = out.subarray(startQuad * 40, (startQuad + count) * 40);
+    // Upload count is computed after any buffer resize, never from stale capacity.
+    const count = Math.max(0, Math.min(this.capacity, this.maxQuads, requested));
+    const dropped = requested - count;
+    this.lastDropped = dropped;
+    if (dropped > 0) {
+      if (!this._warnedLimit) {
+        this._warnedLimit = true;
+        console.warn(`TsubuNova ${this.label ?? 'particle'} batch hit maxQuads hard limit (${this.maxQuads}): ${dropped} of ${requested} quads omitted.`);
+      }
+      this.onLimit?.({ batch: this.label, requested, uploaded: count, maxQuads: this.maxQuads, dropped });
+    }
     const data = this.data;
-    data.set(src.subarray(0, count * 40));
+    data.set(out.subarray(begin * 40, (begin + count) * 40));
     const s = unitScale;
     for (let v = 0; v < count * 4; v++) {
       const i = v * 10;
@@ -140,6 +161,7 @@ class NativeQuadBatch {
     this._pendingClear = false;
     this.buffer.update();
     this.mesh.visible = true;
+    return count;
   }
 
   hide() { this.mesh.visible = false; }
@@ -166,7 +188,9 @@ class NativeEffectInstance {
     this.loop = options.loop ?? this.project.loop ?? false;
     this.playing = options.autoPlay ?? true;
     this.unitScale = options.unitScale ?? runtime.options.unitScale ?? 0.01;
-    this.maxQuads = options.maxQuads ?? runtime.options.maxQuads ?? 16384;
+    this.maxQuads = options.maxQuads ?? runtime.options.maxQuads ?? kernelMaxQuads;
+    this.initialQuads = options.initialQuads ?? runtime.options.initialQuads ?? 4096;
+    this.droppedQuads = 0;
     this.opacity = options.opacity ?? 1;
     this.soundUrl = options.sound ?? entry.sound ?? null;
 
@@ -185,9 +209,13 @@ class NativeEffectInstance {
     if (options.quaternion) this.anchor.quaternion = options.quaternion;
     this.anchor.label = `TsubuNova:${this.name}`;
 
-    this.solid = new NativeQuadBatch(this.solidMat, this.maxQuads);
-    this.under = new NativeQuadBatch(this.underMat, this.maxQuads);
-    this.over = new NativeQuadBatch(this.overMat, this.maxQuads);
+    const onQuadLimit = info => {
+      this.droppedQuads += info.dropped;
+      (options.onQuadLimit ?? runtime.options.onQuadLimit)?.({ ...info, instance: this });
+    };
+    this.solid = new NativeQuadBatch(this.solidMat, { initialQuads: this.initialQuads, maxQuads: this.maxQuads, onLimit: onQuadLimit, label: 'solid' });
+    this.under = new NativeQuadBatch(this.underMat, { initialQuads: this.initialQuads, maxQuads: this.maxQuads, onLimit: onQuadLimit, label: 'under' });
+    this.over = new NativeQuadBatch(this.overMat, { initialQuads: this.initialQuads, maxQuads: this.maxQuads, onLimit: onQuadLimit, label: 'over' });
     this.anchor.addChild(this.solid.mesh);
     this.anchor.addChild(this.under.mesh);
 
@@ -203,6 +231,9 @@ class NativeEffectInstance {
     this._cueListeners = new Set();
     this._audio = null;
     this._renderOrderBase = options.renderOrder ?? 0;
+    this._destroyed = false;
+    this._playbackVersion = 0;
+    this._zeroCuePending = this.time <= 0;
     if (this.playing && options.soundAutoplay !== false) this._startSound();
   }
 
@@ -212,15 +243,27 @@ class NativeEffectInstance {
   onCue(fn) { this._cueListeners.add(fn); return () => this._cueListeners.delete(fn); }
 
   play(reset = false) {
+    if (this._destroyed) return this;
+    this._playbackVersion++;
     if (reset || this.time >= this.duration) this.seek(0);
     this.playing = true;
     this._startSound();
     return this;
   }
-  pause() { this.playing = false; this._audio?.pause(); return this; }
-  stop() { this.playing = false; this._audio?.pause(); this.seek(0); return this; }
+  pause() {
+    if (!this._destroyed) {
+      this._playbackVersion++;
+      this.playing = false;
+      this._audio?.pause();
+    }
+    return this;
+  }
+  stop() { this.pause(); this.seek(0); return this; }
   seek(seconds) {
+    if (this._destroyed) return this;
+    this._playbackVersion++;
     this.time = Math.max(0, Math.min(this.duration, Number(seconds) || 0));
+    this._zeroCuePending = this.time <= 0;
     this.renderFrame();
     return this;
   }
@@ -242,33 +285,51 @@ class NativeEffectInstance {
   }
 
   _advance(dt) {
-    if (!this.playing) return;
+    if (!this.playing || this._destroyed) return;
     const prev = this.time;
-    let next = this.time + dt * this.speed;
+    let next = prev + dt * this.speed;
     const dur = this.duration;
     const looped = this.loop && next >= dur && dur > 0;
+    let completed = false;
     if (this.loop && dur > 0) next = ((next % dur) + dur) % dur;
     else if (next >= dur) {
       next = dur;
       this.playing = false;
-      for (const fn of this._listeners) fn(this);
+      completed = true;
     }
+    // Finalize time and the rendered frame before notifying any listener.
+    this.time = next;
+    this.renderFrame();
+    if (this._destroyed) return;
+
+    const version = this._playbackVersion;
+    const zeroCue = this._zeroCuePending;
+    this._zeroCuePending = false;
     for (const m of this.project.markers ?? []) {
-      const hit = looped ? (m.time > prev || m.time <= next) : (m.time > prev && m.time <= next);
-      if (hit) {
-        const info = { id: m.cue?.id ?? m.name, name: m.name, time: m.time, instance: this };
-        for (const fn of this._cueListeners) fn(info);
+      const hit = (zeroCue && m.time === 0) || (looped ? (m.time > prev || m.time <= next) : (m.time > prev && m.time <= next));
+      if (!hit) continue;
+      const info = { id: m.cue?.id ?? m.name, name: m.name, time: m.time, instance: this };
+      for (const fn of [...this._cueListeners]) {
+        if (this._destroyed || this._playbackVersion !== version) return;
+        fn(info);
       }
     }
-    this.time = next;
+    if (!completed) return;
+    for (const fn of [...this._listeners]) {
+      if (this._destroyed) return;
+      fn(this);
+    }
   }
 
   update(dt) {
+    if (this._destroyed) return;
+    if (!this.playing) { this.renderFrame(); return; }
     this._advance(dt);
-    this.renderFrame();
   }
 
-  renderFrame(externalField) { this.runtime._renderInstance(this, externalField); }
+  renderFrame(externalField) {
+    if (!this._destroyed) this.runtime._renderInstance(this, externalField);
+  }
 
   _ensureVolume(plumeTex, detailTex) {
     if (!this.volumeMat) {
@@ -284,7 +345,11 @@ class NativeEffectInstance {
   }
 
   destroy() {
-    this.pause();
+    if (this._destroyed) return;
+    this._destroyed = true;
+    this._playbackVersion++;
+    this.playing = false;
+    this._audio?.pause();
     this._listeners.clear();
     this._cueListeners.clear();
     this.solid.destroy();
@@ -394,7 +459,6 @@ export class TsubuNovaPixi3DNativeRuntime {
     const R0 = unit([ce[0], ce[1], ce[2]]);
     const F_fwd = unit([-(ce[8] || 0), -(ce[9] || 0), -(ce[10] || 1)]);
     const R_cam = unit(sub(R0, mul(F_fwd, dot(R0, F_fwd))));
-    const U_cam = unit(cross(R_cam, F_fwd));
 
     const aw = inst.anchor.getGlobalTransform(this._anchorWorld);
     const ae = aw.elements;
@@ -426,7 +490,8 @@ export class TsubuNovaPixi3DNativeRuntime {
     const cinematicMotions = ['horizon', 'fireball', 'infall', 'gather', 'ice', 'shader', 'rock', 'volume', 'debris', 'beam'];
     const cam = {
       right, up, eye, span, perspective: persp, focus: inst.project.focus,
-      aspect, height: h, distance: D,
+      // project.lod start/end are expressed in meters, D is in TN centimeters.
+      aspect, height: h, distance: D * inst.unitScale,
       layers,
       look: inst.project.look,
       detailScale: inst.project.layers.find(l => l.enabled && l.motion === 'volume')?.size * 0.7,
@@ -443,7 +508,8 @@ export class TsubuNovaPixi3DNativeRuntime {
     if (cam.cinematic && !cam.batches) filterLights(out, cam, h);
     const rockQuads = cam.rockQuads ?? 0;
     const underQuads = Math.max(rockQuads, cam.underQuads ?? rockQuads);
-    const totalQuads = Math.min(this.maxQuadLimit ?? 65536, out.length / 40);
+    const totalQuads = out.length / 40;
+    inst.droppedQuads = 0;
     inst.solid.upload(out, 0, Math.min(rockQuads, totalQuads), inst.unitScale);
     inst.under.upload(out, Math.min(rockQuads, totalQuads), Math.min(underQuads, totalQuads), inst.unitScale);
     inst.over.upload(out, Math.min(underQuads, totalQuads), totalQuads, inst.unitScale);
@@ -536,13 +602,12 @@ function runtimeSurface(runtime, entry, surfaceIndex) {
 }
 
 export async function loadTsubuNovaPixi3DNative(app, view, options = {}) {
-  const base = options.baseUrl ?? import.meta.url;
-  const libraryUrl = options.libraryUrl ?? new URL('./TsubuNovaLibrary.json', base).href;
-  const { effects, surfaceShaders } = await loadPixi3DLibrary({ ...options, libraryUrl, baseUrl: base });
+  const { baseUrl, libraryUrl, wasmBaseUrl } = resolvePixi3DLoaderUrls(options, import.meta.url);
+  const { effects, surfaceShaders } = await loadPixi3DLibrary({
+    ...options, libraryUrl, baseUrl, allowModuleLibrary: options.allowModuleLibrary === true
+  });
   const library = { effects };
-  const wasmUrl = name => options.wasmBaseUrl
-    ? new URL(name, options.wasmBaseUrl).href
-    : new URL(`./runtime/web/${name}`, import.meta.url).href;
+  const wasmUrl = name => new URL(name, wasmBaseUrl).href;
   const [stdBytes, hdBytes] = await Promise.all([
     fetch(wasmUrl('tsubunova.wasm')).then(r => {
       if (!r.ok) throw Error(`Failed to fetch TsubuNova WASM (${r.status})`);

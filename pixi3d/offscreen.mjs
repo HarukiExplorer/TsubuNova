@@ -210,7 +210,7 @@ export function createOffscreenRenderer(core) {
   const scene = gl.createTexture(), frame = gl.createFramebuffer();
   gl.bindTexture(gl.TEXTURE_2D, scene);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
@@ -299,6 +299,7 @@ export function createOffscreenRenderer(core) {
       cam.span = view.span;
       cam.perspective = view.perspective;
       cam.focus = view.focus;
+      cam.distance = view.distance;
       cam.aspect = w / h;
       const data = core.frame(project.seed, time, cam);
       cam.field = volumetric(cam) ? portableField(cam, core) : null;

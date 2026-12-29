@@ -233,9 +233,9 @@
 
 在编辑器点击 **导出 → PixiJS 3D**（自动忽略增量和游戏音频设置），或运行 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`、调用 `POST /api/export`（`"engine":"pixi3d"`）或使用 MCP `tsubunova_export_pixi3d`。完整步骤见包内 `README.txt`（[详细说明](../pixi3d/INSTALL.txt)）。
 
-将解压后的文件夹用任意静态 HTTP 服务器托管（VS Code Live Server、`python3 -m http.server` 或网站服务器），直接打开 `index.html` 即可，它会自动加载 `./runtime/` 和同目录的 `TsubuNovaLibrary.json`。可选参数：`?gpu=webgl` 使用 WebGL2（默认 WebGPU），`?mode=offscreen` 进入透明预乘面片对照模式，`?runtime=` 指定外部运行时。
+将解压后的文件夹用任意静态 HTTP 服务器托管（VS Code Live Server、`python3 -m http.server` 或网站服务器），直接打开 `index.html` 即可，它会自动加载 `./runtime/` 和同目录的 `TsubuNovaLibrary.json`。可选参数：`?gpu=webgl` 使用 WebGL2（默认 WebGPU），`?mode=offscreen` 进入透明预乘面片对照模式，`?library=` 指定另一个 JSON 库（仅按 JSON 获取并校验，URL 参数绝不会选择加载 JS 模块）。宿主页如需使用受信任的外部运行时，可在模块脚本运行前设置 `window.tsubunovaPixi3D = { runtimeBaseUrl }`。
 
-在 npm 项目（`pixi.js@^8.24.0`、`@pixi/3d@^0.2.1`）中，把运行时文件与 `runtime/` 放在一处，在你自己的 `Application` 和 `View3D` 中调用 `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: '/effects/TsubuNovaLibrary.json', wasmBaseUrl: '/pixi-fx/web/' })`，再 `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })`；也可在构建时 import 该 JSON 并传入 `{ library: lib }`。原生模式用三维网格写深度、三维粒子做深度测试并在盒体内步进体积烟，输出线性 HDR 颜色，可加 `BloomEffect` 获得辉光。
+在 npm 项目（`pixi.js@^8.24.0`、`@pixi/3d@^0.2.1`）中，把 `runtime/` 目录和 ZIP 根目录的 `TsubuNovaLibrary.json` 一起复制到静态资源目录（如 `public/effects/runtime/` 和 `public/effects/TsubuNovaLibrary.json`），在你自己的 `Application` 和 `View3D` 中调用 `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: '/effects/TsubuNovaLibrary.json', wasmBaseUrl: '/effects/runtime/web/' })`，再 `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })`；相对 URL 会基于页面绝对 base URI 解析；不传选项时会自动加载未改动运行时模块上一级的 `../TsubuNovaLibrary.json` 和同级 `./web/` 下的 WASM。原生模式的四边形缓冲按需扩容并复用，超出硬上限时会通过 `onQuadLimit` 和 `instance.droppedQuads` 报告。它以三维网格写深度、三维粒子做深度测试并在盒体内步进体积烟，输出线性 HDR 颜色，可加 `BloomEffect` 获得辉光。
 
 限制：仅支持完整数据 ZIP（拒绝 `previous`、`changesOnly`、`allLevels`）；不附游戏 WAV 音频，请用 `onCue` 回调播放声音；体积烟在盒体表面对场景几何做深度测试。`@pixi/3d` 处于开放测试阶段，请锁定版本。
 <a id="share"></a>

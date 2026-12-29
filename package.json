@@ -13,7 +13,7 @@
     "build:managed": "node scripts/build-managed.mjs",
     "build:mcp": "node scripts/build-mcp.mjs",
     "build": "node scripts/build.mjs",
-    "lint": "oxlint --config oxlint.json --max-warnings=0 lib web demo scripts test server.mjs mcp/server.mjs mcp/preview.mjs",
+    "lint": "oxlint --config oxlint.json --max-warnings=0 lib web demo scripts test pixi3d server.mjs mcp/server.mjs mcp/preview.mjs",
     "typecheck": "tsc --project jsconfig.json",
     "test": "node --test test/*.test.mjs",
     "test:coverage": "node scripts/coverage.mjs",
@@ -38,7 +38,7 @@
     "@modelcontextprotocol/client": "2.6.0",
     "@modelcontextprotocol/server": "2.6.0",
     "@types/node": "22.20.8",
-    "esbuild": "0.28.2",
+    "esbuild": "^0.28.2",
     "oxlint": "1.98.0",
     "typescript": "7.1.2"
   },

@@ -115,7 +115,7 @@ export function editorFiles({files,version},windowsRuntime) {
   const win=!!windowsRuntime;
   const data=new Map([['START.txt',start(version,win)]]);
   for(const [name,body] of files) {
-    if(/^(?:web|lib|examples|unreal|unity|godot)\//.test(name)||
+    if(/^(?:web|lib|examples|unreal|unity|godot|pixi3d)\//.test(name)||
        ['server.mjs','LICENSE','mcp/preview.mjs','mcp/sdk.mjs','mcp/server.mjs','mcp/THIRD-PARTY.txt',
         'scripts/render.mjs','scripts/export.mjs'].includes(name))
       data.set((win?'app/':'')+name,body);

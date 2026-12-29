@@ -17,14 +17,22 @@ Quick start (VS Code Live Server, python http.server, or any static host)
 1. Unzip the package into a folder (e.g. D:/fx/bomb or ~/fx/bomb).
 2. Serve that folder over HTTP, e.g. open it in Live Server (http://127.0.0.1:5500/index.html)
    or run:  python3 -m http.server 8080
-3. Open index.html directly in the browser. It automatically loads ./runtime/ and
-   ./TsubuNovaLibrary.json (no ?runtime= needed).
+3. Open index.html directly in the browser. It loads ./runtime/ and ./TsubuNovaLibrary.json.
 
-Optional URL parameters:
+Optional URL parameters (data and view settings only, never executable code):
   ?gpu=webgl              Use WebGL2 instead of WebGPU (default: webgpu)
   ?mode=offscreen         Start in transparent premultiplied quad comparison mode
-  ?library=<url>          Load a different TsubuNovaLibrary.json
-  ?runtime=<folder-url>   Use an external runtime folder instead of the bundled ./runtime/
+  ?library=<url>          Load a different TsubuNovaLibrary.json (fetched and validated as JSON only)
+
+URL parameters cannot select external JavaScript modules or enable .mjs library imports.
+If a host page must load a runtime from a trusted external location, it can set
+window.tsubunovaPixi3D = { runtimeBaseUrl: 'https://cdn.example.com/pixi3d-runtime/' }
+in a classic <script> before the module script. Library loading from URLs stays
+JSON-only unless the host explicitly passes allowModuleLibrary: true (trusted config only).
+Native mode grows particle buffers only when a frame needs more capacity and reuses them
+afterwards. maxQuads is an optional per-batch hard limit (default: the WASM kernel's quad
+capacity, above 150,000); if a frame exceeds it, dropped quads are reported via
+options.onQuadLimit, instance.droppedQuads and a console warning.
 
 Export methods
 --------------
@@ -35,10 +43,19 @@ Export methods
 
 Using in your own npm project (pixi.js@^8.24.0, @pixi/3d@^0.2.1)
 ----------------------------------------------------------------
-Copy the runtime/ folder from any exported ZIP into your project and import:
+Copy the runtime/ folder AND the root TsubuNovaLibrary.json from an exported ZIP into
+your static assets, e.g. public/effects/runtime/ and public/effects/TsubuNovaLibrary.json.
+Relative URLs in options are resolved against the page's absolute base URI, and both
+options accept root-relative or relative URLs (trailing slash optional for wasmBaseUrl):
+
   import { loadTsubuNovaPixi3DNative } from './runtime/TsubuNovaPixi3DNative.mjs';
   const fx = await loadTsubuNovaPixi3DNative(app, view, {
     libraryUrl: '/effects/TsubuNovaLibrary.json',
     wasmBaseUrl: '/effects/runtime/web/'
   });
   fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } });
+
+When the runtime files stay in their unmodified runtime/ folder inside an extracted
+ZIP, calling loadTsubuNovaPixi3DNative(app, view) or loadTsubuNovaPixi3D(app, view) with
+no options finds ../TsubuNovaLibrary.json (package root) and ./web/*.wasm (inside runtime/web).
+You can also import the JSON at build time and pass { library: lib }.

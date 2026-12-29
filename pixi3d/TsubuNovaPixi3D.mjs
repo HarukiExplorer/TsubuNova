@@ -8,9 +8,8 @@ import { Container3D, Mesh3D, PlaneGeometry } from '@pixi/3d';
 import { createKernel } from './runtime/web/renderer.mjs';
 import { createOffscreenRenderer } from './runtime/web/offscreen.mjs';
 import { TsubuNovaPixi3DMaterial } from './TsubuNovaPixi3DMaterial.mjs';
-import { loadPixi3DLibrary } from './library.mjs';
+import { loadPixi3DLibrary, resolvePixi3DLoaderUrls } from './library.mjs';
 
-const v3 = (x = 0, y = 0, z = 0) => [x, y, z];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -150,8 +149,10 @@ class TsubuNovaEffectInstance {
     runtime.view.root.addChild(this.anchor);
     this._listeners = new Set();
     this._cueListeners = new Set();
-    this._lastTime = this.time;
     this._audio = null;
+    this._destroyed = false;
+    this._playbackVersion = 0;
+    this._zeroCuePending = this.time <= 0;
     if (this.playing && options.soundAutoplay !== false) this._startSound();
   }
 
@@ -159,16 +160,27 @@ class TsubuNovaEffectInstance {
   onCue(fn) { this._cueListeners.add(fn); return () => this._cueListeners.delete(fn); }
 
   play(reset = false) {
+    if (this._destroyed) return this;
+    this._playbackVersion++;
     if (reset || this.time >= this.duration) this.seek(0);
     this.playing = true;
     this._startSound();
     return this;
   }
-  pause() { this.playing = false; this._audio?.pause(); return this; }
-  stop() { this.playing = false; this.pause(); this.seek(0); return this; }
+  pause() {
+    if (!this._destroyed) {
+      this._playbackVersion++;
+      this.playing = false;
+      this._audio?.pause();
+    }
+    return this;
+  }
+  stop() { this.pause(); this.seek(0); return this; }
   seek(seconds) {
+    if (this._destroyed) return this;
+    this._playbackVersion++;
     this.time = Math.max(0, Math.min(this.duration, Number(seconds) || 0));
-    this._lastTime = this.time;
+    this._zeroCuePending = this.time <= 0;
     this.renderFrame();
     return this;
   }
@@ -183,41 +195,62 @@ class TsubuNovaEffectInstance {
   }
 
   _advance(dt) {
-    if (!this.playing) return;
+    if (!this.playing || this._destroyed) return;
     const prev = this.time;
-    let next = this.time + dt * this.speed;
+    let next = prev + dt * this.speed;
     const dur = this.duration;
     const looped = this.loop && next >= dur && dur > 0;
+    let completed = false;
     if (this.loop && dur > 0) next = ((next % dur) + dur) % dur;
     else if (next >= dur) {
       next = dur;
       this.playing = false;
-      for (const fn of this._listeners) fn(this);
+      completed = true;
     }
-    // Cue markers crossed during this tick.
+    // Finalize time and the rendered frame before notifying any listener.
+    this.time = next;
+    this.renderFrame();
+    if (this._destroyed) return;
+
+    const version = this._playbackVersion;
+    const zeroCue = this._zeroCuePending;
+    this._zeroCuePending = false;
+    // Cue markers crossed during this tick, plus time-zero markers once per start/restart.
     const markers = this.project.markers ?? [];
     for (const m of markers) {
-      const hit = looped ? (m.time > prev || m.time <= next) : (m.time > prev && m.time <= next);
-      if (hit) {
-        const info = { id: m.cue?.id ?? m.name, name: m.name, time: m.time, instance: this };
-        for (const fn of this._cueListeners) fn(info);
+      const hit = (zeroCue && m.time === 0) || (looped ? (m.time > prev || m.time <= next) : (m.time > prev && m.time <= next));
+      if (!hit) continue;
+      const info = { id: m.cue?.id ?? m.name, name: m.name, time: m.time, instance: this };
+      for (const fn of [...this._cueListeners]) {
+        if (this._destroyed || this._playbackVersion !== version) return;
+        fn(info);
       }
     }
-    this.time = next;
+    if (!completed) return;
+    for (const fn of [...this._listeners]) {
+      if (this._destroyed) return;
+      fn(this);
+    }
   }
 
   renderFrame() {
+    if (this._destroyed) return;
     const runtime = this.runtime;
     runtime._renderInstance(this);
   }
 
   update(dt) {
+    if (this._destroyed) return;
+    if (!this.playing) { this.renderFrame(); return; }
     this._advance(dt);
-    this.renderFrame();
   }
 
   destroy() {
-    this.pause();
+    if (this._destroyed) return;
+    this._destroyed = true;
+    this._playbackVersion++;
+    this.playing = false;
+    this._audio?.pause();
     this._listeners.clear();
     this._cueListeners.clear();
     this.mesh.removeFromParent();
@@ -312,7 +345,7 @@ export class TsubuNovaPixi3DRuntime {
     const pipeline = this._pipelineFor(inst.project);
     const { canvas, aspect } = pipeline.offscreen.render(
       inst.project, inst.time,
-      { right, up, eye, span, perspective: persp, focus: inst.project.focus },
+      { right, up, eye, span, perspective: persp, focus: inst.project.focus, distance: D * inst.unitScale },
       inst.texWidth, inst.texHeight
     );
 
@@ -375,13 +408,12 @@ export class TsubuNovaPixi3DRuntime {
 //   const fx = await loadTsubuNovaPixi3D(app, view);
 //   fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 }, loop: true });
 export async function loadTsubuNovaPixi3D(app, view, options = {}) {
-  const base = options.baseUrl ?? import.meta.url;
-  const libraryUrl = options.libraryUrl ?? new URL('./TsubuNovaLibrary.json', base).href;
-  const { effects } = await loadPixi3DLibrary({ ...options, libraryUrl, baseUrl: base });
+  const { baseUrl, libraryUrl, wasmBaseUrl } = resolvePixi3DLoaderUrls(options, import.meta.url);
+  const { effects } = await loadPixi3DLibrary({
+    ...options, libraryUrl, baseUrl, allowModuleLibrary: options.allowModuleLibrary === true
+  });
   const library = { effects };
-  const wasmUrl = name => options.wasmBaseUrl
-    ? new URL(name, options.wasmBaseUrl).href
-    : new URL(`./runtime/web/${name}`, import.meta.url).href;
+  const wasmUrl = name => new URL(name, wasmBaseUrl).href;
   const [stdBytes, hdBytes] = await Promise.all([
     fetch(wasmUrl('tsubunova.wasm')).then(r => {
       if (!r.ok) throw Error(`Failed to fetch TsubuNova WASM (${r.status})`);
