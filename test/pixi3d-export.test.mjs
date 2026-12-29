@@ -18,6 +18,7 @@ import {presets} from '../web/presets.mjs';
 import {factoryProject} from '../web/impact-studies.mjs';
 import {server} from '../server.mjs';
 import {connect,temp} from './mcp-client.mjs';
+import {createPixi3dDialogChannel} from '../web/dialogs.mjs';
 
 function withCustomShader(src,name) {
   const project=structuredClone(presets[0]);
@@ -173,6 +174,9 @@ test('HTTP /api/export returns a self-contained Pixi3D archive with index.html a
   assert.ok(unzipped.has('index.html')&&unzipped.has('TsubuNovaLibrary.json')&&unzipped.has('runtime/TsubuNovaPixi3DNative.mjs'));
   for(const v of ['pixi.min.mjs','pixijs-3d.min.mjs','pixijs-3d-extras.min.mjs','dat.gui.module.mjs'])
     assert.ok(unzipped.has('runtime/vendor/'+v),'Export ZIP includes local vendor module '+v);
+  for(const lic of ['PIXIJS-LICENSE.txt','PIXI3D-LICENSE.txt','DATGUI-LICENSE.txt'])
+    assert.ok(unzipped.get('runtime/vendor/'+lic)?.length>0,'Export ZIP includes license '+lic);
+  assert.equal(unzipped.has('runtime/vendor/PIXJS-LICENSE.txt'),false,'old misspelled license name is not shipped');
   for(const k of unzipped.keys()) assert.ok(!k.includes('/')||k.startsWith('runtime/'),'Unexpected root subfolder: '+k);
   assert.deepEqual(unzipped.get('TsubuNova.manifest.json'),exportPackage([presets[0]],'pixi3d').files.get('TsubuNova.manifest.json'));
 });
@@ -602,12 +606,13 @@ test('Runtime loaders render an untrusted library from its validated project onl
 });
 
 // Execute the exported demo's real module script with browser globals mocked.
-async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failWebGpuInit=false,ancestorOrigin,
+async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failWebGpuInit=false,ancestorOrigin,noAncestorOrigins=false,
+  pageOrigin='https://demo.example',failInitialLoad=false,
   items=[{id:'fx0',name:'FX0',duration:2},{id:'fx1',name:'FX1',duration:3}]}={}) {
   const code=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]
     .replace(/^\s*import\s+[^\n]*from\s+'[^']+';\s*$/gm,'')
     .replace(/\bimport\(/g,'__dynamicImport(');
-  const location=Object.assign(new URL('https://demo.example/index.html'+search),ancestorOrigin?{ancestorOrigins:[ancestorOrigin]}:{});
+  const location=Object.assign(new URL(pageOrigin+'/index.html'+search),ancestorOrigin&&!noAncestorOrigins?{ancestorOrigins:[ancestorOrigin]}:{});
   const listeners=new Map(),parentMessages=[];
   const parentWindow={postMessage:(msg,origin)=>parentMessages.push([msg,origin])};
   const elements=new Map();
@@ -640,6 +645,7 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
   const loaderCalls=[];
   const errors=[];
   const apps=[];
+  const bodyClasses=new Set();
   let clock=1000;
   const advanceTime=ms=>{clock+=ms;};
   const makeFakeRuntime=app=>{
@@ -663,7 +669,7 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
       baseURI:location.href,activeElement:null,
       getElementById:element,
       createElement:tag=>({tagName:tag,value:'',textContent:'',remove(){this.removed=true;}}),
-      body:{appended:[],classList:{add(){},remove(){}},appendChild(c){this.appended.push(c);c.removed=false;}}
+      body:{appended:[],classList:{add(c){bodyClasses.add(c);},remove(c){bodyClasses.delete(c);}},appendChild(c){this.appended.push(c);c.removed=false;}}
     },
     Application:class{
       constructor(){
@@ -696,7 +702,11 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
       if(specifier.endsWith('TsubuNovaNativeMaterials.mjs'))
         return {nativeTemplate:{bindGroups:[],gpu:'',gl:{vertex:'',fragment:''}}};
       return {
-        loadTsubuNovaPixi3DNative:async(app,_view,opts)=>{loaderCalls.push({kind:'native',opts,app});return makeFakeRuntime(app);},
+        loadTsubuNovaPixi3DNative:async(app,_view,opts)=>{
+          loaderCalls.push({kind:'native',opts,app});
+          if(failInitialLoad) throw new Error('WASM fetch failed '+('x'.repeat(400)));
+          return makeFakeRuntime(app);
+        },
         loadTsubuNovaPixi3D:async(app,_view,opts)=>{loaderCalls.push({kind:'quad',opts,app});return makeFakeRuntime(app);}
       };
     }
@@ -705,22 +715,23 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
   if(hostConfig) sandbox.tsubunovaPixi3D=hostConfig;
   sandbox.window=sandbox;
   sandbox.self=sandbox;
-  sandbox.parent=ancestorOrigin?parentWindow:sandbox;
-  sandbox.top=ancestorOrigin?parentWindow:sandbox;
+  sandbox.parent=(ancestorOrigin||noAncestorOrigins)?parentWindow:sandbox;
+  sandbox.top=(ancestorOrigin||noAncestorOrigins)?parentWindow:sandbox;
   const context=vm.createContext(sandbox);
   vm.runInContext(code,context);
   for(let i=0;i<300&&!sandbox.tsubunova?.controls&&errors.length===0;i++)
     await new Promise(resolve=>setTimeout(resolve,5));
-  const gui=guis[0];
-  const ctrl=prop=>gui?.controllers.find(c=>c.property===prop);
-  return {sandbox,dynamicImports,loaderCalls,errors,elements,apps,gui,ctrl,htmlSinks,advanceTime,clock:()=>clock,parentMessages,
-    emitMessage:event=>{for(const fn of listeners.get('message')??[]) fn(event);}};
+  if(errors.length||failInitialLoad) await new Promise(resolve=>setTimeout(resolve,20));
+  const ctrl=prop=>guis[0]?.controllers.find(c=>c.property===prop);
+  return {sandbox,dynamicImports,loaderCalls,errors,elements,apps,get gui(){return guis[0];},ctrl,htmlSinks,advanceTime,clock:()=>clock,parentMessages,bodyClasses,
+    emitMessage:event=>{for(const fn of listeners.get('message')??[]) fn(event);},
+    emit:(type,event)=>{for(const fn of listeners.get(type)??[]) fn(event);}};
 }
 
 test('Embed preview communicates via postMessage with strict origin, source, and value checks',async()=>{
   const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
   const editorOrigin='https://editor.example';
-  const page=await runDemoPage(html,{search:'?embed=1',ancestorOrigin:editorOrigin});
+  const page=await runDemoPage(html,{search:'?embed=1',ancestorOrigin:editorOrigin,hostConfig:{embedOrigins:[editorOrigin]}});
   const exactParent=page.sandbox.parent;
 
   assert.equal(page.gui,undefined,'embed mode does not build dat.GUI');
@@ -770,6 +781,174 @@ test('Embed preview communicates via postMessage with strict origin, source, and
   await send(cmd('eval','alert(1)'));
   await send(cmd('__proto__',{}));
   assert.equal(params.speed,2,'unknown commands cannot mutate parameters');
+});
+
+test('Preview bridge is opt-in with ?embed=1 and refuses untrusted parent origins',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const cmd=(command,value)=>({type:'tsubunova-pixi3d:command',command,value});
+
+  // 1. Framed WITHOUT ?embed=1 even on loopback: normal dat.GUI page, zero bridge replies, commands ignored.
+  const plain=await runDemoPage(html,{search:'',pageOrigin:'http://127.0.0.1:8080',ancestorOrigin:'http://127.0.0.1:4329'});
+  assert.ok(plain.gui,'framed page without ?embed=1 shows normal dat.GUI panel');
+  assert.equal(plain.bodyClasses.has('embed'),false);
+  assert.equal(plain.parentMessages.length,0,'no messages are sent to a non-opted-in parent');
+  plain.emitMessage({origin:'http://127.0.0.1:4329',source:plain.sandbox.parent,data:cmd('setEffect','fx1')});
+  assert.equal(plain.sandbox.tsubunova.params.effect,'fx0','messages from non-opted-in bridge are ignored');
+
+  // 2. Deployed exported ZIP framed WITH ?embed=1 by an unlisted cross-origin attacker.
+  const attacked=await runDemoPage(html,{search:'?embed=1',pageOrigin:'https://demo.example',ancestorOrigin:'https://attacker.example'});
+  assert.ok(attacked.gui,'untrusted parent origin still gets the normal dat.GUI page');
+  assert.equal(attacked.bodyClasses.has('embed'),false);
+  assert.equal(attacked.parentMessages.length,0,'untrusted parent gets no effect names or state');
+  attacked.emitMessage({origin:'https://attacker.example',source:attacked.sandbox.parent,data:cmd('setEffect','fx1')});
+  assert.equal(attacked.sandbox.tsubunova.params.effect,'fx0');
+  assert.equal(attacked.parentMessages.length,0,'attacker messages get zero replies');
+
+  // 3. Trusted custom origin via window.tsubunovaPixi3D.embedOrigins is accepted.
+  const custom=await runDemoPage(html,{search:'?embed=1',pageOrigin:'https://demo.example',ancestorOrigin:'https://host.example',hostConfig:{embedOrigins:['https://host.example']}});
+  assert.equal(custom.gui,undefined);
+  assert.ok(custom.parentMessages.length>0);
+  for(const [,origin] of custom.parentMessages) assert.equal(origin,'https://host.example');
+});
+
+test('Preview bridge works without ancestorOrigins by binding only a trusted parent origin',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const cmd=(command,value)=>({type:'tsubunova-pixi3d:command',command,value});
+
+  // Legitimate loopback editor hello when ancestorOrigins is absent: binds and replies to exact origin.
+  const ok=await runDemoPage(html,{search:'?embed=1',pageOrigin:'http://127.0.0.1:8080',noAncestorOrigins:true});
+  assert.equal(ok.parentMessages.length,0,'origin unknown: announces nothing before a verified parent speaks');
+  ok.emitMessage({origin:'http://127.0.0.1:4329',source:ok.sandbox.parent,data:cmd('hello')});
+  assert.ok(ok.parentMessages.some(([m])=>m.type==='tsubunova-pixi3d:ready'),'replies ready once trusted parent sends hello');
+  for(const [,origin] of ok.parentMessages) assert.equal(origin,'http://127.0.0.1:4329','every reply targets the exact bound origin');
+  const before=ok.parentMessages.length;
+  ok.emitMessage({origin:'http://127.0.0.1:9999',source:ok.sandbox.parent,data:cmd('setSpeed',2)});
+  ok.emitMessage({origin:'http://127.0.0.1:4329',source:{fake:true},data:cmd('setSpeed',2)});
+  assert.equal(ok.sandbox.tsubunova.params.speed,1,'wrong origin or wrong source ignored after binding');
+  assert.equal(ok.parentMessages.length,before,'ignored messages produce no replies');
+
+  // Untrusted parent origin speaking first when ancestorOrigins is absent: normal page restored, bridge shut down.
+  const evil=await runDemoPage(html,{search:'?embed=1',pageOrigin:'https://demo.example',noAncestorOrigins:true});
+  assert.equal(evil.parentMessages.length,0,'nothing sent to unverified parent');
+  evil.emitMessage({origin:'https://evil.example',source:evil.sandbox.parent,data:cmd('hello')});
+  assert.ok(evil.gui,'falls back to normal dat.GUI page when first parent origin is untrusted');
+  assert.equal(evil.bodyClasses.has('embed'),false);
+  assert.equal(evil.parentMessages.length,0);
+  evil.emitMessage({origin:'http://127.0.0.1:4329',source:evil.sandbox.parent,data:cmd('hello')});
+  assert.equal(evil.parentMessages.length,0,'bridge stays disabled after untrusted takeover attempt');
+});
+
+test('Preview page forwards load errors to the trusted parent with length cap and exact target origin',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+
+  // Initial WASM failure with known trusted ancestor origin: forwarded immediately to exact origin.
+  const failed=await runDemoPage(html,{search:'?embed=1',pageOrigin:'http://127.0.0.1:8080',ancestorOrigin:'http://127.0.0.1:4329',failInitialLoad:true});
+  const errMsg=failed.parentMessages.find(([m])=>m.type==='tsubunova-pixi3d:error');
+  assert.ok(errMsg,'load failure forwards a tsubunova-pixi3d:error message to the dialog');
+  assert.equal(errMsg[1],'http://127.0.0.1:4329','error message sent to exact parent origin');
+  assert.ok(errMsg[0].message.startsWith('Load failed: WASM fetch failed'));
+  assert.ok(errMsg[0].message.length<=300,'forwarded error message is length-capped');
+  for(const [,origin] of failed.parentMessages) assert.equal(origin,'http://127.0.0.1:4329');
+
+  // Initial failure when ancestorOrigins is unavailable: held until parent hello binds exact origin.
+  const deferred=await runDemoPage(html,{search:'?embed=1',pageOrigin:'http://127.0.0.1:8080',noAncestorOrigins:true,failInitialLoad:true});
+  assert.equal(deferred.parentMessages.filter(([m])=>m.type==='tsubunova-pixi3d:error').length,0,'never posts errors with a wildcard target');
+  deferred.emitMessage({origin:'http://127.0.0.1:4329',source:deferred.sandbox.parent,data:{type:'tsubunova-pixi3d:command',command:'hello'}});
+  const deferredErr=deferred.parentMessages.find(([m])=>m.type==='tsubunova-pixi3d:error');
+  assert.ok(deferredErr,'pending load error is delivered once trusted origin is bound');
+  assert.equal(deferredErr[1],'http://127.0.0.1:4329');
+  assert.ok(deferredErr[0].message.length<=300);
+
+  // Runtime unhandled rejection (markup-like text) is capped at 300 chars as plain data.
+  const livePage=await runDemoPage(html,{search:'?embed=1',pageOrigin:'http://127.0.0.1:8080',ancestorOrigin:'http://127.0.0.1:4329'});
+  livePage.parentMessages.length=0;
+  livePage.emit('unhandledrejection',{reason:new Error('<img src=x onerror=alert(1)>'.repeat(50))});
+  const lateErr=livePage.parentMessages.find(([m])=>m.type==='tsubunova-pixi3d:error')?.[0];
+  assert.ok(lateErr);
+  assert.equal(lateErr.message.length,300,'runtime error message capped to 300 characters');
+});
+
+test('Dialog preview channel validates origin/source, ready/state payloads, retries hello, and times out cleanly',()=>{
+  const makeFakeTimers=()=>{
+    let now=0;let nextId=1;const timers=new Map();
+    const add=(fn,delay,repeat)=>{const id=nextId++;timers.set(id,{at:now+delay,delay,repeat,fn});return id;};
+    const advance=ms=>{
+      const target=now+ms;
+      for(;;){
+        let best=null;
+        for(const entry of timers) if(entry[1].at<=target&&(!best||entry[1].at<best[1].at)) best=entry;
+        if(!best) break;
+        now=best[1].at;
+        if(best[1].repeat) best[1].at=now+best[1].delay; else timers.delete(best[0]);
+        best[1].fn();
+      }
+      now=target;
+    };
+    return {setTimer:(fn,ms)=>add(fn,ms,false),clearTimer:id=>timers.delete(id),
+      setIntervalFn:(fn,ms)=>add(fn,ms,true),clearIntervalFn:id=>timers.delete(id),advance};
+  };
+
+  const origin='http://127.0.0.1:50123',win={name:'preview-window'};
+  const timers=makeFakeTimers();
+  const sent=[],readyCalls=[],states=[],errors=[];
+  const channel=createPixi3dDialogChannel({origin,timeoutMessage:'preview timed out',
+    send:cmd=>sent.push(cmd),onReady:items=>readyCalls.push(items),onState:s=>states.push(s),onError:e=>errors.push(e),
+    ...timers,retryMs:400,timeoutMs:15000});
+
+  channel.start(win);
+  assert.deepEqual(sent,['hello'],'sends initial hello');
+  timers.advance(1200);
+  assert.equal(sent.length,4,'retries hello every 400ms while ready has not arrived');
+  assert.equal(errors.length,0);
+
+  const validReady={type:'tsubunova-pixi3d:ready',items:[{id:'fx0',name:'FX',duration:6}]};
+  channel.handleEvent({origin:'https://evil.example',source:win,data:validReady});
+  channel.handleEvent({origin,source:{fake:true},data:validReady});
+  assert.equal(channel.ready,false,'wrong origin or wrong source cannot complete handshake');
+  channel.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:state',time:2,duration:6,gpu:'webgpu'}});
+  assert.equal(states.length,0,'state before valid ready is ignored');
+  for(const bad of ['not-array',[],[{id:'',name:'FX',duration:6}],[{id:'fx0',name:'FX',duration:0}],[{id:'a'.repeat(101),name:'FX',duration:6}],[{id:'fx0',name:'n'.repeat(201),duration:6}]])
+    channel.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:ready',items:bad}});
+  assert.equal(readyCalls.length,0,'malformed ready payloads are rejected');
+
+  channel.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:ready',items:[
+    {id:'fx0',name:'<b>FX</b>',duration:6},{id:'',name:'bad',duration:6},{id:'fx1',name:'bad dur',duration:-1}
+  ]}});
+  assert.equal(readyCalls.length,1);
+  assert.deepEqual(readyCalls[0],[{id:'fx0',name:'<b>FX</b>',duration:6}],'only validated items reach callback; DOM sets them via textContent');
+  const sentAfterReady=sent.length;
+  timers.advance(30000);
+  assert.equal(sent.length,sentAfterReady,'hello retries stop after valid ready');
+  assert.equal(errors.length,0,'timeout timer is cancelled after ready');
+
+  channel.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:state',time:NaN,duration:'bad',gpu:'<img onerror=x>',fps:'x'.repeat(64)}});
+  assert.deepEqual(states.at(-1),{time:0,duration:0,gpu:null,fps:''},'malformed state fields fall back to safe primitives');
+  channel.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:state',time:-3,duration:4,gpu:'webgpu',fps:'60 FPS'}});
+  assert.deepEqual(states.at(-1),{time:0,duration:4,gpu:'webgpu',fps:'60 FPS'});
+
+  channel.handleEvent({origin:'https://evil.example',source:win,data:{type:'tsubunova-pixi3d:error',message:'spoofed'}});
+  assert.equal(errors.length,0,'error from wrong origin ignored');
+  channel.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:error',message:{toString:1}}});
+  assert.equal(errors.length,0,'non-string error payload ignored');
+  channel.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:error',message:'E'.repeat(600)}});
+  assert.equal(errors.length,1);
+  assert.equal(errors[0].length,300,'forwarded error text capped at 300 chars');
+
+  channel.close();
+  channel.handleEvent({origin,source:win,data:validReady});
+  assert.equal(readyCalls.length,1,'closed channel ignores further messages');
+
+  // Timeout path: reports localized timeout error once and stops retrying hello.
+  const t2=makeFakeTimers(),errs2=[],sent2=[];
+  const c2=createPixi3dDialogChannel({origin,timeoutMessage:'Timed out label',send:c=>sent2.push(c),
+    onReady:()=>{},onState:()=>{},onError:e=>errs2.push(e),...t2,retryMs:400,timeoutMs:2000});
+  c2.start(win);
+  t2.advance(2000);
+  assert.deepEqual(errs2,['Timed out label']);
+  const sentAtTimeout=sent2.length;
+  t2.advance(5000);
+  assert.equal(sent2.length,sentAtTimeout,'hello retry loop stops after timeout error');
+  c2.close();
 });
 
 test('Demo URL parameters cannot load external modules, and ?library= stays on trusted origins as untrusted data',async()=>{
@@ -849,21 +1028,47 @@ test('Demo sets effect names as plain text and gives dat.GUI fixed labels only',
   assert.equal(page.sandbox.tsubunova.params.effect,items[0].id);
 });
 
-// Local vendored modules are pinned by SHA-384 digests matching the files shipped in pixi3d/vendor/.
-test('Demo import map uses bundled local vendor modules with verified SHA-384 digests',()=>{
+// Local vendored modules and licenses are pinned by fixed SHA-384 digests in pixi3d/vendor-manifest.json.
+// (Verified offline against npm release tarballs by scripts/check-pixi3d-vendor.mjs.)
+test('Demo import map and vendor files match fixed release manifest digests',()=>{
   const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const zip=exportPackage([presets[0]],'pixi3d').files;
   const map=JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+  const manifest=JSON.parse(readFileSync(new URL('../pixi3d/vendor-manifest.json',import.meta.url),'utf8'));
+  const moduleEntries=manifest.files.filter(f=>f.path.endsWith('.mjs'));
   const urls=Object.values(map.imports);
   assert.equal(urls.length,4);
   for(const url of urls) assert.match(url,/^\.\/runtime\/vendor\/[A-Za-z0-9.-]+\.mjs$/,'import map uses local bundled module: '+url);
-  // @pixi/3d imports these chunks on demand, relative to its own URL. They need a digest as well.
-  const chunks=['webgl','webgpu','meshopt'].map(name=>`./runtime/vendor/pixijs-3d-${name}.min.mjs`);
-  for(const rel of [...urls,...chunks]) {
-    const bytes=readFileSync(new URL('../pixi3d/vendor/'+rel.split('/').pop(),import.meta.url));
-    const digest='sha384-'+createHash('sha384').update(bytes).digest('base64');
-    assert.equal(map.integrity[rel],digest,'digest matches bundled file for '+rel);
+
+  for(const entry of manifest.files) {
+    assert.ok(entry.package&&entry.version&&entry.tarballPath&&entry.path,'manifest entry has package, version, tarballPath, path');
+    assert.ok(entry.tarballPath.startsWith('package/')&&!entry.tarballPath.includes('..'),'tarball path is inside package root');
+    const local=readFileSync(new URL('../'+entry.path,import.meta.url));
+    const localSri='sha384-'+createHash('sha384').update(local).digest('base64');
+    assert.equal(localSri,entry.sha384,'local file digest matches fixed manifest SHA-384 for '+entry.path);
+    if(entry.runtimePath) {
+      assert.equal(map.integrity[entry.runtimePath],entry.sha384,'import map integrity matches fixed manifest digest for '+entry.runtimePath);
+      assert.ok(zip.get('runtime/vendor/'+entry.path.split('/').pop())?.equals(local),'ZIP ships exact vendored module bytes');
+    } else {
+      const shipped=zip.get('runtime/vendor/'+entry.path.split('/').pop());
+      assert.ok(shipped?.equals(local),'ZIP ships exact license file '+entry.path);
+      assert.equal(entry.tarballPath,'package/LICENSE');
+    }
   }
-  assert.deepEqual(Object.keys(map.integrity).sort(),[...urls,...chunks].sort());
+  // Exact package set in the release manifest is pinned.
+  const packages=Object.fromEntries(manifest.packages.map(p=>[p.name,p.version]));
+  assert.deepEqual(packages,{'pixi.js':'8.24.0','@pixi/3d':'0.2.1','dat.gui':'0.7.9'});
+
+  const expectedKeys=moduleEntries.map(e=>e.runtimePath).sort();
+  assert.deepEqual(Object.keys(map.integrity).sort(),expectedKeys,'import map has no unpinned modules');
+  assert.deepEqual(expectedKeys,[...urls,...['webgl','webgpu','meshopt'].map(n=>`./runtime/vendor/pixijs-3d-${n}.min.mjs`)].sort());
+
+  // Separate copyright holders: pixi.js vs @pixi/3d licenses must both be correct and distinct.
+  const pixiLic=zip.get('runtime/vendor/PIXIJS-LICENSE.txt').toString('utf8');
+  const pixi3dLic=zip.get('runtime/vendor/PIXI3D-LICENSE.txt').toString('utf8');
+  assert.match(pixiLic,/Copyright \(c\) 2013-2023 Mathew Groves, Chad Engler/);
+  assert.match(pixi3dLic,/Copyright \(c\) 2026 PixiJS/);
+  assert.notEqual(pixiLic,pixi3dLic);
 });
 
 test('Demo uses dat.GUI, defaults to WebGPU when supported, switches live, and displays FPS',async()=>{
@@ -946,7 +1151,7 @@ test('Demo uses dat.GUI, defaults to WebGPU when supported, switches live, and d
 
 test('Embed mode skips dat.GUI and exposes preview controls for the editor modal',async()=>{
   const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
-  const page=await runDemoPage(html,{search:'?embed=1&gpu=webgl'});
+  const page=await runDemoPage(html,{search:'?embed=1&gpu=webgl',pageOrigin:'http://127.0.0.1:8081',ancestorOrigin:'http://127.0.0.1:4329'});
   assert.deepEqual(page.errors,[]);
   assert.equal(page.gui,undefined,'dat.GUI is not instantiated in embed mode');
   assert.equal(page.sandbox.tsubunova.gui,undefined);

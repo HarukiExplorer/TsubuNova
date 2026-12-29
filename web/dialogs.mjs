@@ -10,6 +10,68 @@ import {cardPanel} from './card-panel.mjs';
 import {tr,language} from './i18n.mjs';
 const $=id=>document.getElementById(id);
 
+// Pure handshake + message-validation state machine for the PixiJS 3D preview iframe.
+// No DOM access: the dialog wires callbacks to DOM elements using textContent only.
+export function createPixi3dDialogChannel({origin,timeoutMessage,send,onReady,onState,onError,
+  setTimer=setTimeout,clearTimer=clearTimeout,setIntervalFn=setInterval,clearIntervalFn=clearInterval,
+  retryMs=400,timeoutMs=15000}) {
+  let source=null,ready=false,closed=false,retryTimer=null,timeoutTimer=null;
+  const clearTimers=()=>{
+    if(retryTimer!==null){clearIntervalFn(retryTimer);retryTimer=null;}
+    if(timeoutTimer!==null){clearTimer(timeoutTimer);timeoutTimer=null;}
+  };
+  const sendHello=()=>{
+    if(closed||ready||!source) return;
+    send('hello');
+  };
+  const start=windowSource=>{
+    if(closed) return;
+    if(windowSource) source=windowSource;
+    if(ready||!source) return;
+    sendHello();
+    if(retryTimer===null) retryTimer=setIntervalFn(sendHello,retryMs);
+    if(timeoutTimer===null) timeoutTimer=setTimer(()=>{
+      timeoutTimer=null;
+      if(closed||ready) return;
+      if(retryTimer!==null){clearIntervalFn(retryTimer);retryTimer=null;}
+      onError(timeoutMessage);
+    },timeoutMs);
+  };
+  const handleEvent=event=>{
+    if(closed||!origin||event.origin!==origin||!source||event.source!==source) return;
+    const data=event.data;
+    if(!data||typeof data!=='object'||Array.isArray(data)) return;
+    if(data.type==='tsubunova-pixi3d:ready'){
+      if(ready||!Array.isArray(data.items)) return;
+      const items=data.items.filter(it=>it&&typeof it.id==='string'&&it.id.length>0&&it.id.length<=100&&
+        typeof it.name==='string'&&it.name.length<=200&&Number.isFinite(it.duration)&&it.duration>0);
+      if(!items.length) return;
+      ready=true;
+      clearTimers();
+      onReady(items);
+      return;
+    }
+    if(data.type==='tsubunova-pixi3d:state'){
+      if(!ready) return;
+      const time=Number.isFinite(data.time)?Math.max(0,data.time):0;
+      const duration=Number.isFinite(data.duration)&&data.duration>0?data.duration:0;
+      const gpu=data.gpu==='webgpu'?'webgpu':data.gpu==='webgl'?'webgl':null;
+      const fps=typeof data.fps==='string'&&data.fps.length<32?data.fps:'';
+      onState({time,duration,gpu,fps});
+      return;
+    }
+    if(data.type==='tsubunova-pixi3d:error'){
+      if(typeof data.message!=='string'||!data.message) return;
+      onError(data.message.slice(0,300));
+    }
+  };
+  const close=()=>{
+    closed=true;
+    clearTimers();
+  };
+  return {start,handleEvent,close,get ready(){return ready;},get closed(){return closed;}};
+}
+
 export function bindDialogs({modal,post,notice,download,live,current,camera,shot,shots,icon}) {
   let config,active='external';
   const dialog=$('dialog');
@@ -393,7 +455,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       modal('PixiJS 3D',`
         <div id="pixi3d-panel">
           <div class="film-stage">
-            <iframe id="pixi3d-frame" title="PixiJS 3D preview" style="width:100%;aspect-ratio:16/10;border:0;border-radius:8px;display:block;background:#0e1015"></iframe>
+            <iframe id="pixi3d-frame" title="PixiJS 3D preview" sandbox="allow-scripts allow-same-origin" style="width:100%;aspect-ratio:16/10;border:0;border-radius:8px;display:block;background:#0e1015"></iframe>
           </div>
           <input type="range" id="pixi3d-time" min="0" max="1" step="0.001" value="0" aria-label="${tr('ui.scrub')}">
           <output id="pixi3d-summary"></output>
@@ -412,67 +474,35 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
             <button id="px3-cancel">${tr('main.cancel')}</button>
             <button id="px3-fit" disabled>${label('pixi3dFitView')}</button>
             <button id="px3-tab" disabled>${label('pixi3dOpenTab')}</button>
-            <button id="px3-export" class="primary" disabled>${label('pixi3dDownload')}</button>
+            <button id="px3-export" class="primary">${label('pixi3dDownload')}</button>
           </div>
         </div>`);
       const panel=$('pixi3d-panel'),frame=$('pixi3d-frame'),settings=$('pixi3d-settings');
       const message=$('pixi3d-message'),summary=$('pixi3d-summary'),time=$('pixi3d-time');
       const exportBtn=$('px3-export'),tabBtn=$('px3-tab');
       const ac=new AbortController(),dlAc=new AbortController();
-      let previewUrl=null,previewOrigin=null,ready=false,scrubbing=false,exporting=false,cleaned=false;
+      let previewUrl=null,previewOrigin=null,channel=null,scrubbing=false,exporting=false,cleaned=false,exportError=false;
       const open=()=>dialog.open&&panel.isConnected;
+      const onMessage=event=>{if(!cleaned&&open()) channel?.handleEvent(event);};
       const cleanup=()=>{
         if(cleaned) return;
         cleaned=true;
         ac.abort();
         dlAc.abort();
+        channel?.close();
         window.removeEventListener('message',onMessage);
         frame.src='about:blank';
       };
       dialog.addEventListener('close',cleanup,{once:true});
       // The preview page lives on its own origin. Talk to it only via postMessage,
       // always addressed to that exact origin, and accept replies only from that
-      // origin and this exact iframe window. Incoming data is treated as plain data.
+      // origin and this exact iframe window. Incoming data is rendered with textContent only.
       const sendCmd=(command,value)=>{
         if(!previewOrigin||!frame.contentWindow) return;
         const msg=value===undefined?{type:'tsubunova-pixi3d:command',command}:{type:'tsubunova-pixi3d:command',command,value};
         frame.contentWindow.postMessage(msg,previewOrigin);
       };
-      const onMessage=event=>{
-        if(!previewOrigin||event.origin!==previewOrigin||event.source!==frame.contentWindow) return;
-        const data=event.data;
-        if(!data||typeof data!=='object'||Array.isArray(data)||!open()) return;
-        if(data.type==='tsubunova-pixi3d:ready'&&Array.isArray(data.items)){
-          const items=data.items.filter(it=>it&&typeof it.id==='string'&&it.id.length>0&&it.id.length<=100&&
-            typeof it.name==='string'&&it.name.length<=200&&Number.isFinite(it.duration)&&it.duration>0);
-          if(!ready){
-            ready=true;
-            settings.disabled=false;
-            const effectSel=$('px3-effect');
-            effectSel.replaceChildren(...items.map(it=>{
-              const o=document.createElement('option');o.value=it.id;o.textContent=`${it.name} (${it.duration.toFixed(1)}s)`;return o;
-            }));
-            effectSel.disabled=false;
-            tabBtn.disabled=false;
-            $('px3-fit').disabled=false;
-            exportBtn.disabled=false;
-            message.textContent='';
-          }
-          return;
-        }
-        if(data.type==='tsubunova-pixi3d:state'){
-          const t=Number.isFinite(data.time)?Math.max(0,data.time):0;
-          const d=Number.isFinite(data.duration)&&data.duration>0?data.duration:0;
-          const gpu=data.gpu==='webgpu'?'WebGPU':data.gpu==='webgl'?'WebGL 2':'';
-          const fps=typeof data.fps==='string'&&data.fps.length<32?data.fps:'';
-          if(!scrubbing&&d>0) time.value=String(Math.min(1,t/d));
-          const gpuSel=$('px3-gpu');
-          if(gpuSel&&(data.gpu==='webgpu'||data.gpu==='webgl')&&document.activeElement!==gpuSel) gpuSel.value=data.gpu;
-          summary.textContent=`${t.toFixed(2)} / ${d.toFixed(2)} s${gpu?' · '+gpu:''}${fps?' · '+fps:''}`;
-        }
-      };
       window.addEventListener('message',onMessage);
-      frame.addEventListener('load',()=>{if(!ac.signal.aborted&&previewOrigin) sendCmd('hello');});
       time.addEventListener('pointerdown',()=>{scrubbing=true;});
       time.addEventListener('change',()=>{scrubbing=false;});
 
@@ -485,11 +515,13 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       $('px3-gpu').onchange=e=>sendCmd('setGpu',e.target.value);
       time.oninput=()=>sendCmd('seekFraction',Number(time.value));
       $('px3-cancel').onclick=()=>dialog.close();
-      tabBtn.onclick=()=>{if(previewUrl) window.open(previewUrl,'_blank');};
+      // noopener: the opened preview tab must never get a window.opener handle on the editor.
+      tabBtn.onclick=()=>{if(previewUrl) window.open(previewUrl,'_blank','noopener');};
       $('px3-fit').onclick=()=>sendCmd('fitCamera');
+      // Export ZIP is independent of the preview handshake: enabled from dialog open.
       exportBtn.onclick=async()=>{
         if(exporting||dlAc.signal.aborted) return;
-        exporting=true;exportBtn.disabled=true;message.textContent=label('pixi3dDownloadWorking');
+        exporting=true;exportBtn.disabled=true;exportError=false;message.className='';message.textContent=label('pixi3dDownloadWorking');
         try {
           const res=await post('export',{engine:'pixi3d',project:p},dlAc.signal);
           const blob=await res.blob();
@@ -498,7 +530,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           notice(tr('export.success',{target:'PixiJS 3D'}));
           dialog.close();
         } catch(e) {
-          if(!dlAc.signal.aborted&&open()) {message.className='error';message.textContent=e.message;exportBtn.disabled=false;}
+          if(!dlAc.signal.aborted&&open()) {exportError=true;message.className='error';message.textContent=e.message;exportBtn.disabled=false;}
         } finally {exporting=false;}
       };
       try {
@@ -509,9 +541,40 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
         if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(parsed.origin)) throw Error(label('pixi3dPreviewFailed'));
         previewUrl=parsed.href;
         previewOrigin=parsed.origin;
-        // Load the exact URL returned by POST /api/pixi3d-preview. The page sees
-        // window.self !== window.top in the dialog and runs in framed embed mode.
-        frame.src=previewUrl;
+        tabBtn.disabled=false;
+        channel=createPixi3dDialogChannel({
+          origin:previewOrigin,
+          timeoutMessage:label('pixi3dPreviewTimeout'),
+          send:sendCmd,
+          onReady:items=>{
+            settings.disabled=false;
+            const effectSel=$('px3-effect');
+            effectSel.replaceChildren(...items.map(it=>{
+              const o=document.createElement('option');o.value=it.id;o.textContent=`${it.name} (${it.duration.toFixed(1)}s)`;return o;
+            }));
+            effectSel.disabled=false;
+            tabBtn.disabled=false;
+            $('px3-fit').disabled=false;
+            if(!exportError){message.className='';message.textContent='';}
+          },
+          onState:s=>{
+            if(!scrubbing&&s.duration>0) time.value=String(Math.min(1,s.time/s.duration));
+            const gpuLabel=s.gpu==='webgpu'?'WebGPU':s.gpu==='webgl'?'WebGL 2':'';
+            const gpuSel=$('px3-gpu');
+            if(gpuSel&&s.gpu) gpuSel.value=s.gpu;
+            summary.textContent=`${s.time.toFixed(2)} / ${s.duration.toFixed(2)} s${gpuLabel?' · '+gpuLabel:''}${s.fps?' · '+s.fps:''}`;
+          },
+          onError:text=>{
+            if(exportError||cleaned) return;
+            message.className='error';
+            message.textContent=String(text).slice(0,300);
+          }
+        });
+        frame.addEventListener('load',()=>{if(!ac.signal.aborted) channel?.start(frame.contentWindow);},{once:true});
+        // Load the preview URL with explicit opt-in ?embed=1 on the isolated preview origin.
+        const frameUrl=new URL(previewUrl);
+        frameUrl.searchParams.set('embed','1');
+        frame.src=frameUrl.href;
       } catch(e) {
         if(!ac.signal.aborted&&open()) {message.className='error';message.textContent=e.message;}
       }

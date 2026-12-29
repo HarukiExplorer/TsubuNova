@@ -1,0 +1,98 @@
+{
+  "packages": [
+    {
+      "name": "pixi.js",
+      "version": "8.24.0",
+      "tarball": "https://registry.npmjs.org/pixi.js/-/pixi.js-8.24.0.tgz"
+    },
+    {
+      "name": "@pixi/3d",
+      "version": "0.2.1",
+      "tarball": "https://registry.npmjs.org/@pixi/3d/-/3d-0.2.1.tgz"
+    },
+    {
+      "name": "dat.gui",
+      "version": "0.7.9",
+      "tarball": "https://registry.npmjs.org/dat.gui/-/dat.gui-0.7.9.tgz"
+    }
+  ],
+  "files": [
+    {
+      "package": "dat.gui",
+      "version": "0.7.9",
+      "tarballPath": "package/build/dat.gui.module.js",
+      "path": "pixi3d/vendor/dat.gui.module.mjs",
+      "runtimePath": "./runtime/vendor/dat.gui.module.mjs",
+      "sha384": "sha384-9rDrmgDjyoKnOhDjhcNGXuWIKL5cBKJgIot0G/0LAqRgmrtTl6oljcxaBWVJkcZC"
+    },
+    {
+      "package": "pixi.js",
+      "version": "8.24.0",
+      "tarballPath": "package/dist/pixi.min.mjs",
+      "path": "pixi3d/vendor/pixi.min.mjs",
+      "runtimePath": "./runtime/vendor/pixi.min.mjs",
+      "sha384": "sha384-sO7/Q7PR/NPwiP3FXmI6+4wQJd6zg6J78FqeMiSgyz1auq8hR7aOjQ0eF3zWk3Uq"
+    },
+    {
+      "package": "@pixi/3d",
+      "version": "0.2.1",
+      "tarballPath": "package/dist/pixijs-3d-extras.min.mjs",
+      "path": "pixi3d/vendor/pixijs-3d-extras.min.mjs",
+      "runtimePath": "./runtime/vendor/pixijs-3d-extras.min.mjs",
+      "sha384": "sha384-QREE/Og6s9fNWGY926stnjQzJzqee+XCz9z+v7v8AkVjG7Fx5OS95VKcetaF60mm"
+    },
+    {
+      "package": "@pixi/3d",
+      "version": "0.2.1",
+      "tarballPath": "package/dist/pixijs-3d-meshopt.min.mjs",
+      "path": "pixi3d/vendor/pixijs-3d-meshopt.min.mjs",
+      "runtimePath": "./runtime/vendor/pixijs-3d-meshopt.min.mjs",
+      "sha384": "sha384-+z+JKCvQ0W9KvA4zd3A4i2Qgz4QTBLln0EQzbvW2JYOdrgKPSjz6HUlJTLE0fFY3"
+    },
+    {
+      "package": "@pixi/3d",
+      "version": "0.2.1",
+      "tarballPath": "package/dist/pixijs-3d-webgl.min.mjs",
+      "path": "pixi3d/vendor/pixijs-3d-webgl.min.mjs",
+      "runtimePath": "./runtime/vendor/pixijs-3d-webgl.min.mjs",
+      "sha384": "sha384-eveBvhJJG5DyCdJyJoH0OFB2Bb5ufU8sgI+tZlabeptbRo4g+QAEGC4pfJE/DXOS"
+    },
+    {
+      "package": "@pixi/3d",
+      "version": "0.2.1",
+      "tarballPath": "package/dist/pixijs-3d-webgpu.min.mjs",
+      "path": "pixi3d/vendor/pixijs-3d-webgpu.min.mjs",
+      "runtimePath": "./runtime/vendor/pixijs-3d-webgpu.min.mjs",
+      "sha384": "sha384-5AGuQg3TPhnkTARFx2NmgGLfKnoE803B4FHmEL0VkKqDPmDfDe9cNBJvZW400yGM"
+    },
+    {
+      "package": "@pixi/3d",
+      "version": "0.2.1",
+      "tarballPath": "package/dist/pixijs-3d.min.mjs",
+      "path": "pixi3d/vendor/pixijs-3d.min.mjs",
+      "runtimePath": "./runtime/vendor/pixijs-3d.min.mjs",
+      "sha384": "sha384-X8C+LB+6IOcQqakPICGeRHMeEgp541Q9mr2cwxYSR1SfGplRZ6Q48tzGUNCsupwY"
+    },
+    {
+      "package": "pixi.js",
+      "version": "8.24.0",
+      "tarballPath": "package/LICENSE",
+      "path": "pixi3d/vendor/PIXIJS-LICENSE.txt",
+      "sha384": "sha384-DW05SCtkW0ljGN5QkX9yxuThaqbPVlFm5ibuTACn9yRGki4gBN5kdXpyb5L60g2t"
+    },
+    {
+      "package": "@pixi/3d",
+      "version": "0.2.1",
+      "tarballPath": "package/LICENSE",
+      "path": "pixi3d/vendor/PIXI3D-LICENSE.txt",
+      "sha384": "sha384-mskK+FRZklGcIxyoIdxYNvkMvDG52rVY/moqoIuFCWD7I43v1eQfTIbcX3CrMMfb"
+    },
+    {
+      "package": "dat.gui",
+      "version": "0.7.9",
+      "tarballPath": "package/LICENSE",
+      "path": "pixi3d/vendor/DATGUI-LICENSE.txt",
+      "sha384": "sha384-NLzJ3UqzlZ3JXvc8ZfwL17yA526XjPCUOk0+xpv63dMaOhjxjf1GBqSp5YAiG1nU"
+    }
+  ]
+}

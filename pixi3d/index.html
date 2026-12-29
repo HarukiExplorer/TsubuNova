@@ -52,7 +52,15 @@
 
     const statusFpsEl = document.getElementById('statusFps');
     const statusInfoEl = document.getElementById('statusInfo');
-    const fail = err => { statusInfoEl.textContent = 'Load failed: ' + (err?.message || err); console.error(err); };
+    let reportEmbedError = null;
+    let lastErrorText = '';
+    const fail = err => {
+      const message = ('Load failed: ' + (err?.message || err)).slice(0, 300);
+      lastErrorText = message;
+      statusInfoEl.textContent = message;
+      console.error(err);
+      if (reportEmbedError) reportEmbedError(message);
+    };
     window.addEventListener('unhandledrejection', e => fail(e.reason));
 
     const backendLabel = name => String(name).toLowerCase() === 'webgpu' ? 'WebGPU' : 'WebGL 2';
@@ -212,6 +220,8 @@
       let current = null;
       let activeGpu = null;
       let switching = false;
+      let switchQueue = Promise.resolve();
+      let pushState = () => {};
       let gpuCtrl = null, effectCtrl = null, scrubCtrl = null;
 
       function updateStatus() {
@@ -219,6 +229,7 @@
         const label = backendLabel(current.app.renderer.name);
         handle.backend = label;
         statusInfoEl.textContent = `${handle.items.length} effect${handle.items.length === 1 ? '' : 's'} · ${handle.instances.length} instance${handle.instances.length === 1 ? '' : 's'} · ${label}`;
+        pushState();
       }
 
       // Fit the camera so the effect fills most of the frame instead of sitting tiny in the distance.
@@ -283,6 +294,7 @@
         state.app.ticker.remove(state.orbitTick);
         state.app.ticker.remove(state.fpsTick);
         state.app.ticker.remove(state.scrubTick);
+        state.app.ticker.remove(state.stateTick);
         window.removeEventListener('resize', state.onResize);
         state.nativeRt?.destroy();
         state.quadRt?.destroy();
@@ -294,6 +306,8 @@
 
       async function buildScene(preference, saved = {}) {
         const app = await createApplication(preference);
+        activeGpu = preferenceOfLabel(backendLabel(app.renderer.name));
+        params.gpu = activeGpu;
         document.body.appendChild(app.canvas);
         const view = new View3D();
         view.setSize(window.innerWidth, window.innerHeight);
@@ -351,12 +365,20 @@
           }
         };
         app.ticker.add(scrubTick);
+        // Push state from rAF-driven ticker (every ~200 ms) rather than setInterval,
+        // which browsers clamp to ~1 Hz inside cross-origin iframes.
+        let stateAccum = 200;
+        const stateTick = t => {
+          stateAccum += t?.deltaMS ?? 16.7;
+          if (stateAccum >= 200) { stateAccum = 0; pushState(); }
+        };
+        app.ticker.add(stateTick);
 
         const state = {
           app, view, bloom, orbit, gridMesh, gridMat, loadCurrent,
           get nativeRt() { return nativeRt; },
           get quadRt() { return quadRt; },
-          orbitTick, fpsTick, scrubTick, onResize
+          orbitTick, fpsTick, scrubTick, stateTick, onResize
         };
         current = state;
         handle.app = app;
@@ -376,10 +398,20 @@
         return state;
       }
 
-      async function switchBackend(preference) {
-        if (switching || !current || activeGpu === preference) {
+      // Queue backend switches so rapid dropdown changes never drop a selection
+      // while an earlier GPU teardown/rebuild is still in flight.
+      function switchBackend(preference) {
+        const run = () => switchBackendNow(preference);
+        const next = switchQueue.then(run, run);
+        switchQueue = next.catch(() => {});
+        return next;
+      }
+
+      async function switchBackendNow(preference) {
+        if (!current || activeGpu === preference) {
           params.gpu = activeGpu ?? preference;
           gpuCtrl?.updateDisplay();
+          pushState();
           return;
         }
         switching = true;
@@ -400,18 +432,69 @@
           await buildScene(preference, saved);
         } catch (err) {
           fail(err);
+          // If the previous scene was already torn down, restore a working WebGL 2 scene
+          // instead of leaving the preview on a dead canvas.
+          if (!current) {
+            try { await buildScene('webgl', saved); } catch (err2) { fail(err2); }
+          }
           if (activeGpu) { params.gpu = activeGpu; gpuCtrl?.updateDisplay(); }
+          updateStatus();
         } finally {
           switching = false;
           if (gpuCtrl) { gpuCtrl.domElement.style.pointerEvents = ''; gpuCtrl.domElement.style.opacity = ''; }
+          pushState();
         }
       }
 
-      // In the editor dialog this page runs inside a cross-origin iframe and is
-      // controlled by postMessage. Opened in its own tab it shows dat.GUI.
-      const embed = query.get('embed') === '1' || (window.parent && window.parent !== window);
-      await buildScene(initialGpu, { time: 0, play: true });
+      // The postMessage bridge is strictly opt-in (?embed=1) and bound to a trusted
+      // parent origin: listed in window.tsubunovaPixi3D.embedOrigins, or any
+      // http://127.0.0.1:<port> origin when this page itself runs on 127.0.0.1.
+      // Any other embedding page gets the normal dat.GUI demo and zero replies.
+      const normalizeOrigin = value => {
+        try {
+          const url = new URL(value);
+          return (url.protocol === 'http:' || url.protocol === 'https:') ? url.origin : null;
+        } catch { return null; }
+      };
+      const embedOrigins = new Set(
+        (Array.isArray(hostConfig.embedOrigins) ? hostConfig.embedOrigins : []).map(normalizeOrigin).filter(Boolean)
+      );
+      const isTrustedParentOrigin = origin => {
+        if (typeof origin !== 'string' || !origin || origin === 'null') return false;
+        if (embedOrigins.has(origin)) return true;
+        return location.protocol === 'http:' && location.hostname === '127.0.0.1' &&
+          /^http:\/\/127\.0\.0\.1:\d+$/.test(origin);
+      };
+      const pageIsFramed = Boolean(window.parent && window.parent !== window);
+      let ancestorOrigin = null;
+      try {
+        const ancestors = window.location.ancestorOrigins;
+        if (ancestors && ancestors.length) ancestorOrigin = new URL(ancestors[0]).origin;
+      } catch { /* ancestorOrigins unavailable: bind on the first trusted parent message */ }
 
+      const embed = query.get('embed') === '1' && pageIsFramed &&
+        (ancestorOrigin === null || isTrustedParentOrigin(ancestorOrigin));
+      let expectedOrigin = embed && ancestorOrigin ? ancestorOrigin : null;
+
+      function stateMessage() {
+        const inst = handle.instances[0];
+        return {
+          type: 'tsubunova-pixi3d:state',
+          time: inst ? inst.time : 0,
+          duration: inst ? inst.duration : 0,
+          fps: params.fps,
+          gpu: activeGpu || params.gpu,
+          backend: handle.backend || ''
+        };
+      }
+      function sendToParent(msg) {
+        if (expectedOrigin && window.parent && window.parent !== window)
+          window.parent.postMessage(msg, expectedOrigin);
+      }
+      const enableErrorForwarding = () => {
+        reportEmbedError = msg => sendToParent({ type: 'tsubunova-pixi3d:error', message: String(msg).slice(0, 300) });
+        if (lastErrorText) reportEmbedError(lastErrorText);
+      };
       // Shared programmatic control surface used by both dat.GUI and the editor's modal preview.
       const controlsApi = {
         setGpu: v => switchBackend(v),
@@ -426,138 +509,147 @@
         restart: () => { for (const inst of handle.instances) inst.play(true); },
         info: () => ({ items: handle.items.map(it => ({ id: it.id, name: it.name, duration: it.duration })), backend: handle.backend })
       };
-      handle.controls = controlsApi;
       handle.params = params;
+
+      const handleCommand = async (command, value) => {
+        // Until the initial scene is ready (or if it failed), only deliver any pending load error.
+        if (!handle.controls) {
+          if (command === 'hello' && lastErrorText && expectedOrigin)
+            sendToParent({ type: 'tsubunova-pixi3d:error', message: lastErrorText.slice(0, 300) });
+          return;
+        }
+        switch (command) {
+          case 'hello':
+            sendToParent({
+              type: 'tsubunova-pixi3d:ready',
+              items: handle.items.map(it => ({ id: String(it.id), name: String(it.name), duration: Number(it.duration) })),
+              gpu: activeGpu || params.gpu
+            });
+            sendToParent(stateMessage());
+            return;
+          case 'setGpu':
+            if (value === 'webgpu' || value === 'webgl') await switchBackend(value);
+            break;
+          case 'setMode':
+            if (value === 'native' || value === 'offscreen') await controlsApi.setMode(value);
+            break;
+          case 'setEffect':
+            if (typeof value === 'string' && handle.items.some(it => it.id === value)) await controlsApi.setEffect(value);
+            break;
+          case 'setSpeed':
+            if (typeof value === 'number' && Number.isFinite(value)) controlsApi.setSpeed(Math.min(2, Math.max(0.1, value)));
+            break;
+          case 'setLoop':
+            if (typeof value === 'boolean') controlsApi.setLoop(value);
+            break;
+          case 'setOrbit':
+            if (typeof value === 'boolean') controlsApi.setOrbit(value);
+            break;
+          case 'setGrid':
+            if (typeof value === 'boolean') controlsApi.setGrid(value);
+            break;
+          case 'seekFraction':
+            if (typeof value === 'number' && Number.isFinite(value)) controlsApi.seekFraction(Math.min(1, Math.max(0, value)));
+            break;
+          case 'fitCamera':
+            controlsApi.fitCamera();
+            break;
+          default:
+            return; // Unknown command: ignore.
+        }
+        sendToParent(stateMessage());
+      };
+
+      const buildGui = () => {
+        if (handle.gui) return handle.gui;
+        const gui = new GUI({ width: 350 });
+        gpuCtrl = gui.add(params, 'gpu', { WebGPU: 'webgpu', 'WebGL 2': 'webgl' }).name('GPU backend').onChange(value => { switchBackend(value); });
+        gui.add(params, 'mode', { 'Native 3D meshes + volume': 'native', 'Offscreen quad': 'offscreen' }).name('Render mode').onChange(value => {
+          if (current) current.view.passes = value === 'native' ? [current.bloom] : [];
+          spawnOne().catch(fail);
+        });
+        // dat.GUI writes option labels with innerHTML, so it only receives fixed
+        // placeholder labels. Effect names come from library data and are set
+        // afterwards as plain text.
+        const effectChoices = {};
+        handle.items.forEach((it, i) => { effectChoices[`Effect ${i + 1}`] = it.id; });
+        effectCtrl = gui.add(params, 'effect', effectChoices).name('Effect').onChange(() => spawnOne().catch(fail));
+        const effectOptions = effectCtrl.domElement.querySelectorAll('option');
+        handle.items.forEach((it, i) => {
+          if (effectOptions[i]) effectOptions[i].textContent = `${it.name} (${Number(it.duration).toFixed(1)}s)`;
+        });
+        gui.add(params, 'loop').name('Loop').onChange(v => { for (const inst of handle.instances) inst.loop = v; });
+        gui.add(params, 'rotate').name('Auto-orbit').onChange(v => { if (current) current.orbit.autoRotate = v; });
+        gui.add(params, 'grid').name('Ground grid').onChange(v => { if (current) current.gridMesh.visible = v; });
+        gui.add(params, 'speed', 0.1, 2, 0.05).name('Speed').onChange(v => { for (const inst of handle.instances) inst.speed = v; });
+        scrubCtrl = gui.add(params, 'scrub', 0, 1, 0.001).name('Timeline').onChange(v => {
+          for (const inst of handle.instances) { inst.pause(); inst.seek(v * inst.duration); }
+        });
+        // Action buttons sit at the bottom of the dat.GUI panel, below all parameter controls.
+        const actions = {
+          fit: () => { const inst = handle.instances[0]; if (inst) frameProjectCamera(inst.project, inst.unitScale ?? 0.01, current); },
+          spawn: () => spawnOne().catch(fail),
+          clear: () => { for (const inst of handle.instances.splice(0)) inst.destroy(); updateStatus(); },
+          restart: () => { for (const inst of handle.instances) inst.play(true); }
+        };
+        gui.add(actions, 'fit').name('Reset camera');
+        gui.add(actions, 'spawn').name('Spawn instance');
+        gui.add(actions, 'clear').name('Clear all');
+        gui.add(actions, 'restart').name('Play / Restart');
+        handle.gui = gui;
+        handle.params = params;
+        return gui;
+      };
+
+      let bridgeActive = false;
+      const exitToNormalPage = () => {
+        bridgeActive = false;
+        window.removeEventListener('message', onBridgeMessage);
+        expectedOrigin = null;
+        pushState = () => {};
+        reportEmbedError = null;
+        document.body.classList.remove('embed');
+        buildGui();
+      };
+
+      const onBridgeMessage = event => {
+        if (!bridgeActive) return;
+        if (event.source !== window.parent) return;
+        const origin = typeof event.origin === 'string' ? event.origin : '';
+        if (expectedOrigin) {
+          if (origin !== expectedOrigin) return;
+        } else if (isTrustedParentOrigin(origin)) {
+          expectedOrigin = origin;
+          enableErrorForwarding();
+        } else {
+          // First message came from an untrusted parent origin: show the normal demo and ignore messages.
+          exitToNormalPage();
+          return;
+        }
+        const data = event.data;
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+        if (data.type !== 'tsubunova-pixi3d:command' || typeof data.command !== 'string') return;
+        handleCommand(data.command, data.value).catch(fail);
+      };
 
       if (embed) {
+        // Register the bridge before the async scene build so a failed initial load
+        // can still receive the parent's retried hello and deliver its error.
         document.body.classList.add('embed');
-        // Cross-origin bridge to the embedding editor dialog. All communication
-        // goes through postMessage to the exact parent origin; incoming events
-        // are checked against event.origin and event.source, and every message
-        // is treated as data with whitelisted commands and checked values.
-        let expectedOrigin = null;
-        try {
-          const ancestors = window.location.ancestorOrigins;
-          if (ancestors && ancestors.length) expectedOrigin = new URL(ancestors[0]).origin;
-        } catch { /* ancestorOrigins unavailable: bind on the first valid parent message */ }
-
-        const stateMessage = () => {
-          const inst = handle.instances[0];
-          return {
-            type: 'tsubunova-pixi3d:state',
-            time: inst ? inst.time : 0,
-            duration: inst ? inst.duration : 0,
-            fps: params.fps,
-            gpu: activeGpu || params.gpu,
-            backend: handle.backend || ''
-          };
-        };
-        const sendToParent = msg => {
-          if (expectedOrigin && window.parent && window.parent !== window)
-            window.parent.postMessage(msg, expectedOrigin);
-        };
-        const handleCommand = async (command, value) => {
-          switch (command) {
-            case 'hello':
-              sendToParent({
-                type: 'tsubunova-pixi3d:ready',
-                items: handle.items.map(it => ({ id: String(it.id), name: String(it.name), duration: Number(it.duration) })),
-                gpu: activeGpu || params.gpu
-              });
-              sendToParent(stateMessage());
-              return;
-            case 'setGpu':
-              if (value === 'webgpu' || value === 'webgl') await switchBackend(value);
-              break;
-            case 'setMode':
-              if (value === 'native' || value === 'offscreen') await controlsApi.setMode(value);
-              break;
-            case 'setEffect':
-              if (typeof value === 'string' && handle.items.some(it => it.id === value)) await controlsApi.setEffect(value);
-              break;
-            case 'setSpeed':
-              if (typeof value === 'number' && Number.isFinite(value)) controlsApi.setSpeed(Math.min(2, Math.max(0.1, value)));
-              break;
-            case 'setLoop':
-              if (typeof value === 'boolean') controlsApi.setLoop(value);
-              break;
-            case 'setOrbit':
-              if (typeof value === 'boolean') controlsApi.setOrbit(value);
-              break;
-            case 'setGrid':
-              if (typeof value === 'boolean') controlsApi.setGrid(value);
-              break;
-            case 'seekFraction':
-              if (typeof value === 'number' && Number.isFinite(value)) controlsApi.seekFraction(Math.min(1, Math.max(0, value)));
-              break;
-            case 'fitCamera':
-              controlsApi.fitCamera();
-              break;
-            default:
-              return; // Unknown command: ignore.
-          }
-          sendToParent(stateMessage());
-        };
-        window.addEventListener('message', event => {
-          if (event.source !== window.parent) return;
-          const origin = typeof event.origin === 'string' ? event.origin : '';
-          if (expectedOrigin) {
-            if (origin !== expectedOrigin) return;
-          } else if (/^https?:\/\/[^\s/]+$/.test(origin)) {
-            expectedOrigin = origin;
-          } else {
-            return;
-          }
-          const data = event.data;
-          if (!data || typeof data !== 'object' || Array.isArray(data)) return;
-          if (data.type !== 'tsubunova-pixi3d:command' || typeof data.command !== 'string') return;
-          handleCommand(data.command, data.value).catch(fail);
-        });
-        if (expectedOrigin) {
-          handleCommand('hello').catch(fail);
-          const bridgeTimer = setInterval(() => sendToParent(stateMessage()), 150);
-          window.addEventListener('pagehide', () => clearInterval(bridgeTimer), { once: true });
-        }
-        return;
+        bridgeActive = true;
+        pushState = () => sendToParent(stateMessage());
+        if (expectedOrigin) enableErrorForwarding();
+        window.addEventListener('message', onBridgeMessage);
       }
 
-      // Build the dat.GUI control panel in a single place.
-      const gui = new GUI({ width: 350 });
-      gpuCtrl = gui.add(params, 'gpu', { WebGPU: 'webgpu', 'WebGL 2': 'webgl' }).name('GPU backend').onChange(value => { switchBackend(value); });
-      gui.add(params, 'mode', { 'Native 3D meshes + volume': 'native', 'Offscreen quad': 'offscreen' }).name('Render mode').onChange(value => {
-        if (current) current.view.passes = value === 'native' ? [current.bloom] : [];
-        spawnOne().catch(fail);
-      });
-      // dat.GUI writes option labels with innerHTML, so it only receives fixed
-      // placeholder labels. Effect names come from library data and are set
-      // afterwards as plain text.
-      const effectChoices = {};
-      handle.items.forEach((it, i) => { effectChoices[`Effect ${i + 1}`] = it.id; });
-      effectCtrl = gui.add(params, 'effect', effectChoices).name('Effect').onChange(() => spawnOne().catch(fail));
-      const effectOptions = effectCtrl.domElement.querySelectorAll('option');
-      handle.items.forEach((it, i) => {
-        if (effectOptions[i]) effectOptions[i].textContent = `${it.name} (${Number(it.duration).toFixed(1)}s)`;
-      });
-      gui.add(params, 'loop').name('Loop').onChange(v => { for (const inst of handle.instances) inst.loop = v; });
-      gui.add(params, 'rotate').name('Auto-orbit').onChange(v => { if (current) current.orbit.autoRotate = v; });
-      gui.add(params, 'grid').name('Ground grid').onChange(v => { if (current) current.gridMesh.visible = v; });
-      gui.add(params, 'speed', 0.1, 2, 0.05).name('Speed').onChange(v => { for (const inst of handle.instances) inst.speed = v; });
-      scrubCtrl = gui.add(params, 'scrub', 0, 1, 0.001).name('Timeline').onChange(v => {
-        for (const inst of handle.instances) { inst.pause(); inst.seek(v * inst.duration); }
-      });
-      // Action buttons sit at the bottom of the dat.GUI panel, below all parameter controls.
-      const actions = {
-        fit: () => { const inst = handle.instances[0]; if (inst) frameProjectCamera(inst.project, inst.unitScale ?? 0.01, current); },
-        spawn: () => spawnOne().catch(fail),
-        clear: () => { for (const inst of handle.instances.splice(0)) inst.destroy(); updateStatus(); },
-        restart: () => { for (const inst of handle.instances) inst.play(true); }
-      };
-      gui.add(actions, 'fit').name('Reset camera');
-      gui.add(actions, 'spawn').name('Spawn instance');
-      gui.add(actions, 'clear').name('Clear all');
-      gui.add(actions, 'restart').name('Play / Restart');
-      handle.gui = gui;
-      handle.params = params;
+      await buildScene(initialGpu, { time: 0, play: true });
+      handle.controls = controlsApi;
+
+      if (embed) {
+        if (expectedOrigin) handleCommand('hello').catch(fail);
+      } else {
+        buildGui();
+      }
     }
     main().catch(fail);
   </script>

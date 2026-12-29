@@ -1383,6 +1383,7 @@ export default {
   "export.pixi3dDownloadWorking": "PixiJS 3D ZIP を準備中…",
   "export.pixi3dPanelHint": "分離されたローカルアドレスでのライブプレビュー（postMessage で通信）です。書き出しでは dat.GUI デモページとランタイムをまとめた ZIP を作成します。",
   "export.pixi3dPreviewFailed": "プレビューアドレスが不正です。",
+  "export.pixi3dPreviewTimeout": "プレビューからの応答がタイムアウトしました。ZIP のエクスポートは引き続き利用できます。",
   "part.silk-bloom": "光の花びら",
   "part.solar-trails": "陽炎の軌跡",
   "part.cyan-fountain": "翡翠の噴水",
