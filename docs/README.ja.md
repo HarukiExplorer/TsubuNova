@@ -69,7 +69,7 @@ Codex や Claude を[同梱の MCP サーバー](../mcp/README.md)に接続す�
 | Unreal Engine 5.8 | C++ プラグインとマテリアルの導入コード | [Unreal 向けガイド](../unreal/INSTALL.txt) |
 | Unity 6 | Built-in、URP、HDRP 向け C# コンポーネントとシェーダー | [Unity 向けガイド](../unity/INSTALL.txt) |
 | Godot 4.8 .NET | 再利用できる 3D シーン、空間シェーダー、回転プレビュー（.NET 10 SDK） | [Godot 向けガイド](../godot/INSTALL.txt) |
-| PixiJS 3D | データのみのJSONライブラリ（4ファイル・GLSL/WGSLシェーダー済み）。ランタイムは別途一度だけ配置 | [書き出しガイド](guide.ja.md#pixi3d) |
+| PixiJS 3D | JSONライブラリとデモ `index.html`（計5ファイル、ランタイムとWASMは不含）、ランタイムは一度だけ配置 | [書き出しガイド](guide.ja.md#pixi3d) |
 | フリップブック | 視点を固定した透過 PNG シートと再生情報の JSON | [制作ガイド](guide.ja.md#export) |
 
 ## 自分で編集できるサンプル

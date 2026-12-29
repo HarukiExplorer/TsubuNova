@@ -5,180 +5,183 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TsubuNova × PixiJS 3D</title>
   <link rel="icon" href="data:,">
-  <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1015; color: #e8eaf0; font: 13px/1.4 system-ui, sans-serif; }
-    #hud { position: fixed; top: 12px; left: 12px; z-index: 10; background: rgba(20,23,30,.88); border: 1px solid #323744;
-      border-radius: 10px; padding: 12px 14px; width: 310px; backdrop-filter: blur(8px); }
-    #hud h1 { font-size: 15px; margin: 0 0 4px; }
-    #hud p { margin: 4px 0 10px; color: #9aa3b2; font-size: 12px; }
-    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
-    button, select { background: #272c38; color: #eef; border: 1px solid #3b4252; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
-    button.primary { background: #ff6b35; border-color: #ff6b35; color: #111; font-weight: 600; }
-    select { width: 100%; }
-    input[type=range] { width: 100%; }
-    label { font-size: 12px; color: #b9c0cc; }
-    #status { margin-top: 8px; font-size: 11px; color: #7ee2a8; }
-  </style>
   <script type="importmap">
-  {
-    "imports": {
-      "pixi.js": "https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.min.mjs",
-      "@pixi/3d": "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d.min.mjs",
-      "@pixi/3d/extras": "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d-extras.min.mjs"
+    {
+      "imports": {
+        "pixi.js": "https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.min.mjs",
+        "@pixi/3d": "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d.min.mjs",
+        "@pixi/3d/extras": "https://cdn.jsdelivr.net/npm/@pixi/3d@0.2.1/dist/pixijs-3d-extras.min.mjs"
+      }
     }
-  }
   </script>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; overflow: hidden; background: #0e1015; font: 13px/1.45 system-ui, -apple-system, sans-serif; color: #e6e8ee; }
+    #hud { position: fixed; top: 12px; left: 12px; width: 330px; padding: 14px 16px; border-radius: 12px; background: rgba(20,24,32,.88); border: 1px solid rgba(255,255,255,.09); backdrop-filter: blur(10px); z-index: 10; }
+    h1 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+    .sub { color: #9aa4b8; font-size: 12px; margin-bottom: 10px; }
+    label { display: block; margin-top: 8px; color: #c8d0de; }
+    select, button { width: 100%; margin-top: 4px; padding: 6px 9px; border-radius: 7px; border: 1px solid rgba(255,255,255,.14); background: #242b38; color: #eef2f8; font: inherit; cursor: pointer; }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    button.primary { background: #ff5d2b; border-color: #ff5d2b; color: #141414; font-weight: 600; }
+    .chk { display: flex; align-items: center; gap: 5px; margin-top: 8px; }
+    .chk input { margin: 0; }
+    input[type="range"] { width: 100%; margin-top: 4px; }
+    #status { margin-top: 10px; font: 11px/1.4 ui-monospace, Menlo, monospace; color: #8ee3b0; white-space: pre-wrap; }
+  </style>
 </head>
 <body>
   <div id="hud">
     <h1>TsubuNova × PixiJS 3D</h1>
-    <p id="modeDesc">Native mode: 3D particle and debris meshes depth-tested per pixel against pillars, plus volumetric smoke.</p>
+    <div class="sub" id="modeDesc">Native mode: 3D particle and debris meshes depth-tested per pixel against occluders, plus volumetric smoke.</div>
     <label for="mode">Render mode</label>
     <select id="mode">
       <option value="native">Native 3D meshes / particles + volume</option>
       <option value="offscreen">Premultiplied quad (offscreen render)</option>
     </select>
-    <div class="row"><select id="effect" aria-label="Effect"></select></div>
+    <label for="effect">Effect (from TsubuNovaLibrary.json)</label>
+    <select id="effect"></select>
     <div class="row">
       <button id="spawn" class="primary">Spawn instance</button>
       <button id="clear">Clear all</button>
     </div>
     <div class="row">
       <button id="play">Play / Restart</button>
-      <label><input type="checkbox" id="loop" checked> Loop</label>
-      <label><input type="checkbox" id="rotate"> Auto-orbit</label>
-      <label><input type="checkbox" id="pillars" checked> Occluders</label>
+      <label class="chk"><input type="checkbox" id="loop" checked> Loop</label>
+      <label class="chk"><input type="checkbox" id="rotate"> Auto-orbit</label>
     </div>
-    <div class="row"><label style="width:100%">Speed <span id="speedVal">1.0</span>×</label><input type="range" id="speed" min="0.1" max="2" step="0.05" value="1"></div>
-    <div class="row"><input type="range" id="scrub" min="0" max="1" step="0.01" value="0.18" aria-label="Timeline"></div>
+    <label class="chk"><input type="checkbox" id="pillars" checked> Occluders</label>
+    <label>Speed <span id="speedVal">1.0</span>×<input id="speed" type="range" min="0.1" max="2" step="0.05" value="1"></label>
+    <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Timeline">
     <div id="status">Loading…</div>
   </div>
   <script type="module">
     import { Application } from 'pixi.js';
     import { View3D, Mesh3D, PlaneGeometry, CubeGeometry, Material3D, FlatMaterial, DirectionalLight, AmbientLight } from '@pixi/3d';
     import { OrbitCamera, BloomEffect } from '@pixi/3d/extras';
-    import { loadTsubuNovaPixi3D } from './TsubuNovaPixi3D.mjs';
-    import { loadTsubuNovaPixi3DNative } from './TsubuNovaPixi3DNative.mjs';
 
-    const params = new URLSearchParams(location.search);
-    const app = new Application();
-    await app.init({ resizeTo: window, backgroundColor: 0x0e1015, preference: params.get('gpu') || 'webgpu' });
-    document.body.appendChild(app.canvas);
+    const statusEl = document.getElementById('status');
+    const fail = err => { statusEl.textContent = 'Load failed: ' + (err?.message || err); console.error(err); };
+    window.addEventListener('unhandledrejection', e => fail(e.reason));
 
-    const initialMode = params.get('mode') === 'offscreen' ? 'offscreen' : 'native';
-    const view = new View3D({ autoResize: true, toneMapping: 'none' });
-    const bloomPass = new BloomEffect({ threshold: 0.5, intensity: 0.85, radius: 0.72, levels: 6 });
-    app.stage.addChild(view);
-    view.camera.position.set(0.4, 2.1, 6.8);
-    view.camera.lookAt({ x: 0, y: 0.9, z: 0 });
+    async function main() {
+      const params = new URLSearchParams(location.search);
+      // Find the shared runtime (deployed once). Data JSON next to this page is
+      // passed via libraryUrl so runtime code and effect data stay separate.
+      const runtimeParam = params.get('runtime');
+      const candidates = runtimeParam
+        ? [new URL(runtimeParam.endsWith('/') ? runtimeParam : runtimeParam + '/', location.href).href]
+        : ['./', '../', './runtime/', '../runtime/', '../pixi3d-runtime/'].map(p => new URL(p, location.href).href);
+      let nativeMod = null, quadMod = null, runtimeBase = null;
+      for (const base of candidates) {
+        try {
+          const [n, q] = await Promise.all([
+            import(base + 'TsubuNovaPixi3DNative.mjs'),
+            import(base + 'TsubuNovaPixi3D.mjs')
+          ]);
+          nativeMod = n; quadMod = q; runtimeBase = base; break;
+        } catch {}
+      }
+      if (!nativeMod) throw new Error('Pixi3D runtime not found. Pass ?runtime=<runtime-folder>/ (tried: ' + candidates.join(', ') + ')');
+      const libraryUrl = params.get('library')
+        ? new URL(params.get('library'), location.href).href
+        : new URL('./TsubuNovaLibrary.json', location.href).href;
 
-    const ground = new Mesh3D({
-      geometry: new PlaneGeometry({ width: 24, height: 24 }),
-      material: new Material3D({ baseColor: 0x1d2230, roughness: 0.95 })
-    });
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    view.root.addChild(ground);
+      const app = new Application();
+      await app.init({ resizeTo: window, backgroundColor: 0x0e1015, preference: params.get('gpu') || 'webgpu' });
+      document.body.appendChild(app.canvas);
+      const view = new View3D();
+      view.setSize(window.innerWidth, window.innerHeight);
+      window.addEventListener('resize', () => view.setSize(window.innerWidth, window.innerHeight));
+      app.stage.addChild(view);
+      view.camera.position.set(0.4, 2.1, 6.8);
+      view.camera.lookAt({ x: 0, y: 0.9, z: 0 });
 
-    const ringMat = new FlatMaterial({ baseColor: 0x2d3648 });
-    for (let i = 0; i < 32; i++) {
-      const a = (i / 32) * Math.PI * 2;
-      const marker = new Mesh3D({ geometry: new CubeGeometry({ width: 0.12, height: 0.04, depth: 0.12 }), material: ringMat });
-      marker.position.set(Math.cos(a) * 3.2, 0.02, Math.sin(a) * 3.2);
-      marker.rotation.y = -a;
-      view.root.addChild(marker);
+      const ground = new Mesh3D({ geometry: new PlaneGeometry({ width: 24, height: 24 }), material: new Material3D({ baseColor: 0x1d2230, roughness: 0.95 }) });
+      ground.rotation.x = -Math.PI / 2;
+      view.root.addChild(ground);
+      const ringMat = new FlatMaterial({ baseColor: 0x2d3648 });
+      for (let i = 0; i < 32; i++) {
+        const a = (i / 32) * Math.PI * 2;
+        const m = new Mesh3D({ geometry: new CubeGeometry({ width: 0.12, height: 0.04, depth: 0.12 }), material: ringMat });
+        m.position.set(Math.cos(a) * 3.2, 0.02, Math.sin(a) * 3.2);
+        m.rotation.y = -a;
+        view.root.addChild(m);
+      }
+      const pillarMat = new Material3D({ baseColor: 0x6b768c, roughness: 0.75 });
+      const pillar1 = new Mesh3D({ geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }), material: pillarMat });
+      pillar1.position.set(0.85, 1.25, 0.65);
+      const pillar2 = new Mesh3D({ geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }), material: pillarMat });
+      pillar2.position.set(-0.95, 1.25, -0.75);
+      view.root.addChild(pillar1, pillar2);
+      const key = new DirectionalLight({ intensity: 1.8 });
+      key.position.set(4, 6, 3);
+      view.root.addChild(key, new AmbientLight({ color: 0xb8c4dc, intensity: 0.6 }));
+
+      const orbit = new OrbitCamera({ view, target: { x: 0, y: 0.9, z: 0 }, autoUpdate: false, minDistance: 1.5, maxDistance: 40 });
+      app.ticker.add(t => orbit.update(t));
+
+      const bloom = new BloomEffect({ threshold: 0.5, intensity: 0.9, radius: 0.72, levels: 6 });
+      const initialMode = params.get('mode') === 'offscreen' ? 'offscreen' : 'native';
+      const modeSel = document.getElementById('mode');
+      modeSel.value = initialMode;
+      view.passes = initialMode === 'native' ? [bloom] : [];
+
+      let nativeRt = null, quadRt = null;
+      const loadCurrent = async () => {
+        if (modeSel.value === 'native') return nativeRt ??= await nativeMod.loadTsubuNovaPixi3DNative(app, view, { libraryUrl });
+        return quadRt ??= await quadMod.loadTsubuNovaPixi3D(app, view, { libraryUrl });
+      };
+
+      const items = (await loadCurrent()).list();
+      const effectSel = document.getElementById('effect');
+      for (const it of items) {
+        const o = document.createElement('option');
+        o.value = it.id;
+        o.textContent = `${it.name} (${Number(it.duration).toFixed(1)}s)`;
+        effectSel.appendChild(o);
+      }
+      const instances = [];
+      function updateStatus() {
+        statusEl.textContent = `${items.length} effect${items.length === 1 ? '' : 's'} · ${instances.length} instance${instances.length === 1 ? '' : 's'} · ${app.renderer.name}`;
+        document.getElementById('modeDesc').textContent = modeSel.value === 'native'
+          ? 'Native mode: 3D particle and debris meshes depth-tested per pixel against occluders, plus volumetric smoke.'
+          : 'Quad mode: full reference render mapped onto one 3D plane (visual comparison).';
+      }
+      async function spawnOne(t) {
+        const rt = await loadCurrent();
+        for (const inst of instances.splice(0)) inst.destroy();
+        const inst = rt.spawn(effectSel.value || items[0].id, {
+          position: { x: 0, y: 0, z: 0 },
+          loop: document.getElementById('loop').checked,
+          speed: Number(document.getElementById('speed').value),
+          autoPlay: true
+        });
+        if (t !== undefined) { inst.pause(); inst.seek(t); }
+        instances.push(inst);
+        updateStatus();
+      }
+      await spawnOne(0.89);
+
+      document.getElementById('spawn').onclick = () => spawnOne().catch(fail);
+      document.getElementById('clear').onclick = () => { for (const inst of instances.splice(0)) inst.destroy(); updateStatus(); };
+      document.getElementById('play').onclick = () => { for (const inst of instances) inst.play(true); };
+      effectSel.onchange = () => spawnOne(0.89).catch(fail);
+      modeSel.onchange = () => {
+        view.passes = modeSel.value === 'native' ? [bloom] : [];
+        spawnOne(0.89).catch(fail);
+      };
+      document.getElementById('pillars').onchange = e => { pillar1.visible = pillar2.visible = e.target.checked; };
+      document.getElementById('loop').onchange = e => { for (const inst of instances) inst.loop = e.target.checked; };
+      document.getElementById('rotate').onchange = e => { orbit.autoRotate = e.target.checked; };
+      document.getElementById('speed').oninput = e => { document.getElementById('speedVal').textContent = Number(e.target.value).toFixed(2); for (const inst of instances) inst.speed = Number(e.target.value); };
+      const scrub = document.getElementById('scrub');
+      scrub.oninput = () => { for (const inst of instances) { inst.pause(); inst.seek(Number(scrub.value) * inst.duration); } };
+      app.ticker.add(() => { if (instances[0] && document.activeElement !== scrub) scrub.value = String(instances[0].time / instances[0].duration); });
+      window.tsubunova = { app, view, instances, items, runtimeBase };
     }
-
-    // Two real 3D pillars intersecting the blast volume to demonstrate native per-particle depth.
-    const pillarGroup = new Mesh3D({
-      geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }),
-      material: new Material3D({ baseColor: 0x6b768c, roughness: 0.75 })
-    });
-    pillarGroup.position.set(0.85, 1.25, 0.65);
-    const pillar2 = new Mesh3D({
-      geometry: new CubeGeometry({ width: 0.45, height: 2.5, depth: 0.45 }),
-      material: pillarGroup.material
-    });
-    pillar2.position.set(-0.95, 1.25, -0.75);
-    view.root.addChild(pillarGroup, pillar2);
-
-    const key = new DirectionalLight({ intensity: 1.8 });
-    key.position.set(4, 6, 3);
-    view.root.addChild(key, new AmbientLight({ color: 0xb8c4dc, intensity: 0.6 }));
-
-    const orbit = new OrbitCamera({
-      view, target: { x: 0, y: 0.9, z: 0 }, autoUpdate: false, autoRotateSpeed: 4,
-      minDistance: 1.5, maxDistance: 40
-    });
-    app.ticker.add(ticker => orbit.update(ticker));
-
-    const libraryUrl = params.get('library') ? new URL(params.get('library'), location.href).href : undefined;
-    const nativeRt = await loadTsubuNovaPixi3DNative(app, view, libraryUrl ? { libraryUrl } : {});
-    const offscreenRt = await loadTsubuNovaPixi3D(app, view, libraryUrl ? { libraryUrl } : {});
-    const modeSel = document.getElementById('mode');
-    modeSel.value = initialMode;
-    const select = document.getElementById('effect');
-    const items = nativeRt.list();
-    items.forEach((it, i) => {
-      const o = document.createElement('option');
-      o.value = it.id;
-      o.textContent = `${it.name} (${it.duration.toFixed(1)}s)`;
-      if (i === 0) o.selected = true;
-      select.appendChild(o);
-    });
-
-    const instances = [];
-    const modeDesc = document.getElementById('modeDesc');
-    function currentRt() { return modeSel.value === 'native' ? nativeRt : offscreenRt; }
-    function updateStatus() {
-      document.getElementById('status').textContent = `${items.length} effect${items.length === 1 ? '' : 's'} · ${instances.length} instance${instances.length === 1 ? '' : 's'}`;
-      modeDesc.textContent = modeSel.value === 'native'
-        ? 'Native mode: 3D particle and debris meshes depth-tested per pixel against pillars, plus volumetric smoke.'
-        : 'Quad mode: full reference render mapped onto one 3D plane (visual comparison).';
-    }
-    function spawnOne(time) {
-      const inst = currentRt().spawn(select.value, {
-        position: { x: 0, y: 0, z: 0 },
-        loop: document.getElementById('loop').checked,
-        speed: Number(document.getElementById('speed').value),
-        autoPlay: true
-      });
-      if (time !== undefined) inst.seek(time);
-      instances.push(inst);
-      updateStatus();
-      return inst;
-    }
-    function clearAll() { while (instances.length) instances.pop().destroy(); }
-
-    spawnOne(0.18);
-    view.passes = initialMode === 'native' ? [bloomPass] : [];
-
-    document.getElementById('spawn').onclick = () => spawnOne();
-    document.getElementById('clear').onclick = () => { clearAll(); updateStatus(); };
-    document.getElementById('play').onclick = () => { for (const inst of instances) inst.play(true); };
-    select.onchange = () => { clearAll(); spawnOne(0.18); };
-    modeSel.onchange = () => {
-      view.passes = modeSel.value === 'native' ? [bloomPass] : [];
-      clearAll(); spawnOne(0.18);
-    };
-    document.getElementById('pillars').onchange = e => {
-      pillarGroup.visible = pillar2.visible = e.target.checked;
-    };
-    document.getElementById('loop').onchange = e => { for (const inst of instances) inst.loop = e.target.checked; };
-    document.getElementById('rotate').onchange = e => { orbit.autoRotate = e.target.checked; };
-    document.getElementById('speed').oninput = e => {
-      document.getElementById('speedVal').textContent = Number(e.target.value).toFixed(2);
-      for (const inst of instances) inst.speed = Number(e.target.value);
-    };
-    const scrub = document.getElementById('scrub');
-    scrub.oninput = () => {
-      for (const inst of instances) { inst.pause(); inst.seek(Number(scrub.value) * inst.duration); }
-    };
-    app.ticker.add(() => {
-      if (instances[0] && document.activeElement !== scrub) scrub.value = instances[0].time / instances[0].duration;
-    });
-
-    window.tsubunova = { app, view, orbit, nativeRt, offscreenRt, modeSel, instances, spawnOne };
+    main().catch(fail);
   </script>
 </body>
 </html>

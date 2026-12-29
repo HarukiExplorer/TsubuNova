@@ -511,11 +511,11 @@ function buildServer() {
     object({...exportInput,pipeline:{type:'string',enum:['builtin','urp','hdrp']}},['ids']),
     false,({ids,pipeline,...update})=>store.exportUnity(ids,pipeline,update));
   tool('export_pixi3d','Export PixiJS 3D data package',
-    'Write a local data-only JSON ZIP for PixiJS 3D (@pixi/3d 0.2.1 with pixi.js 8.24+): TsubuNovaLibrary.json '+
-    '(project JSON plus precompiled GLSL/WGSL surface shaders) with only manifest, README.txt and LICENSE.txt. '+
-    'No runtime code or WASM inside. Deploy the Pixi3D runtime once in your app (or build it with '+
-    'node scripts/pixi3d-runtime.mjs) and pass libraryUrl pointing to this JSON. Complete ZIP only. '+
-    'Returns path, SHA-256, manifestId and effect mapping.',
+    'Write a local PixiJS 3D (@pixi/3d 0.2.1 with pixi.js 8.24+) ZIP containing TsubuNovaLibrary.json '+
+    '(project JSON plus precompiled GLSL/WGSL surface shaders), a thin English demo index.html and '+
+    'manifest, README.txt and LICENSE.txt. No runtime code or WASM inside. Deploy the Pixi3D runtime once '+
+    'in your app (or build it with node scripts/pixi3d-runtime.mjs); index.html auto-finds a nearby runtime '+
+    'folder or accepts ?runtime=. Complete ZIP only. Returns path, SHA-256, manifestId and effect mapping.',
     object({ids:exportInput.ids},['ids']),
     false,({ids})=>store.exportPixi3d(ids));
   for(const [key,mimeType,text] of [['guide','text/plain',guide],['schema','application/json',JSON.stringify(schema,null,2)]]) {

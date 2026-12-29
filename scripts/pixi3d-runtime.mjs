@@ -1,6 +1,6 @@
 // Builds the standalone PixiJS 3D runtime archive once (code + WASM + demo page).
 // Per-effect data exports come from `node scripts/export.mjs --engine pixi3d`
-// and contain pure JSON data (TsubuNovaLibrary.json) plus manifest/README/license.
+// and contain TsubuNovaLibrary.json, an index.html demo page and manifest/README/license.
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {posix} from 'node:path';
 import {fileURLToPath} from 'node:url';

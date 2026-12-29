@@ -2,12 +2,13 @@ PixiJS 3D data packages and runtime (@pixi/3d)
 ==============================================
 
 Code and data are separate:
-- Effect data ZIP (exported per project) contains ONLY 4 data/text files:
+- Effect data ZIP (exported per project) contains ONLY 5 small files:
     TsubuNovaLibrary.json   Pure JSON: project data + precompiled GLSL/WGSL shaders
+    index.html              Thin English demo page (loads the JSON and external runtime)
     TsubuNova.manifest.json Standard export manifest and file hashes
     README.txt              Short usage notes and effect index
     LICENSE.txt             MIT license
-  It contains NO JavaScript runtime, NO WASM and NO demo page.
+  It contains NO JavaScript runtime, NO WASM and NO pixi libraries.
 
 - Runtime package (deploy once in your app, or build with a command) contains:
     TsubuNovaPixi3DNative.mjs      Native 3D runtime (recommended)
@@ -23,21 +24,25 @@ Build the standalone runtime ZIP once from a source checkout:
   node scripts/pixi3d-runtime.mjs
   # writes output/TsubuNova-Pixi3D-Runtime.zip (includes a sample effect JSON)
 
-Export effect data ZIPs (any number of times, 4 files each):
+Export effect packages (any number of times, 5 files each):
   - Editor: Export -> PixiJS 3D card (complete archive, no patch or game audio)
   - CLI:    node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json
   - HTTP:   POST /api/export with {"engine":"pixi3d","project":{...}}
   - MCP:    tsubunova_export_pixi3d { "ids": ["..."] }
 
-Try the runtimes over HTTP
---------------------------
-Unzip TsubuNova-Pixi3D-Runtime.zip into a folder and serve it over HTTP:
-  python3 -m http.server 8080
-  # default bundled sample: http://localhost:8080
-  # load an unzipped data ZIP's library instead:
-  # http://localhost:8080/?library=/path/to/TsubuNovaLibrary.json
+Try an exported package over HTTP (runtime stays external)
+----------------------------------------------------------
+Unzip TsubuNova-Pixi3D-Runtime.zip into e.g. /www/runtime/ (once) and unzip each
+effect data ZIP into its own folder (e.g. /www/bomb/), then serve /www/ over HTTP:
+  cd /www && python3 -m http.server 8080
+  # Open the exported package's own index.html directly:
+  #   http://localhost:8080/bomb/index.html
+  #   (auto-finds ./ , ../ , ./runtime/ , ../runtime/ , ../pixi3d-runtime/ or pass ?runtime=/path/)
+  # Explicit runtime folder if it is named differently:
+  #   http://localhost:8080/bomb/index.html?runtime=/my-runtime/
 
-The runtime demo defaults to WebGPU and native mode; add ?gpu=webgl for WebGL2.
+  The exported index.html also supports ?mode=offscreen and ?gpu=webgl (defaults WebGPU + native).
+  Alternatively, use the runtime folder's own index.html with ?library=/bomb/TsubuNovaLibrary.json
 Its index.html imports pixi.js@8.24.0 and @pixi/3d@0.2.1 from jsDelivr via an
 import map; edit that map to host those libraries locally or offline.
 

@@ -229,7 +229,7 @@ Unity・Godot向けに再書き出しすると、花びらや光の軌跡が滑�
 
 ## PixiJS 3D で使う
 
-自分の PixiJS 3D（`pixi.js` 8.24 以降、`@pixi/3d` 0.2.x）シーンへエディターのプレビューを変えずに書き出せます。**コードとデータは分離**されています。データ書き出しは常に**4つのファイル**（`TsubuNovaLibrary.json`、`TsubuNova.manifest.json`、`README.txt`、`LICENSE.txt`）だけの完全なZIPです。JSONにはエフェクトのプロジェクトとGLSL・WGSLへ事前変換したサーフェスシェーダーが入り、ランタイムコードやWASMは含まれません。
+自分の PixiJS 3D（`pixi.js` 8.24 以降、`@pixi/3d` 0.2.x）シーンへエディターのプレビューを変えずに書き出せます。**コードとデータは分離**されています。データ書き出しは常に**4つのファイル**（`TsubuNovaLibrary.json`、`TsubuNova.manifest.json`、`README.txt`、`LICENSE.txt`）だけの完全なZIPです。JSONにはエフェクトのプロジェクトとGLSL・WGSLへ事前変換したサーフェスシェーダーが入り、ランタイムコードやWASMは含まれません。 各 ZIP には同じフォルダの `TsubuNovaLibrary.json` を読み込む軽量な英語の `index.html` デモページも含まれます（実行時コードや WASM は含まれず、`?runtime=` で外部ランタイムを指定できます）。
 
 エディターでは **書き出し → PixiJS 3D**（パッチやゲーム音声の設定は使わず完全なZIPを書き出し）、または `node scripts/export.mjs --engine pixi3d`、`POST /api/export`（`"engine":"pixi3d"`）、MCPの `tsubunova_export_pixi3d` から書き出せます。詳しい手順はZIP内の `README.txt`（[詳細](../pixi3d/INSTALL.txt)）にあります。
 

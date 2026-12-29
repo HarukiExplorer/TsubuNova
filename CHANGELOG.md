@@ -6,7 +6,7 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
-- Export effects to a PixiJS 3D (`@pixi/3d`) data-only ZIP (project JSON plus precompiled GLSL/WGSL shaders, without runtime code or WASM) from the editor's Export → PixiJS 3D card, `node scripts/export.mjs --engine pixi3d`, `/api/export` or MCP (`tsubunova_export_pixi3d`). Deploy the native 3D mesh, particle and volume runtime once with `node scripts/pixi3d-runtime.mjs` and load the JSON via `libraryUrl` or `library`.
+- Export effects to a compact PixiJS 3D (`@pixi/3d`) ZIP containing the JSON library (project data plus precompiled GLSL/WGSL shaders), a thin English demo `index.html` and manifest/readme/license, with runtime code and WASM kept external from the editor's Export → PixiJS 3D card, `node scripts/export.mjs --engine pixi3d`, `/api/export` or MCP (`tsubunova_export_pixi3d`). Deploy the native 3D mesh, particle and volume runtime once with `node scripts/pixi3d-runtime.mjs` and load the JSON via `libraryUrl` or `library`.
 
 ## [v5.1.0](https://github.com/HarukiExplorer/tsubunova/releases/tag/v5.1.0) · 2026-12-26
 

@@ -47,7 +47,7 @@ function readZip(bytes) {
 
 const dataNames=files=>[...files.keys()].sort();
 
-test('Pixi3D data export contains only JSON library, manifest, README and license',()=>{
+test('Pixi3D export contains JSON library, English demo index.html, manifest, README and license',()=>{
   const clips=[presets[0],withCustomShader('float f=exp(-6*r); return vec4(f, x, t, 0.5);','Custom A')];
   const plan=planExport(clips,'pixi3d');
   assert.equal(plan.engine,'pixi3d');
@@ -55,8 +55,13 @@ test('Pixi3D data export contains only JSON library, manifest, README and licens
 
   const {files,manifest,summary}=exportPackage(clips,'pixi3d');
   assert.deepEqual(dataNames(files),[
-    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json'
+    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json','index.html'
   ]);
+  const html=files.get('index.html').toString();
+  assert.match(html,/<html lang="en">/);
+  assert.doesNotMatch(html,/[一-鿿]/);
+  assert.match(html,/TsubuNovaLibrary\.json/);
+  assert.match(html,/importmap/);
   assert.equal(manifest.engine,'pixi3d');
   assert.equal(manifest.effects.length,2);
   assert.equal(summary.changesOnly,false);
@@ -108,6 +113,9 @@ test('Shared library loader resolves index 0 surface and loads JSON over HTTP',a
   assert.equal(loaded.effects.length,1);
   assert.equal(loaded.effects[0].effectId,libData.effects[0].effectId);
   assert.ok(loaded.effects[0].surface.wgsl);
+  // Both runtime entry points must route libraryUrl through the shared JSON/.mjs loader.
+  const offscreenSrc=readFileSync(new URL('../pixi3d/TsubuNovaPixi3D.mjs',import.meta.url),'utf8');
+  assert.match(offscreenSrc,/loadPixi3DLibrary\(/);
 });
 
 test('Standalone runtime package is self-contained and separate from data exports',()=>{
@@ -137,7 +145,7 @@ test('Pixi3D export and inspection reject patch, quality-level and audio options
   assert.throws(()=>store.inspectExport(['solar-vortex'],'pixi3d',{gameAudio:{mode:'stereo'}}),/Pixi3D/);
 });
 
-test('HTTP /api/export returns a 4-file Pixi3D data archive',async t=>{
+test('HTTP /api/export returns the 5-file Pixi3D package with demo index.html',async t=>{
   const app=server({},{}).listen(0,'127.0.0.1');
   await once(app,'listening');t.after(()=>app.close());
   const origin='http://127.0.0.1:'+app.address().port;
@@ -146,7 +154,7 @@ test('HTTP /api/export returns a 4-file Pixi3D data archive',async t=>{
   assert.equal(response.status,200);
   const unzipped=readZip(Buffer.from(await response.arrayBuffer()));
   assert.deepEqual(dataNames(unzipped),[
-    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json'
+    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json','index.html'
   ]);
   assert.deepEqual(unzipped.get('TsubuNova.manifest.json'),exportPackage([presets[0]],'pixi3d').files.get('TsubuNova.manifest.json'));
 });
@@ -161,6 +169,6 @@ test('MCP export_pixi3d and plan_export write data-only packages',async t=>{
   assert.equal(result.effects.length,1);
   const zip=readZip(readFileSync(result.path));
   assert.deepEqual(dataNames(zip),[
-    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json'
+    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json','index.html'
   ]);
 });

@@ -229,7 +229,7 @@ Unity와 Godot용으로 다시 내보내면 꽃잎과 빛의 궤적이 더 매�
 
 ## PixiJS 3D에서 사용하기
 
-편집기 미리보기 캔버스를 바꾸지 않고 내 PixiJS 3D(`pixi.js` 8.24 이상, `@pixi/3d` 0.2.x) 장면으로 효과를 내보내할 수 있습니다. **코드와 데이터는 분리**되어 있으며 데이터 ZIP은 항상 **4개 파일**(`TsubuNovaLibrary.json`, `TsubuNova.manifest.json`, `README.txt`, `LICENSE.txt`)만 담은 완전한 ZIP입니다. JSON에는 프로젝트 데이터와 미리 컴파일된 GLSL/WGSL 셰이더가 들어 있고 runtime 코드나 WASM은 들어 있지 않습니다.
+편집기 미리보기 캔버스를 바꾸지 않고 내 PixiJS 3D(`pixi.js` 8.24 이상, `@pixi/3d` 0.2.x) 장면으로 효과를 내보내할 수 있습니다. **코드와 데이터는 분리**되어 있으며 데이터 ZIP은 항상 **5개 파일**(`TsubuNovaLibrary.json`, `TsubuNova.manifest.json`, `README.txt`, `LICENSE.txt`)만 담은 완전한 ZIP입니다. JSON에는 프로젝트 데이터와 미리 컴파일된 GLSL/WGSL 셰이더가 들어 있고 runtime 코드나 WASM은 들어 있지 않습니다. 각 ZIP에는 같은 폴더의 `TsubuNovaLibrary.json`을 읽는 가벼운 영어 `index.html` 데모 페이지도 포함됩니다(런타임 코드나 WASM은 포함되지 않으며 `?runtime=`으로 외부 런타임을 지정할 수 있습니다).
 
 편집기에서 **내보내기 → PixiJS 3D**를 클릭하거나 `node scripts/export.mjs --engine pixi3d`, `POST /api/export`(`"engine":"pixi3d"`), MCP `tsubunova_export_pixi3d`로 데이터를 낸 뒤 ZIP 안의 `README.txt`([상세](../pixi3d/INSTALL.txt))를 참고하세요.
 
