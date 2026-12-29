@@ -16,7 +16,7 @@ import { shaderPlan } from './runtime/web/shader.mjs';
 import { timeline } from './runtime/web/timing.mjs';
 import { portableField, volumetric } from './runtime/web/volume.mjs';
 import { filterLights } from './runtime/web/light-filter.mjs';
-import { maxQuads as kernelMaxQuads } from './runtime/web/project.mjs';
+import { maxQuads as kernelMaxQuads, validate } from './runtime/web/project.mjs';
 import { buildNativeSurfaceShaders } from './runtime/lib/pixi3d-shader.mjs';
 import { TsubuNovaNativeParticleMaterial, TsubuNovaVolumeMaterial } from './TsubuNovaNativeMaterials.mjs';
 import { loadPixi3DLibrary, resolvePixi3DLoaderUrls } from './library.mjs';
@@ -603,8 +603,11 @@ function runtimeSurface(runtime, entry, surfaceIndex) {
 
 export async function loadTsubuNovaPixi3DNative(app, view, options = {}) {
   const { baseUrl, libraryUrl, wasmBaseUrl } = resolvePixi3DLoaderUrls(options, import.meta.url);
+  // With untrustedLibrary: true the library is cut down to projects that pass
+  // the editor's validator, and its surface shaders are rebuilt at spawn time.
   const { effects, surfaceShaders } = await loadPixi3DLibrary({
-    ...options, libraryUrl, baseUrl, allowModuleLibrary: options.allowModuleLibrary === true
+    ...options, libraryUrl, baseUrl, allowModuleLibrary: options.allowModuleLibrary === true,
+    validateProject: validate
   });
   const library = { effects };
   const wasmUrl = name => new URL(name, wasmBaseUrl).href;

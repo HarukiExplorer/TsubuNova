@@ -6,6 +6,7 @@
 import { Texture, CanvasSource } from 'pixi.js';
 import { Container3D, Mesh3D, PlaneGeometry } from '@pixi/3d';
 import { createKernel } from './runtime/web/renderer.mjs';
+import { validate } from './runtime/web/project.mjs';
 import { createOffscreenRenderer } from './runtime/web/offscreen.mjs';
 import { TsubuNovaPixi3DMaterial } from './TsubuNovaPixi3DMaterial.mjs';
 import { loadPixi3DLibrary, resolvePixi3DLoaderUrls } from './library.mjs';
@@ -410,7 +411,8 @@ export class TsubuNovaPixi3DRuntime {
 export async function loadTsubuNovaPixi3D(app, view, options = {}) {
   const { baseUrl, libraryUrl, wasmBaseUrl } = resolvePixi3DLoaderUrls(options, import.meta.url);
   const { effects } = await loadPixi3DLibrary({
-    ...options, libraryUrl, baseUrl, allowModuleLibrary: options.allowModuleLibrary === true
+    ...options, libraryUrl, baseUrl, allowModuleLibrary: options.allowModuleLibrary === true,
+    validateProject: validate
   });
   const library = { effects };
   const wasmUrl = name => new URL(name, wasmBaseUrl).href;
