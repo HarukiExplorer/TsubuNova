@@ -122,6 +122,10 @@ test('Standalone runtime package is self-contained and separate from data export
   const rt=pixi3dRuntimeFiles();
   assert.ok(rt.has('TsubuNovaPixi3DNative.mjs')&&rt.has('library.mjs')&&rt.has('index.html'));
   assert.ok(rt.has('TsubuNovaLibrary.json'),'Runtime carries a bundled sample JSON');
+  // Offscreen copies 2D canvases (which upload un-premultiplied) -> must ask Pixi to premultiply on upload.
+  const offscreenRtSrc=rt.get('TsubuNovaPixi3D.mjs').toString();
+  assert.match(offscreenRtSrc,/alphaMode:\s*'premultiply-alpha-on-upload'/);
+  assert.doesNotMatch(offscreenRtSrc,/alphaMode:\s*'premultiplied-alpha'/);
   assert.ok(!rt.has('Projects/0.tsubunova.json'));
   const demoHtml=rt.get('index.html').toString();
   assert.match(demoHtml,/<html lang="en">/);

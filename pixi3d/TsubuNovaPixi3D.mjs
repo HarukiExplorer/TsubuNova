@@ -130,7 +130,7 @@ class TsubuNovaEffectInstance {
     this.ctx2d = this.copyCanvas.getContext('2d', { alpha: true });
     this.ctx2d.globalCompositeOperation = 'copy';
     this.source = new CanvasSource({
-      resource: this.copyCanvas, alphaMode: 'premultiplied-alpha', scaleMode: 'linear'
+      resource: this.copyCanvas, alphaMode: 'premultiply-alpha-on-upload', scaleMode: 'linear'
     });
     this.texture = new Texture({ source: this.source });
     this.material = new TsubuNovaPixi3DMaterial({
