@@ -229,11 +229,11 @@
 
 ## 在 PixiJS 3D 中使用
 
-把特效导出到你自己的 PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）场景，编辑器预览画布保持不变。**代码与数据分离**：每次导出都是一个只含 **5 个小文件**（`TsubuNovaLibrary.json`、轻量英文演示页 `index.html`、`TsubuNova.manifest.json`、`README.txt`、`LICENSE.txt`）的完整 ZIP。JSON 包含工程数据与预编译好的 GLSL/WGSL 曲面着色器；运行时脚本和 WASM 只放在单独部署的运行时里，不随每次导出重复传输。
+把特效导出到你自己的 PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）场景，编辑器预览画布保持不变。导出的 ZIP 解压后结构干净、开箱即用：根目录只有 `index.html`（英文演示页）、`TsubuNovaLibrary.json`（工程数据和预编译 GLSL/WGSL 曲面着色器）、单个 `runtime/` 目录（内含运行时代码与 WASM 内核）以及清单和说明文件，没有其它目录。
 
 在编辑器点击 **导出 → PixiJS 3D**（自动忽略增量和游戏音频设置），或运行 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`、调用 `POST /api/export`（`"engine":"pixi3d"`）或使用 MCP `tsubunova_export_pixi3d`。完整步骤见包内 `README.txt`（[详细说明](../pixi3d/INSTALL.txt)）。
 
-PixiJS 3D 运行时在你的应用里**只部署一次**。在源码目录运行 `node scripts/pixi3d-runtime.mjs` 可生成 `output/TsubuNova-Pixi3D-Runtime.zip`（内含原生和面片运行时、WASM 内核、演示页 `index.html` 及内置示例特效）。解压并用 HTTP 提供服务后，打开 `/index.html?library=/path/to/TsubuNovaLibrary.json` 即可播放导出的数据包（默认 WebGPU，加 `?gpu=webgl` 用 WebGL2）。 解压后用 HTTP 提供服务。直接打开导出包自带的 `index.html` 即可（它读取同目录的 `TsubuNovaLibrary.json`，并自动在 `./`、`../`、`./runtime/`、`../runtime/` 等邻近目录寻找运行时，也可用 `?runtime=/path/to/runtime/` 显式指定）。也可以打开运行时自带的 `index.html?library=/path/to/TsubuNovaLibrary.json`。默认 WebGPU 原生模式，可加 `?gpu=webgl` 切换 WebGL2、加 `?mode=offscreen` 切换面片模式。
+将解压后的文件夹用任意静态 HTTP 服务器托管（VS Code Live Server、`python3 -m http.server` 或网站服务器），直接打开 `index.html` 即可，它会自动加载 `./runtime/` 和同目录的 `TsubuNovaLibrary.json`。可选参数：`?gpu=webgl` 使用 WebGL2（默认 WebGPU），`?mode=offscreen` 进入透明预乘面片对照模式，`?runtime=` 指定外部运行时。
 
 在 npm 项目（`pixi.js@^8.24.0`、`@pixi/3d@^0.2.1`）中，把运行时文件与 `runtime/` 放在一处，在你自己的 `Application` 和 `View3D` 中调用 `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: '/effects/TsubuNovaLibrary.json', wasmBaseUrl: '/pixi-fx/web/' })`，再 `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })`；也可在构建时 import 该 JSON 并传入 `{ library: lib }`。原生模式用三维网格写深度、三维粒子做深度测试并在盒体内步进体积烟，输出线性 HDR 颜色，可加 `BloomEffect` 获得辉光。
 

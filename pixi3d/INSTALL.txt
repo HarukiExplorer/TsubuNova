@@ -1,117 +1,44 @@
-PixiJS 3D data packages and runtime (@pixi/3d)
-==============================================
+PixiJS 3D packages (@pixi/3d)
+=============================
 
-Code and data are separate:
-- Effect data ZIP (exported per project) contains ONLY 5 small files:
-    TsubuNovaLibrary.json   Pure JSON: project data + precompiled GLSL/WGSL shaders
-    index.html              Thin English demo page (loads the JSON and external runtime)
-    TsubuNova.manifest.json Standard export manifest and file hashes
-    README.txt              Short usage notes and effect index
-    LICENSE.txt             MIT license
-  It contains NO JavaScript runtime, NO WASM and NO pixi libraries.
+Each effect ZIP is self-contained and unpacks into a clean layout:
+  index.html                Thin English demo page (native meshes / volume or offscreen quad mode)
+  TsubuNovaLibrary.json     Effect project data and precompiled GLSL/WGSL surface shaders
+  runtime/                  Single runtime folder (player modules, web modules, lib, and WASM kernels)
+  TsubuNova.manifest.json   Standard export manifest and file hashes
+  README.txt                This guide and the exported effect index
+  LICENSE.txt               MIT license
 
-- Runtime package (deploy once in your app, or build with a command) contains:
-    TsubuNovaPixi3DNative.mjs      Native 3D runtime (recommended)
-    TsubuNovaNativeMaterials.mjs   Native @pixi/3d materials
-    library.mjs                    Shared JSON/.mjs library loader (pure data)
-    TsubuNovaPixi3D.mjs            Offscreen comparison runtime
-    TsubuNovaPixi3DMaterial.mjs    Offscreen quad material
-    index.html                     Runnable View3D demo (supports ?library=<json URL>)
-    runtime/web/                   WASM kernels and simulation modules
-    runtime/lib/                   Fallback shader builder (for raw project JSON spawn)
+No other folders are created. pixi.js and @pixi/3d are loaded via the page's import map
+(defaults to jsDelivr; edit the <script type="importmap"> block to use local files offline).
 
-Build the standalone runtime ZIP once from a source checkout:
-  node scripts/pixi3d-runtime.mjs
-  # writes output/TsubuNova-Pixi3D-Runtime.zip (includes a sample effect JSON)
+Quick start (VS Code Live Server, python http.server, or any static host)
+------------------------------------------------------------------------
+1. Unzip the package into a folder (e.g. D:/fx/bomb or ~/fx/bomb).
+2. Serve that folder over HTTP, e.g. open it in Live Server (http://127.0.0.1:5500/index.html)
+   or run:  python3 -m http.server 8080
+3. Open index.html directly in the browser. It automatically loads ./runtime/ and
+   ./TsubuNovaLibrary.json (no ?runtime= needed).
 
-Export effect packages (any number of times, 5 files each):
+Optional URL parameters:
+  ?gpu=webgl              Use WebGL2 instead of WebGPU (default: webgpu)
+  ?mode=offscreen         Start in transparent premultiplied quad comparison mode
+  ?library=<url>          Load a different TsubuNovaLibrary.json
+  ?runtime=<folder-url>   Use an external runtime folder instead of the bundled ./runtime/
+
+Export methods
+--------------
   - Editor: Export -> PixiJS 3D card (complete archive, no patch or game audio)
   - CLI:    node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json
   - HTTP:   POST /api/export with {"engine":"pixi3d","project":{...}}
   - MCP:    tsubunova_export_pixi3d { "ids": ["..."] }
 
-Try an exported package over HTTP (runtime stays external)
-----------------------------------------------------------
-Unzip TsubuNova-Pixi3D-Runtime.zip into e.g. /www/runtime/ (once) and unzip each
-effect data ZIP into its own folder (e.g. /www/bomb/), then serve /www/ over HTTP:
-  cd /www && python3 -m http.server 8080
-  # Open the exported package's own index.html directly:
-  #   http://localhost:8080/bomb/index.html
-  #   (auto-finds ./ , ../ , ./runtime/ , ../runtime/ , ../pixi3d-runtime/ or pass ?runtime=/path/)
-  # Explicit runtime folder if it is named differently:
-  #   http://localhost:8080/bomb/index.html?runtime=/my-runtime/
-
-  The exported index.html also supports ?mode=offscreen and ?gpu=webgl (defaults WebGPU + native).
-  Alternatively, use the runtime folder's own index.html with ?library=/bomb/TsubuNovaLibrary.json
-Its index.html imports pixi.js@8.24.0 and @pixi/3d@0.2.1 from jsDelivr via an
-import map; edit that map to host those libraries locally or offline.
-
-Use in your own npm / Vite project
-----------------------------------
-  npm install pixi.js@^8.24.0 @pixi/3d@^0.2.1
-
-1. Copy the runtime files once into your source tree (for example
-   src/vendor/tsubunova-pixi3d/ keeping runtime/ inside it) and place
-   runtime/web/tsubunova.wasm and tsubunova-hd.wasm in a static folder such as
-   public/pixi-fx/web/. Place exported TsubuNovaLibrary.json files in your
-   public folder (or anywhere served over HTTP).
-
-2. Load data by URL (pure JSON via fetch, no runtime code re-loaded per export):
-
-  import { Application } from 'pixi.js';
-  import 'pixi.js/webgpu';
-  import { View3D } from '@pixi/3d';
-  import { BloomEffect } from '@pixi/3d/extras';
-  import { loadTsubuNovaPixi3DNative } from './vendor/tsubunova-pixi3d/TsubuNovaPixi3DNative.mjs';
-
-  const app = new Application();
-  await app.init({ resizeTo: window, preference: 'webgpu' }); // or 'webgl'
-  document.body.appendChild(app.canvas);
-
-  const view = new View3D({ autoResize: true, toneMapping: 'aces' });
-  app.stage.addChild(view);
-  view.passes = [new BloomEffect({ threshold: 0.5, intensity: 0.85, radius: 0.72, levels: 6 })];
-  view.camera.position.set(0.4, 2.1, 6.8);
-  view.camera.lookAt({ x: 0, y: 0.9, z: 0 });
-
+Using in your own npm project (pixi.js@^8.24.0, @pixi/3d@^0.2.1)
+----------------------------------------------------------------
+Copy the runtime/ folder from any exported ZIP into your project and import:
+  import { loadTsubuNovaPixi3DNative } from './runtime/TsubuNovaPixi3DNative.mjs';
   const fx = await loadTsubuNovaPixi3DNative(app, view, {
-    libraryUrl: '/effects/bomb/TsubuNovaLibrary.json', // pure JSON fetched over HTTP
-    wasmBaseUrl: '/pixi-fx/web/'
+    libraryUrl: '/effects/TsubuNovaLibrary.json',
+    wasmBaseUrl: '/effects/runtime/web/'
   });
-
-  const boom = fx.spawn(fx.list()[0].id, {
-    position: { x: 0, y: 0, z: 0 }, // ground anchor in metres (Y up)
-    loop: false,
-    autoPlay: true,
-    unitScale: 0.01
-  });
-  boom.onCue(e => console.log('Cue:', e.id));
-  boom.onComplete(() => boom.destroy());
-
-You can also import the JSON at build time and pass it via library:
-  import lib from './data/TsubuNovaLibrary.json' with { type: 'json' };
-  // loadTsubuNovaPixi3DNative(app, view, { library: lib, wasmBaseUrl: ... })
-
-Two runtimes
-------------
-  loadTsubuNovaPixi3DNative: debris/rock meshes write depth, fire/spark/custom
-    shader particles render as world-space dynamic Geometry3D quads (under and
-    over smoke), and volumetric smoke raymarches the WASM light field (32^3 std /
-    64^3 hd) in a 3D-textured box mesh. Custom surface shaders use the precompiled
-    GLSL/WGSL strings embedded in TsubuNovaLibrary.json. Supports WebGPU and WebGL2.
-  loadTsubuNovaPixi3D: renders TsubuNova's reference WebGL2 output onto one
-    camera-facing Mesh3D (also accepts libraryUrl JSON or library object).
-
-Instance API, units and limits
------------------------------
-  play(reset = false), pause(), stop(), seek(seconds), setOpacity(0..1), destroy()
-  onCue(fn) -> unsubscribe, onComplete(fn) -> unsubscribe
-  inst.anchor is a Container3D; move or parent it to place the effect.
-
-  TsubuNova (x, y, z) cm maps to anchor-local (x, z, y) * unitScale metres.
-  Default unitScale is 0.01 m/cm. Native mode outputs linear HDR premultiplied
-  colors, so glow brightness depends on your View3D toneMapping / BloomEffect.
-  Volume smoke depth-tests against scene geometry at the box surface rather than
-  per step inside the smoke. Complete data ZIPs only: previous, changesOnly and
-  allLevels are rejected and game WAV audio is not bundled. @pixi/3d is an open
-  beta, so pin its version. The editor's preview canvas is unchanged.
+  fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } });

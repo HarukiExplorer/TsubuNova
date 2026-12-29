@@ -47,21 +47,31 @@ function readZip(bytes) {
 
 const dataNames=files=>[...files.keys()].sort();
 
-test('Pixi3D export contains JSON library, English demo index.html, manifest, README and license',()=>{
+test('Pixi3D export packs data, English index.html and a single self-contained runtime/ folder',()=>{
   const clips=[presets[0],withCustomShader('float f=exp(-6*r); return vec4(f, x, t, 0.5);','Custom A')];
   const plan=planExport(clips,'pixi3d');
   assert.equal(plan.engine,'pixi3d');
   assert.match(plan.compatibility.target,/PixiJS 3D/);
 
   const {files,manifest,summary}=exportPackage(clips,'pixi3d');
-  assert.deepEqual(dataNames(files),[
-    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json','index.html'
-  ]);
+  const rootEntries=[...files.keys()].filter(n=>!n.startsWith('runtime/')).sort();
+  assert.deepEqual(rootEntries,['LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json','index.html']);
+  assert.ok([...files.keys()].some(n=>n.startsWith('runtime/')));
+  assert.ok(!files.has('TsubuNovaRuntime.mjs'));
+  // Every relative .mjs import inside the archive must resolve within the archive itself.
+  for(const [name,body] of files) {
+    if(!name.endsWith('.mjs')) continue;
+    for(const m of body.toString().matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) {
+      const target=posix.normalize(posix.join(posix.dirname(name),m[1]));
+      assert.ok(files.has(target),name+' imports missing '+target);
+    }
+  }
   const html=files.get('index.html').toString();
   assert.match(html,/<html lang="en">/);
   assert.doesNotMatch(html,/[一-鿿]/);
   assert.match(html,/TsubuNovaLibrary\.json/);
   assert.match(html,/importmap/);
+  assert.match(html,/\.\/runtime\//);
   assert.equal(manifest.engine,'pixi3d');
   assert.equal(manifest.effects.length,2);
   assert.equal(summary.changesOnly,false);
@@ -120,10 +130,10 @@ test('Shared library loader resolves index 0 surface and loads JSON over HTTP',a
 
 test('Standalone runtime package is self-contained and separate from data exports',()=>{
   const rt=pixi3dRuntimeFiles();
-  assert.ok(rt.has('TsubuNovaPixi3DNative.mjs')&&rt.has('library.mjs')&&rt.has('index.html'));
+  assert.ok(rt.has('runtime/TsubuNovaPixi3DNative.mjs')&&rt.has('runtime/library.mjs')&&rt.has('index.html'));
   assert.ok(rt.has('TsubuNovaLibrary.json'),'Runtime carries a bundled sample JSON');
   // Offscreen copies 2D canvases (which upload un-premultiplied) -> must ask Pixi to premultiply on upload.
-  const offscreenRtSrc=rt.get('TsubuNovaPixi3D.mjs').toString();
+  const offscreenRtSrc=rt.get('runtime/TsubuNovaPixi3D.mjs').toString();
   assert.match(offscreenRtSrc,/alphaMode:\s*'premultiply-alpha-on-upload'/);
   assert.doesNotMatch(offscreenRtSrc,/alphaMode:\s*'premultiplied-alpha'/);
   assert.ok(!rt.has('Projects/0.tsubunova.json'));
@@ -149,7 +159,7 @@ test('Pixi3D export and inspection reject patch, quality-level and audio options
   assert.throws(()=>store.inspectExport(['solar-vortex'],'pixi3d',{gameAudio:{mode:'stereo'}}),/Pixi3D/);
 });
 
-test('HTTP /api/export returns the 5-file Pixi3D package with demo index.html',async t=>{
+test('HTTP /api/export returns a self-contained Pixi3D archive with index.html and runtime/',async t=>{
   const app=server({},{}).listen(0,'127.0.0.1');
   await once(app,'listening');t.after(()=>app.close());
   const origin='http://127.0.0.1:'+app.address().port;
@@ -157,13 +167,12 @@ test('HTTP /api/export returns the 5-file Pixi3D package with demo index.html',a
     body:JSON.stringify({project:presets[0],engine:'pixi3d'})});
   assert.equal(response.status,200);
   const unzipped=readZip(Buffer.from(await response.arrayBuffer()));
-  assert.deepEqual(dataNames(unzipped),[
-    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json','index.html'
-  ]);
+  assert.ok(unzipped.has('index.html')&&unzipped.has('TsubuNovaLibrary.json')&&unzipped.has('runtime/TsubuNovaPixi3DNative.mjs'));
+  for(const k of unzipped.keys()) assert.ok(!k.includes('/')||k.startsWith('runtime/'),'Unexpected root subfolder: '+k);
   assert.deepEqual(unzipped.get('TsubuNova.manifest.json'),exportPackage([presets[0]],'pixi3d').files.get('TsubuNova.manifest.json'));
 });
 
-test('MCP export_pixi3d and plan_export write data-only packages',async t=>{
+test('MCP export_pixi3d and plan_export write self-contained packages',async t=>{
   const dir=temp();
   const {call}=await connect(t,dir);
   const planned=await call('plan_export',{engine:'pixi3d',ids:['solar-vortex']});
@@ -172,7 +181,6 @@ test('MCP export_pixi3d and plan_export write data-only packages',async t=>{
   assert.match(result.path,/TsubuNova-Pixi3D-[a-f0-9]{20}\.zip$/);
   assert.equal(result.effects.length,1);
   const zip=readZip(readFileSync(result.path));
-  assert.deepEqual(dataNames(zip),[
-    'LICENSE.txt','README.txt','TsubuNova.manifest.json','TsubuNovaLibrary.json','index.html'
-  ]);
+  assert.ok(zip.has('index.html')&&zip.has('TsubuNovaLibrary.json')&&zip.has('runtime/TsubuNovaPixi3DNative.mjs'));
+  for(const k of zip.keys()) assert.ok(!k.includes('/')||k.startsWith('runtime/'),'Unexpected root subfolder: '+k);
 });

@@ -1,23 +1,16 @@
 // Builds the standalone PixiJS 3D runtime archive once (code + WASM + demo page).
 // Per-effect data exports come from `node scripts/export.mjs --engine pixi3d`
-// and contain TsubuNovaLibrary.json, an index.html demo page and manifest/README/license.
+// and share the exact same runtime/ layout (index.html + TsubuNovaLibrary.json + runtime/).
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {zip,webModuleClosure,buildPixi3DLibraryData} from '../lib/export.mjs';
+import {zip,pixi3dRuntimeEntries,buildPixi3DLibraryData} from '../lib/export.mjs';
 import {presets} from '../web/presets.mjs';
 
 export function pixi3dRuntimeFiles() {
   const files=new Map();
-  for(const rel of webModuleClosure())
-    files.set('runtime/web/'+rel,readFileSync(new URL('../web/'+rel,import.meta.url)));
-  files.set('runtime/web/offscreen.mjs',readFileSync(new URL('../pixi3d/offscreen.mjs',import.meta.url)));
-  files.set('runtime/lib/pixi3d-shader.mjs',readFileSync(new URL('../lib/pixi3d-shader.mjs',import.meta.url)));
-  for(const wasm of ['tsubunova.wasm','tsubunova-hd.wasm'])
-    files.set('runtime/web/'+wasm,readFileSync(new URL('../web/'+wasm,import.meta.url)));
-  for(const name of ['library.mjs','TsubuNovaPixi3DNative.mjs','TsubuNovaNativeMaterials.mjs',
-    'TsubuNovaPixi3D.mjs','TsubuNovaPixi3DMaterial.mjs','index.html'])
-    files.set(name,readFileSync(new URL('../pixi3d/'+name,import.meta.url)));
+  pixi3dRuntimeEntries(files);
+  files.set('index.html',readFileSync(new URL('../pixi3d/index.html',import.meta.url)));
   // Bundled sample effect so the runtime demo runs out of the box before any data ZIP is loaded.
   const sample=presets[0];
   files.set('TsubuNovaLibrary.json',Buffer.from(JSON.stringify(

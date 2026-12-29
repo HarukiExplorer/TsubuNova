@@ -229,11 +229,11 @@ Unity와 Godot용으로 다시 내보내면 꽃잎과 빛의 궤적이 더 매�
 
 ## PixiJS 3D에서 사용하기
 
-편집기 미리보기 캔버스를 바꾸지 않고 내 PixiJS 3D(`pixi.js` 8.24 이상, `@pixi/3d` 0.2.x) 장면으로 효과를 내보내할 수 있습니다. **코드와 데이터는 분리**되어 있으며 데이터 ZIP은 항상 **5개 파일**(`TsubuNovaLibrary.json`, `TsubuNova.manifest.json`, `README.txt`, `LICENSE.txt`)만 담은 완전한 ZIP입니다. JSON에는 프로젝트 데이터와 미리 컴파일된 GLSL/WGSL 셰이더가 들어 있고 runtime 코드나 WASM은 들어 있지 않습니다. 각 ZIP에는 같은 폴더의 `TsubuNovaLibrary.json`을 읽는 가벼운 영어 `index.html` 데모 페이지도 포함됩니다(런타임 코드나 WASM은 포함되지 않으며 `?runtime=`으로 외부 런타임을 지정할 수 있습니다).
+편집기 미리보기 캔버스를 바꾸지 않고 자체 PixiJS 3D(`pixi.js` 8.24+, `@pixi/3d` 0.2.x) 장면으로 이펙트를 낼 수 있습니다. ZIP을 풀면 바로 실행 가능한 구조가 됩니다: `index.html`(영어 데모 페이지), `TsubuNovaLibrary.json`(프로젝트 및 GLSL/WGSL 셰이더), 런타임 스크립트와 WASM을 담은 단일 `runtime/` 폴더, 매니페스트와 설명 파일만 있고 다른 폴더는 만들지 않습니다.
 
 편집기에서 **내보내기 → PixiJS 3D**를 클릭하거나 `node scripts/export.mjs --engine pixi3d`, `POST /api/export`(`"engine":"pixi3d"`), MCP `tsubunova_export_pixi3d`로 데이터를 낸 뒤 ZIP 안의 `README.txt`([상세](../pixi3d/INSTALL.txt))를 참고하세요.
 
-PixiJS 3D runtime은 앱에 **한 번만** 배치하세요. 소스 디렉터리에서 `node scripts/pixi3d-runtime.mjs`를 실행하면 `output/TsubuNova-Pixi3D-Runtime.zip`(네이티브·오프스크린 runtime, WASM, 데모 `index.html`과 샘플 효과 포함)이 만들어집니다. HTTP로 서빙한 뒤 `/index.html?library=/path/to/TsubuNovaLibrary.json`을 열거나 `?gpu=webgl`을 붙여 실행할 수 있습니다.
+압축 해제한 폴더를 Live Server나 `python3 -m http.server` 같은 정적 HTTP 서버로 제공하고 `index.html`을 바로 엽니다. `./runtime/`과 `TsubuNovaLibrary.json`을 자동으로 읽으며 `?gpu=webgl`로 WebGL2, `?mode=offscreen`으로 투명 사각형 모드를 켤 수 있습니다.
 
 npm 프로젝트(`pixi.js@^8.24.0`, `@pixi/3d@^0.2.1`)에서는 runtime 파일과 `runtime/` 디렉터리를 한곳에 두고 `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: "/effects/TsubuNovaLibrary.json", wasmBaseUrl: "/pixi-fx/web/" })`를 호출한 뒤 `fx.spawn`으로 배치하세요. 네이티브 모드는 선형 HDR 색을 출력하므로 `BloomEffect`를 함께 쓰면 좋습니다.
 

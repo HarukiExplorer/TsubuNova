@@ -229,11 +229,11 @@ Unity・Godot向けに再書き出しすると、花びらや光の軌跡が滑�
 
 ## PixiJS 3D で使う
 
-自分の PixiJS 3D（`pixi.js` 8.24 以降、`@pixi/3d` 0.2.x）シーンへエディターのプレビューを変えずに書き出せます。**コードとデータは分離**されています。データ書き出しは常に**4つのファイル**（`TsubuNovaLibrary.json`、`TsubuNova.manifest.json`、`README.txt`、`LICENSE.txt`）だけの完全なZIPです。JSONにはエフェクトのプロジェクトとGLSL・WGSLへ事前変換したサーフェスシェーダーが入り、ランタイムコードやWASMは含まれません。 各 ZIP には同じフォルダの `TsubuNovaLibrary.json` を読み込む軽量な英語の `index.html` デモページも含まれます（実行時コードや WASM は含まれず、`?runtime=` で外部ランタイムを指定できます）。
+エディターのプレビューキャンバスを変えずに、独自の PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）シーン向けにエフェクトを書き出します。ZIP は解凍するだけで動く構成です：`index.html`（英語のデモページ）、`TsubuNovaLibrary.json`（プロジェクトと GLSL/WGSL シェーダー）、実行時スクリプトと WASM をまとめた単一の `runtime/` フォルダ、マニフェストと説明ファイルのみを含み、それ以外のフォルダは作りません。
 
 エディターでは **書き出し → PixiJS 3D**（パッチやゲーム音声の設定は使わず完全なZIPを書き出し）、または `node scripts/export.mjs --engine pixi3d`、`POST /api/export`（`"engine":"pixi3d"`）、MCPの `tsubunova_export_pixi3d` から書き出せます。詳しい手順はZIP内の `README.txt`（[詳細](../pixi3d/INSTALL.txt)）にあります。
 
-PixiJS 3Dランタイムはアプリに**一度だけ**配置します。ソースフォルダで `node scripts/pixi3d-runtime.mjs` を実行すると `output/TsubuNova-Pixi3D-Runtime.zip`（ネイティブ／オフスクリーン両ランタイム、WASM、デモ用 `index.html` とサンプルエフェクト入り）が作られます。展開してHTTPで配信し、`/index.html?library=/path/to/TsubuNovaLibrary.json` を開くと書き出したデータZIPを再生できます（初期はWebGPU、`?gpu=webgl` でWebGL2）。
+解凍したフォルダを Live Server や `python3 -m http.server` などの静的 HTTP サーバーで配信し、`index.html` をそのまま開きます。`./runtime/` と `TsubuNovaLibrary.json` を自動で読み込みます。`?gpu=webgl` で WebGL2、`?mode=offscreen` で透明な四辺形モードに切り替えられます。
 
 npmプロジェクト（`pixi.js@^8.24.0`、`@pixi/3d@^0.2.1`）ではランタイムのファイルと `runtime/` をまとめて置き、自分の `Application` と `View3D` に対して `loadTsubuNovaPixi3DNative(app, view, { libraryUrl: '/effects/TsubuNovaLibrary.json', wasmBaseUrl: '/pixi-fx/web/' })` と `fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } })` を呼びます。ビルド時にJSONをimportして `{ library: lib }` を渡すこともできます。ネイティブ版は線形HDR色を出力するため、炎の光量には `BloomEffect` を追加してください。
 
