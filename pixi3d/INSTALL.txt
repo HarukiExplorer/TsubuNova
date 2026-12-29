@@ -11,7 +11,10 @@ Each effect ZIP is self-contained and unpacks into a clean layout:
 
 No other folders are created. pixi.js, @pixi/3d and dat.gui (UI panel) are loaded via the
 page's import map (defaults to jsDelivr; edit the <script type="importmap"> block to use
-local files offline).
+local files offline). The import map pins each module to an exact version and a SHA-384
+digest, including the renderer chunks @pixi/3d loads on demand, so browsers that support
+import map integrity refuse a different file. When you change a URL or a version, update
+its entries under "integrity" or remove them.
 
 Quick start (VS Code Live Server, python http.server, or any static host)
 ------------------------------------------------------------------------
@@ -24,20 +27,30 @@ Optional URL parameters (data and view settings only, never executable code):
   ?gpu=webgl              Start with WebGL 2 instead of WebGPU (default: WebGPU when an adapter is
                           available, falling back to WebGL 2 automatically; ?gpu=webgpu also accepted)
   ?mode=offscreen         Start in transparent premultiplied quad comparison mode
-  ?library=<url>          Load a different TsubuNovaLibrary.json (fetched and validated as JSON only)
+  ?library=<url>          Load a different TsubuNovaLibrary.json from the same site (see below)
 
 The demo UI is built with dat.GUI and includes a live "GPU backend" selector (WebGPU /
 WebGL 2) to switch renderers in place without reloading the page (it keeps the selected
 effect and position), render-mode and effect selectors, loop/speed/timeline controls,
 and a live FPS readout. In the editor, Export -> PixiJS 3D also has a "Preview" button
 in front of the Export button that opens this preview page in a new browser tab
-without downloading a ZIP.
+without downloading a ZIP. The preview runs on its own local address, separate from the
+editor, and needs network access to load the import map modules from jsDelivr.
 
 URL parameters cannot select external JavaScript modules or enable .mjs library imports.
 If a host page must load a runtime from a trusted external location, it can set
 window.tsubunovaPixi3D = { runtimeBaseUrl: 'https://cdn.example.com/pixi3d-runtime/' }
 in a classic <script> before the module script. Library loading from URLs stays
 JSON-only unless the host explicitly passes allowModuleLibrary: true (trusted config only).
+
+A library named in ?library= is untrusted data:
+  - It must be on the same site as the page. To allow another origin, the host page sets
+    window.tsubunovaPixi3D = { libraryOrigins: ['https://cdn.example.com'] }.
+  - Every project in it must pass the editor's project validation, or loading stops.
+  - Names and IDs come from the checked project. Precompiled shaders, sound links and any
+    other fields in the file are ignored. Shaders are rebuilt from the project.
+The demo shows effect names as plain text.
+
 Native mode grows particle buffers only when a frame needs more capacity and reuses them
 afterwards. maxQuads is an optional per-batch hard limit (default: the WASM kernel's quad
 capacity, above 150,000); if a frame exceeds it, dropped quads are reported via
@@ -68,3 +81,8 @@ When the runtime files stay in their unmodified runtime/ folder inside an extrac
 ZIP, calling loadTsubuNovaPixi3DNative(app, view) or loadTsubuNovaPixi3D(app, view) with
 no options finds ../TsubuNovaLibrary.json (package root) and ./web/*.wasm (inside runtime/web).
 You can also import the JSON at build time and pass { library: lib }.
+
+The loaders trust the library you give them. For a library you did not export yourself
+(a visitor's upload, a URL taken from a query string), also pass untrustedLibrary: true.
+It applies the same checks as ?library= above. Show effect names with textContent, not
+innerHTML.

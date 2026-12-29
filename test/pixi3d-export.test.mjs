@@ -11,7 +11,8 @@ import {inflateRawSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {exportPackage,planExport} from '../lib/export.mjs';
 import {pixi3dRuntimeFiles} from '../scripts/pixi3d-runtime.mjs';
-import {loadPixi3DLibrary,normalizePixi3DLibrary,resolvePixi3DLoaderUrls} from '../pixi3d/library.mjs';
+import {loadPixi3DLibrary,normalizePixi3DLibrary,resolvePixi3DLoaderUrls,untrustedPixi3DLibrary} from '../pixi3d/library.mjs';
+import {validate} from '../web/project.mjs';
 import {workspace} from '../lib/workspace.mjs';
 import {presets} from '../web/presets.mjs';
 import {factoryProject} from '../web/impact-studies.mjs';
@@ -172,38 +173,92 @@ test('HTTP /api/export returns a self-contained Pixi3D archive with index.html a
   assert.ok(unzipped.has('index.html')&&unzipped.has('TsubuNovaLibrary.json')&&unzipped.has('runtime/TsubuNovaPixi3DNative.mjs'));
   for(const k of unzipped.keys()) assert.ok(!k.includes('/')||k.startsWith('runtime/'),'Unexpected root subfolder: '+k);
   assert.deepEqual(unzipped.get('TsubuNova.manifest.json'),exportPackage([presets[0]],'pixi3d').files.get('TsubuNova.manifest.json'));
+});
 
-  // Preview button backend: creates an in-memory preview package served over HTTP.
-  const previewRes=await fetch(origin+'/api/pixi3d-preview',{method:'POST',headers:{origin,'content-type':'application/json'},
-    body:JSON.stringify({engine:'pixi3d',project:presets[0]})});
+// The preview page imports CDN modules and needs eval for Pixi. It must never run on the editor origin.
+test('Pixi3D preview pages are served from an isolated loopback origin with hashed inline scripts',async t=>{
+  const app=server({},{}).listen(0,'127.0.0.1');
+  await once(app,'listening');t.after(()=>app.close());
+  const origin='http://127.0.0.1:'+app.address().port;
+  const post=body=>fetch(origin+'/api/pixi3d-preview',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)});
+  const previewRes=await post({engine:'pixi3d',project:presets[0]});
   assert.equal(previewRes.status,200);
   const {url}=await previewRes.json();
-  assert.match(url,/^\/pixi3d-preview\/[0-9a-f]{32}\/index\.html$/);
-  const pageRes=await fetch(origin+url);
+  assert.match(url,/^http:\/\/127\.0\.0\.1:\d+\/[0-9a-f]{32}\/index\.html$/);
+  const preview=new URL(url),token=preview.pathname.split('/')[1];
+  assert.notEqual(preview.origin,origin,'preview pages never share the editor origin');
+
+  const pageRes=await fetch(url);
   assert.equal(pageRes.status,200);
   assert.match(pageRes.headers.get('content-type'),/text\/html/);
-  assert.match(pageRes.headers.get('content-security-policy'),/https:\/\/cdn\.jsdelivr\.net/);
+  assert.equal(pageRes.headers.get('cross-origin-resource-policy'),'same-origin');
+  assert.equal(pageRes.headers.get('referrer-policy'),'no-referrer');
   const html=await pageRes.text();
-  assert.match(html,/dat\.gui/);
   assert.match(html,/new GUI\(/);
+
+  // Inline scripts are allowed by hash only, so injected markup cannot add a script or an event handler.
+  const csp=pageRes.headers.get('content-security-policy');
+  const scriptSrc=csp.split('; ').find(d=>d.startsWith('script-src '));
+  assert.doesNotMatch(scriptSrc,/'unsafe-inline'|'unsafe-hashes'|\*/);
+  const inline=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map(m=>m[1]);
+  assert.equal(inline.length,2,'import map and module script');
+  const hashes=inline.map(text=>"'sha256-"+createHash('sha256').update(text).digest('base64')+"'");
+  assert.deepEqual(scriptSrc.match(/'sha256-[^']+'/g),hashes);
+  // Other hosts are limited to the exact module files of the import map, not a whole CDN.
+  const importMap=JSON.parse(inline[0]);
+  const modules=[...new Set([...Object.values(importMap.imports),...Object.keys(importMap.integrity)])];
+  assert.equal(modules.length,7,'four import targets and three on-demand @pixi/3d chunks');
+  assert.deepEqual(scriptSrc.split(' ').filter(source=>source.startsWith('http')),modules);
+  for(const source of modules) assert.match(source,/^https:\/\/cdn\.jsdelivr\.net\/npm\/[^ ;,]+\.m?js$/);
+  assert.deepEqual(scriptSrc.split(' ').slice(0,4),['script-src',"'self'","'unsafe-eval'","'wasm-unsafe-eval'"]);
+  for(const directive of ["default-src 'self'","connect-src 'self'","object-src 'none'","base-uri 'none'","form-action 'none'","frame-ancestors 'none'"])
+    assert.ok(csp.split('; ').includes(directive),'missing '+directive);
+
+  // The hashes are only safe while the page holds no project text. A project named like a script tag
+  // must get the same static page and the same policy.
+  const taggedRes=await post({engine:'pixi3d',project:{...structuredClone(presets[0]),name:'<script>alert(1)</script>'}});
+  assert.equal(taggedRes.status,200);
+  const taggedPage=await fetch((await taggedRes.json()).url);
+  assert.equal(taggedPage.headers.get('content-security-policy'),csp);
+  assert.equal(await taggedPage.text(),html);
+  assert.equal(html,readFileSync(new URL('../pixi3d/index.html',import.meta.url),'utf8'));
+
   const base=url.slice(0,url.lastIndexOf('/')+1);
-  const libRes=await fetch(origin+base+'TsubuNovaLibrary.json');
+  const libRes=await fetch(base+'TsubuNovaLibrary.json');
   assert.equal(libRes.status,200);
   assert.equal((await libRes.json()).effects.length,1);
-  const modRes=await fetch(origin+base+'runtime/TsubuNovaPixi3DNative.mjs');
+  const modRes=await fetch(base+'runtime/TsubuNovaPixi3DNative.mjs');
   assert.equal(modRes.status,200);
   assert.match(modRes.headers.get('content-type'),/text\/javascript/);
-  const wasmRes=await fetch(origin+base+'runtime/web/tsubunova.wasm');
+  const wasmRes=await fetch(base+'runtime/web/tsubunova.wasm');
   assert.equal(wasmRes.status,200);
   assert.equal(wasmRes.headers.get('content-type'),'application/wasm');
   assert.ok((await wasmRes.arrayBuffer()).byteLength>1000);
 
-  // Bad tokens, path traversal, and invalid bodies are rejected.
-  assert.equal((await fetch(origin+base+'missing.txt')).status,404);
-  assert.equal((await fetch(origin+url.replace(/[0-9a-f]{32}/,'0'.repeat(32)))).status,404);
-  assert.notEqual((await fetch(origin+'/pixi3d-preview/'+url.split('/')[2]+'/%2e%2e/package.json')).status,200);
+  // The editor origin serves no preview files, and the preview origin serves nothing else.
+  assert.equal((await fetch(origin+preview.pathname)).status,404);
+  assert.equal((await fetch(origin+'/pixi3d-preview/'+token+'/index.html')).status,404);
+  assert.equal((await fetch(preview.origin+'/')).status,404);
+  assert.equal((await fetch(preview.origin+'/api/config')).status,404);
+  assert.equal((await fetch(preview.origin+'/api/pixi3d-preview',{method:'POST',headers:{origin:preview.origin,'content-type':'application/json'},
+    body:JSON.stringify({project:presets[0]})})).status,404);
+  assert.equal((await fetch(url,{method:'POST'})).status,404);
+
+  // Bad tokens, path traversal, other host names and invalid bodies are rejected.
+  assert.equal((await fetch(base+'missing.txt')).status,404);
+  assert.equal((await fetch(url.replace(token,'0'.repeat(32)))).status,404);
+  assert.notEqual((await fetch(base+'%2e%2e/package.json')).status,200);
+  const rebound=http.get({host:'127.0.0.1',port:preview.port,path:preview.pathname,headers:{host:'attacker.example'}});
+  const [reboundRes]=await once(rebound,'response');
+  reboundRes.resume();
+  assert.equal(reboundRes.statusCode,403);
   assert.equal((await fetch(origin+'/api/pixi3d-preview',{method:'POST',headers:{origin,'content-type':'application/json'},body:'{}'})).status,400);
-  assert.equal((await fetch(origin+'/api/pixi3d-preview',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({project:presets[0],extra:1})})).status,400);
+  assert.equal((await post({project:presets[0],extra:1})).status,400);
+
+  // Closing the editor server also takes the preview origin down.
+  app.close();
+  await once(app,'close');
+  await assert.rejects(fetch(url));
 });
 
 test('MCP export_pixi3d and plan_export write self-contained packages',async t=>{
@@ -414,8 +469,118 @@ test('URL library parameters load validated JSON only and never import modules w
   }
 });
 
+// A library the page did not ship (for example ?library=) is cut down to what the project validator accepts.
+function hostileLibrary(libData) {
+  const hostile=structuredClone(libData);
+  Object.assign(hostile.effects[0],{name:'<img src onerror=alert(1)>',id:'"><svg onload=alert(1)>',
+    sound:'https://evil.example/ping.wav',surface:{glsl:'#error hostile',wgsl:'hostile'},extra:{nested:true}});
+  hostile.surfaceShaders=[{glsl:'#error hostile',wgsl:'hostile'}];
+  return hostile;
+}
+
+test('Untrusted libraries keep only validated project data',async t=>{
+  const libData=JSON.parse(exportPackage([presets[0]],'pixi3d').files.get('TsubuNovaLibrary.json').toString());
+  const hostile=hostileLibrary(libData);
+
+  const safe=untrustedPixi3DLibrary(structuredClone(hostile),validate);
+  assert.deepEqual(Object.keys(safe.effects[0]).sort(),['duration','effectId','id','name','project']);
+  assert.equal(safe.effects[0].name,presets[0].name,'the label comes from the checked project');
+  assert.equal(safe.effects[0].id,libData.effects[0].effectId);
+  assert.equal(safe.effects[0].effectId,libData.effects[0].effectId);
+  assert.deepEqual(safe.effects[0].project,libData.effects[0].project,'a valid exported project is unchanged');
+  assert.deepEqual(safe.surfaceShaders,[]);
+
+  // IDs outside the effect ID grammar are replaced. A pinned project ID is used when the row has none.
+  const badIds=structuredClone(hostile);
+  badIds.effects[0].effectId='Bad ID';
+  assert.equal(untrustedPixi3DLibrary(structuredClone(badIds),validate).effects[0].id,'fx-0');
+  badIds.effects[0].project.effectId='pinned-id';
+  assert.equal(untrustedPixi3DLibrary(structuredClone(badIds),validate).effects[0].id,'pinned-id');
+
+  // Anything the editor would refuse as a project is refused here, with the entry named.
+  for(const change of [p=>{p.name='x'.repeat(49);},p=>{p.onload='alert(1)';},p=>{p.layers[0].count=1e9;},p=>{p.layers=[];},p=>{p.duration='6';}]) {
+    const invalid=structuredClone(libData);
+    change(invalid.effects[0].project);
+    assert.throws(()=>untrustedPixi3DLibrary(invalid,validate),/effect at index 0 is not a valid project/);
+  }
+  assert.throws(()=>untrustedPixi3DLibrary(structuredClone(libData)),/project validator/);
+  assert.throws(()=>untrustedPixi3DLibrary({effects:'nope'},validate),/effects array/);
+
+  const {requests}=stubFetch(t,url=>{
+    if(url==='https://fx.example/hostile.json')
+      return new Response(JSON.stringify(hostile),{status:200,headers:{'content-type':'application/json'}});
+    if(url==='https://fx.example/code.mjs')
+      return new Response(`globalThis.__tsubuUrlModuleExecuted=true;export default {effects:[]};`,{status:200,headers:{'content-type':'text/javascript'}});
+    return null;
+  });
+  const untrusted={untrustedLibrary:true,validateProject:validate};
+  const loaded=await loadPixi3DLibrary({libraryUrl:'https://fx.example/hostile.json',...untrusted});
+  assert.deepEqual(loaded,safe);
+  assert.deepEqual(await loadPixi3DLibrary({library:structuredClone(hostile),...untrusted}),safe,'library objects can be loaded as untrusted too');
+  // The trusted path is unchanged and keeps what the library says.
+  const trusted=await loadPixi3DLibrary({libraryUrl:'https://fx.example/hostile.json'});
+  assert.equal(trusted.effects[0].name,'<img src onerror=alert(1)>');
+  assert.equal(trusted.effects[0].sound,'https://evil.example/ping.wav');
+
+  // Without the validator nothing is fetched. A module is never imported for untrusted data.
+  const before=requests.length;
+  await assert.rejects(loadPixi3DLibrary({libraryUrl:'https://fx.example/hostile.json',untrustedLibrary:true}),/project validator/);
+  assert.equal(requests.length,before);
+  try {
+    await assert.rejects(loadPixi3DLibrary({libraryUrl:'https://fx.example/code.mjs',allowModuleLibrary:true,...untrusted}),/valid JSON/);
+    assert.equal(globalThis.__tsubuUrlModuleExecuted,undefined);
+  } finally {
+    delete globalThis.__tsubuUrlModuleExecuted;
+  }
+});
+
+test('Every preset and example library passes the untrusted loader unchanged',()=>{
+  const examples=['AuroraWeave','EmberCascade','PulseRelay','Stone','AstralBloom','AzureHelix','MoonGarden']
+    .map(name=>JSON.parse(readFileSync(new URL(`../examples/${name}.tsubunova.json`,import.meta.url),'utf8')));
+  const libData=JSON.parse(exportPackage([...presets,...examples],'pixi3d').files.get('TsubuNovaLibrary.json').toString());
+  const safe=untrustedPixi3DLibrary(structuredClone(libData),validate);
+  assert.equal(safe.effects.length,presets.length+examples.length);
+  safe.effects.forEach((entry,i)=>{
+    assert.deepEqual(entry.project,libData.effects[i].project);
+    assert.equal(entry.id,libData.effects[i].id);
+    assert.equal(entry.name,libData.effects[i].name);
+  });
+});
+
+test('Runtime loaders render an untrusted library from its validated project only',async t=>{
+  const {dir,files,nativeMod,quadMod,track}=await extractedPixi3D(t);
+  const libData=JSON.parse(files.get('TsubuNovaLibrary.json').toString());
+  const invalid=structuredClone(libData);
+  invalid.effects[0].project.layers[0].count=1e9;
+  stubFetch(t,url=>{
+    const prefix='https://fx.example/';
+    const json=data=>new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}});
+    if(url===prefix+'hostile.json') return json(hostileLibrary(libData));
+    if(url===prefix+'invalid.json') return json(invalid);
+    return url.startsWith(prefix)?fileResponse(dir,url.slice(prefix.length)):null;
+  });
+  const {app,view}=mockAppView();
+  const options={libraryUrl:'https://fx.example/hostile.json',wasmBaseUrl:'https://fx.example/runtime/web/',untrustedLibrary:true};
+
+  const rt=track(await nativeMod.loadTsubuNovaPixi3DNative(app,view,options));
+  assert.deepEqual(rt.list().map(it=>[it.id,it.name]),[[libData.effects[0].effectId,presets[0].name]]);
+  const inst=rt.spawn(rt.list()[0].id,{soundAutoplay:false});
+  assert.equal(inst.name,presets[0].name);
+  assert.equal(inst.soundUrl,null,'sound links in the library are ignored');
+  // Surface shaders are rebuilt from the project and match what the export precompiled.
+  assert.deepEqual(inst.surface,libData.surfaceShaders[libData.effects[0].surface]);
+  assert.ok(Math.max(inst.solid._active,inst.under._active,inst.over._active)>0,'the validated project still renders');
+
+  const quad=track(await quadMod.loadTsubuNovaPixi3D(app,view,options));
+  assert.deepEqual(quad.list().map(it=>[it.id,it.name]),[[libData.effects[0].effectId,presets[0].name]]);
+
+  for(const load of [nativeMod.loadTsubuNovaPixi3DNative,quadMod.loadTsubuNovaPixi3D])
+    await assert.rejects(load(app,view,{...options,libraryUrl:'https://fx.example/invalid.json'}),/effect at index 0 is not a valid project/);
+});
+
 // Execute the exported demo's real module script with browser globals mocked.
-async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failWebGpuInit=false}={}) {
+async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failWebGpuInit=false,
+  items=[{id:'fx0',name:'FX0',duration:2},{id:'fx1',name:'FX1',duration:3}]}={}) {
   const code=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]
     .replace(/^\s*import\s+[^\n]*from\s+'[^']+';\s*$/gm,'')
     .replace(/\bimport\(/g,'__dynamicImport(');
@@ -426,9 +591,17 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
     return elements.get(id);
   };
   const guis=[];
+  // dat.GUI 0.7.9 writes property names, name() labels and option keys with innerHTML.
+  const htmlSinks=[];
   class MockController{
-    constructor(object,property,args){this.object=object;this.property=property;this.args=args;this.domElement={style:{}};this.value=object[property];}
-    name(n){this.label=n;return this;}
+    constructor(object,property,args){
+      this.object=object;this.property=property;this.args=args;this.value=object[property];
+      htmlSinks.push(property);
+      const choices=args[0]&&typeof args[0]==='object'?Object.entries(args[0]):[];
+      this.optionElements=choices.map(([key,value])=>{htmlSinks.push(key);return {value,textContent:key};});
+      this.domElement={style:{},querySelectorAll:selector=>selector==='option'?this.optionElements:[]};
+    }
+    name(n){this.label=n;htmlSinks.push(n);return this;}
     onChange(fn){this.__onChange=fn;return this;}
     listen(){this.listening=true;return this;}
     setValue(v){this.object[this.property]=v;this.value=v;this.__onChange?.(v);this.updateDisplay();}
@@ -449,7 +622,7 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
     return {
       app,get destroyed(){return destroyed;},
       destroy(){destroyed=true;},
-      list:()=>[{id:'fx0',name:'FX0',duration:2},{id:'fx1',name:'FX1',duration:3}],
+      list:()=>items,
       spawn:(id,opts)=>({id,runtimeApp:app,duration:2,time:0,playing:opts?.autoPlay??true,destroyed:false,destroy(){this.destroyed=true;},pause(){this.playing=false;},seek(t){this.time=t;},play(){this.playing=true;}})
     };
   };
@@ -505,47 +678,94 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
     await new Promise(resolve=>setTimeout(resolve,5));
   const gui=guis[0];
   const ctrl=prop=>gui?.controllers.find(c=>c.property===prop);
-  return {sandbox,dynamicImports,loaderCalls,errors,elements,apps,gui,ctrl,advanceTime,clock:()=>clock};
+  return {sandbox,dynamicImports,loaderCalls,errors,elements,apps,gui,ctrl,htmlSinks,advanceTime,clock:()=>clock};
 }
 
-test('Demo URL parameters cannot load external modules and URL libraries stay JSON-only',async()=>{
+test('Demo URL parameters cannot load external modules, and ?library= stays on trusted origins as untrusted data',async()=>{
   const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const bundled=['https://demo.example/runtime/TsubuNovaPixi3DNative.mjs','https://demo.example/runtime/TsubuNovaPixi3D.mjs'];
+  const refused=/\?library= must point to a library on this site/;
 
-  const attacked=await runDemoPage(html,{
-    search:'?runtime=https://evil.example/runtime/&library=https://evil.example/payload.mjs&gpu=webgl'
-  });
-  assert.deepEqual(attacked.errors,[]);
-  assert.ok(attacked.gui,'demo finished loading dat.GUI panel');
-  assert.deepEqual(attacked.dynamicImports,[
-    'https://demo.example/runtime/TsubuNovaPixi3DNative.mjs',
-    'https://demo.example/runtime/TsubuNovaPixi3D.mjs'
-  ]);
-  assert.equal(attacked.loaderCalls[0].opts.libraryUrl,'https://evil.example/payload.mjs');
-  assert.equal(attacked.loaderCalls[0].opts.allowModuleLibrary,false);
+  // A library on another origin is refused before any loader runs. ?runtime= is ignored.
+  for(const library of ['https://evil.example/payload.mjs','//evil.example/lib.json','https://demo.example.evil.test/lib.json',
+    'http://demo.example/lib.json','javascript:alert(1)','data:application/json,{"effects":[]}']) {
+    const attacked=await runDemoPage(html,{search:'?runtime=https://evil.example/runtime/&gpu=webgl&library='+encodeURIComponent(library)});
+    assert.equal(attacked.errors.length,1,library);
+    assert.match(attacked.errors[0],refused);
+    assert.equal(attacked.gui,undefined);
+    assert.deepEqual(attacked.loaderCalls,[]);
+    assert.deepEqual(attacked.dynamicImports,bundled);
+  }
 
-  // Switching to offscreen mode via dat.GUI keeps the same JSON-only URL policy.
-  attacked.ctrl('mode').setValue('offscreen');
-  for(let i=0;i<100&&attacked.loaderCalls.length<2;i++) await new Promise(resolve=>setTimeout(resolve,5));
-  assert.equal(attacked.loaderCalls.length,2);
-  assert.equal(attacked.loaderCalls[1].kind,'quad');
-  assert.equal(attacked.loaderCalls[1].opts.allowModuleLibrary,false);
+  // A library on the same site loads as untrusted JSON in both render modes.
+  const local=await runDemoPage(html,{search:'?library=other/Library.json&gpu=webgl',hostConfig:{allowModuleLibrary:true}});
+  assert.deepEqual(local.errors,[]);
+  assert.ok(local.gui,'demo finished loading dat.GUI panel');
+  assert.deepEqual(local.dynamicImports,bundled);
+  assert.equal(local.loaderCalls[0].opts.libraryUrl,'https://demo.example/other/Library.json');
+  assert.equal(local.loaderCalls[0].opts.untrustedLibrary,true);
+  assert.equal(local.loaderCalls[0].opts.allowModuleLibrary,false,'a host flag never applies to a library chosen by URL');
+  local.ctrl('mode').setValue('offscreen');
+  for(let i=0;i<100&&local.loaderCalls.length<2;i++) await new Promise(resolve=>setTimeout(resolve,5));
+  assert.equal(local.loaderCalls.length,2);
+  assert.equal(local.loaderCalls[1].kind,'quad');
+  assert.equal(local.loaderCalls[1].opts.untrustedLibrary,true);
+  assert.equal(local.loaderCalls[1].opts.allowModuleLibrary,false);
 
-  // Even a host allowModuleLibrary flag does not apply to a library chosen by URL.
-  const mixed=await runDemoPage(html,{
-    search:'?library=https://evil.example/other.mjs',
-    hostConfig:{allowModuleLibrary:true}
-  });
-  assert.deepEqual(mixed.errors,[]);
-  assert.equal(mixed.loaderCalls[0].opts.allowModuleLibrary,false);
+  // The host page can list other origins. The match is on the exact origin and the data stays untrusted.
+  const hostConfig={libraryOrigins:['https://cdn.example']};
+  const listed=await runDemoPage(html,{search:'?library=https://cdn.example/fx/Library.json',hostConfig});
+  assert.deepEqual(listed.errors,[]);
+  assert.equal(listed.loaderCalls[0].opts.libraryUrl,'https://cdn.example/fx/Library.json');
+  assert.equal(listed.loaderCalls[0].opts.untrustedLibrary,true);
+  const unlisted=await runDemoPage(html,{search:'?library=https://cdn.example.evil.test/fx/Library.json',hostConfig});
+  assert.match(unlisted.errors[0],refused);
+  assert.deepEqual(unlisted.loaderCalls,[]);
 
-  // Trusted host configuration (not the URL) can explicitly select an external runtime.
-  const trusted=await runDemoPage(html,{hostConfig:{runtimeBaseUrl:'https://cdn.example/trusted-rt',allowModuleLibrary:true}});
+  // Trusted host configuration (not the URL) can explicitly select an external runtime and library.
+  const trusted=await runDemoPage(html,{hostConfig:{runtimeBaseUrl:'https://cdn.example/trusted-rt',libraryUrl:'https://cdn.example/fx/Library.mjs',allowModuleLibrary:true}});
   assert.deepEqual(trusted.errors,[]);
   assert.deepEqual(trusted.dynamicImports,[
     'https://cdn.example/trusted-rt/TsubuNovaPixi3DNative.mjs',
     'https://cdn.example/trusted-rt/TsubuNovaPixi3D.mjs'
   ]);
+  assert.equal(trusted.loaderCalls[0].opts.libraryUrl,'https://cdn.example/fx/Library.mjs');
   assert.equal(trusted.loaderCalls[0].opts.allowModuleLibrary,true);
+  assert.equal(trusted.loaderCalls[0].opts.untrustedLibrary,false);
+});
+
+test('Demo sets effect names as plain text and gives dat.GUI fixed labels only',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const items=[
+    {id:'"><svg onload=alert(1)>',name:'<img src onerror=alert(1)>',duration:2},
+    {id:'fx1',name:'Salt & <b>Pepper</b>',duration:3},
+    {id:'fx2',name:'Salt & <b>Pepper</b>',duration:3}
+  ];
+  const page=await runDemoPage(html,{items});
+  assert.deepEqual(page.errors,[]);
+  assert.ok(page.gui,'demo finished loading dat.GUI panel');
+  // Nothing dat.GUI writes as HTML carries markup, quotes or library text.
+  for(const text of page.htmlSinks) assert.match(text,/^[A-Za-z0-9 +\/-]+$/,'unexpected HTML sink text: '+text);
+  const options=page.ctrl('effect').optionElements;
+  assert.deepEqual(options.map(o=>o.textContent),
+    ['<img src onerror=alert(1)> (2.0s)','Salt & <b>Pepper</b> (3.0s)','Salt & <b>Pepper</b> (3.0s)']);
+  assert.deepEqual(options.map(o=>o.value),items.map(it=>it.id));
+  assert.equal(page.sandbox.tsubunova.params.effect,items[0].id);
+});
+
+// Recompute a digest whenever a module URL or version changes: openssl dgst -sha384 -binary FILE | openssl base64 -A
+test('Demo import map pins an exact version and a SHA-384 digest for every CDN module',()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const map=JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+  const urls=Object.values(map.imports);
+  assert.equal(urls.length,4);
+  // @pixi/3d imports these chunks on demand, relative to its own URL. They need a digest as well.
+  const chunks=['webgl','webgpu','meshopt'].map(name=>new URL(`./pixijs-3d-${name}.min.mjs`,map.imports['@pixi/3d']).href);
+  for(const url of [...urls,...chunks]) {
+    assert.match(url,/^https:\/\/cdn\.jsdelivr\.net\/npm\/(?:@[\w.-]+\/)?[\w.-]+@\d+\.\d+\.\d+\//,'exact version expected: '+url);
+    assert.match(map.integrity[url]??'',/^sha384-[A-Za-z0-9+/]{64}$/,'missing digest for '+url);
+  }
+  assert.deepEqual(Object.keys(map.integrity).sort(),[...urls,...chunks].sort());
 });
 
 test('Demo uses dat.GUI, defaults to WebGPU when supported, switches live, and displays FPS',async()=>{

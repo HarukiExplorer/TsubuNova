@@ -4,7 +4,7 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 import {editorAssets} from './lib/editor-assets.mjs';
 import {tr,normalizeLanguage,useLanguageResolver} from './web/i18n.mjs';
 import { createServer } from 'node:http';
-import { randomBytes } from 'node:crypto';
+import { createHash,randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -30,19 +30,89 @@ const postRoutes=new Set([
   '/api/ai/models','/api/ai/settings','/api/ai/clear'
 ]);
 const types={wav:'audio/wav',png:'image/png',svg:'image/svg+xml',wgsl:'text/plain; charset=utf-8',html:'text/html; charset=utf-8',mjs:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',wasm:'application/wasm'};
+
+// Inline scripts on a preview page run by hash. Markup that reaches the page
+// later cannot add a script or an event handler. Browsers hash the text after
+// newline normalization, so a CRLF checkout needs the same step here.
+// From other hosts, only the exact module files in the page's import map load:
+// its import targets and the on-demand chunks listed under "integrity".
+// The page is the static pixi3d/index.html. Project data never enters it, so
+// every hash comes from repository content.
+function previewPolicy(html) {
+  const inline=[...html.replace(/\r\n?/g,'\n').matchAll(/<script\b(?![^>]*\ssrc\s*=)([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)];
+  const hashes=inline.map(m=>"'sha256-"+createHash('sha256').update(m[2]).digest('base64')+"'");
+  let modules=[];
+  try {
+    const map=JSON.parse(inline.find(m=>/\btype\s*=\s*["']?importmap\b/i.test(m[1]))[2]);
+    modules=[...new Set([...Object.values(map.imports),...Object.keys(map.integrity??{})])]
+      .filter(url=>typeof url==='string'&&/^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9._~@\/+-]*$/.test(url));
+  } catch {
+    // Without a readable import map no other host is allowed.
+  }
+  return ["default-src 'self'",
+    ["script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'",...modules,...hashes].join(' '),
+    "style-src 'self' 'unsafe-inline'","connect-src 'self'","img-src 'self' data: blob:","worker-src 'self' blob:",
+    "object-src 'none'","base-uri 'none'","form-action 'none'","frame-ancestors 'none'"].join('; ');
+}
+
+// PixiJS 3D preview pages import CDN modules and need eval for Pixi's shader
+// setup. They are served from their own loopback origin, so nothing on a
+// preview page can call the editor API or read the editor's browser storage.
+// Packages stay in memory for a short time under an unguessable path.
+function previewHost(ttl=15*60*1000,limit=8) {
+  const sessions=new Map();
+  let listener,ready;
+  function sweep() {
+    const now=Date.now();
+    for(const [token,entry] of sessions) if(entry.expires<=now) sessions.delete(token);
+  }
+  function handle(req,res) {
+    const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
+      'Cross-Origin-Resource-Policy':'same-origin'};
+    const stop=status=>{res.writeHead(status,headers);res.end();};
+    if(req.headers.host!=='127.0.0.1:'+req.socket.localPort) return stop(403);
+    const match=req.method==='GET'&&req.url.match(/^\/([0-9a-f]{32})\/([A-Za-z0-9._/-]+)$/);
+    if(!match) return stop(404);
+    sweep();
+    const [,token,rel]=match;
+    const session=sessions.get(token),file=session?.files.get(rel);
+    if(!file) return stop(404);
+    const kind=rel.split('.').pop();
+    res.writeHead(200,{...headers,'Content-Security-Policy':session.policy,
+      'Content-Type':kind==='json'?'application/json; charset=utf-8':['html','mjs','wasm'].includes(kind)?types[kind]:'text/plain; charset=utf-8'});
+    res.end(file);
+  }
+  const start=()=>ready??=new Promise((resolve,reject)=>{
+    listener=createServer(handle);
+    listener.on('error',error=>{ready=undefined;reject(error);});
+    // The editor server keeps the process alive. This listener must not.
+    listener.listen(0,'127.0.0.1',()=>{listener.unref();resolve(listener.address().port);});
+  });
+  return {
+    async open(files) {
+      const port=await start();
+      sweep();
+      while(sessions.size>=limit) sessions.delete(sessions.keys().next().value);
+      const token=randomBytes(16).toString('hex');
+      sessions.set(token,{files,policy:previewPolicy(files.get('index.html').toString()),expires:Date.now()+ttl});
+      return 'http://127.0.0.1:'+port+'/'+token+'/index.html';
+    },
+    close() {
+      sessions.clear();
+      listener?.closeAllConnections();
+      listener?.close();
+      listener=ready=undefined;
+    }
+  };
+}
+
 export function server(store=workspace(),ai=createSettings(),sounds=createSoundService()) {
   let exportsRunning=0;
   const jobs=exportSession();
-  // Short-lived in-memory Pixi3D preview packages for the Preview button.
-  const previewSessions=new Map();
-  const previewTtl=15*60*1000;
-  function sweepPreviews() {
-    const now=Date.now();
-    for(const [token,entry] of previewSessions) if(entry.expires<=now) previewSessions.delete(token);
-  }
+  const previews=previewHost();
   return createServer((req,res)=>requestLanguage.run(
     normalizeLanguage(req.headers['accept-language']),()=>handle(req,res)))
-    .on('close',jobs.close).on('close',()=>previewSessions.clear()).on('close',()=>sounds.close?.());
+    .on('close',jobs.close).on('close',previews.close).on('close',()=>sounds.close?.());
   async function handle(req,res) {
     function send(status,body,type='application/json; charset=utf-8') {
       res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
@@ -64,24 +134,6 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
         if(item) return send(200,store.read(item[1]));
         if(['/examples/AuroraWeave.tsubunova.json','/examples/EmberCascade.tsubunova.json','/examples/PulseRelay.tsubunova.json','/examples/Stone.tsubunova.json','/examples/AstralBloom.tsubunova.json','/examples/AzureHelix.tsubunova.json','/examples/MoonGarden.tsubunova.json','/examples/MoonGarden.views.json'].includes(req.url))
           return send(200,await readFile(new URL('.'+req.url,import.meta.url)));
-        const previewMatch=req.url.match(/^\/pixi3d-preview\/([0-9a-f]{32})\/([A-Za-z0-9._/-]+)$/);
-        if(previewMatch) {
-          const [,token,rel]=previewMatch;
-          sweepPreviews();
-          const session=previewSessions.get(token);
-          const file=session&&!rel.includes('..')?session.files.get(rel):null;
-          if(!file){res.writeHead(404);return res.end();}
-          const type=rel.endsWith('.html')?'text/html; charset=utf-8'
-            :rel.endsWith('.mjs')?'text/javascript; charset=utf-8'
-            :rel.endsWith('.json')?'application/json; charset=utf-8'
-            :rel.endsWith('.wasm')?'application/wasm'
-            :'text/plain; charset=utf-8';
-          res.writeHead(200,{
-            'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
-            'Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'"
-          });
-          return res.end(file);
-        }
         const name=req.url==='/'?'index.html':req.url.slice(1);
         if(!assets.has(name)) return send(404,{error:'Not found'});
         return send(200,await readFile(new URL('./web/'+name,import.meta.url)),types[name.split('.').pop()]);
@@ -135,11 +187,9 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
         try {
           const {files}=exportPackage([validate(input.project)],'pixi3d');
           if(signal.aborted) return;
-          sweepPreviews();
-          while(previewSessions.size>=8) previewSessions.delete(previewSessions.keys().next().value);
-          const token=randomBytes(16).toString('hex');
-          previewSessions.set(token,{files,expires:Date.now()+previewTtl});
-          return send(200,{url:'/pixi3d-preview/'+token+'/index.html'});
+          const url=await previews.open(files);
+          if(signal.aborted) return;
+          return send(200,{url});
         } finally {exportsRunning--;}
       }
       if(req.url==='/api/export'||update||audio) {

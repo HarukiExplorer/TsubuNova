@@ -5,8 +5,14 @@
 // Libraries loaded from URLs are JSON-only by default. Legacy .mjs library
 // modules require the host application to explicitly pass allowModuleLibrary:
 // true in trusted configuration; URL parameters must never enable it.
+//
+// A library the page did not ship itself, such as one named in a URL parameter,
+// must be loaded with untrustedLibrary: true. It is then reduced to project
+// JSON checked by the editor's own validator (see untrustedPixi3DLibrary).
 
 const directoryUrl = value => value.endsWith('/') ? value : value + '/';
+// Same grammar as web/effect-id.mjs. This file stays free of imports.
+const effectIdPattern = /^[a-z][a-z0-9_-]{0,47}$/;
 
 // Relative libraryUrl / wasmBaseUrl values must be resolved against an absolute
 // base (document.baseURI in a browser, or an explicit absolute baseUrl), never
@@ -71,13 +77,40 @@ export function normalizePixi3DLibrary(source, { withSurfaceIndex = true } = {})
   return { effects, surfaceShaders };
 }
 
+// Keeps only what the project validator accepted. The label and IDs come from
+// the checked project. Everything else a row can carry is dropped: display
+// names outside the project, precompiled shader source, sound links and unknown
+// fields. The runtimes rebuild surface shaders from the project itself.
+export function untrustedPixi3DLibrary(source, validateProject) {
+  if (typeof validateProject !== 'function')
+    throw Error('An untrusted TsubuNova library needs the project validator.');
+  const mod = validatePixi3DLibraryJson(source);
+  const effects = (mod.effects ?? mod.default).map((row, i) => {
+    let project;
+    try {
+      project = validateProject(row.project ?? row);
+    } catch (error) {
+      throw Error(`TsubuNova library effect at index ${i} is not a valid project: ${error?.message ?? error}`);
+    }
+    const id = [row.effectId, row.id, project.effectId]
+      .find(value => typeof value === 'string' && effectIdPattern.test(value)) ?? `fx-${i}`;
+    return { id, effectId: id, name: project.name, duration: project.duration, project };
+  });
+  return { effects, surfaceShaders: [] };
+}
+
 export async function loadPixi3DLibrary(options = {}) {
   const { library, baseUrl = import.meta.url } = options;
-  if (library) return normalizePixi3DLibrary(library);
+  const untrusted = options.untrustedLibrary === true;
+  if (untrusted && typeof options.validateProject !== 'function')
+    throw Error('An untrusted TsubuNova library needs the project validator.');
+  if (library) {
+    return untrusted ? untrustedPixi3DLibrary(library, options.validateProject) : normalizePixi3DLibrary(library);
+  }
   const url = new URL(options.libraryUrl ?? './TsubuNovaLibrary.json', baseUrl);
   if (!['http:', 'https:', 'file:'].includes(url.protocol))
     throw Error(`Unsupported TsubuNova library URL protocol: ${url.protocol}`);
-  if (options.allowModuleLibrary === true && url.pathname.endsWith('.mjs')) {
+  if (!untrusted && options.allowModuleLibrary === true && url.pathname.endsWith('.mjs')) {
     return normalizePixi3DLibrary(await import(/* @vite-ignore */ url.href));
   }
   const res = await fetch(url.href, { headers: { accept: 'application/json' } });
@@ -88,5 +121,6 @@ export async function loadPixi3DLibrary(options = {}) {
   } catch {
     throw Error(`Library URL did not return valid JSON: ${url.href}`);
   }
+  if (untrusted) return untrustedPixi3DLibrary(data, options.validateProject);
   return normalizePixi3DLibrary(validatePixi3DLibraryJson(data));
 }
