@@ -109,6 +109,8 @@
 ## 相关资料
 
 - [使用指南](guide.zh-CN.md) · [创作参考手册（英文）](authoring.md) · [更新日志](../CHANGELOG.md)
+- [用 Oxlint 检查 JavaScript](../CONTRIBUTING.md#check-javascript) · 运行 `npm run lint` 查找未定义的名称和未使用的变量。
 - [MCP 设置和工具列表](../mcp/README.md) · [开发与测试](../CONTRIBUTING.md)
-- [用 Wrangler 在本地预览网页版](../CONTRIBUTING.md#check-the-web-demo) · [用 Playwright 在 Chrome 中测试编辑器](../CONTRIBUTING.md#check-the-local-editor)
+- [用 Node.js 24 和 Wrangler 在本地预览网页版](../CONTRIBUTING.md#check-the-web-demo) · 打开 `/#weave`，保存可编辑的 PNG。
+- [用 Playwright 在 Chrome 中测试编辑器](../CONTRIBUTING.md#check-the-local-editor)
 - [MIT 许可证](../LICENSE) · [第三方依赖许可声明](../mcp/THIRD-PARTY.txt) · [预览音效来源](../web/SOUND-CREDITS.md)
