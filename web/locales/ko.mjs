@@ -697,7 +697,7 @@ export default {
   "ui.autoOrbit": "카메라 자동 회전",
   "ui.grid": "그리드 (G)",
   "ui.reset": "카메라 초기화 (F)",
-  "ui.expand": "뷰포트 확대 (Tab)",
+  "ui.expand": "뷰포트 확대 (Shift+F)",
   "ui.restart": "처음으로 (Home)",
   "ui.play": "재생 또는 일시 정지 (Space)",
   "sound.preview": "효과음 미리 듣기",

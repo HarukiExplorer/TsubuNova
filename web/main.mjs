@@ -575,7 +575,7 @@ $('help').onclick=()=>modal(tr('help.title'),`
   <p>${tr('tracks.help')}</p>
   <p>${tr('help.sound')}</p>
   <p><kbd>Space</kbd> ${tr('help.play')}　<kbd>Home</kbd> ${tr('help.home')}　<kbd>G</kbd> ${tr('help.grid')}<br>
-  <kbd>F</kbd> ${tr('help.reset')}　<kbd>Tab</kbd> ${tr('help.expand')}<br>
+  <kbd>F</kbd> ${tr('help.reset')}　<kbd>Shift+F</kbd> ${tr('help.expand')}<br>
   <kbd>Ctrl Z / Y</kbd> ${tr('help.undo')}　<kbd>Ctrl S</kbd> ${tr('ui.save')}</p>
   <p>${tr('help.shaders')}</p>
   <p><a class="accent" href="/#shader" target="_blank" rel="noopener">${tr('help.flower')}</a> ·
@@ -622,13 +622,15 @@ bindGeneration({$,current,selection:()=>selected,aiTarget,modal,dialog,body,butt
   camera:controls,updatePlay,tickTime});
 if(demo==='play'||demo.startsWith('play-')) openPlaytest(demo.slice(5));
 document.addEventListener('keydown',e=>{
-  if(dialog.open||e.altKey||e.isComposing) return;
+  if(e.defaultPrevented||dialog.open||e.altKey||e.isComposing||e.key==='Tab') return;
   const key=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&key==='s') {e.preventDefault();document.activeElement.blur();$('save').click();return;}
   if(e.target.matches('input:not([type=range]),select,textarea,[contenteditable]')) return;
+  if(key===' '&&e.target.closest('button,summary,a[href],input,[role="button"]')) return;
+  if(key==='home'&&e.target.matches('input[type=range]')) return;
   if(views.keydown(e)||views.open||gizmo.keydown(e)) return;
   let action;
   if(e.ctrlKey||e.metaKey) action=key==='z'?(e.shiftKey?'redo':'undo'):key==='y'?'redo':null;
-  else action=({' ':'play',home:'restart',f:'reset',g:'grid',t:'tracks',j:'projects',tab:'fullscreen',escape:document.body.classList.contains('wide')?'fullscreen':null})[key];
+  else action=({' ':'play',home:'restart',f:e.shiftKey?'fullscreen':'reset',g:'grid',t:'tracks',j:'projects',escape:document.body.classList.contains('wide')?'fullscreen':null})[key];
   if(action && typeof action==='string') {e.preventDefault();$(action).click();}
 });

@@ -697,7 +697,7 @@ export default {
   "ui.autoOrbit": "自动环绕",
   "ui.grid": "网格 (G)",
   "ui.reset": "重置相机 (F)",
-  "ui.expand": "放大视口 (Tab)",
+  "ui.expand": "放大视口 (Shift+F)",
   "ui.restart": "返回开头 (Home)",
   "ui.play": "播放或暂停 (Space)",
   "sound.preview": "试听音效",
