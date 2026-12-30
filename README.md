@@ -31,7 +31,7 @@ Use WebGL 2. Keep the terminal open and press Ctrl+C to stop.
 
 **On `main`** · In [external chat](docs/guide.md#share), clear **Use current project**, paste the full project JSON and click **Load preview**. Transforms, sound settings, markers and skill routes survive saving. Keep the box checked for a protected edit. **Tab** moves focus, **Space** activates the focused button or pauses the stage, and **Shift+F** expands the view.
 
-**[PixiJS 3D preview](docs/guide.md#pixi3d) on `main`** · Move a layer and choose **Export → PixiJS 3D**. The editor holds its place during preview. **Reset view** estimates the frame from layer transforms and paths. Compare render modes at the same time and angle. **Export ZIP** uses the same compression as CLI and MCP. Savings vary by project. Re-export older ZIPs so `spawn('spark')` finds the ID even if another effect has that name.
+**[PixiJS 3D preview](docs/guide.md#pixi3d) on `main`** · Choose **Export → PixiJS 3D**. The editor holds its place. **Reset view** frames moved layers and paths. Pause and use **−1** or **+1** to step by 1/60 s, then switch modes to compare the same view. **Export ZIP** uses the same compression as the CLI and MCP. Savings vary by project. Re-export to prefer IDs over names and receive `onCue` in playback order across loops. Each marker fires at most once per update.
 
 Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn on **SE** and orbit the result.
 
