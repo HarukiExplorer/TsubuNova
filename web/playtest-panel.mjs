@@ -114,7 +114,7 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
   $('playtest').onclick=()=>open();
   return open;
 
-  async function open(sample) {
+  async function open(sample,record) {
     const original=current(),base=snapshot(),local=playProject(original);
     const startedWithSound=audition.enabled;
     modal(label('title'),markup());
@@ -280,7 +280,7 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
       if(!active()||!studyIds.includes(key)||!project) return;
       try {
         const input=studyReplay(key,project);
-        replay.example(input);dialog.scrollTop=0;focus();
+        replay.open(input,true);dialog.scrollTop=0;focus();
       } catch(e) {error.textContent=e.message;}
     };
     collection(studyIds.includes(sample));
@@ -300,6 +300,10 @@ export function bindPlaytest({bytes,modal,button,el,current,apply,notice,snapsho
     };
     bindSound($('try-sound'),()=>{if(active()&&!replay.resume()) {begin(true);focus();}});
     select(skillIds.includes(sample)||studyIds.includes(sample)?sample:local?null:skillIds[0]);
+    if(record&&local&&project===local&&!applyButton.disabled) {
+      try {replay.open(record);}
+      catch(e) {error.textContent=e.message;}
+    }
     function frame(stamp) {
       if(!active()) {controller.abort();return;}
       requestAnimationFrame(frame);

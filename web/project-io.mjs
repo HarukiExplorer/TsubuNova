@@ -3,6 +3,9 @@ import {openBundlePanel} from './bundle-panel.mjs';
 import {maxCardBytes,parseCard} from './card.mjs';
 import {imageHeader} from './image-import.mjs';
 import {parseProject} from './project.mjs';
+import {formats,hasFormat} from './formats.mjs';
+import {playProject} from './playtest.mjs';
+import {maxReplayBytes,prepareShot} from './shot-record.mjs';
 import {tr} from './i18n.mjs';
 
 export function saveFile(blob,extension,name) {
@@ -14,7 +17,7 @@ export function saveFile(blob,extension,name) {
 
 // Only the latest open request may replace the editor. Dragging two files
 // in succession or editing during a slow read must never lose newer work.
-export function bindFiles({$,modal,dialog,current,download,replace,snapshot,openAsset,openParts,
+export function bindFiles({$,modal,dialog,current,download,replace,snapshot,openAsset,openParts,openPlaytest,
                            openAtView,prepare,views,cancelMove,notice}) {
   $('save').onclick=()=>download(new Blob([JSON.stringify(current(),null,2)],{type:'application/json'}),'.tsubunova.json');
   $('open').onclick=()=>$('file').click();
@@ -47,9 +50,34 @@ export function bindFiles({$,modal,dialog,current,download,replace,snapshot,open
         openAtView(p,mark);
         return;
       }
-      if(file.size>65536) throw Error(tr('main.fileSize'));
+      if(file.size>maxReplayBytes) throw Error(tr('replay.fileSizes'));
       const text=await file.text();
       if(stale()) return;
+      // A recording can be renamed. Keep fenced project JSON and syntax errors
+      // on the existing project path, with its own smaller byte limit.
+      let data;
+      try {data=JSON.parse(text);} catch { /* parseProject handles non-JSON input */ }
+      if(data?.format===formats.replay.format) {
+        if(!hasFormat(data,formats.replay)) throw Error(tr('replay.version'));
+        const local=playProject(current());
+        if(!local) return notice(tr('replay.needSkill'),9000);
+        const {record}=prepareShot(local,data);
+        modal(tr('replay.title'),`
+          <p id="shot-question"></p>
+          <div class="buttons">
+            <button id="cancel-shot">${tr('main.cancel')}</button>
+            <button id="open-shot" class="primary">${tr('replay.inPlaytest')}</button>
+          </div>`);
+        $('shot-question').textContent=tr('replay.question',{name:local.name});
+        $('cancel-shot').onclick=()=>dialog.close();
+        $('open-shot').onclick=async()=>{
+          if(!dialog.open) return;
+          if(id!==request||snapshot()!==before) {dialog.close();notice(tr('main.fileChanged'));return;}
+          await openPlaytest(null,record);
+        };
+        return;
+      }
+      if(file.size>65536) throw Error(tr('main.fileSize'));
       if(/\.views(?: \(\d+\))?\.json$/i.test(file.name)) {
         views.load(text);
         cancelMove();

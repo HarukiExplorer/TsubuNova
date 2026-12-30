@@ -602,7 +602,7 @@ function download(blob,extension,name=project.name) {
   }
   saveFile(blob,extension,name);
 }
-bindFiles({$,modal,dialog,current,download,replace,snapshot,openAsset,openParts,openAtView,
+bindFiles({$,modal,dialog,current,download,replace,snapshot,openAsset,openParts,openPlaytest,openAtView,
   prepare:p=>draw.prepare(p),views,cancelMove,notice});
 function openAtView(p,mark,marks) {
   replace(p);

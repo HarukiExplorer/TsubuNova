@@ -179,6 +179,29 @@ export async function checkPlaytest(page,full=false) {
   assert.equal(await page.getAttribute('#try-current','aria-pressed'),'true');
   assert.equal(await page.inputValue('#try-route-guard'),'ground');
   await page.click('#close');
+  // A renamed shot can be opened from the editor or dropped on it. The
+  // confirmation leaves the project in place and starts the replay paused.
+  const custom=await page.inputValue('#name');
+  await page.setInputFiles('#file',{name:'renamed.json',mimeType:'application/json',buffer:raw});
+  await page.waitForSelector('#open-shot');
+  assert.ok((await page.textContent('#shot-question')).includes(custom));
+  await page.click('#cancel-shot');
+  assert.equal(await page.inputValue('#name'),custom);
+  await page.evaluate(text=>{
+    const dataTransfer=new DataTransfer();
+    dataTransfer.items.add(new File([text],'recording.json',{type:'application/json'}));
+    document.dispatchEvent(new DragEvent('drop',{dataTransfer,cancelable:true}));
+  },raw.toString().padEnd(70000));
+  await page.click('#open-shot');
+  await page.waitForSelector('#take-play:enabled');
+  assert.equal(await page.getAttribute('#try-current','aria-pressed'),'true');
+  assert.equal(await page.getAttribute('#try-guard','aria-pressed'),'true');
+  assert.equal(await page.inputValue('#try-route-guard'),'ground');
+  assert.match(await page.textContent('#take-info'),/1\.10 s/);
+  await advance(320);
+  assert.equal(await page.inputValue('#take-time'),'0');
+  await page.click('#close');
+  assert.equal(await page.inputValue('#name'),custom);
   if(full) {
     const tracks=await page.getAttribute('#tracks','aria-expanded')==='true';
     if(!tracks) await page.click('#tracks');

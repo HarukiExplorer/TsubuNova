@@ -152,7 +152,7 @@ export function bindReplay({memory,style,showStyle,current,onSeek,audition,downl
   };
   $('tools').ontoggle=()=>{if(!$('tools').open&&shot) {reset();audition.stop();}};
   return {begin,store,track,reset,read,orbit,
-    example(input) {$('tools').open=true;load(input,true);},
+    open(input,playNow=false) {$('tools').open=true;load(input,playNow);},
     resetView:()=>{if(!shot)return false; Object.assign(offset,zeroOffset());return true;},
     stopCapture:()=>{capture=null;},
     edited:()=>{if(shot) seek(at,since!=null);},

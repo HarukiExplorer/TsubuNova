@@ -43,6 +43,8 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Replay a shot** · After firing, open **Shot replay**. Slow it down, orbit and export a clip with optional sound. Save the input JSON separately from the project. Opening it selects the recorded contact for editing. Both replay and video are limited to 30 seconds.
 
+On `main`, open a skill, then drop a replay JSON onto the editor or choose **Open → [Open in Playtest](docs/guide.md#playtest)**. Confirm to replace the last replay in this tab and keep your project. The limits are 64 KiB per project and 256 KiB per replay.
+
 **Impacts** · Open [Frost Mirror](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) and choose **Play replay** to see an ice bolt reflect off water. Try ten editable examples. Save the previous replay first. Each project holds up to 24 layers.
 
 **Try a skill in your game** · Open **Export → Check game compatibility** for setup steps. Run **Play Example** in an Unreal Blueprint, create a **Skill Pool Prefab** in Unity or play `SkillArena.tscn` in Godot .NET. Up to eight shots per pool. This checks the package settings only.
