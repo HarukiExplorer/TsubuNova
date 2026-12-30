@@ -15,7 +15,7 @@ const $=id=>document.getElementById(id);
 export function createPixi3dDialogChannel({origin,timeoutMessage,send,onReady,onState,onError,
   setTimer=setTimeout,clearTimer=clearTimeout,setIntervalFn=setInterval,clearIntervalFn=clearInterval,
   retryMs=400,timeoutMs=15000}) {
-  let source=null,ready=false,closed=false,retryTimer=null,timeoutTimer=null;
+  let source=null,ready=false,closed=false,reported=false,retryTimer=null,timeoutTimer=null;
   const clearTimers=()=>{
     if(retryTimer!==null){clearIntervalFn(retryTimer);retryTimer=null;}
     if(timeoutTimer!==null){clearTimer(timeoutTimer);timeoutTimer=null;}
@@ -34,7 +34,8 @@ export function createPixi3dDialogChannel({origin,timeoutMessage,send,onReady,on
       timeoutTimer=null;
       if(closed||ready) return;
       if(retryTimer!==null){clearIntervalFn(retryTimer);retryTimer=null;}
-      onError(timeoutMessage);
+      // The page's own error says more than "no response". Keep it.
+      if(!reported) onError(timeoutMessage);
     },timeoutMs);
   };
   const handleEvent=event=>{
@@ -62,6 +63,7 @@ export function createPixi3dDialogChannel({origin,timeoutMessage,send,onReady,on
     }
     if(data.type==='tsubunova-pixi3d:error'){
       if(typeof data.message!=='string'||!data.message) return;
+      reported=true;
       onError(data.message.slice(0,300));
     }
   };
@@ -457,9 +459,9 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           <div class="film-stage">
             <iframe id="pixi3d-frame" title="PixiJS 3D preview" sandbox="allow-scripts allow-same-origin" style="width:100%;aspect-ratio:16/10;border:0;border-radius:8px;display:block;background:#0e1015"></iframe>
           </div>
-          <input type="range" id="pixi3d-time" min="0" max="1" step="0.001" value="0" aria-label="${tr('ui.scrub')}">
+          <input type="range" id="pixi3d-time" min="0" max="1" step="0.001" value="0" aria-label="${tr('ui.scrub')}" disabled>
           <output id="pixi3d-summary"></output>
-          <fieldset id="pixi3d-settings">
+          <fieldset id="pixi3d-settings" disabled>
             <label>${label('pixi3dGpu')}<select id="px3-gpu">${selectOpt('webgpu','WebGPU')}${selectOpt('webgl','WebGL 2')}</select></label>
             <label>${label('pixi3dMode')}<select id="px3-mode">${selectOpt('native',label('pixi3dModeNative'))}${selectOpt('offscreen',label('pixi3dModeQuad'))}</select></label>
             <label>${label('pixi3dEffect')}<select id="px3-effect" disabled></select></label>
@@ -481,7 +483,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       const message=$('pixi3d-message'),summary=$('pixi3d-summary'),time=$('pixi3d-time');
       const exportBtn=$('px3-export'),tabBtn=$('px3-tab');
       const ac=new AbortController(),dlAc=new AbortController();
-      let previewUrl=null,previewOrigin=null,channel=null,scrubbing=false,exporting=false,cleaned=false,exportError=false;
+      let previewUrl=null,previewOrigin=null,channel=null,scrubbing=false,sought=false,exporting=false,cleaned=false,exportError=false,previewError=false;
       const open=()=>dialog.open&&panel.isConnected;
       const onMessage=event=>{if(!cleaned&&open()) channel?.handleEvent(event);};
       const cleanup=()=>{
@@ -503,25 +505,46 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
         frame.contentWindow.postMessage(msg,previewOrigin);
       };
       window.addEventListener('message',onMessage);
+      // A preview error stays until the next adjustment. That adjustment either works or reports its own error.
+      const adjust=(command,value)=>{
+        if(previewError&&!exportError){previewError=false;message.className='';message.textContent='';}
+        sendCmd(command,value);
+      };
+      // Seeking pauses the effect. Resume when the timeline is released, however the
+      // drag ends: a release outside the slider or a press that moves nothing fires no change event.
+      const endScrub=()=>{
+        scrubbing=false;
+        if(sought){sought=false;sendCmd('play');}
+      };
       time.addEventListener('pointerdown',()=>{scrubbing=true;});
-      time.addEventListener('change',()=>{scrubbing=false;});
+      time.addEventListener('change',endScrub);
+      time.addEventListener('blur',endScrub);
+      window.addEventListener('pointerup',endScrub,{signal:ac.signal});
+      window.addEventListener('pointercancel',endScrub,{signal:ac.signal});
+      // After a server restart the preview port differs from the one in this page's
+      // frame-src, and the browser refuses the frame. Say so instead of timing out.
+      document.addEventListener('securitypolicyviolation',e=>{
+        if(!previewOrigin||e.effectiveDirective!=='frame-src'||!String(e.blockedURI).startsWith(previewOrigin)) return;
+        channel?.close();
+        if(!exportError){message.className='error';message.textContent=label('pixi3dPreviewReload');}
+      },{signal:ac.signal});
 
-      $('px3-loop').onchange=e=>sendCmd('setLoop',Boolean(e.target.checked));
-      $('px3-rotate').onchange=e=>sendCmd('setOrbit',Boolean(e.target.checked));
-      $('px3-grid').onchange=e=>sendCmd('setGrid',Boolean(e.target.checked));
-      $('px3-speed').onchange=e=>sendCmd('setSpeed',Math.max(0.1,Math.min(2,Number(e.target.value)||1)));
-      $('px3-mode').onchange=e=>sendCmd('setMode',e.target.value);
-      $('px3-effect').onchange=e=>sendCmd('setEffect',e.target.value);
-      $('px3-gpu').onchange=e=>sendCmd('setGpu',e.target.value);
-      time.oninput=()=>sendCmd('seekFraction',Number(time.value));
+      $('px3-loop').onchange=e=>adjust('setLoop',Boolean(e.target.checked));
+      $('px3-rotate').onchange=e=>adjust('setOrbit',Boolean(e.target.checked));
+      $('px3-grid').onchange=e=>adjust('setGrid',Boolean(e.target.checked));
+      $('px3-speed').onchange=e=>adjust('setSpeed',Math.max(0.1,Math.min(2,Number(e.target.value)||1)));
+      $('px3-mode').onchange=e=>adjust('setMode',e.target.value);
+      $('px3-effect').onchange=e=>adjust('setEffect',e.target.value);
+      $('px3-gpu').onchange=e=>adjust('setGpu',e.target.value);
+      time.oninput=()=>{scrubbing=sought=true;adjust('seekFraction',Number(time.value));};
       $('px3-cancel').onclick=()=>dialog.close();
       // noopener: the opened preview tab must never get a window.opener handle on the editor.
       tabBtn.onclick=()=>{if(previewUrl) window.open(previewUrl,'_blank','noopener');};
-      $('px3-fit').onclick=()=>sendCmd('fitCamera');
+      $('px3-fit').onclick=()=>adjust('fitCamera');
       // Export ZIP is independent of the preview handshake: enabled from dialog open.
       exportBtn.onclick=async()=>{
         if(exporting||dlAc.signal.aborted) return;
-        exporting=true;exportBtn.disabled=true;exportError=false;message.className='';message.textContent=label('pixi3dDownloadWorking');
+        exporting=true;exportBtn.disabled=true;exportError=previewError=false;message.className='';message.textContent=label('pixi3dDownloadWorking');
         try {
           const res=await post('export',{engine:'pixi3d',project:p},dlAc.signal);
           const blob=await res.blob();
@@ -547,7 +570,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           timeoutMessage:label('pixi3dPreviewTimeout'),
           send:sendCmd,
           onReady:items=>{
-            settings.disabled=false;
+            settings.disabled=time.disabled=false;
             const effectSel=$('px3-effect');
             effectSel.replaceChildren(...items.map(it=>{
               const o=document.createElement('option');o.value=it.id;o.textContent=`${it.name} (${it.duration.toFixed(1)}s)`;return o;
@@ -566,6 +589,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           },
           onError:text=>{
             if(exportError||cleaned) return;
+            previewError=true;
             message.className='error';
             message.textContent=String(text).slice(0,300);
           }

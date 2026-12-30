@@ -1384,6 +1384,7 @@ export default {
   "export.pixi3dPanelHint": "Live preview on an isolated local address (controlled via postMessage). Export creates a self-contained ZIP with the dat.GUI demo page and runtime.",
   "export.pixi3dPreviewFailed": "Unexpected preview address.",
   "export.pixi3dPreviewTimeout": "Preview did not respond in time. You can still export the ZIP.",
+  "export.pixi3dPreviewReload": "The preview's local address has changed since this page was loaded, usually because the server was restarted. Reload the editor page to show the preview here. Export ZIP and Open in new tab still work.",
   "part.silk-bloom": "Silk Bloom",
   "part.solar-trails": "Solar Trails",
   "part.cyan-fountain": "Jade Fountain",

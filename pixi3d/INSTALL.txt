@@ -50,6 +50,10 @@ In the editor, clicking the PixiJS 3D card in the Export list opens a live previ
 Export Video) with editor-styled parameters, timeline, Reset view, an "Open in new tab" button
 for the full dat.GUI page above, and an "Export ZIP" button that downloads this package.
 Export ZIP is enabled immediately on open and never depends on the live preview succeeding.
+The parameters and the timeline unlock once the preview has loaded. Dragging the timeline
+pauses on that frame, and playback continues when it is released. If the local server was
+restarted while the editor page stayed open, the dialog asks for a page reload, because the
+already loaded page only allows the preview address of the earlier server.
 The dialog's iframe loads from a separate isolated loopback address (with ?embed=1), never the
 editor's address, and carries sandbox="allow-scripts allow-same-origin". "Open in new tab"
 opens the plain preview URL (without ?embed=1) with window.open(..., '_blank', 'noopener'), so
@@ -61,7 +65,11 @@ preview page communicate only through postMessage: messages are sent to the exac
 event.origin and event.source are checked on receipt, and only whitelisted commands with
 checked values are accepted. The dialog retries hello until ready arrives (showing a timeout
 message if the preview never responds) and shows load errors forwarded by the page as
-length-capped plain text.
+length-capped plain text. A load error is kept when the timeout passes.
+
+When switching the GPU backend fails, the page removes the scene that failed and returns to
+WebGL 2. If no renderer can be restored, the status line keeps the error and the next backend
+selection tries again.
 
 The postMessage bridge is opt-in only (?embed=1 inside a frame) and bound to a trusted parent:
   - Parent origins listed in window.tsubunovaPixi3D.embedOrigins (for example

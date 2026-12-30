@@ -607,7 +607,7 @@ test('Runtime loaders render an untrusted library from its validated project onl
 
 // Execute the exported demo's real module script with browser globals mocked.
 async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failWebGpuInit=false,ancestorOrigin,noAncestorOrigins=false,
-  pageOrigin='https://demo.example',failInitialLoad=false,
+  pageOrigin='https://demo.example',failInitialLoad=false,failLoad=()=>false,earlyMessage,
   items=[{id:'fx0',name:'FX0',duration:2},{id:'fx1',name:'FX1',duration:3}]}={}) {
   const code=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]
     .replace(/^\s*import\s+[^\n]*from\s+'[^']+';\s*$/gm,'')
@@ -654,7 +654,7 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
       app,get destroyed(){return destroyed;},
       destroy(){destroyed=true;},
       list:()=>items,
-      spawn:(id,opts)=>({id,runtimeApp:app,duration:2,time:0,playing:opts?.autoPlay??true,destroyed:false,destroy(){this.destroyed=true;},pause(){this.playing=false;},seek(t){this.time=t;},play(){this.playing=true;}})
+      spawn:(id,opts)=>({id,runtimeApp:app,duration:2,time:0,playing:opts?.autoPlay??true,destroyed:false,destroy(){this.destroyed=true;},plays:0,pause(){this.playing=false;},seek(t){this.time=t;},play(){this.plays++;this.playing=true;}})
     };
   };
   const sandbox={
@@ -662,7 +662,12 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
     performance:{now:()=>clock},advanceTime,
     URL,URLSearchParams,Promise,Number,Math,
     console:{error:(...a)=>errors.push(a.map(String).join(' ')),warn(){},log(){}},
-    addEventListener(type,fn){if(!listeners.has(type)) listeners.set(type,[]);listeners.get(type).push(fn);},
+    addEventListener(type,fn){
+      if(!listeners.has(type)) listeners.set(type,[]);
+      listeners.get(type).push(fn);
+      // Reaches the page before its first scene is ready.
+      if(type==='message'&&earlyMessage) fn({source:parentWindow,...earlyMessage});
+    },
     removeEventListener(){},setInterval:()=>0,clearInterval(){},innerWidth:1280,innerHeight:720,
     GUI:MockGUI,
     document:{
@@ -705,6 +710,7 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
         loadTsubuNovaPixi3DNative:async(app,_view,opts)=>{
           loaderCalls.push({kind:'native',opts,app});
           if(failInitialLoad) throw new Error('WASM fetch failed '+('x'.repeat(400)));
+          if(failLoad(app)) throw new Error('library fetch failed');
           return makeFakeRuntime(app);
         },
         loadTsubuNovaPixi3D:async(app,_view,opts)=>{loaderCalls.push({kind:'quad',opts,app});return makeFakeRuntime(app);}
@@ -949,6 +955,109 @@ test('Dialog preview channel validates origin/source, ready/state payloads, retr
   t2.advance(5000);
   assert.equal(sent2.length,sentAtTimeout,'hello retry loop stops after timeout error');
   c2.close();
+
+  // A load error from the page says more than the timeout text and is not replaced by it.
+  const t3=makeFakeTimers(),errs3=[],sent3=[];
+  const c3=createPixi3dDialogChannel({origin,timeoutMessage:'Timed out label',send:c=>sent3.push(c),
+    onReady:()=>{},onState:()=>{},onError:e=>errs3.push(e),...t3,retryMs:400,timeoutMs:2000});
+  c3.start(win);
+  c3.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:error',message:'Load failed: WASM'}});
+  t3.advance(2000);
+  assert.deepEqual(errs3,['Load failed: WASM'],'timeout keeps the error the page reported');
+  const sentAfterError=sent3.length;
+  t3.advance(5000);
+  assert.equal(sent3.length,sentAfterError,'hello retries still stop at the timeout');
+  c3.close();
+});
+
+test('Preview bridge resumes playback after a seek and when Loop is turned back on',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const editorOrigin='http://127.0.0.1:4329';
+  const page=await runDemoPage(html,{search:'?embed=1',pageOrigin:'http://127.0.0.1:8080',ancestorOrigin:editorOrigin});
+  const send=(command,value)=>page.emitMessage({origin:editorOrigin,source:page.sandbox.parent,data:{type:'tsubunova-pixi3d:command',command,value}});
+  const inst=page.sandbox.tsubunova.instances[0];
+  assert.equal(inst.playing,true);
+
+  // Dragging the timeline pauses on the chosen frame. Releasing it continues from there.
+  send('seekFraction',0.5);
+  assert.equal(inst.playing,false,'seeking pauses');
+  assert.equal(inst.time,1);
+  send('play');
+  assert.equal(inst.playing,true,'play resumes after a seek');
+  assert.equal(inst.time,1,'play continues from the chosen frame');
+  const plays=inst.plays;
+  send('play');
+  assert.equal(inst.plays,plays,'an instance that is already playing is left alone');
+
+  // With Loop off an effect stops at its end. Turning Loop on is the dialog's way to start it again.
+  send('setLoop',false);
+  inst.playing=false;
+  send('setLoop',false);
+  assert.equal(inst.playing,false,'Loop off does not start playback');
+  send('setLoop',true);
+  assert.equal(inst.playing,true,'Loop on restarts a finished effect');
+  assert.equal(inst.loop,true);
+});
+
+test('Demo page builds its panel after loading when an untrusted parent speaks before the first scene',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const page=await runDemoPage(html,{search:'?embed=1',pageOrigin:'https://demo.example',noAncestorOrigins:true,
+    earlyMessage:{origin:'https://evil.example',data:{type:'tsubunova-pixi3d:command',command:'hello'}}});
+  assert.deepEqual(page.errors,[]);
+  assert.ok(page.gui,'normal dat.GUI page is restored');
+  assert.equal(page.bodyClasses.has('embed'),false);
+  assert.equal(page.ctrl('effect').optionElements.length,2,'effect list is filled from the loaded library');
+  assert.equal(page.parentMessages.length,0,'untrusted parent gets no replies');
+  page.emitMessage({origin:'http://127.0.0.1:4329',source:page.sandbox.parent,data:{type:'tsubunova-pixi3d:command',command:'hello'}});
+  assert.equal(page.parentMessages.length,0,'bridge stays off');
+});
+
+test('A failed backend switch removes the broken scene, falls back to WebGL 2 and can be retried',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const broken={webgpu:true,webgl:false};
+  const page=await runDemoPage(html,{search:'?gpu=webgl',failLoad:app=>broken[app.renderer.name]});
+  const demo=page.sandbox.tsubunova;
+  const status=()=>page.elements.get('statusInfo').textContent;
+  assert.deepEqual(page.errors,[]);
+  assert.equal(demo.backend,'WebGL 2');
+
+  // The WebGPU renderer starts, then its library fails to load. The page returns to WebGL 2.
+  await demo.controls.setGpu('webgpu');
+  assert.equal(page.errors.length,1);
+  assert.match(page.errors[0],/library fetch failed/);
+  assert.equal(page.apps.length,3,'WebGL 2, failed WebGPU, WebGL 2 again');
+  assert.equal(page.apps[1].initOptions.preference,'webgpu');
+  assert.equal(page.apps[1].destroyed,true,'failed WebGPU Application is destroyed');
+  assert.equal(page.apps[1].canvas.removed,true,'its canvas is removed');
+  assert.equal(demo.app,page.apps[2]);
+  assert.equal(page.apps[2].destroyed,false);
+  assert.equal(demo.backend,'WebGL 2');
+  assert.equal(demo.instances.length,1);
+  assert.equal(demo.params.gpu,'webgl');
+  assert.equal(page.ctrl('gpu').value,'webgl','selector shows the backend that is running');
+  assert.match(status(),/1 instance · WebGL 2$/);
+
+  // Both renderers fail: nothing is left behind and the error stays visible.
+  broken.webgl=true;
+  page.errors.length=0;
+  await demo.controls.setGpu('webgpu');
+  assert.equal(page.errors.length,2,'both attempts are reported');
+  for(const app of page.apps) assert.equal(app.destroyed,true,'no Application is left running');
+  for(const app of page.apps) assert.equal(app.canvas.removed,true,'no canvas is left on the page');
+  assert.equal(demo.app,null);
+  assert.equal(demo.instances.length,0);
+  assert.match(status(),/^Load failed: library fetch failed/,'status line keeps the error');
+  assert.equal(page.elements.get('statusFps').textContent,'-- FPS');
+
+  // The next selection builds a scene again once loading works.
+  broken.webgpu=broken.webgl=false;
+  page.errors.length=0;
+  await demo.controls.setGpu('webgl');
+  assert.deepEqual(page.errors,[]);
+  assert.equal(demo.backend,'WebGL 2');
+  assert.equal(demo.instances.length,1);
+  assert.equal(demo.instances[0].playing,true,'a rebuilt page plays like a freshly opened one');
+  assert.match(status(),/1 instance · WebGL 2$/);
 });
 
 test('Demo URL parameters cannot load external modules, and ?library= stays on trusted origins as untrusted data',async()=>{

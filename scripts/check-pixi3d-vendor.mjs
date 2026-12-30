@@ -19,7 +19,7 @@ function untar(buffer) {
     const header=buffer.subarray(offset,offset+512);
     offset+=512;
     if(header.every(b=>b===0)) break;
-    const size=parseInt(text(header,124,136).trim()||'0',8);
+    const size=parseInt(text(header,124,12).trim()||'0',8);
     if(!Number.isFinite(size)||size<0) throw Error('Invalid tar header size');
     const body=buffer.subarray(offset,offset+size);
     offset+=Math.ceil(size/512)*512;
