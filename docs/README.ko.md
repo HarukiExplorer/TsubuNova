@@ -116,6 +116,7 @@ JSON 또는 편집 가능한 원본 PNG를 여세요. 편집 가능한 PNG에는
 
 - [사용 가이드](guide.ko.md) · [제작 참고서(영어)](authoring.md) · [변경 기록](../CHANGELOG.md)
 - [Oxlint로 JavaScript 검사](../CONTRIBUTING.md#check-javascript) · `npm run lint`로 정의되지 않은 이름과 사용하지 않는 변수를 확인하세요.
+- [C++와 Wasm 결과 비교](../CONTRIBUTING.md#verification-for-rendering-changes) · C++17을 지원하는 Clang으로 `npm run verify`를 실행하세요. Apple Silicon에서도 같은 허용 오차를 적용하며 반올림 설정은 비교 프로그램에만 사용합니다.
 - [MCP 설정과 도구 목록](../mcp/README.md) · [개발과 테스트](../CONTRIBUTING.md)
 - [Node.js 24와 Wrangler로 웹 데모를 로컬에서 실행](../CONTRIBUTING.md#check-the-web-demo) · `/#weave`를 열고 편집 가능한 PNG를 저장하세요.
 - [Playwright로 Chrome에서 편집기 테스트](../CONTRIBUTING.md#check-the-local-editor)

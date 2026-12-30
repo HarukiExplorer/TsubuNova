@@ -116,6 +116,7 @@
 
 - [使用指南](guide.zh-CN.md) · [创作参考手册（英文）](authoring.md) · [更新日志](../CHANGELOG.md)
 - [用 Oxlint 检查 JavaScript](../CONTRIBUTING.md#check-javascript) · 运行 `npm run lint` 查找未定义的名称和未使用的变量。
+- [比较 C++ 和 Wasm 的结果](../CONTRIBUTING.md#verification-for-rendering-changes) · 使用支持 C++17 的 Clang 运行 `npm run verify`。Apple 芯片上采用相同的容差。舍入设置仅用于比对程序。
 - [MCP 设置和工具列表](../mcp/README.md) · [开发与测试](../CONTRIBUTING.md)
 - [用 Node.js 24 和 Wrangler 在本地预览网页版](../CONTRIBUTING.md#check-the-web-demo) · 打开 `/#weave`，保存可编辑的 PNG。
 - [用 Playwright 在 Chrome 中测试编辑器](../CONTRIBUTING.md#check-the-local-editor)

@@ -116,6 +116,7 @@ Open the original JSON or editable PNG in TsubuNova. Editable PNGs include all l
 
 - [Browse the guide](docs/guide.md) · [Technical reference](docs/authoring.md) · [All changes](CHANGELOG.md)
 - [Check JavaScript with Oxlint](CONTRIBUTING.md#check-javascript) · Run `npm run lint` to find undefined names and unused variables.
+- [Compare C++ with Wasm](CONTRIBUTING.md#verification-for-rendering-changes) · Run `npm run verify` with Clang and C++17. Apple Silicon uses the same rounding checks and tolerance. The flag applies only to this comparison.
 - [MCP setup and tool reference](mcp/README.md) · [Development and testing](CONTRIBUTING.md)
 - [Preview the demo locally with Wrangler on Node.js 24](CONTRIBUTING.md#check-the-web-demo) · Open `/#weave` and save an editable PNG.
 - [Test the editor in Chrome with Playwright](CONTRIBUTING.md#check-the-local-editor)

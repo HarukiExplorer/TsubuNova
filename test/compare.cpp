@@ -5,6 +5,13 @@
 #include <initializer_list>
 
 int main() {
+    // The product rounds to 1 in float32. Contracting the subtraction into
+    // the multiply (e.g. on Apple Silicon) would give -2^-46 instead of 0.
+    volatile float A=1.f+0x1p-23f, B=1.f-0x1p-23f;
+    if (A*B-1.f != 0.f) {
+        std::fprintf(stderr,"Compare with -ffp-contract=off to match Wasm rounding.\n");
+        return 1;
+    }
     static_assert(TsubuNova::FindEffectIndex("chain_arc-01") == 1);
     static_assert(TsubuNova::FindEffectIndex("chain_arc-0") == -1);
     static_assert(TsubuNova::FindEffectIndex("chain_arc-012") == -1);
