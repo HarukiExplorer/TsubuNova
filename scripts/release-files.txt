@@ -133,6 +133,7 @@ pixi3d/TsubuNovaNativeMaterials.mjs
 pixi3d/TsubuNovaPixi3D.mjs
 pixi3d/TsubuNovaPixi3DMaterial.mjs
 pixi3d/TsubuNovaPixi3DNative.mjs
+pixi3d/framing.mjs
 pixi3d/index.html
 pixi3d/library.mjs
 pixi3d/offscreen.mjs

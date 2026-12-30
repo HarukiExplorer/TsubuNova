@@ -20,6 +20,7 @@ import { maxQuads as kernelMaxQuads, validate } from './runtime/web/project.mjs'
 import { buildNativeSurfaceShaders } from './runtime/lib/pixi3d-shader.mjs';
 import { TsubuNovaNativeParticleMaterial, TsubuNovaVolumeMaterial } from './TsubuNovaNativeMaterials.mjs';
 import { findPixi3DEffect, loadPixi3DLibrary, resolvePixi3DLoaderUrls } from './library.mjs';
+import { previewBounds } from './framing.mjs';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -180,6 +181,7 @@ class NativeEffectInstance {
     this.effectId = entry.effectId;
     this.name = entry.name;
     this.project = entry.project;
+    this.bounds = options.autoFrame ? previewBounds(this.project) : null;
     this.surface = entry.surfaceResolved;
     this.plan = runtime._planFor(this.project);
     this.duration = this.project.duration;
@@ -469,7 +471,7 @@ export class TsubuNovaPixi3DNativeRuntime {
     // Camera position in TN cm relative to the anchor's ground origin (0, 0, 0).
     const cRel = sub(C_world, origin);
     const camPosTn = [dot(cRel, a0) / inst.unitScale, dot(cRel, a2) / inst.unitScale, dot(cRel, a1) / inst.unitScale];
-    const focusPoint = [0, 0, inst.project.focus];
+    const focusPoint = inst.bounds?.center ?? [0, 0, inst.project.focus];
     const dFocus = sub(camPosTn, focusPoint);
     const D = Math.max(1e-3, len(dFocus));
     const eye = mul(dFocus, 1 / D);
