@@ -109,7 +109,14 @@ export function bindGeneration({$,current,selection,aiTarget,modal,dialog,body,b
       }
     };
     $('apply').onclick=()=>{
-      try {acceptEdit(requireShader(mergeEdit(base,parseProject($('answer').value),targets),customShader),base);dialog.close();}
+      try {
+        const project=parseProject($('answer').value);
+        // A new project is a complete, validated file. Only edits need to
+        // merge a response with protected fields from the current project.
+        const next=base?mergeEdit(base,project,targets):project;
+        acceptEdit(requireShader(next,customShader),base);
+        dialog.close();
+      }
       catch(e) { $('issue').textContent=e.message; }
     };
   }
