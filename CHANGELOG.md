@@ -6,6 +6,7 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Open or drop a shot replay JSON while editing a compatible skill. Confirm to open it paused in Playtest and replace the last recording in this tab. The current project stays intact. Projects are limited to 64 KiB and replays to 256 KiB.
 - Pause the PixiJS 3D preview and step forward or back by 1/60 second. The dialog keeps your play state when you scrub the timeline, and applies playback commands after a renderer switch finishes.
 - PixiJS 3D delivers cues in playback order across loops and skips stale completion callbacks if a cue restarts the effect. Re-export existing ZIPs to update the player.
 - The desktop editor holds the stage at its current frame during PixiJS 3D preview and resumes from there when you close the dialog. PixiJS 3D ZIPs use the same compression in the editor, CLI and MCP.
