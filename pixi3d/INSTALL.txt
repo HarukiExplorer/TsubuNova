@@ -47,14 +47,17 @@ and the bottom-left status area shows the live FPS readout alongside the instanc
 active backend. Reset camera frames enabled layers using their positions, rotations,
 scales and travel paths. This estimates the whole shot, so individual sparks can
 still leave the frame. Switch render modes to compare the same view and playhead.
+Use Play / Pause, Back 1/60 s and Forward 1/60 s to inspect a frame. Each
+step pauses at the new time and stops at the beginning or end of the shot.
 To update an existing ZIP, export it again.
 
 In the editor, clicking the PixiJS 3D card in the Export list opens a live preview dialog (like
 Export Video) with editor-styled parameters, timeline, Reset view, an "Open in new tab" button
 for the full dat.GUI page above, and an "Export ZIP" button that downloads this package.
 Export ZIP is enabled immediately on open and never depends on the live preview succeeding.
-The parameters and the timeline unlock once the preview has loaded. Dragging the timeline
-pauses on that frame, and playback continues when it is released. If the local server was
+The controls and timeline unlock once the preview has loaded. Drag during playback to
+resume on release. When paused, drag to a frame and use -1 or +1 to step 1/60 second
+at a time, independent of the playback speed. If the local server was
 restarted while the editor page stayed open, the dialog asks for a page reload, because the
 already loaded page only allows the preview address of the earlier server.
 The dialog's iframe loads from a separate isolated loopback address (with ?embed=1), never the
@@ -124,6 +127,11 @@ options accept root-relative or relative URLs (trailing slash optional for wasmB
 String lookups search all IDs first, then effectId aliases, then display names.
 For example, fx.spawn('spark') selects the ID spark even when an earlier effect
 is named spark. Numeric references remain zero-based.
+
+Use instance.onCue(info => ...) to follow markers in playback order. Across a
+loop, the end comes before the next start. Equal times preserve the order in
+the project. Even a long update reports each marker at most once. Restarting
+from a cue cancels any pending onComplete notification for the previous run.
 
 When the runtime files stay in their unmodified runtime/ folder inside an extracted
 ZIP, calling loadTsubuNovaPixi3DNative(app, view) or loadTsubuNovaPixi3D(app, view) with
