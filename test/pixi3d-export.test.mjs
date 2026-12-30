@@ -447,6 +447,31 @@ async function extractedPixi3D(t,projects=[presets[0]]) {
   return {dir,files,nativeMod,quadMod,track};
 }
 
+test('Both Pixi3D runtimes resolve IDs before display names regardless of library order',async t=>{
+  const projects=[{...presets[0],name:'spark',effectId:'fire'},{...presets[1],name:'Ice',effectId:'spark'}];
+  const {dir,nativeMod,quadMod,track}=await extractedPixi3D(t,projects);
+  const prefix='https://fx.example/';
+  stubFetch(t,url=>url.startsWith(prefix)?fileResponse(dir,url.slice(prefix.length)):null);
+  const {app,view}=mockAppView();
+  for(const load of [nativeMod.loadTsubuNovaPixi3DNative,quadMod.loadTsubuNovaPixi3D]) {
+    const rt=track(await load(app,view,{libraryUrl:prefix+'TsubuNovaLibrary.json',wasmBaseUrl:prefix+'runtime/web/'}));
+    const ice=rt.find(1);
+    assert.equal(ice.id,'spark');
+    assert.equal(rt.find('spark'),ice);
+    assert.equal(rt.find('Ice'),ice);
+    assert.equal(rt.find(ice),ice);
+    assert.equal(rt.find('unknown'),undefined);
+    rt.effects.reverse();
+    assert.equal(rt.find('spark'),ice);
+    assert.equal(rt.find(0),ice);
+    // Host libraries can supply separate id and effectId fields.
+    ice.effectId='fire';
+    assert.equal(rt.find('fire').id,'fire');
+    ice.effectId='frost';
+    assert.equal(rt.find('frost'),ice);
+  }
+});
+
 test('URL library parameters load validated JSON only and never import modules without trusted opt-in',async t=>{
   const libData=JSON.parse(exportPackage([presets[0]],'pixi3d').files.get('TsubuNovaLibrary.json').toString());
   const dir=mkdtempSync(join(tmpdir(),'tsubunova-lib-test-'));

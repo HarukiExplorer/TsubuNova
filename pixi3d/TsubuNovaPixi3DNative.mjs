@@ -19,7 +19,7 @@ import { filterLights } from './runtime/web/light-filter.mjs';
 import { maxQuads as kernelMaxQuads, validate } from './runtime/web/project.mjs';
 import { buildNativeSurfaceShaders } from './runtime/lib/pixi3d-shader.mjs';
 import { TsubuNovaNativeParticleMaterial, TsubuNovaVolumeMaterial } from './TsubuNovaNativeMaterials.mjs';
-import { loadPixi3DLibrary, resolvePixi3DLoaderUrls } from './library.mjs';
+import { findPixi3DEffect, loadPixi3DLibrary, resolvePixi3DLoaderUrls } from './library.mjs';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -391,9 +391,7 @@ export class TsubuNovaPixi3DNativeRuntime {
   }
 
   find(ref) {
-    if (typeof ref === 'number') return this.effects[ref];
-    if (ref && typeof ref === 'object' && ref.project) return ref;
-    return this.effects.find(e => e.id === ref || e.effectId === ref || e.name === ref);
+    return findPixi3DEffect(this.effects, ref);
   }
 
   _planFor(project) {
