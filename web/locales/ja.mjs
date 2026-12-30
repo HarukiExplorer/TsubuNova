@@ -1321,7 +1321,7 @@ export default {
   "shader.layer": "レイヤー {n}　{error}",
   "shader.limit": "独自の式は1作品につき8種類、合計12,288文字までです",
   "shader.batch": "独自の式が32種類を超える場合は書き出しを分けてください",
-  "shader.pixi3dBatch": "PixiJS 3D の表面シェーダーが 1 つの ZIP につき {n} 種類以内になるように分割してください。",
+  "shader.pixi3dBatch": "PixiJS 3D の表面シェーダーは 1 つの ZIP につき {n} 種類までです。入力順に 1 から数えて、{ranges} に分けて書き出してください。",
   "shader.surface": "fxSurface が見つかりません",
   "provider.crypto": "Windows でキーを暗号化できません。「今回だけ使う」で一時的に設定できます。",
   "provider.directory": "設定フォルダを確認してください",

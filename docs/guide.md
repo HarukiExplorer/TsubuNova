@@ -231,7 +231,7 @@ Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakur
 
 Open **Export → Check game compatibility → PixiJS 3D** and try **Magma Fault**. The preview can play the effect. Your game handles input and skill branches. The ZIP contains no baked smoke frames, OBJ files or game WAVs. The checker ignores patch and quality tier settings for this target and keeps them for other targets.
 
-For a batch, run the command below from the repository root. Remove `--plan` to write the ZIP. `shaderSlots` is the highest slot count for any one effect. `shaderPrograms` counts distinct surface programs across the ZIP, including palette variants. Split batches above 256 programs or 64 projects. Each project still has its usual shader and 64 KiB limits.
+For a batch, run the command below from the repository root. Remove `--plan` to write the ZIP. `shaderSlots` is the highest slot count for any one effect. `shaderPrograms` counts distinct surface programs across the ZIP, including palette variants. For up to 64 projects, the checker suggests input ranges if the batch exceeds 256 programs. Each project still has its usual shader and 64 KiB limits.
 
 ```sh
 node scripts/export.mjs --engine pixi3d --plan examples/AuroraWeave.tsubunova.json examples/AzureHelix.tsubunova.json

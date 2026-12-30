@@ -135,9 +135,11 @@ test('Pixi3D enforces the same library and project limits before planning and pa
   assert.equal(plan.shaderSlots,4);
   assert.equal(exportPackage(clips,'pixi3d').manifest.effects.length,64);
   clips[0].layers.push(layer(256));
+  const large=clips.map((p,i)=>({...p,layers:Array.from({length:10},(_,j)=>layer(10*i+j))}));
   const over={...base,layers:Array.from({length:9},(_,i)=>({...layer(i),shader:'return vec4('+i+',0,0,1);'}))};
   for(const fn of [planExport,exportPackage]) {
-    assert.throws(()=>fn(clips,'pixi3d'),/256/);
+    assert.throws(()=>fn(clips,'pixi3d'),/256.*1–63 \/ 64/);
+    assert.throws(()=>fn(large,'pixi3d'),/256.*1–25 \/ 26–50 \/ 51–64/);
     assert.throws(()=>fn([...clips,base],'pixi3d'),/64 projects/);
     assert.throws(()=>fn([over],'pixi3d'),/8 distinct shaders/);
   }

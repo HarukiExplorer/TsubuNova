@@ -1321,7 +1321,7 @@ export default {
   "shader.layer": "Layer {n} · {error}",
   "shader.limit": "A project supports up to 8 distinct shaders and 12,288 characters in total.",
   "shader.batch": "Split exports with more than 32 distinct shaders.",
-  "shader.pixi3dBatch": "Split the PixiJS 3D library into batches of up to {n} distinct surface programs each.",
+  "shader.pixi3dBatch": "Each PixiJS 3D ZIP supports up to {n} distinct surface programs. Count from 1 and export input ranges {ranges} as separate ZIPs.",
   "shader.surface": "Missing fxSurface.",
   "provider.crypto": "Windows could not encrypt the key. Choose Use for session to keep it in memory.",
   "provider.directory": "Check the settings directory.",

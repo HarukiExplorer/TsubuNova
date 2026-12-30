@@ -1321,7 +1321,7 @@ export default {
   "shader.layer": "레이어 {n} · {error}",
   "shader.limit": "프로젝트당 셰이더는 최대 8종류, 총 12,288자입니다.",
   "shader.batch": "셰이더 종류가 32개를 넘으면 나눠서 내보내세요.",
-  "shader.pixi3dBatch": "PixiJS 3D ZIP 하나에 서로 다른 표면 셰이더가 {n}개를 넘지 않도록 나누어 내보내세요.",
+  "shader.pixi3dBatch": "PixiJS 3D ZIP 하나에 표면 셰이더를 최대 {n}종까지 담을 수 있습니다. 입력 순서대로 1부터 세어 {ranges} 범위로 나누어 내보내세요.",
   "shader.surface": "fxSurface를 찾을 수 없습니다.",
   "provider.crypto": "Windows에서 키를 암호화할 수 없습니다. 이번만 사용으로 메모리에 임시 저장할 수 있습니다.",
   "provider.directory": "설정 폴더를 확인하세요.",

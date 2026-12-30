@@ -1321,7 +1321,7 @@ export default {
   "shader.layer": "图层 {n} · {error}",
   "shader.limit": "每个项目最多 8 个不同的着色器，共 12,288 个字符。",
   "shader.batch": "不同着色器超过 32 个时请分批导出。",
-  "shader.pixi3dBatch": "请将 PixiJS 3D 库分批导出，每个 ZIP 最多包含 {n} 种不同的表面着色器。",
+  "shader.pixi3dBatch": "每个 PixiJS 3D ZIP 最多包含 {n} 种表面着色器。请按输入顺序从 1 开始编号，分成 {ranges} 几批导出。",
   "shader.surface": "找不到 fxSurface。",
   "provider.crypto": "Windows 无法加密密钥。可选择“仅本次使用”将其临时保存在内存中。",
   "provider.directory": "请检查设置文件夹。",

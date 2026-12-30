@@ -9,15 +9,26 @@ export const bakeLimit=192*1024*1024;
 // compiler limits and count distinct material keys across the whole ZIP.
 export const pixi3dProgramLimit=256;
 export function pixi3dShaderPlans(projects) {
-  const keys=new Set();
-  let shaderSlots=0;
-  const plans=projects.map(project=>{
+  const keys=new Set(),batches=[];
+  let shaderSlots=0,first=1;
+  const range=last=>first===last?String(last):first+'–'+last;
+  const plans=projects.map((project,index)=>{
     const plan=shaderPlan([project]);
     shaderSlots=Math.max(shaderSlots,plan.programs.length);
     for(const {key} of plan.programs) keys.add(key);
-    if(keys.size>pixi3dProgramLimit) throw Error(tr('shader.pixi3dBatch',{n:pixi3dProgramLimit}));
+    if(keys.size>pixi3dProgramLimit) {
+      // Keep each effect intact. Suggest contiguous, one-based input ranges.
+      batches.push(range(index));
+      first=index+1;
+      keys.clear();
+      for(const {key} of plan.programs) keys.add(key);
+    }
     return plan;
   });
+  if(batches.length) {
+    batches.push(range(projects.length));
+    throw Error(tr('shader.pixi3dBatch',{n:pixi3dProgramLimit,ranges:batches.join(' / ')}));
+  }
   return {plans,stats:{shaderSlots,shaderPrograms:keys.size,shaderProgramLimit:pixi3dProgramLimit}};
 }
 

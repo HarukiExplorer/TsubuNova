@@ -231,7 +231,7 @@ Unity와 Godot용으로 다시 내보내면 꽃잎과 빛의 궤적이 더 매�
 
 **용암 단층（Magma Fault）**를 열고 **내보내기 → 게임 호환성 확인 → PixiJS 3D**를 선택하세요. 이펙트는 바로 재생할 수 있고 입력과 스킬 분기는 게임에서 처리합니다. ZIP에는 미리 구운 연기 프레임, OBJ 파일, 게임용 WAV가 포함되지 않습니다. 패치와 품질별 내보내기 설정은 다른 대상에 쓸 수 있도록 유지됩니다.
 
-여러 작품을 묶으려면 저장소 루트에서 다음 명령을 실행하세요. `--plan`을 빼면 ZIP 파일을 만듭니다. `shaderSlots`는 한 작품에 필요한 최대 슬롯 수이며 `shaderPrograms`는 색상 차이를 포함한 ZIP 전체의 표면 셰이더 종류 수입니다. 256종 또는 작품 64개를 넘으면 나누어 내보내세요. 작품별 셰이더 제한과 64 KiB 크기 제한은 그대로입니다.
+여러 작품을 묶으려면 저장소 루트에서 다음 명령을 실행하세요. `--plan`을 빼면 ZIP 파일을 만듭니다. `shaderSlots`는 한 작품에 필요한 최대 슬롯 수이며 `shaderPrograms`는 색상 차이를 포함한 ZIP 전체의 표면 셰이더 종류 수입니다. 한 번에 최대 64개 작품을 지정할 수 있습니다. 256종을 넘으면 입력 순서에 따라 나누어 내보낼 범위를 알려 줍니다. 작품별 셰이더 제한과 64 KiB 크기 제한은 그대로입니다.
 
 ```sh
 node scripts/export.mjs --engine pixi3d --plan examples/AuroraWeave.tsubunova.json examples/AzureHelix.tsubunova.json
