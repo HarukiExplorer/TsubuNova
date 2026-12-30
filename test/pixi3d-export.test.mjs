@@ -1574,6 +1574,49 @@ test('Completion callbacks can destroy or restart instances and onCue fires time
       rt.update(0.1);
       assert.deepEqual(cues,[0,0.4,0]);
       cued.destroy();
+
+      // Markers can be stored out of order. Equal times keep author order.
+      const looping=makeInst(),seen=[];
+      looping.loop=true;
+      looping.project.markers=[
+        {name:'early',time:0.04},{name:'zero',time:0},{name:'end',time:1},
+        {name:'first',time:0.92},{name:'second',time:0.92},{name:'previous',time:0.9}
+      ];
+      const authored=structuredClone(looping.project.markers);
+      looping.onCue(({id})=>seen.push(id));
+      looping.seek(0.9).play();
+      looping.update(0.15);
+      assert.deepEqual(seen,['first','second','end','zero','early'],mode+' wraps in timeline order');
+      assert.deepEqual(looping.project.markers,authored,mode+' does not reorder the project');
+      seen.length=0;
+      looping.seek(0).play();
+      looping.update(0.95);
+      assert.deepEqual(seen,['zero','early','previous','first','second']);
+      seen.length=0;
+      looping.update(0.05);
+      assert.deepEqual(seen,['end','zero'],mode+' includes both sides of an exact wrap');
+      looping.update(0);
+      assert.equal(seen.length,2);
+      seen.length=0;
+      looping.seek(0.9).play();
+      looping.update(12.15);
+      assert.deepEqual(seen,['first','second','end','zero','early','previous'],mode+' reports each marker at most once per update');
+      looping.destroy();
+
+      const restartOnCue=makeInst(),events=[];
+      restartOnCue.onCue(({name})=>{
+        events.push(name);
+        if(name==='mid') restartOnCue.play(true);
+      });
+      restartOnCue.onComplete(()=>events.push('stale completion'));
+      restartOnCue.play(true);
+      restartOnCue.update(1);
+      assert.deepEqual(events,['zero','mid'],mode+' ignores completion from a replaced run');
+      assert.equal(restartOnCue.playing,true);
+      assert.equal(restartOnCue.time,0);
+      restartOnCue.update(0.01);
+      assert.deepEqual(events,['zero','mid','zero']);
+      restartOnCue.destroy();
     }
   } finally {
     if(savedDoc===undefined) delete globalThis.document; else globalThis.document=savedDoc;

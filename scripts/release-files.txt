@@ -137,6 +137,7 @@ pixi3d/framing.mjs
 pixi3d/index.html
 pixi3d/library.mjs
 pixi3d/offscreen.mjs
+pixi3d/playback.mjs
 pixi3d/vendor-manifest.json
 pixi3d/vendor/DATGUI-LICENSE.txt
 pixi3d/vendor/PIXI3D-LICENSE.txt
