@@ -229,6 +229,14 @@ Re-export to Unity or Godot for smoother petals and trails. In Godot, open Sakur
 
 ## Use in PixiJS 3D
 
+Open **Export → Check game compatibility → PixiJS 3D** and try **Magma Fault**. The preview can play the effect. Your game handles input and skill branches. The ZIP contains no baked smoke frames, OBJ files or game WAVs. The checker ignores patch and quality tier settings for this target and keeps them for other targets.
+
+For a batch, run the command below from the repository root. Remove `--plan` to write the ZIP. `shaderSlots` is the highest slot count for any one effect. `shaderPrograms` counts distinct surface programs across the ZIP, including palette variants. For up to 64 projects, the checker suggests input ranges if the batch exceeds 256 programs. Each project still has its usual shader and 64 KiB limits. When splitting a batch, move or rename `output/TsubuNova-Pixi3D.zip` before the next CLI run so each ZIP is kept.
+
+```sh
+node scripts/export.mjs --engine pixi3d --plan examples/AuroraWeave.tsubunova.json examples/AzureHelix.tsubunova.json
+```
+
 Export effects for your own PixiJS 3D (`pixi.js` 8.24+ and `@pixi/3d` 0.2.x) scene without changing the editor's preview canvas. Each export is a self-contained ZIP that unpacks cleanly into `index.html` (an English demo page), `TsubuNovaLibrary.json` (project data and precompiled GLSL/WGSL shaders) and a single `runtime/` folder holding the runtime scripts and WASM kernels, plus manifest, `README.txt` and `LICENSE.txt`. Root level has no other directories.
 
 Export from the editor via **Export → PixiJS 3D** (the card ignores patch and game-audio settings), with `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`, via `POST /api/export` with `"engine":"pixi3d"`, or through MCP `tsubunova_export_pixi3d`. Full [setup notes](../pixi3d/INSTALL.txt) ship in the ZIP's `README.txt`.

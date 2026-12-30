@@ -17,7 +17,8 @@ import {defaultPose,layerSpace} from '../web/pose.mjs';
 import {pathPoint} from '../web/timing.mjs';
 import {workspace} from '../lib/workspace.mjs';
 import {presets} from '../web/presets.mjs';
-import {factoryProject} from '../web/impact-studies.mjs';
+import {factoryProject,studyIds} from '../web/impact-studies.mjs';
+import {skillIds} from '../web/skill-samples.mjs';
 import {placedBeamFixture} from './fixtures.mjs';
 import {server} from '../server.mjs';
 import {connect,temp} from './mcp-client.mjs';
@@ -101,6 +102,49 @@ test('Pixi3D export packs data, English index.html and a single self-contained r
   }
 });
 
+test('Pixi3D plans slots per effect and packs both sample sets with the same surfaces as separate ZIPs',()=>{
+  const groups=[skillIds,studyIds].map(ids=>ids.map(id=>factoryProject(id)));
+  const clips=groups.flat();
+  const plan=planExport(clips,'pixi3d');
+  assert.equal(plan.shaderSlots,5);
+  assert.equal(plan.shaderPrograms,48);
+  assert.equal(plan.compatibility.skills,clips.length);
+  assert.equal(plan.compatibility.playableSkills,0);
+  assert.ok(plan.compatibility.volume);
+  assert.equal(plan.volumeFrames,0);
+  const {files}=exportPackage(clips,'pixi3d');
+  const lib=JSON.parse(files.get('TsubuNovaLibrary.json'));
+  assert.deepEqual(lib.effects.map(e=>e.id),plan.clips.map(c=>c.effectId));
+  assert.ok(![...files.keys()].some(k=>/\.(bytes|obj|wav)$/.test(k)));
+  const unpack=lib=>lib.effects.map(({surface,...entry})=>({...entry,shaders:lib.surfaceShaders[surface]}));
+  const split=groups.flatMap(g=>unpack(JSON.parse(exportPackage(g,'pixi3d').files.get('TsubuNovaLibrary.json'))));
+  assert.deepEqual(unpack(lib),split);
+  for(const engine of ['unity','godot','unreal']) {
+    for(const fn of [planExport,exportPackage]) assert.throws(()=>fn(clips,engine),/32 distinct shaders/);
+  }
+});
+
+test('Pixi3D enforces the same library and project limits before planning and packaging',()=>{
+  const base=withCustomShader('return vec4(red,green,blue,1);','Test');
+  const layer=i=>({...base.layers[0],color:'#'+(0x123400+i).toString(16)});
+  const clips=Array.from({length:64},(_,i)=>({...base,effectId:'test-'+i,
+    layers:Array.from({length:4},(_,j)=>layer(4*i+j))}));
+  const plan=planExport(clips,'pixi3d');
+  assert.equal(plan.shaderProgramLimit,256);
+  assert.equal(plan.shaderPrograms,256);
+  assert.equal(plan.shaderSlots,4);
+  assert.equal(exportPackage(clips,'pixi3d').manifest.effects.length,64);
+  clips[0].layers.push(layer(256));
+  const large=clips.map((p,i)=>({...p,layers:Array.from({length:10},(_,j)=>layer(10*i+j))}));
+  const over={...base,layers:Array.from({length:9},(_,i)=>({...layer(i),shader:'return vec4('+i+',0,0,1);'}))};
+  for(const fn of [planExport,exportPackage]) {
+    assert.throws(()=>fn(clips,'pixi3d'),/256.*1–63 \/ 64/);
+    assert.throws(()=>fn(large,'pixi3d'),/256.*1–25 \/ 26–50 \/ 51–64/);
+    assert.throws(()=>fn([...clips,base],'pixi3d'),/64 projects/);
+    assert.throws(()=>fn([over],'pixi3d'),/8 distinct shaders/);
+  }
+});
+
 test('Pixi3D data export deduplicates shared surface shaders without aliasing distinct ones',()=>{
   const a=withCustomShader('float f=exp(-6*r); return vec4(f, x, t, 0.5);','Same');
   const b=structuredClone(a);b.name='Same again';
@@ -159,9 +203,12 @@ test('Standalone runtime package is self-contained and separate from data export
 });
 
 test('Pixi3D export and inspection reject patch, quality-level and audio options',()=>{
-  assert.throws(()=>exportPackage([presets[0]],'pixi3d',undefined,{changesOnly:true}),/Pixi3D/);
-  assert.throws(()=>exportPackage([presets[0]],'pixi3d',undefined,{allLevels:true}),/Pixi3D/);
-  assert.throws(()=>exportPackage([presets[0]],'pixi3d',undefined,{previous:{}}),/Pixi3D/);
+  for(const fn of [planExport,exportPackage]) {
+    for(const update of [{changesOnly:true},{allLevels:true},{previous:{}}])
+      assert.throws(()=>fn([presets[0]],'pixi3d',undefined,update),/Pixi3D/);
+    assert.throws(()=>fn([presets[0]],'pixi3d',{pipeline:'urp'}),/Pixi3D/);
+    assert.throws(()=>fn([presets[0]],'pixi3d',undefined,undefined,{gameAudio:{mode:'stereo'}}),/Pixi3D/);
+  }
   const store=workspace(temp());
   assert.throws(()=>store.inspectExport(['solar-vortex'],'pixi3d',{gameAudio:{mode:'stereo'}}),/Pixi3D/);
 });
@@ -306,6 +353,15 @@ test('MCP export_pixi3d and plan_export write self-contained packages',async t=>
   const zip=readZip(readFileSync(result.path));
   assert.ok(zip.has('index.html')&&zip.has('TsubuNovaLibrary.json')&&zip.has('runtime/TsubuNovaPixi3DNative.mjs'));
   for(const k of zip.keys()) assert.ok(!k.includes('/')||k.startsWith('runtime/'),'Unexpected root subfolder: '+k);
+
+  const store=workspace(dir),ids=[];
+  for(const sample of [...skillIds,...studyIds]) ids.push((await store.save(factoryProject(sample))).id);
+  const batch=await call('plan_export',{engine:'pixi3d',ids});
+  assert.equal(batch.compatibility.skills,ids.length);
+  assert.equal(batch.shaderPrograms,48);
+  const library=await call('export_pixi3d',{ids});
+  const data=readZip(readFileSync(library.path)).get('TsubuNovaLibrary.json');
+  assert.deepEqual(JSON.parse(data).effects.map(e=>e.id),batch.clips.map(c=>c.effectId));
 });
 
 function writeFilesToDir(files,dir) {

@@ -78,6 +78,8 @@
 | PixiJS 3D | 完全离线自包含 ZIP（`index.html` + JSON + 内置本地 JS 库的单个 `runtime/` 目录，不走 CDN；`?library=` 仅加载同一站点经校验的项目 JSON，绝不加载 JS；编辑器内预览面板运行在独立本地地址；重启服务器后需刷新编辑器页面才能再次显示） | [导出指南](guide.zh-CN.md#pixi3d) |
 | 序列图集 | 固定视角的透明 PNG 图集和 JSON 帧时间信息 | [制作指南](guide.zh-CN.md#export) |
 
+**`main` 上的 PixiJS 3D** · v5.1.0 下载版尚未包含此目标。选择**导出 → 检查游戏兼容性 → PixiJS 3D**，查看需要在游戏中处理的功能。CLI 和 MCP 可将 10 个技能和 10 个命中示例打包到一起。每个 ZIP 最多包含 64 个作品和 256 种表面着色器。
+
 ## 可以直接编辑的示例
 
 **Aurora Weave** · [可编辑 PNG](../examples/AuroraWeave.tsubunova.png) · [项目 JSON](../examples/AuroraWeave.tsubunova.json) · [Azure Helix 示例](../examples/AzureHelix.tsubunova.json)

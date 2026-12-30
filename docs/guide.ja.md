@@ -229,6 +229,14 @@ Unity・Godot向けに再書き出しすると、花びらや光の軌跡が滑�
 
 ## PixiJS 3D で使う
 
+**熔岩断層（Magma Fault）** を開き、**書き出し → ゲーム向けの互換性を確認 → PixiJS 3D** を選びます。エフェクトはそのまま再生でき、入力と技の分岐はゲーム側で制御します。ベイク済みの煙、OBJ、ゲーム用 WAV は出力しません。差分や画質別の設定は他の出力先用に保持されます。
+
+複数の作品をまとめるには、リポジトリのルートで次のコマンドを実行します。`--plan` を外すと ZIP を作成します。`shaderSlots` は作品ごとに必要なスロット数の最大値、`shaderPrograms` は色の違いも含めた ZIP 全体の表面シェーダーの種類数です。1 回に指定できるのは 64 作品までです。256 種類を超えると、入力順でどこからどこまでをまとめて書き出せばよいかを表示します。各作品のシェーダー制限と 64 KiB の上限は変わりません。分割して出力する場合は、次のコマンドを実行する前に、`output/TsubuNova-Pixi3D.zip` を別の名前で保存するか移動してください。
+
+```sh
+node scripts/export.mjs --engine pixi3d --plan examples/AuroraWeave.tsubunova.json examples/AzureHelix.tsubunova.json
+```
+
 エディターのプレビューキャンバスを変えずに、独自の PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）シーン向けにエフェクトを書き出します。ZIP は解凍するだけで動く構成です：`index.html`（英語のデモページ）、`TsubuNovaLibrary.json`（プロジェクトと GLSL/WGSL シェーダー）、実行時スクリプトと WASM をまとめた単一の `runtime/` フォルダ、マニフェストと説明ファイルのみを含み、それ以外のフォルダは作りません。
 
 エディターでは **書き出し → PixiJS 3D**（パッチやゲーム音声の設定は使わず完全なZIPを書き出し）、または `node scripts/export.mjs --engine pixi3d`、`POST /api/export`（`"engine":"pixi3d"`）、MCPの `tsubunova_export_pixi3d` から書き出せます。詳しい手順はZIP内の `README.txt`（[詳細](../pixi3d/INSTALL.txt)）にあります。

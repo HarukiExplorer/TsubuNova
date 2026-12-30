@@ -322,7 +322,8 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
     const levels=$('export-levels'),levelNote=$('export-detail-note');
     levelNote.textContent=tr('detail.install',{id:levelId(p,'low')});
     const estimate=$('export-plan'),plan=$('plan-content');
-    function measure() {if(estimate.open) exportSummary(plan,p,levels.checked);}
+    let estimateEngine='unreal';
+    function measure() {if(estimate.open) exportSummary(plan,p,levels.checked,estimateEngine);}
     estimate.ontoggle=measure;
     function showLevels() {
       measure();
@@ -356,7 +357,13 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       return {...(manifest?{previous:manifest,changesOnly:changes.checked}:{}),
         ...(levels.checked?{allLevels:true}:{})};
     }
-    const checker=bindCompatibility({project:p,pipeline,sound,update,run,dialog,busy:()=>!!request});
+    const checker=bindCompatibility({project:p,pipeline,sound,update,dialog,busy:()=>!!request,
+      targetChanged(engine) {
+        estimateEngine=engine;
+        $('export-cast').hidden=!binding||engine==='pixi3d';
+        measure();
+      },
+      run:engine=>engine==='pixi3d'?openPixi3DPanel():run(engine)});
     $('game-sound').oninput=()=>{issue.textContent='';checker.refresh();};
     levels.addEventListener('change',checker.refresh);
     changes.onchange=checker.refresh;

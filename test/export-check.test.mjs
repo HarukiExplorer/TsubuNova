@@ -52,6 +52,12 @@ test('check only enabled scene features and use pipeline-specific actions in all
       }
       for(const row of planExport([skill],'godot',undefined,undefined,{gameAudio}).compatibility.checks)
         assert.ok(row.message&&!row.message.includes('{'));
+      const pixi=planExport([first,skill],'pixi3d').compatibility;
+      assert.deepEqual(pixi,compatibility(planUpdate([first,skill],'pixi3d',null),null));
+      assert.equal(pixi.skills,1);
+      assert.equal(pixi.playableSkills,0);
+      assert.deepEqual(codes(pixi),['pixi3d-setup','pixi3d-package','pixi3d-skills','pixi3d-volume']);
+      assert.ok(pixi.checks.every(c=>c.message&&!c.message.includes('{')));
     }
   } finally {setLanguage('en');}
   first.layers[1].enabled=false;
