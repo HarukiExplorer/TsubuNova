@@ -129,6 +129,9 @@ export function resolveTargets(p,indices) {
 export function mergeEdit(base,candidate,indices) {
   const targets=resolveTargets(base,indices);
   validate(candidate);
+  // A full-project response has no base to protect: keep locally authored
+  // transforms, tessellation and sound verbatim instead of stripping them.
+  if(!base) return validate(candidate);
   if(targets&&(candidate.layers.length!==base.layers.length||
     candidate.layers.some((l,i)=>l.name!==base.layers[i].name))) throw Error(tr('tracks.identity'));
   const next=structuredClone(targets?base:candidate);
@@ -143,9 +146,16 @@ export function mergeEdit(base,candidate,indices) {
   if(base?.look) for(const key of ['contactFade','highlightColor']) {
     if(base.look[key]!==undefined) (next.look??={...base.look})[key]=base.look[key];
   }
+  const localFields=['group','locked','mesh','texture','flow','tessellation','travel','castRole','pose','sfx'];
   for(const i of targets??candidate.layers.keys()) {
-    const {group,locked,mesh,texture,flow,tessellation,travel,castRole,pose,sfx,...data}=structuredClone(candidate.layers[i]);
+    const layer=structuredClone(candidate.layers[i]);
     const old=base?.layers[i];
+    // A whole-project response is authoritative for locally authored fields;
+    // carry over only those the existing layer actually authored. Explicit
+    // edit scopes still strip them all from provider output.
+    const data=targets?Object.fromEntries(Object.entries(layer).filter(([key])=>!localFields.includes(key))):layer;
+    if(!targets&&old) for(const key of localFields)
+      if(old[key]!==undefined) data[key]=structuredClone(old[key]);
     // Provider responses only model linear and smooth segments. Keep the
     // entire hand-tuned channel so a control never moves to a different span.
     const tuned=new Set(old?.keys?.filter(k=>k.handles).map(k=>k.channel));
