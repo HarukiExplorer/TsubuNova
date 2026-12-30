@@ -29,6 +29,10 @@ Use WebGL 2. Keep the terminal open and press Ctrl+C to stop.
 
 **[New in v5.1.0](CHANGELOG.md)** · Replay ten new impacts, generate local sound effects for each stage and try a skill in your game. With optional local tools, Codex and Claude can also render clips and generate sounds through MCP.
 
+**On `main`** · In [external chat](docs/guide.md#share), clear **Use current project**, paste the full project JSON and click **Load preview**. Transforms, sound settings, markers and skill routes survive saving. Keep the box checked for a protected edit. **Tab** moves focus, **Space** activates the focused button or pauses the stage, and **Shift+F** expands the view.
+
+**[PixiJS 3D preview](docs/guide.md#pixi3d) on `main`** · Move a layer, then choose **Reset view**. The camera estimates the visible area from layer transforms and paths. Switch render modes to compare the same moment and view. In a library, `spawn('spark')` picks the ID `spark` even when another effect has that name. Re-export older ZIPs to update their runtime.
+
 Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn on **SE** and orbit the result.
 
 ![Building Moon Garden from three parts, playing a saved camera move and choosing an export format](docs/media/studio.gif)

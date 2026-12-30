@@ -44,7 +44,10 @@ and a Ground grid toggle (editor-style 25 cm / 100 cm anti-aliased grid with rad
 black background, on in both native and offscreen quad modes). Effect names are set as plain
 text after giving dat.GUI fixed option labels. Action buttons sit at the bottom of the panel,
 and the bottom-left status area shows the live FPS readout alongside the instance count and
-active backend. The camera auto-fits each effect.
+active backend. Reset camera frames enabled layers using their positions, rotations,
+scales and travel paths. This estimates the whole shot, so individual sparks can
+still leave the frame. Switch render modes to compare the same view and playhead.
+To update an existing ZIP, export it again.
 
 In the editor, clicking the PixiJS 3D card in the Export list opens a live preview dialog (like
 Export Video) with editor-styled parameters, timeline, Reset view, an "Open in new tab" button
@@ -117,6 +120,10 @@ options accept root-relative or relative URLs (trailing slash optional for wasmB
     wasmBaseUrl: '/effects/runtime/web/'
   });
   fx.spawn(fx.list()[0].id, { position: { x: 0, y: 0, z: 0 } });
+
+String lookups search all IDs first, then effectId aliases, then display names.
+For example, fx.spawn('spark') selects the ID spark even when an earlier effect
+is named spark. Numeric references remain zero-based.
 
 When the runtime files stay in their unmodified runtime/ folder inside an extracted
 ZIP, calling loadTsubuNovaPixi3DNative(app, view) or loadTsubuNovaPixi3D(app, view) with
