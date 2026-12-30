@@ -18,16 +18,21 @@ dialog:has(#movie-panel){width:min(690px,96vw);max-height:96dvh;overflow-y:auto;
 dialog:has(#pixi3d-panel){width:min(760px,96vw);max-height:96dvh;overflow-y:auto;scrollbar-width:thin}
 #pixi3d-panel [hidden]{display:none}
 #pixi3d-frame{aspect-ratio:16/10}
-#pixi3d-time{display:block;width:100%;cursor:pointer;margin:7px 0}
-#pixi3d-summary{display:block;text-align:center;color:#bec4cf;font:12px/1.6 var(--mono);margin-block:6px}
-#pixi3d-settings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;min-width:0;margin:11px 0 0;border:0;padding:0}
-#pixi3d-settings label{font-size:12px;color:#bcc0cb}
+#px3-playback{display:grid;align-items:center;grid-template-columns:auto auto auto minmax(0,1fr) auto;gap:6px;min-width:0;margin:9px 0 0;border:0;padding:0}
+#px3-playback button{font-size:13px;min-width:36px;padding-inline:8px;font-variant-numeric:tabular-nums}
+#px3-playback #px3-play{min-width:76px}
+#pixi3d-time{display:block;min-width:0;width:100%;cursor:pointer;margin:0}
+#pixi3d-summary{display:block;text-align:center;color:#bec4cf;font:12px/1.6 var(--mono)}
+#pixi3d-settings{display:grid;grid-template-columns:1fr 1.25fr 1.25fr .7fr;gap:10px;min-width:0;margin:11px 0 0;border:0;padding:0}
+#pixi3d-settings label{min-width:0;font-size:12px;color:#bcc0cb}
 #pixi3d-settings select,#pixi3d-settings input[type=number]{display:block;font-size:13px;color:#efeff3;width:100%;margin-top:3px;appearance:auto;background:#121319;border:1px solid #393b44;padding:6px 7px;height:34px;border-radius:6px}
 #pixi3d-settings :disabled{opacity:.54}
 #pixi3d-settings .film-audio{display:flex;align-items:center;gap:6px;cursor:pointer;color:#e9ecf4}
 #pixi3d-panel .buttons{margin-top:10px}
 #pixi3d-message{font-size:12px}
 @media(max-width:610px){
+  #px3-playback{grid-template-columns:auto auto auto minmax(0,1fr)}
+  #pixi3d-summary{grid-column:1/-1}
   #film-settings,#pixi3d-settings{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
   #film-view{height:min(24dvh,42vw)}
   dialog:has(#movie-panel),dialog:has(#pixi3d-panel){padding:15px}

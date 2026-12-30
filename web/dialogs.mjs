@@ -58,7 +58,8 @@ export function createPixi3dDialogChannel({origin,timeoutMessage,send,onReady,on
       const duration=Number.isFinite(data.duration)&&data.duration>0?data.duration:0;
       const gpu=data.gpu==='webgpu'?'webgpu':data.gpu==='webgl'?'webgl':null;
       const fps=typeof data.fps==='string'&&data.fps.length<32?data.fps:'';
-      onState({time,duration,gpu,fps});
+      const playing=typeof data.playing==='boolean'?data.playing:null;
+      onState({time,duration,gpu,fps,playing});
       return;
     }
     if(data.type==='tsubunova-pixi3d:error'){
@@ -459,8 +460,13 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           <div class="film-stage">
             <iframe id="pixi3d-frame" title="PixiJS 3D preview" sandbox="allow-scripts allow-same-origin" style="width:100%;aspect-ratio:16/10;border:0;border-radius:8px;display:block;background:#0e1015"></iframe>
           </div>
-          <input type="range" id="pixi3d-time" min="0" max="1" step="0.001" value="0" aria-label="${tr('ui.scrub')}" disabled>
-          <output id="pixi3d-summary"></output>
+          <fieldset id="px3-playback" aria-label="${tr('ui.scrub')}" disabled>
+            <button id="px3-play">${tr('main.pause')}</button>
+            <button id="px3-back" aria-label="${tr('replay.back')}" title="${tr('replay.back')}">−1</button>
+            <button id="px3-step" aria-label="${tr('replay.next')}" title="${tr('replay.next')}">+1</button>
+            <input type="range" id="pixi3d-time" min="0" max="1" step="0.001" value="0" aria-label="${tr('ui.scrub')}">
+            <output id="pixi3d-summary" aria-live="off"></output>
+          </fieldset>
           <fieldset id="pixi3d-settings" disabled>
             <label>${label('pixi3dGpu')}<select id="px3-gpu">${selectOpt('webgpu','WebGPU')}${selectOpt('webgl','WebGL 2')}</select></label>
             <label>${label('pixi3dMode')}<select id="px3-mode">${selectOpt('native',label('pixi3dModeNative'))}${selectOpt('offscreen',label('pixi3dModeQuad'))}</select></label>
@@ -481,6 +487,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
         </div>`);
       const panel=$('pixi3d-panel'),frame=$('pixi3d-frame'),settings=$('pixi3d-settings');
       const message=$('pixi3d-message'),summary=$('pixi3d-summary'),time=$('pixi3d-time');
+      const play=$('px3-play');
       const exportBtn=$('px3-export'),tabBtn=$('px3-tab');
       const ac=new AbortController(),dlAc=new AbortController();
       let previewUrl=null,previewOrigin=null,channel=null,scrubbing=false,sought=false,exporting=false,cleaned=false,exportError=false,previewError=false;
@@ -510,11 +517,13 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
         if(previewError&&!exportError){previewError=false;message.className='';message.textContent='';}
         sendCmd(command,value);
       };
-      // Seeking pauses the effect. Resume when the timeline is released, however the
-      // drag ends: a release outside the slider or a press that moves nothing fires no change event.
+      // Seek pauses the preview. Keep the pre-drag state even when the iframe
+      // reports a paused frame while the pointer is still moving.
+      let playing=true;
       const endScrub=()=>{
         scrubbing=false;
-        if(sought){sought=false;sendCmd('play');}
+        if(sought&&playing) sendCmd('play');
+        sought=false;
       };
       time.addEventListener('pointerdown',()=>{scrubbing=true;});
       time.addEventListener('change',endScrub);
@@ -536,6 +545,9 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
       $('px3-mode').onchange=e=>adjust('setMode',e.target.value);
       $('px3-effect').onchange=e=>adjust('setEffect',e.target.value);
       $('px3-gpu').onchange=e=>adjust('setGpu',e.target.value);
+      play.onclick=()=>adjust(playing?'pause':'play');
+      $('px3-back').onclick=()=>adjust('stepFrame',-1);
+      $('px3-step').onclick=()=>adjust('stepFrame',1);
       time.oninput=()=>{scrubbing=sought=true;adjust('seekFraction',Number(time.value));};
       $('px3-cancel').onclick=()=>dialog.close();
       // noopener: the opened preview tab must never get a window.opener handle on the editor.
@@ -570,7 +582,7 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
           timeoutMessage:label('pixi3dPreviewTimeout'),
           send:sendCmd,
           onReady:items=>{
-            settings.disabled=time.disabled=false;
+            settings.disabled=$('px3-playback').disabled=false;
             const effectSel=$('px3-effect');
             effectSel.replaceChildren(...items.map(it=>{
               const o=document.createElement('option');o.value=it.id;o.textContent=`${it.name} (${it.duration.toFixed(1)}s)`;return o;
@@ -581,7 +593,13 @@ export function bindDialogs({modal,post,notice,download,live,current,camera,shot
             if(!exportError){message.className='';message.textContent='';}
           },
           onState:s=>{
-            if(!scrubbing&&s.duration>0) time.value=String(Math.min(1,s.time/s.duration));
+            if(!scrubbing&&s.duration>0) {
+              time.value=String(Math.min(1,s.time/s.duration));
+              if(s.playing!==null&&playing!==s.playing) {
+                playing=s.playing;
+                play.textContent=tr(playing?'main.pause':'main.play');
+              }
+            }
             const gpuLabel=s.gpu==='webgpu'?'WebGPU':s.gpu==='webgl'?'WebGL 2':'';
             const gpuSel=$('px3-gpu');
             if(gpuSel&&s.gpu) gpuSel.value=s.gpu;
