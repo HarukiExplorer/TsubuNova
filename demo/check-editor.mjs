@@ -150,6 +150,23 @@ try {
   await page.waitForSelector('#compat-status.blocked');
   assert.match(await page.textContent('#compat-status'),/Relink the missing WAV/);
   assert.ok(await page.isDisabled('#compat-go'));
+  // A standalone preview ignores audio and quality tiers, without clearing other targets' settings.
+  await page.check('#export-levels');
+  await page.selectOption('#compat-target','pixi3d');
+  await page.waitForSelector('#compat-list [data-code=pixi3d-skills]');
+  assert.match(await page.textContent('#compat-list'),/skill definitions × 1.*skills × 0/);
+  assert.ok(await page.isHidden('#export-cast'));
+  assert.ok(await page.isEnabled('#compat-go'));
+  await page.click('#export-plan summary');
+  await page.waitForFunction(()=>document.querySelector('#plan-content').textContent.includes('PixiJS 3D'));
+  assert.match(await page.textContent('#plan-content'),/^Clips 1 ·/);
+  await page.selectOption('#compat-target','unreal');
+  await page.waitForSelector('#compat-status.blocked');
+  assert.ok(await page.isVisible('#export-cast'));
+  assert.ok(await page.isChecked('#export-levels'));
+  assert.equal(await page.inputValue('#game-mix'),'spatial');
+  assert.doesNotMatch(await page.textContent('#plan-content'),/PixiJS 3D/);
+  await page.uncheck('#export-levels');
   await page.selectOption('#game-mix','');
   await page.waitForSelector('#compat-list [data-code=pool-unreal]');
   await page.waitForSelector('#compat-go:enabled');
@@ -167,7 +184,9 @@ try {
   let openPreview;
   const previewHeld=new Promise(resolve=>{openPreview=resolve;});
   await page.route('**/api/pixi3d-preview',async route=>{await previewHeld;await route.continue();});
-  await page.click('.target[value=pixi3d]');
+  await page.click('#compat summary');
+  await page.selectOption('#compat-target','pixi3d');
+  await page.getByRole('button',{name:'Open PixiJS 3D preview'}).click();
   await page.waitForSelector('#pixi3d-panel');
   assert.equal(await page.getAttribute('#pixi3d-frame','sandbox'),'allow-scripts allow-same-origin','preview iframe is sandboxed');
   assert.equal(await page.isDisabled('#px3-export'),false,'Export ZIP is enabled immediately without waiting for preview');

@@ -12,6 +12,14 @@ export function compatibility({projects,engine,pipeline,base,changesOnly},audio)
   const depth=projects.some(p=>p.look?.contactFade>0);
   const volume=projects.some(needsVolume);
   const lens=enabled('horizon');
+  if(engine==='pixi3d') {
+    add('pixi3d-setup');
+    add('pixi3d-package',{},'info');
+    if(skills) add('pixi3d-skills',{n:skills},'info');
+    if(volume) add('pixi3d-volume',{},'info');
+    return {target:'PixiJS 3D (pixi.js 8.24+, @pixi/3d 0.2.x)',skills,playableSkills:0,
+      depth:false,lens:false,volume,checks};
+  }
   const hosts={unreal:'Unreal Engine 5.8',unity:'Unity 6',godot:'Godot 4.8 .NET'};
   const target=hosts[engine]+(pipeline?' · '+(pipeline==='builtin'?'Built-in':pipeline.toUpperCase()):'');
   add(engine);

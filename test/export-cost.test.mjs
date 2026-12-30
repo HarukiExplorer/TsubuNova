@@ -39,6 +39,14 @@ test('Planning shares clip order, engine and level validation with the exporter 
   assert.deepEqual(again.clips.map(c=>c.effectId),manifest.effects.map(e=>e.effectId));
   assert.equal(again.clips[0].cachedVolume,true);
   assert.equal(again.clips[0].cachedMeshes,1);
+  // The Pixi runtime draws the same geometry without writing any OBJ or FLX2 assets.
+  const live=planExport([p],'pixi3d',undefined,undefined,{memo});
+  assert.equal(live.peakParticles,estimate.peakParticles);
+  assert.equal(live.peakQuads,estimate.peakQuads);
+  assert.ok(live.compatibility.volume);
+  for(const key of ['rawVolumeBytes','volumeFrames','meshes','compressedLimit']) assert.equal(live[key],0);
+  for(const key of ['frames','cacheBytes','meshes','cachedMeshes']) assert.equal(live.clips[0][key],0);
+  assert.equal(live.clips[0].cachedVolume,false);
   assert.deepEqual(memo.stats(),before);
   assert.throws(()=>planExport([p],'godot',undefined,{previous:manifest}));
   assert.throws(()=>planExport([p,p],'unity',opts,{allLevels:true}));

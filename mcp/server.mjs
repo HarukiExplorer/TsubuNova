@@ -455,7 +455,9 @@ function buildServer() {
     'Read-only. Check target, IDs and optional previous manifest before exporting. '+
     'Includes an engine setup checklist for this package and flags for skill playback, volume, depth and refraction. '+
     'No inspection of the host. Reports clip order, largest per-clip particle and quad budgets, shader slots, OBJ files, cached meshes '+
-    'and smoke bakes, and raw voxel bytes before compression. Compressed size remains unknown. Writes no files.',
+    'and smoke bakes, and raw voxel bytes before compression. For PixiJS 3D, shaderSlots is the peak per effect and '+
+    'shaderPrograms counts distinct surface programs across the library. Check compatibility.skills for clips with '+
+    'skill definitions and playableSkills for built-in controls. Compressed size remains unknown. Writes no files.',
     object({...exportInput,engine:{type:'string',enum:['unreal','unity','godot','pixi3d']},
       pipeline:{type:'string',enum:['builtin','urp','hdrp']}},['ids','engine']),
     true,({ids,engine,...options})=>store.inspectExport(ids,engine,options));
@@ -515,6 +517,7 @@ function buildServer() {
     'TsubuNovaLibrary.json (project JSON plus precompiled GLSL/WGSL shaders) and a single runtime/ folder with the '+
     'runtime scripts and WASM kernels (plus manifest, README.txt and LICENSE.txt). Serve the unzipped folder over '+
     'HTTP (e.g. Live Server) and open index.html directly - no runtime path setup needed. Complete ZIP only. '+
+    'Up to 256 distinct surface programs across 64 effects, with the usual per-project limits. '+
     'Returns path, SHA-256, manifestId and effect mapping.',
     object({ids:exportInput.ids},['ids']),
     false,({ids})=>store.exportPixi3d(ids));

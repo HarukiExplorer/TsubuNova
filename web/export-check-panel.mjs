@@ -14,6 +14,7 @@ export function compatibilityPanel() {
         <option value="urp">Unity 6 · URP</option>
         <option value="hdrp">Unity 6 · HDRP</option>
         <option value="godot">Godot 4.8 .NET</option>
+        <option value="pixi3d">PixiJS 3D</option>
       </select>
     </label>
     <div id="compat-status" role="status" aria-live="polite"></div>
@@ -25,28 +26,29 @@ export function compatibilityPanel() {
 
 // No server calls, device probing, audio mixing or writes until the user
 // explicitly starts an export. Share the manifest read with the ZIP action.
-export function bindCompatibility({project,pipeline,sound,update,run,dialog,busy}) {
+export function bindCompatibility({project,pipeline,sound,update,run,dialog,busy,targetChanged}) {
   const panel=dialog.querySelector('#compat');
   const target=panel.querySelector('select'),go=panel.querySelector('button');
   const status=panel.querySelector('#compat-status'),list=panel.querySelector('ul');
   let revision=0;
-  const unity=()=>!['unreal','godot'].includes(target.value);
+  const unity=()=>['builtin','urp','hdrp'].includes(target.value);
   const engine=()=>unity()?'unity':target.value;
   async function refresh() {
     const token=++revision;
     if(!panel.open||!panel.isConnected||busy()) return;
     go.disabled=true;
     const selected=target.selectedOptions[0].textContent;
-    go.textContent=tr('compat.save',{target:selected});
+    const pixi=engine()==='pixi3d';
+    go.textContent=pixi?tr('compat.pixi3d-preview'):tr('compat.save',{target:selected});
     status.textContent=tr('compat.checking');
     status.className='';
     list.replaceChildren();
     try {
-      const source=await update();
+      const source=pixi?undefined:await update();
       if(token!==revision||busy()||!panel.open||!panel.isConnected) return;
       const plan=planUpdate([project],engine(),unity()?pipeline.value:null,source);
-      exportCosts(plan.projects);
-      const result=compatibility(plan,sound.preflight());
+      exportCosts(plan.projects,plan.engine);
+      const result=compatibility(plan,pixi?null:sound.preflight());
       for(const check of result.checks) {
         const row=document.createElement('li');
         row.dataset.code=check.code;
@@ -66,12 +68,16 @@ export function bindCompatibility({project,pipeline,sound,update,run,dialog,busy
   }
   panel.ontoggle=refresh;
   go.onclick=()=>run(engine());
-  pipeline.addEventListener('change',()=>{target.value=pipeline.value;refresh();});
+  function select() {
+    targetChanged(engine());
+    refresh();
+  }
+  pipeline.addEventListener('change',()=>{target.value=pipeline.value;select();});
   target.onchange=()=>{
     if(unity()) {
       pipeline.value=target.value;
       pipeline.dispatchEvent(new Event('change'));
-    } else refresh();
+    } else select();
   };
   recordingChanges.addEventListener('change',refresh);
   dialog.addEventListener('close',()=>recordingChanges.removeEventListener('change',refresh),{once:true});
