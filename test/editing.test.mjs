@@ -97,6 +97,28 @@ test('Only selected fields survive a provider response, including iterative revi
   await assert.rejects(generate({...req,targets:[100]},'test-token',response),/indices/);
   await assert.rejects(generate({...req,project:lockLayers(p,[3],true)},'test-token',response),/Unlock/);
 });
+test('Full-project responses preserve locally authored transforms and sound',()=>{
+  const p=base();
+  p.layers[0].motion='shader';
+  p.layers[0].count=1;
+  p.layers[0].trail=0;
+  p.layers[0].shader='return vec4(red,green,blue,0);';
+  p.layers[0].tessellation='compact';
+  p.layers[0].pose={x:12,y:-8,z:30,rx:0,ry:15,rz:45,scale:1.2};
+  p.layers[0].sfx={voice:'steel',gain:-3};
+  const candidate=validate(structuredClone(p));
+  assert.deepEqual(mergeEdit(null,candidate),candidate);
+  const replaced=mergeEdit(base(),candidate);
+  assert.deepEqual(replaced.layers[0].pose,candidate.layers[0].pose);
+  assert.deepEqual(replaced.layers[0].sfx,candidate.layers[0].sfx);
+  assert.equal(replaced.layers[0].tessellation,'compact');
+  // Explicit scoped edits still shield hand-authored fields from a provider reply.
+  const scoped=base();
+  scoped.layers[1].pose={x:5,y:0,z:0,rx:0,ry:0,rz:0,scale:1};
+  const reply=structuredClone(scoped);
+  reply.layers[1].pose={x:99,y:0,z:0,rx:0,ry:0,rz:0,scale:1};
+  assert.deepEqual(mergeEdit(scoped,reply,[1]).layers[1].pose,scoped.layers[1].pose);
+});
 test('Snapshots are immutable, bounded, isolated from credentials and tolerant of bad entries',()=>{
   const map=new Map([['other','unrelated']]);
   const store=snapshots({get length(){return map.size;},key:i=>[...map.keys()][i],
