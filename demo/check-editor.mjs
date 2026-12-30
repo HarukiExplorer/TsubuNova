@@ -17,10 +17,16 @@ const store={read:()=>({...presets[0],name:'Study <b>3'}),list:()=>({
   saved:[{name:'Study <b>'+(++refreshes),id:'fx-0123456789abcdef0000'}],
   totalSaved:1,nextOffset:null
 })};
-const app=server(store,{status:()=>({providers:{},canRemember:false})},async()=>{throw Error('Unexpected audio call');});
-app.listen(0,'127.0.0.1');
+const start=port=>server(store,{status:()=>({providers:{},canRemember:false})},async()=>{throw Error('Unexpected audio call');}).listen(port,'127.0.0.1');
+let app=start(0);
 await once(app,'listening');
 const origin='http://127.0.0.1:'+app.address().port;
+// The one preview origin the editor page may frame, as named in its CSP.
+async function framable() {
+  const res=await fetch(origin+'/');
+  await res.arrayBuffer();
+  return res.headers.get('content-security-policy').match(/frame-src (http:\/\/127\.0\.0\.1:\d+);/)[1];
+}
 let browser;
 try {
   browser=await chromium.launch({channel:'chrome'});
@@ -28,11 +34,12 @@ try {
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
   page.on('response',res=>{if(!res.ok()) errors.push(res.status()+' '+new URL(res.url()).pathname);});
+  const framed=await framable();
   await page.context().route('**/*',route=>{
     const req=route.request(),url=new URL(req.url());
-    // Local loopback HTTP only: the editor origin and the isolated preview origin
-    // (a different local port). Any external host such as a CDN is rejected.
-    if(url.protocol==='http:'&&url.hostname==='127.0.0.1') return route.continue();
+    // Only the editor origin and the preview origin its CSP names. Any other
+    // address, another local port or a CDN, is rejected.
+    if(url.origin===origin||url.origin===framed) return route.continue();
     errors.push('Off-site request');
     return route.abort();
   });
@@ -127,10 +134,17 @@ try {
   // Resume the mocked clock so the iframe's rAF-driven rendering and FPS readout run in real time.
   await page.clock.resume();
   await page.click('#export');
+  // Hold the preview request so the dialog can be checked before the preview answers.
+  let openPreview;
+  const previewHeld=new Promise(resolve=>{openPreview=resolve;});
+  await page.route('**/api/pixi3d-preview',async route=>{await previewHeld;await route.continue();});
   await page.click('.target[value=pixi3d]');
   await page.waitForSelector('#pixi3d-panel');
   assert.equal(await page.getAttribute('#pixi3d-frame','sandbox'),'allow-scripts allow-same-origin','preview iframe is sandboxed');
   assert.equal(await page.isDisabled('#px3-export'),false,'Export ZIP is enabled immediately without waiting for preview');
+  for(const id of ['#pixi3d-time','#px3-gpu','#px3-mode','#px3-grid','#px3-fit'])
+    assert.equal(await page.isDisabled(id),true,id+' stays disabled until the preview can take commands');
+  openPreview();
   try {
     await page.waitForFunction(()=>{
       const b=document.getElementById('px3-export');
@@ -138,11 +152,15 @@ try {
       return !!(b&&!b.disabled&&/\d+\.\d+ \/ /.test(text)&&/WebGPU|WebGL 2/.test(text));
     },null,{timeout:60000});
   } catch { assert.fail('PixiJS 3D modal preview becomes ready'); }
+  await page.unroute('**/api/pixi3d-preview');
+  for(const id of ['#pixi3d-time','#px3-gpu','#px3-mode','#px3-grid','#px3-fit'])
+    assert.equal(await page.isDisabled(id),false,id+' is enabled once the preview is ready');
   const previewSrc=await page.getAttribute('#pixi3d-frame','src')||'';
   assert.ok(previewSrc.startsWith('http://127.0.0.1:'),'PixiJS 3D preview iframe loads from local preview origin');
   assert.equal(new URL(previewSrc).searchParams.get('embed'),'1','dialog opts into the embed bridge with ?embed=1');
   const previewOrigin=new URL(previewSrc).origin;
   assert.notEqual(previewOrigin,origin,'preview iframe runs on an isolated local origin');
+  assert.equal(previewOrigin,framed,'preview iframe uses the origin named in the editor CSP');
   // "Open in new tab" must use noopener and show the normal dat.GUI page (not embed mode).
   const popupPromise=page.context().waitForEvent('page');
   await page.click('#px3-tab');
@@ -164,6 +182,14 @@ try {
   const backLabel=initialGpu==='webgpu'?'WebGPU':'WebGL 2';
   await page.waitForFunction(label=>(document.getElementById('pixi3d-summary')?.textContent||'').includes(label),backLabel,{timeout:30000});
   assert.equal(await page.inputValue('#px3-gpu'),initialGpu,'dialog dropdown reflects backend after round-trip switch');
+  // Seeking pauses the effect. Once the timeline is released the playhead has to move on.
+  await page.fill('#pixi3d-time','0.5');
+  try {
+    await page.waitForFunction(()=>{
+      const value=Number(document.getElementById('pixi3d-time').value);
+      return value>0.5||value<0.45;
+    },null,{timeout:30000});
+  } catch { assert.fail('PixiJS 3D preview keeps playing after the timeline is released'); }
   const pixiDownload=page.waitForEvent('download');
   await page.click('#px3-export');
   const dl=await pixiDownload;
@@ -172,6 +198,28 @@ try {
   assert.equal(readFileSync(await dl.path()).readUInt32LE(0),0x04034b50);
   console.log('Chrome verified PixiJS 3D ZIP download and missing WAV warnings.');
   assert.deepEqual(errors,[]);
+
+  // A restarted server serves previews from another port, which the frame-src of this
+  // already loaded page does not allow. The dialog names the cause instead of timing out.
+  const port=app.address().port;
+  app.closeAllConnections();
+  app.close();
+  await once(app,'close');
+  app=start(port);
+  await once(app,'listening');
+  if(await framable()!==framed) {
+    await page.click('#export');
+    await page.click('.target[value=pixi3d]');
+    await page.waitForSelector('#pixi3d-panel');
+    try {
+      await page.waitForFunction(()=>/Reload the editor page/.test(document.getElementById('pixi3d-message')?.textContent||''),null,{timeout:10000});
+    } catch { assert.fail('PixiJS 3D dialog asks for a reload when the preview address has changed'); }
+    assert.equal(await page.isDisabled('#px3-export'),false,'Export ZIP still works without the framed preview');
+    assert.equal(await page.isDisabled('#px3-gpu'),true,'preview controls stay disabled');
+    await page.click('#px3-cancel');
+    await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+    console.log('Chrome verified the PixiJS 3D reload notice after a server restart.');
+  }
   const editing=await page.coverage.stopJSCoverage();
   await page.close();
   const sound=await checkSound(browser);

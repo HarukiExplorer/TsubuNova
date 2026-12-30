@@ -1384,6 +1384,7 @@ export default {
   "export.pixi3dPanelHint": "在隔离的本地地址实时预览（通过 postMessage 通信）。导出会生成包含 dat.GUI 演示页和运行时的独立 ZIP。",
   "export.pixi3dPreviewFailed": "预览地址异常。",
   "export.pixi3dPreviewTimeout": "预览响应超时，仍可正常导出 ZIP。",
+  "export.pixi3dPreviewReload": "此页面加载后，预览使用的本地地址已改变（例如重新启动了服务器）。刷新编辑器页面即可在此显示预览。“导出 ZIP”和“在新窗口打开”仍可使用。",
   "part.silk-bloom": "光之花瓣",
   "part.solar-trails": "太阳轨迹",
   "part.cyan-fountain": "翡翠喷泉",

@@ -1384,6 +1384,7 @@ export default {
   "export.pixi3dPanelHint": "격리된 로컬 주소에서 실시간 미리보기(postMessage 통신)합니다. ZIP에는 dat.GUI 데모 페이지와 런타임이 포함됩니다.",
   "export.pixi3dPreviewFailed": "미리보기 주소가 올바르지 않습니다.",
   "export.pixi3dPreviewTimeout": "미리보기 응답 시간이 초과되었습니다. ZIP 다운로드는 계속 가능합니다.",
+  "export.pixi3dPreviewReload": "이 페이지를 불러온 뒤 미리보기용 로컬 주소가 바뀌었습니다(서버를 다시 시작한 경우 등). 에디터 페이지를 새로 고치면 여기에 미리보기가 표시됩니다. 'ZIP 내보내기'와 '새 창에서 열기'는 그대로 사용할 수 있습니다.",
   "part.silk-bloom": "빛의 꽃잎",
   "part.solar-trails": "태양 궤적",
   "part.cyan-fountain": "비취 분수",

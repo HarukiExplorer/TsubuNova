@@ -148,7 +148,9 @@ export function server(store=workspace(),ai=createSettings(),sounds=createSoundS
           return send(200,await readFile(new URL('.'+req.url,import.meta.url)));
         const name=req.url==='/'?'index.html':req.url.slice(1);
         if(!assets.has(name)) return send(404,{error:'Not found'});
-        const frameOrigin=name==='index.html'?await previews.origin():undefined;
+        // The editor must open even if the preview listener cannot start. Without a
+        // frame-src the export dialog still writes the ZIP. Only the framed preview is missing.
+        const frameOrigin=name==='index.html'?await previews.origin().catch(()=>undefined):undefined;
         return send(200,await readFile(new URL('./web/'+name,import.meta.url)),types[name.split('.').pop()],frameOrigin);
       }
       if(req.method!=='POST'||!postRoutes.has(req.url)) return send(404,{error:'Not found'});
