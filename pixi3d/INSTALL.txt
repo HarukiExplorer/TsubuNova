@@ -110,6 +110,13 @@ Export methods
   - HTTP:   POST /api/export with {"engine":"pixi3d","project":{...}}
   - MCP:    tsubunova_export_pixi3d { "ids": ["..."] }
 
+Check game compatibility in the editor or add --plan to the CLI command before exporting.
+Each effect has its own surface slots. A ZIP supports up to 64 effects and 256 distinct
+surface programs, including palette variants. Split larger batches across multiple ZIPs.
+Skill definitions remain in the project data. Implement controls and skill branches in
+your game. Meshes and smoke are generated at runtime. No OBJ, baked volume or WAV files
+are required for the preview.
+
 Using in your own npm project (pixi.js@^8.24.0, @pixi/3d@^0.2.1)
 ----------------------------------------------------------------
 Copy the runtime/ folder AND the root TsubuNovaLibrary.json from an exported ZIP into

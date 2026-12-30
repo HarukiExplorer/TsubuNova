@@ -719,6 +719,10 @@ In the download, open **Export → Check game compatibility**. Choose Unreal, a 
 
 The CLI’s `--plan` and MCP’s `tsubunova_plan_export` return a `compatibility` object. Use `target`, `skills` (clip count), `lens`, `depth`, `volume` and `checks`. Each check includes a stable code, level and message. Only the editor can use recordings linked in the browser.
 
+For [PixiJS 3D](guide.md#pixi3d), select that target in **Check game compatibility** before opening the estimate. One effect may contain a skill definition (`skills`) even though input and branching are up to the host game (`playableSkills` is zero). The runtime builds geometry and simulates volumes during playback. The plan counts zero OBJ files, baked volume frames, raw bake bytes and cache hits. It still reports the peak geometry and identifies projects that use live volumes.
+
+The PixiJS 3D runtime selects a surface table per effect. In the plan, `shaderSlots` is the maximum per effect, `shaderPrograms` counts distinct surface programs across all tables, and `shaderProgramLimit` is 256. A different material or color pair can require another program. Each project keeps its own validation limits. For Unreal, Unity and Godot, the library still shares one table of up to 32 slots.
+
 Use **Export** to choose [Unreal Engine 5.8](../unreal/INSTALL.txt), [Unity 6](../unity/INSTALL.txt), [Godot 4.8 .NET](../godot/INSTALL.txt) or a **Flipbook**. The engine packages contain source and generated libraries. Keep each package's files together. To combine effects in one engine library, pass the files in the desired Effect Index order.
 
 ```sh

@@ -229,6 +229,14 @@
 
 ## 在 PixiJS 3D 中使用
 
+打开 **熔岩断层（Magma Fault）**，选择**导出 → 检查游戏兼容性 → PixiJS 3D**。可以直接播放特效，输入和技能分支由游戏处理。ZIP 中不含烘焙的烟雾帧、OBJ 文件和游戏 WAV。增量包和分画质设置会为其他导出目标保留。
+
+要批量导出，请在仓库根目录运行以下命令。去掉 `--plan` 即可写入 ZIP。`shaderSlots` 表示单个作品所需的最大槽位数，`shaderPrograms` 表示整个 ZIP 中不同表面着色器的数量，包括不同配色。超过 256 种或 64 个作品时请分批导出。单个作品的着色器限制和 64 KiB 大小限制保持不变。
+
+```sh
+node scripts/export.mjs --engine pixi3d --plan examples/AuroraWeave.tsubunova.json examples/AzureHelix.tsubunova.json
+```
+
 把特效导出到你自己的 PixiJS 3D（`pixi.js` 8.24+、`@pixi/3d` 0.2.x）场景，编辑器预览画布保持不变。导出的 ZIP 解压后结构干净、开箱即用：根目录只有 `index.html`（英文演示页）、`TsubuNovaLibrary.json`（工程数据和预编译 GLSL/WGSL 曲面着色器）、单个 `runtime/` 目录（内含运行时代码与 WASM 内核）以及清单和说明文件，没有其它目录。
 
 在编辑器点击 **导出 → PixiJS 3D**（自动忽略增量和游戏音频设置），或运行 `node scripts/export.mjs --engine pixi3d path/to/Effect.tsubunova.json`、调用 `POST /api/export`（`"engine":"pixi3d"`）或使用 MCP `tsubunova_export_pixi3d`。完整步骤见包内 `README.txt`（[详细说明](../pixi3d/INSTALL.txt)）。

@@ -229,6 +229,14 @@ Unity와 Godot용으로 다시 내보내면 꽃잎과 빛의 궤적이 더 매�
 
 ## PixiJS 3D에서 사용하기
 
+**용암 단층（Magma Fault）**를 열고 **내보내기 → 게임 호환성 확인 → PixiJS 3D**를 선택하세요. 이펙트는 바로 재생할 수 있고 입력과 스킬 분기는 게임에서 처리합니다. ZIP에는 미리 구운 연기 프레임, OBJ 파일, 게임용 WAV가 포함되지 않습니다. 패치와 품질별 내보내기 설정은 다른 대상에 쓸 수 있도록 유지됩니다.
+
+여러 작품을 묶으려면 저장소 루트에서 다음 명령을 실행하세요. `--plan`을 빼면 ZIP 파일을 만듭니다. `shaderSlots`는 한 작품에 필요한 최대 슬롯 수이며 `shaderPrograms`는 색상 차이를 포함한 ZIP 전체의 표면 셰이더 종류 수입니다. 256종 또는 작품 64개를 넘으면 나누어 내보내세요. 작품별 셰이더 제한과 64 KiB 크기 제한은 그대로입니다.
+
+```sh
+node scripts/export.mjs --engine pixi3d --plan examples/AuroraWeave.tsubunova.json examples/AzureHelix.tsubunova.json
+```
+
 편집기 미리보기 캔버스를 바꾸지 않고 자체 PixiJS 3D(`pixi.js` 8.24+, `@pixi/3d` 0.2.x) 장면으로 이펙트를 낼 수 있습니다. ZIP을 풀면 바로 실행 가능한 구조가 됩니다: `index.html`(영어 데모 페이지), `TsubuNovaLibrary.json`(프로젝트 및 GLSL/WGSL 셰이더), 런타임 스크립트와 WASM을 담은 단일 `runtime/` 폴더, 매니페스트와 설명 파일만 있고 다른 폴더는 만들지 않습니다.
 
 편집기에서 **내보내기 → PixiJS 3D**를 클릭하거나 `node scripts/export.mjs --engine pixi3d`, `POST /api/export`(`"engine":"pixi3d"`), MCP `tsubunova_export_pixi3d`로 데이터를 낸 뒤 ZIP 안의 `README.txt`([상세](../pixi3d/INSTALL.txt))를 참고하세요.

@@ -78,6 +78,8 @@ Codex나 Claude를 [내장 MCP 서버](../mcp/README.md)에 연결하면 로컬�
 | PixiJS 3D | 오프라인 자체 포함 ZIP(`index.html` + JSON + 로컬 JS를 내장한 단일 `runtime/`, CDN 불필요. `?library=`는 같은 사이트의 검증된 프로젝트 JSON만 로드하며 JS는 로드하지 않음. 미리보기는 분리된 로컬 주소에서 에디터 안에 표시. 서버를 다시 시작한 뒤에는 에디터 페이지를 새로 고쳐야 다시 표시됨) | [PixiJS 3D](guide.ko.md#pixi3d) |
 | 플립북 | 고정 시점의 투명 PNG 시트와 프레임 시간 정보가 담긴 JSON | [제작 가이드](guide.ko.md#export) |
 
+**`main`의 PixiJS 3D** · v5.1.0 배포판에는 아직 포함되지 않았습니다. **내보내기 → 게임 호환성 확인 → PixiJS 3D**에서 게임이 처리할 기능을 확인하세요. CLI와 MCP로 스킬 10개와 충돌 예제 10개를 한 번에 내보낼 수 있습니다. ZIP 하나에 작품은 최대 64개, 표면 셰이더는 최대 256종까지 담을 수 있습니다.
+
 ## 직접 편집할 수 있는 예제
 
 **Aurora Weave** · [편집 가능한 PNG](../examples/AuroraWeave.tsubunova.png) · [프로젝트 JSON](../examples/AuroraWeave.tsubunova.json) · [Azure Helix 예제](../examples/AzureHelix.tsubunova.json)
