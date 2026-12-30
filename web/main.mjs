@@ -419,10 +419,12 @@ new ResizeObserver(()=>{dirty=true;renderTimeline();}).observe($('stage'));
 const gizmo=bindGizmo({$,el,button,current,selected:()=>selected,marked:tracks.marked,preview,commit,invalidate,
   clock,orbitMode,updatePlay,notice});
 const fastPreview=bindPreviewBudget($('fast-preview'),invalidate);
+const stagePausingPanels=['shader-editor','parts-editor','variant-panel','cast-panel','playtest-panel',
+  'mixer-panel','movie-panel','model-panel','card-editor','export-name','pixi3d-panel'];
 let last,fpsStart,frames=0,previousFast=false;
 async function animate(now) {
   fpsStart??=now;
-  if($('dialog').open&&($('shader-editor')||$('parts-editor')||$('variant-panel')||$('cast-panel')||$('playtest-panel')||$('mixer-panel')||$('movie-panel')||$('model-panel')||$('card-editor')||$('export-name'))) {
+  if(dialog.open&&stagePausingPanels.some($)) {
     last=fpsStart=now;frames=0;
     requestAnimationFrame(animate);return;
   }

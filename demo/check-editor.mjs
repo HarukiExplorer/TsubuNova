@@ -158,7 +158,11 @@ try {
   // PixiJS 3D opens an in-editor live preview panel (like Export Video) framed from an isolated loopback origin.
   // Resume the mocked clock so the iframe's rAF-driven rendering and FPS readout run in real time.
   await page.clock.resume();
+  const stageTime=()=>page.inputValue('#scrub');
+  const startTime=await stageTime();
+  await page.waitForFunction(t=>document.querySelector('#scrub').value!==t,startTime);
   await page.click('#export');
+  const heldTime=await stageTime();
   // Hold the preview request so the dialog can be checked before the preview answers.
   let openPreview;
   const previewHeld=new Promise(resolve=>{openPreview=resolve;});
@@ -215,11 +219,13 @@ try {
       return value>0.5||value<0.45;
     },null,{timeout:30000});
   } catch { assert.fail('PixiJS 3D preview keeps playing after the timeline is released'); }
+  assert.equal(await stageTime(),heldTime,'only the foreground PixiJS 3D timeline advances');
   const pixiDownload=page.waitForEvent('download');
   await page.click('#px3-export');
   const dl=await pixiDownload;
   assert.match(dl.suggestedFilename(),/Pixi3D\.zip$/);
   await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+  await page.waitForFunction(t=>document.querySelector('#scrub').value!==t,heldTime);
   assert.equal(readFileSync(await dl.path()).readUInt32LE(0),0x04034b50);
   console.log('Chrome verified PixiJS 3D ZIP download and missing WAV warnings.');
   assert.deepEqual(errors,[]);
