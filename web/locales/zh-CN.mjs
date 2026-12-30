@@ -1381,7 +1381,7 @@ export default {
   "export.pixi3dFitView": "重置镜头",
   "export.pixi3dDownload": "导出 ZIP",
   "export.pixi3dDownloadWorking": "正在准备 PixiJS 3D ZIP…",
-  "export.pixi3dPanelHint": "在隔离的本地地址实时预览（通过 postMessage 通信）。导出会生成包含 dat.GUI 演示页和运行时的独立 ZIP。",
+  "export.pixi3dPanelHint": "用 −1 和 +1 每次后退或前进 1/60 秒。切换渲染模式可对比同一帧。ZIP 包含演示页和运行时。",
   "export.pixi3dPreviewFailed": "预览地址异常。",
   "export.pixi3dPreviewTimeout": "预览响应超时，仍可正常导出 ZIP。",
   "export.pixi3dPreviewReload": "此页面加载后，预览使用的本地地址已改变（例如重新启动了服务器）。刷新编辑器页面即可在此显示预览。“导出 ZIP”和“在新窗口打开”仍可使用。",

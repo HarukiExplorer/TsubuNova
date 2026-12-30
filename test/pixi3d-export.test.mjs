@@ -795,7 +795,7 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
   if(errors.length||failInitialLoad) await new Promise(resolve=>setTimeout(resolve,20));
   const ctrl=prop=>guis[0]?.controllers.find(c=>c.property===prop);
   return {sandbox,dynamicImports,loaderCalls,errors,elements,apps,get gui(){return guis[0];},ctrl,htmlSinks,advanceTime,clock:()=>clock,parentMessages,bodyClasses,
-    emitMessage:event=>{for(const fn of listeners.get('message')??[]) fn(event);},
+    emitMessage:event=>Promise.all((listeners.get('message')??[]).map(fn=>fn(event))),
     emit:(type,event)=>{for(const fn of listeners.get(type)??[]) fn(event);}};
 }
 
@@ -825,6 +825,55 @@ test('Demo resets around the whole effect and keeps the view and playhead across
   assert.equal(demo.instances[0].time,1);
 });
 
+test('Demo playback controls step in fixed 1/60 s increments and stop at the timeline bounds',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const page=await runDemoPage(html);
+  const {controls,instances}=page.sandbox.tsubunova;
+  const click=key=>page.ctrl(key).object[key]();
+  controls.setSpeed(2);
+  controls.seekFraction(0);
+  click('back');
+  assert.equal(instances[0].time,0);
+  click('toggle');
+  assert.equal(instances[0].playing,true);
+  click('step');
+  assert.equal(instances[0].playing,false);
+  assert.equal(instances[0].time,1/60);
+  click('toggle');
+  click('toggle');
+  assert.equal(instances[0].playing,false);
+  assert.equal(instances[0].time,1/60);
+  controls.seekFraction(1);
+  click('step');
+  assert.equal(instances[0].time,instances[0].duration);
+  click('back');
+  assert.equal(instances[0].time,instances[0].duration-1/60);
+  controls.seekFraction(.5);
+  const changing=controls.setMode('offscreen');
+  await Promise.all([changing,click('step')]);
+  assert.equal(instances[0].time,61/60,'a step during mode loading applies to the new renderer');
+  assert.equal(instances[0].playing,false);
+});
+
+test('Preview delivers playback commands in order while changing renderers',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const origin='http://127.0.0.1:4329';
+  const page=await runDemoPage(html,{search:'?embed=1',pageOrigin:'http://127.0.0.1:8080',ancestorOrigin:origin});
+  const send=(command,value)=>page.emitMessage({origin,source:page.sandbox.parent,data:{type:'tsubunova-pixi3d:command',command,value}});
+  send('seekFraction',.5);
+  send('setMode','offscreen');
+  send('stepFrame',1);
+  send('setGpu','webgl');
+  await send('stepFrame',1);
+  const demo=page.sandbox.tsubunova;
+  assert.equal(demo.backend,'WebGL 2');
+  assert.equal(demo.params.mode,'offscreen');
+  assert.equal(demo.instances[0].time,62/60);
+  assert.equal(demo.instances[0].playing,false);
+  assert.equal(page.parentMessages.at(-1)[0].time,62/60);
+  assert.deepEqual(page.errors,[]);
+});
+
 test('Embed preview communicates via postMessage with strict origin, source, and value checks',async()=>{
   const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
   const editorOrigin='https://editor.example';
@@ -848,6 +897,9 @@ test('Embed preview communicates via postMessage with strict origin, source, and
   page.parentMessages.length=0;
   send(cmd('setSpeed',2),{origin:'https://evil.example'});
   send(cmd('setSpeed',2),{source:{different:'window'}});
+  send(cmd('pause'),{source:{different:'window'}});
+  send(cmd('stepFrame',1),{origin:'https://evil.example'});
+  assert.equal(page.sandbox.tsubunova.instances[0].playing,true);
   send('setSpeed');
   for(const [,origin] of page.parentMessages) assert.equal(origin,editorOrigin);
   assert.equal(params.speed,1,'unauthorized messages cannot change parameters');
@@ -867,7 +919,7 @@ test('Embed preview communicates via postMessage with strict origin, source, and
   await send(cmd('setLoop','yes'));
   assert.equal(params.loop,false,'non-boolean loop is ignored');
   await send(cmd('setMode','offscreen'));
-  for(let i=0;i<100&&page.loaderCalls.length<2;i++) await new Promise(resolve=>setTimeout(resolve,5));
+  assert.equal(page.loaderCalls.length,2);
   assert.equal(params.mode,'offscreen');
   await send(cmd('setMode','javascript:alert(1)'));
   assert.equal(params.mode,'offscreen');
@@ -1018,10 +1070,10 @@ test('Dialog preview channel validates origin/source, ready/state payloads, retr
   assert.equal(sent.length,sentAfterReady,'hello retries stop after valid ready');
   assert.equal(errors.length,0,'timeout timer is cancelled after ready');
 
-  channel.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:state',time:NaN,duration:'bad',gpu:'<img onerror=x>',fps:'x'.repeat(64)}});
-  assert.deepEqual(states.at(-1),{time:0,duration:0,gpu:null,fps:''},'malformed state fields fall back to safe primitives');
-  channel.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:state',time:-3,duration:4,gpu:'webgpu',fps:'60 FPS'}});
-  assert.deepEqual(states.at(-1),{time:0,duration:4,gpu:'webgpu',fps:'60 FPS'});
+  channel.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:state',time:NaN,duration:'bad',gpu:'<img onerror=x>',fps:'x'.repeat(64),playing:'false'}});
+  assert.deepEqual(states.at(-1),{time:0,duration:0,gpu:null,fps:'',playing:null},'malformed state fields fall back to safe primitives');
+  channel.handleEvent({origin,source:win,data:{type:'tsubunova-pixi3d:state',time:-3,duration:4,gpu:'webgpu',fps:'60 FPS',playing:false}});
+  assert.deepEqual(states.at(-1),{time:0,duration:4,gpu:'webgpu',fps:'60 FPS',playing:false});
 
   channel.handleEvent({origin:'https://evil.example',source:win,data:{type:'tsubunova-pixi3d:error',message:'spoofed'}});
   assert.equal(errors.length,0,'error from wrong origin ignored');
@@ -1080,9 +1132,26 @@ test('Preview bridge resumes playback after a seek and when Loop is turned back 
   send('play');
   assert.equal(inst.plays,plays,'an instance that is already playing is left alone');
 
-  // With Loop off an effect stops at its end. Turning Loop on is the dialog's way to start it again.
+  for(const invalid of ['1',0,2,NaN,Infinity,null,{}]) send('stepFrame',invalid);
+  assert.equal(inst.playing,true);
+  assert.equal(inst.time,1);
+  send('pause');
+  assert.equal(inst.playing,false);
+  assert.equal(page.parentMessages.at(-1)[0].playing,false);
+  send('stepFrame',1);
+  assert.equal(inst.time,1+1/60);
+  send('stepFrame',-1);
+  assert.equal(inst.time,1);
+  send('setLoop',false);
+  send('setLoop',true);
+  assert.equal(inst.playing,false,'loop options preserve a paused frame');
+  send('play');
+  assert.equal(page.parentMessages.at(-1)[0].playing,true);
+
+  // With Loop off an effect stops at its end. Turning Loop on restarts a finished effect.
   send('setLoop',false);
   inst.playing=false;
+  inst.time=inst.duration;
   send('setLoop',false);
   assert.equal(inst.playing,false,'Loop off does not start playback');
   send('setLoop',true);
@@ -1574,6 +1643,49 @@ test('Completion callbacks can destroy or restart instances and onCue fires time
       rt.update(0.1);
       assert.deepEqual(cues,[0,0.4,0]);
       cued.destroy();
+
+      // Markers can be stored out of order. Equal times keep author order.
+      const looping=makeInst(),seen=[];
+      looping.loop=true;
+      looping.project.markers=[
+        {name:'early',time:0.04},{name:'zero',time:0},{name:'end',time:1},
+        {name:'first',time:0.92},{name:'second',time:0.92},{name:'previous',time:0.9}
+      ];
+      const authored=structuredClone(looping.project.markers);
+      looping.onCue(({id})=>seen.push(id));
+      looping.seek(0.9).play();
+      looping.update(0.15);
+      assert.deepEqual(seen,['first','second','end','zero','early'],mode+' wraps in timeline order');
+      assert.deepEqual(looping.project.markers,authored,mode+' does not reorder the project');
+      seen.length=0;
+      looping.seek(0).play();
+      looping.update(0.95);
+      assert.deepEqual(seen,['zero','early','previous','first','second']);
+      seen.length=0;
+      looping.update(0.05);
+      assert.deepEqual(seen,['end','zero'],mode+' includes both sides of an exact wrap');
+      looping.update(0);
+      assert.equal(seen.length,2);
+      seen.length=0;
+      looping.seek(0.9).play();
+      looping.update(12.15);
+      assert.deepEqual(seen,['first','second','end','zero','early','previous'],mode+' reports each marker at most once per update');
+      looping.destroy();
+
+      const restartOnCue=makeInst(),events=[];
+      restartOnCue.onCue(({name})=>{
+        events.push(name);
+        if(name==='mid') restartOnCue.play(true);
+      });
+      restartOnCue.onComplete(()=>events.push('stale completion'));
+      restartOnCue.play(true);
+      restartOnCue.update(1);
+      assert.deepEqual(events,['zero','mid'],mode+' ignores completion from a replaced run');
+      assert.equal(restartOnCue.playing,true);
+      assert.equal(restartOnCue.time,0);
+      restartOnCue.update(0.01);
+      assert.deepEqual(events,['zero','mid','zero']);
+      restartOnCue.destroy();
     }
   } finally {
     if(savedDoc===undefined) delete globalThis.document; else globalThis.document=savedDoc;

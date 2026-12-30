@@ -220,8 +220,7 @@
       let current = null;
       let pendingApp = null;
       let activeGpu = null;
-      let switching = false;
-      let switchQueue = Promise.resolve();
+      let pendingScene = null;
       let pushState = () => {};
       let gpuCtrl = null, effectCtrl = null, scrubCtrl = null;
 
@@ -421,23 +420,25 @@
         return state;
       }
 
-      // Queue backend switches so rapid dropdown changes never drop a selection
-      // while an earlier GPU teardown/rebuild is still in flight.
-      function switchBackend(preference) {
-        const run = () => switchBackendNow(preference);
-        const next = switchQueue.then(run, run);
-        switchQueue = next.catch(() => {});
+      // A renderer may still be loading when the user steps or switches again.
+      // Apply later commands to the replacement scene, even after a fallback.
+      function changeScene(load) {
+        const next = pendingScene ? pendingScene.then(load) : load();
+        const settled = next.catch(() => {});
+        pendingScene = settled;
+        settled.then(() => { if (pendingScene === settled) pendingScene = null; });
         return next;
       }
+      const afterScene = action => (...args) => pendingScene
+        ? pendingScene.then(() => action(...args)) : action(...args);
 
-      async function switchBackendNow(preference) {
+      async function switchBackend(preference) {
         if (current && activeGpu === preference) {
           params.gpu = activeGpu;
           gpuCtrl?.updateDisplay();
           pushState();
           return;
         }
-        switching = true;
         if (gpuCtrl) { gpuCtrl.domElement.style.pointerEvents = 'none'; gpuCtrl.domElement.style.opacity = '0.5'; }
         const previous = current;
         const cam = previous?.view?.camera?.position;
@@ -468,7 +469,6 @@
           }
           if (activeGpu) { params.gpu = activeGpu; gpuCtrl?.updateDisplay(); }
         } finally {
-          switching = false;
           if (gpuCtrl) { gpuCtrl.domElement.style.pointerEvents = ''; gpuCtrl.domElement.style.opacity = ''; }
           pushState();
         }
@@ -510,6 +510,7 @@
           type: 'tsubunova-pixi3d:state',
           time: inst ? inst.time : 0,
           duration: inst ? inst.duration : 0,
+          playing: !!inst?.playing,
           fps: params.fps,
           gpu: activeGpu || params.gpu,
           backend: handle.backend || ''
@@ -525,22 +526,40 @@
       };
       // Shared programmatic control surface used by both dat.GUI and the editor's modal preview.
       const controlsApi = {
-        setGpu: v => switchBackend(v),
-        setMode: v => {
+        setGpu: v => changeScene(() => switchBackend(v)),
+        setMode: v => changeScene(async () => {
           params.mode = v;
           if (current) current.view.passes = v === 'native' ? [current.bloom] : [];
           const inst = handle.instances[0];
           return inst ? spawnOne(inst.time, { play: inst.playing, reframe: false }) : spawnOne();
+        }),
+        setEffect: v => changeScene(async () => { params.effect = v; effectCtrl?.updateDisplay(); return spawnOne(); }),
+        fitCamera: afterScene(() => { const inst = handle.instances[0]; if (inst) frameProjectCamera(inst, current); }),
+        setLoop: v => {
+          params.loop = v;
+          for (const inst of handle.instances) {
+            inst.loop = v;
+            if (v && !inst.playing && inst.time >= inst.duration) inst.play();
+          }
         },
-        setEffect: v => { params.effect = v; effectCtrl?.updateDisplay(); return spawnOne(); },
-        fitCamera: () => { const inst = handle.instances[0]; if (inst) frameProjectCamera(inst, current); },
-        setLoop: v => { params.loop = v; for (const inst of handle.instances) inst.loop = v; },
         setSpeed: v => { params.speed = v; for (const inst of handle.instances) inst.speed = v; },
         setOrbit: v => { params.rotate = v; if (current) current.orbit.autoRotate = v; },
         setGrid: v => { params.grid = v; if (current) current.gridMesh.visible = v; },
-        seekFraction: v => { for (const inst of handle.instances) { inst.pause(); inst.seek(v * inst.duration); } },
-        play: () => { for (const inst of handle.instances) if (!inst.playing) inst.play(); },
-        restart: () => { for (const inst of handle.instances) inst.play(true); },
+        seekFraction: afterScene(v => { for (const inst of handle.instances) { inst.pause(); inst.seek(v * inst.duration); } }),
+        stepFrame: afterScene(direction => {
+          if (direction !== -1 && direction !== 1) return;
+          for (const inst of handle.instances) {
+            inst.pause();
+            // Work in frames so a round trip lands on the same cue boundary.
+            const frame = inst.time * 60 + direction;
+            const nearest = Math.round(frame);
+            const target = (Math.abs(frame - nearest) < 1e-9 ? nearest : frame) / 60;
+            inst.seek(Math.max(0, Math.min(inst.duration, target)));
+          }
+        }),
+        pause: afterScene(() => { for (const inst of handle.instances) inst.pause(); }),
+        play: afterScene(() => { for (const inst of handle.instances) if (!inst.playing) inst.play(); }),
+        restart: afterScene(() => { for (const inst of handle.instances) inst.play(true); }),
         info: () => ({ items: handle.items.map(it => ({ id: it.id, name: it.name, duration: it.duration })), backend: handle.backend })
       };
       handle.params = params;
@@ -552,6 +571,8 @@
             sendToParent({ type: 'tsubunova-pixi3d:error', message: lastErrorText.slice(0, 300) });
           return;
         }
+        // Preserve the order of the dialog's controls and their state replies.
+        while (pendingScene && command !== 'hello') await pendingScene;
         switch (command) {
           case 'hello':
             sendToParent({
@@ -562,7 +583,7 @@
             sendToParent(stateMessage());
             return;
           case 'setGpu':
-            if (value === 'webgpu' || value === 'webgl') await switchBackend(value);
+            if (value === 'webgpu' || value === 'webgl') await controlsApi.setGpu(value);
             break;
           case 'setMode':
             if (value === 'native' || value === 'offscreen') await controlsApi.setMode(value);
@@ -574,8 +595,7 @@
             if (typeof value === 'number' && Number.isFinite(value)) controlsApi.setSpeed(Math.min(2, Math.max(0.1, value)));
             break;
           case 'setLoop':
-            // The dialog has no play button, so turning Loop back on restarts a finished effect.
-            if (typeof value === 'boolean') { controlsApi.setLoop(value); if (value) controlsApi.play(); }
+            if (typeof value === 'boolean') controlsApi.setLoop(value);
             break;
           case 'setOrbit':
             if (typeof value === 'boolean') controlsApi.setOrbit(value);
@@ -586,8 +606,13 @@
           case 'seekFraction':
             if (typeof value === 'number' && Number.isFinite(value)) controlsApi.seekFraction(Math.min(1, Math.max(0, value)));
             break;
+          case 'stepFrame':
+            controlsApi.stepFrame(value);
+            break;
+          case 'pause':
+            controlsApi.pause();
+            break;
           case 'play':
-            // Seeking pauses. The dialog sends this when the timeline is released.
             controlsApi.play();
             break;
           case 'fitCamera':
@@ -602,7 +627,7 @@
       const buildGui = () => {
         if (handle.gui) return handle.gui;
         const gui = new GUI({ width: 350 });
-        gpuCtrl = gui.add(params, 'gpu', { WebGPU: 'webgpu', 'WebGL 2': 'webgl' }).name('GPU backend').onChange(value => { switchBackend(value); });
+        gpuCtrl = gui.add(params, 'gpu', { WebGPU: 'webgpu', 'WebGL 2': 'webgl' }).name('GPU backend').onChange(controlsApi.setGpu);
         gui.add(params, 'mode', { 'Native 3D meshes + volume': 'native', 'Offscreen quad': 'offscreen' }).name('Render mode').onChange(value => {
           controlsApi.setMode(value).catch(fail);
         });
@@ -611,29 +636,33 @@
         // afterwards as plain text.
         const effectChoices = {};
         handle.items.forEach((it, i) => { effectChoices[`Effect ${i + 1}`] = it.id; });
-        effectCtrl = gui.add(params, 'effect', effectChoices).name('Effect').onChange(() => spawnOne().catch(fail));
+        effectCtrl = gui.add(params, 'effect', effectChoices).name('Effect').onChange(v => controlsApi.setEffect(v).catch(fail));
         const effectOptions = effectCtrl.domElement.querySelectorAll('option');
         handle.items.forEach((it, i) => {
           if (effectOptions[i]) effectOptions[i].textContent = `${it.name} (${Number(it.duration).toFixed(1)}s)`;
         });
-        gui.add(params, 'loop').name('Loop').onChange(v => { for (const inst of handle.instances) inst.loop = v; });
+        gui.add(params, 'loop').name('Loop').onChange(controlsApi.setLoop);
         gui.add(params, 'rotate').name('Auto-orbit').onChange(v => { if (current) current.orbit.autoRotate = v; });
         gui.add(params, 'grid').name('Ground grid').onChange(v => { if (current) current.gridMesh.visible = v; });
         gui.add(params, 'speed', 0.1, 2, 0.05).name('Speed').onChange(v => { for (const inst of handle.instances) inst.speed = v; });
-        scrubCtrl = gui.add(params, 'scrub', 0, 1, 0.001).name('Timeline').onChange(v => {
-          for (const inst of handle.instances) { inst.pause(); inst.seek(v * inst.duration); }
-        });
+        scrubCtrl = gui.add(params, 'scrub', 0, 1, 0.001).name('Timeline').onChange(controlsApi.seekFraction);
         // Action buttons sit at the bottom of the dat.GUI panel, below all parameter controls.
         const actions = {
+          toggle: afterScene(() => handle.instances.some(inst => inst.playing) ? controlsApi.pause() : controlsApi.play()),
+          back: () => controlsApi.stepFrame(-1),
+          step: () => controlsApi.stepFrame(1),
           fit: controlsApi.fitCamera,
-          spawn: () => spawnOne().catch(fail),
-          clear: () => { for (const inst of handle.instances.splice(0)) inst.destroy(); updateStatus(); },
-          restart: () => { for (const inst of handle.instances) inst.play(true); }
+          spawn: () => changeScene(() => spawnOne()).catch(fail),
+          clear: afterScene(() => { for (const inst of handle.instances.splice(0)) inst.destroy(); updateStatus(); }),
+          restart: controlsApi.restart
         };
+        gui.add(actions, 'toggle').name('Play / Pause');
+        gui.add(actions, 'back').name('Back 1/60 s');
+        gui.add(actions, 'step').name('Forward 1/60 s');
         gui.add(actions, 'fit').name('Reset camera');
         gui.add(actions, 'spawn').name('Spawn instance');
         gui.add(actions, 'clear').name('Clear all');
-        gui.add(actions, 'restart').name('Play / Restart');
+        gui.add(actions, 'restart').name('Restart');
         handle.gui = gui;
         handle.params = params;
         return gui;
@@ -669,7 +698,7 @@
         const data = event.data;
         if (!data || typeof data !== 'object' || Array.isArray(data)) return;
         if (data.type !== 'tsubunova-pixi3d:command' || typeof data.command !== 'string') return;
-        handleCommand(data.command, data.value).catch(fail);
+        return handleCommand(data.command, data.value).catch(fail);
       };
 
       if (embed) {

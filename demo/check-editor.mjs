@@ -171,7 +171,8 @@ try {
   await page.waitForSelector('#pixi3d-panel');
   assert.equal(await page.getAttribute('#pixi3d-frame','sandbox'),'allow-scripts allow-same-origin','preview iframe is sandboxed');
   assert.equal(await page.isDisabled('#px3-export'),false,'Export ZIP is enabled immediately without waiting for preview');
-  for(const id of ['#pixi3d-time','#px3-gpu','#px3-mode','#px3-grid','#px3-fit'])
+  const previewControls=['#px3-play','#px3-back','#px3-step','#pixi3d-time','#px3-gpu','#px3-mode','#px3-grid','#px3-fit'];
+  for(const id of previewControls)
     assert.equal(await page.isDisabled(id),true,id+' stays disabled until the preview can take commands');
   openPreview();
   try {
@@ -182,7 +183,7 @@ try {
     },null,{timeout:60000});
   } catch { assert.fail('PixiJS 3D modal preview becomes ready'); }
   await page.unroute('**/api/pixi3d-preview');
-  for(const id of ['#pixi3d-time','#px3-gpu','#px3-mode','#px3-grid','#px3-fit'])
+  for(const id of previewControls)
     assert.equal(await page.isDisabled(id),false,id+' is enabled once the preview is ready');
   const previewSrc=await page.getAttribute('#pixi3d-frame','src')||'';
   assert.ok(previewSrc.startsWith('http://127.0.0.1:'),'PixiJS 3D preview iframe loads from local preview origin');
@@ -211,6 +212,19 @@ try {
   const backLabel=initialGpu==='webgpu'?'WebGPU':'WebGL 2';
   await page.waitForFunction(label=>(document.getElementById('pixi3d-summary')?.textContent||'').includes(label),backLabel,{timeout:30000});
   assert.equal(await page.inputValue('#px3-gpu'),initialGpu,'dialog dropdown reflects backend after round-trip switch');
+  // Pause and scrub without restarting. Check the preview's response, not just the local slider.
+  const waitFrame=t=>page.waitForFunction(stamp=>document.getElementById('pixi3d-summary').textContent.startsWith(stamp+' / '),t.toFixed(2));
+  await page.click('#px3-play');
+  await page.waitForFunction(()=>document.getElementById('px3-play').textContent==='Play');
+  await page.fill('#pixi3d-time','0.25');
+  await waitFrame(skill.duration/4);
+  await page.click('#px3-step');
+  await waitFrame(skill.duration/4+1/60);
+  await page.click('#px3-back');
+  await waitFrame(skill.duration/4);
+  assert.equal(await page.textContent('#px3-play'),'Play');
+  await page.click('#px3-play');
+  await page.waitForFunction(()=>document.getElementById('px3-play').textContent==='Pause');
   // Seeking pauses the effect. Once the timeline is released the playhead has to move on.
   await page.fill('#pixi3d-time','0.5');
   try {

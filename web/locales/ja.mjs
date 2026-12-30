@@ -1381,7 +1381,7 @@ export default {
   "export.pixi3dFitView": "視点をリセット",
   "export.pixi3dDownload": "ZIP を書き出す",
   "export.pixi3dDownloadWorking": "PixiJS 3D ZIP を準備中…",
-  "export.pixi3dPanelHint": "分離されたローカルアドレスでのライブプレビュー（postMessage で通信）です。書き出しでは dat.GUI デモページとランタイムをまとめた ZIP を作成します。",
+  "export.pixi3dPanelHint": "−1 と +1 で 1/60 秒ずつ移動し、同じ瞬間を描画モード別に比較できます。ZIP にはデモとランタイムが入ります。",
   "export.pixi3dPreviewFailed": "プレビューアドレスが不正です。",
   "export.pixi3dPreviewTimeout": "プレビューからの応答がタイムアウトしました。ZIP の書き出しは引き続き利用できます。",
   "export.pixi3dPreviewReload": "このページを読み込んだあとにプレビュー用のローカルアドレスが変わりました（サーバーを再起動した場合など）。エディターのページを再読み込みすると、ここにプレビューを表示できます。「ZIP を書き出す」と「新しいタブで開く」はそのまま使えます。",

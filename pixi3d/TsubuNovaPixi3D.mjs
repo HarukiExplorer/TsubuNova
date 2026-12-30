@@ -11,6 +11,7 @@ import { createOffscreenRenderer } from './runtime/web/offscreen.mjs';
 import { TsubuNovaPixi3DMaterial } from './TsubuNovaPixi3DMaterial.mjs';
 import { findPixi3DEffect, loadPixi3DLibrary, resolvePixi3DLoaderUrls } from './library.mjs';
 import { previewBounds } from './framing.mjs';
+import { updatePlayback } from './playback.mjs';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -197,56 +198,13 @@ class TsubuNovaEffectInstance {
     } catch { this._audio = null; }
   }
 
-  _advance(dt) {
-    if (!this.playing || this._destroyed) return;
-    const prev = this.time;
-    let next = prev + dt * this.speed;
-    const dur = this.duration;
-    const looped = this.loop && next >= dur && dur > 0;
-    let completed = false;
-    if (this.loop && dur > 0) next = ((next % dur) + dur) % dur;
-    else if (next >= dur) {
-      next = dur;
-      this.playing = false;
-      completed = true;
-    }
-    // Finalize time and the rendered frame before notifying any listener.
-    this.time = next;
-    this.renderFrame();
-    if (this._destroyed) return;
-
-    const version = this._playbackVersion;
-    const zeroCue = this._zeroCuePending;
-    this._zeroCuePending = false;
-    // Cue markers crossed during this tick, plus time-zero markers once per start/restart.
-    const markers = this.project.markers ?? [];
-    for (const m of markers) {
-      const hit = (zeroCue && m.time === 0) || (looped ? (m.time > prev || m.time <= next) : (m.time > prev && m.time <= next));
-      if (!hit) continue;
-      const info = { id: m.cue?.id ?? m.name, name: m.name, time: m.time, instance: this };
-      for (const fn of [...this._cueListeners]) {
-        if (this._destroyed || this._playbackVersion !== version) return;
-        fn(info);
-      }
-    }
-    if (!completed) return;
-    for (const fn of [...this._listeners]) {
-      if (this._destroyed) return;
-      fn(this);
-    }
-  }
-
   renderFrame() {
     if (this._destroyed) return;
     const runtime = this.runtime;
     runtime._renderInstance(this);
   }
 
-  update(dt) {
-    if (this._destroyed) return;
-    if (!this.playing) { this.renderFrame(); return; }
-    this._advance(dt);
-  }
+  update(dt) { updatePlayback(this, dt); }
 
   destroy() {
     if (this._destroyed) return;
