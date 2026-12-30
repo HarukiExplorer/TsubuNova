@@ -166,14 +166,16 @@ test('Pixi3D export and inspection reject patch, quality-level and audio options
   assert.throws(()=>store.inspectExport(['solar-vortex'],'pixi3d',{gameAudio:{mode:'stereo'}}),/Pixi3D/);
 });
 
-test('HTTP /api/export returns a self-contained Pixi3D archive with index.html and runtime/',async t=>{
+test('HTTP /api/export deflates the complete Pixi3D package without changing any entry',async t=>{
   const app=server({},{}).listen(0,'127.0.0.1');
   await once(app,'listening');t.after(()=>app.close());
   const origin='http://127.0.0.1:'+app.address().port;
   const response=await fetch(origin+'/api/export',{method:'POST',headers:{origin,'content-type':'application/json'},
     body:JSON.stringify({project:presets[0],engine:'pixi3d'})});
   assert.equal(response.status,200);
-  const unzipped=readZip(Buffer.from(await response.arrayBuffer()));
+  const bytes=Buffer.from(await response.arrayBuffer());
+  assert.equal(bytes.readUInt16LE(8),8,'Pixi3D uses ZIP DEFLATE');
+  const unzipped=readZip(bytes);
   assert.ok(unzipped.has('index.html')&&unzipped.has('TsubuNovaLibrary.json')&&unzipped.has('runtime/TsubuNovaPixi3DNative.mjs'));
   for(const v of ['pixi.min.mjs','pixijs-3d.min.mjs','pixijs-3d-extras.min.mjs','dat.gui.module.mjs'])
     assert.ok(unzipped.has('runtime/vendor/'+v),'Export ZIP includes local vendor module '+v);
@@ -181,7 +183,9 @@ test('HTTP /api/export returns a self-contained Pixi3D archive with index.html a
     assert.ok(unzipped.get('runtime/vendor/'+lic)?.length>0,'Export ZIP includes license '+lic);
   assert.equal(unzipped.has('runtime/vendor/PIXJS-LICENSE.txt'),false,'old misspelled license name is not shipped');
   for(const k of unzipped.keys()) assert.ok(!k.includes('/')||k.startsWith('runtime/'),'Unexpected root subfolder: '+k);
-  assert.deepEqual(unzipped.get('TsubuNova.manifest.json'),exportPackage([presets[0]],'pixi3d').files.get('TsubuNova.manifest.json'));
+  const {files}=exportPackage([presets[0]],'pixi3d');
+  assert.deepEqual(unzipped,files);
+  assert.ok(bytes.length<[...files.values()].reduce((sum,file)=>sum+file.length,0));
 });
 
 // The preview page needs eval for Pixi and runs on its own loopback origin, never on the editor origin.

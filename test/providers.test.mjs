@@ -121,6 +121,7 @@ test('Keys cannot leak via errors, malformed JSON, mismatched providers or proje
     const result=await post('export',JSON.stringify({project:sample,engine}));
     const bytes=Buffer.from(await result.arrayBuffer());
     assert.equal(result.status,200);
+    assert.equal(bytes.readUInt16LE(8),0,engine+' still uses stored entries');
     assert.deepEqual(bytes,archive([sample],engine));
     assert.equal(bytes.includes(secret),false);
   }
