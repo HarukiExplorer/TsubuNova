@@ -13,8 +13,9 @@ import {soundExamples} from '../web/sfx-panel.mjs';
 import {setupCommands} from '../web/sfx-setup.mjs';
 
 const python=resolve('Audio Studio','venv','python.exe');
-const env={TSUBUNOVA_SFX_PYTHON:python,HF_HOME:resolve('example-cache'),
-  HF_TOKEN:'private',OPENAI_API_KEY:'private',ELEVENLABS_API_KEY:'private',PYTHONPATH:'private',HF_HUB_OFFLINE:'0'};
+const forbidden='test-only-parent-env-value';
+const env={TSUBUNOVA_SFX_PYTHON:python,HF_HOME:resolve('private','example-cache'),
+  HF_TOKEN:forbidden,OPENAI_API_KEY:forbidden,ELEVENLABS_API_KEY:forbidden,PYTHONPATH:forbidden,HF_HUB_OFFLINE:'0'};
 const request={provider:'stable',prompt:'A single crack of ice 雪',seconds:.5,seed:31};
 const signal=()=>new AbortController().signal;
 const x=Float32Array.from({length:24000},(_,i)=>.1*Math.sin(i*.03));
@@ -135,7 +136,8 @@ test('the worker receives a fixed command and offline environment, with only sou
     assert.equal(options.shell,false);
     assert.equal(options.env.HF_HUB_OFFLINE,'1');
     assert.equal(options.env.HF_HOME,env.HF_HOME);
-    assert.doesNotMatch(JSON.stringify(options),/private|HF_TOKEN|API_KEY|PYTHONPATH/);
+    assert.doesNotMatch(Object.keys(options.env).join(' '),/HF_TOKEN|API_KEY|PYTHONPATH/);
+    assert.ok(!JSON.stringify(options).includes(forbidden));
   }
 });
 

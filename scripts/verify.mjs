@@ -107,7 +107,9 @@ projects[1].skill={seconds:2,intensity:2,radius:1.25,volume:.8,routes:{
 const exe=resolve('.build/compare'+(process.platform==='win32'?'.exe':''));
 mkdirSync('.build',{recursive:true});
 writeFileSync('.build/TsubuNovaLibrary.h',library(projects));
-compile(['-I.build','test/compare.cpp','-o',exe]);
+// Match the separate multiply and add operations in the preview Wasm.
+// Limit this to the reference executable so engine builds keep their own flags.
+compile(['-ffp-contract=off','-I.build','test/compare.cpp','-o',exe]);
 execFileSync(exe);
 const native=readFileSync('.build/native.bin');
 const cpp=new Float32Array(native.buffer,native.byteOffset,native.length/4);
