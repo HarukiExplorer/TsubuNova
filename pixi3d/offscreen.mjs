@@ -299,6 +299,7 @@ export function createOffscreenRenderer(core) {
       cam.span = view.span;
       cam.perspective = view.perspective;
       cam.focus = view.focus;
+      cam.placement = view.placement;
       cam.distance = view.distance;
       cam.aspect = w / h;
       const data = core.frame(project.seed, time, cam);

@@ -14,6 +14,16 @@ const directoryUrl = value => value.endsWith('/') ? value : value + '/';
 // Same grammar as web/effect-id.mjs. This file stays free of imports.
 const effectIdPattern = /^[a-z][a-z0-9_-]{0,47}$/;
 
+// An ID returned by list() must always address that entry, even if an
+// earlier effect has the same display name or a legacy alias.
+export function findPixi3DEffect(effects, ref) {
+  if (typeof ref === 'number') return effects[ref];
+  if (ref && typeof ref === 'object' && ref.project) return ref;
+  return effects.find(e => e.id === ref) ??
+    effects.find(e => e.effectId === ref) ??
+    effects.find(e => e.name === ref);
+}
+
 // Relative libraryUrl / wasmBaseUrl values must be resolved against an absolute
 // base (document.baseURI in a browser, or an explicit absolute baseUrl), never
 // passed as the base argument of new URL() themselves. With no options the

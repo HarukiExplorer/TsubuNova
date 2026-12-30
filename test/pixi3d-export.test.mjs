@@ -13,9 +13,12 @@ import {exportPackage,planExport} from '../lib/export.mjs';
 import {pixi3dRuntimeFiles} from '../scripts/pixi3d-runtime.mjs';
 import {loadPixi3DLibrary,normalizePixi3DLibrary,resolvePixi3DLoaderUrls,untrustedPixi3DLibrary} from '../pixi3d/library.mjs';
 import {validate} from '../web/project.mjs';
+import {defaultPose,layerSpace} from '../web/pose.mjs';
+import {pathPoint} from '../web/timing.mjs';
 import {workspace} from '../lib/workspace.mjs';
 import {presets} from '../web/presets.mjs';
 import {factoryProject} from '../web/impact-studies.mjs';
+import {placedBeamFixture} from './fixtures.mjs';
 import {server} from '../server.mjs';
 import {connect,temp} from './mcp-client.mjs';
 import {createPixi3dDialogChannel} from '../web/dialogs.mjs';
@@ -447,6 +450,64 @@ async function extractedPixi3D(t,projects=[presets[0]]) {
   return {dir,files,nativeMod,quadMod,track};
 }
 
+test('Both Pixi3D runtimes resolve IDs before display names regardless of library order',async t=>{
+  const projects=[{...presets[0],name:'spark',effectId:'fire'},{...presets[1],name:'Ice',effectId:'spark'}];
+  const {dir,nativeMod,quadMod,track}=await extractedPixi3D(t,projects);
+  const prefix='https://fx.example/';
+  stubFetch(t,url=>url.startsWith(prefix)?fileResponse(dir,url.slice(prefix.length)):null);
+  const {app,view}=mockAppView();
+  for(const load of [nativeMod.loadTsubuNovaPixi3DNative,quadMod.loadTsubuNovaPixi3D]) {
+    const rt=track(await load(app,view,{libraryUrl:prefix+'TsubuNovaLibrary.json',wasmBaseUrl:prefix+'runtime/web/'}));
+    const ice=rt.find(1);
+    assert.equal(ice.id,'spark');
+    assert.equal(rt.find('spark'),ice);
+    assert.equal(rt.find('Ice'),ice);
+    assert.equal(rt.find(ice),ice);
+    assert.equal(rt.find('unknown'),undefined);
+    rt.effects.reverse();
+    assert.equal(rt.find('spark'),ice);
+    assert.equal(rt.find(0),ice);
+    // Host libraries can supply separate id and effectId fields.
+    ice.effectId='fire';
+    assert.equal(rt.find('fire').id,'fire');
+    ice.effectId='frost';
+    assert.equal(rt.find('frost'),ice);
+  }
+});
+
+test('Preview bounds follow transformed layers and curved paths without moving the project',async t=>{
+  const {dir}=await extractedPixi3D(t);
+  const {previewBounds}=await import(pathToFileURL(join(dir,'runtime/framing.mjs')));
+  const stone=JSON.parse(readFileSync(new URL('../examples/Stone.tsubunova.json',import.meta.url)));
+  const original=previewBounds(stone);
+  const moved=structuredClone(stone);
+  moved.layers[0].pose={...defaultPose,x:300,y:-70,z:10,scale:2};
+  moved.layers[0].offset=25;
+  moved.layers.push({...stone.layers[0],enabled:false,offset:-480});
+  const snapshot=structuredClone(moved);
+  const {center,radius}=previewBounds(validate(moved));
+  assert.deepEqual(center,[300,-70,35]);
+  assert.equal(radius,original.radius*2);
+  assert.deepEqual(moved,snapshot);
+  const rock=moved.layers[0];
+  Object.assign(rock,{radius:150,gravity:-160,pose:{...rock.pose,ry:36}});
+  const flight=previewBounds(validate(moved)),rockSpace=layerSpace(rock);
+  for(const t of [0,.25,.5,.75,1]) {
+    const point=rockSpace.world([150*(1-t),0,80*rock.life**2*t*(1-t)]);
+    assert.ok(Math.hypot(...point.map((v,i)=>v-flight.center[i]))<flight.radius);
+  }
+  const project=placedBeamFixture(),beam=project.layers[0];
+  const arc=previewBounds(project);
+  const space=layerSpace(beam);
+  for(let i=0;i<=40;i++) {
+    const point=space.world(pathPoint(beam.travel,i/40));
+    assert.ok(Math.hypot(...point.map((v,j)=>v-arc.center[j]))<arc.radius);
+  }
+  const empty=previewBounds({...stone,layers:[moved.layers[1]]});
+  assert.deepEqual(empty.center,[0,0,stone.focus]);
+  assert.ok(empty.radius>0);
+});
+
 test('URL library parameters load validated JSON only and never import modules without trusted opt-in',async t=>{
   const libData=JSON.parse(exportPackage([presets[0]],'pixi3d').files.get('TsubuNovaLibrary.json').toString());
   const dir=mkdtempSync(join(tmpdir(),'tsubunova-lib-test-'));
@@ -607,7 +668,7 @@ test('Runtime loaders render an untrusted library from its validated project onl
 
 // Execute the exported demo's real module script with browser globals mocked.
 async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failWebGpuInit=false,ancestorOrigin,noAncestorOrigins=false,
-  pageOrigin='https://demo.example',failInitialLoad=false,failLoad=()=>false,earlyMessage,
+  pageOrigin='https://demo.example',failInitialLoad=false,failLoad=()=>false,earlyMessage,bounds,
   items=[{id:'fx0',name:'FX0',duration:2},{id:'fx1',name:'FX1',duration:3}]}={}) {
   const code=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]
     .replace(/^\s*import\s+[^\n]*from\s+'[^']+';\s*$/gm,'')
@@ -654,7 +715,7 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
       app,get destroyed(){return destroyed;},
       destroy(){destroyed=true;},
       list:()=>items,
-      spawn:(id,opts)=>({id,runtimeApp:app,duration:2,time:0,playing:opts?.autoPlay??true,destroyed:false,destroy(){this.destroyed=true;},plays:0,pause(){this.playing=false;},seek(t){this.time=t;},play(){this.plays++;this.playing=true;}})
+      spawn:(id,opts)=>({id,runtimeApp:app,bounds:opts?.autoFrame?bounds:null,duration:2,time:0,playing:opts?.autoPlay??true,destroyed:false,destroy(){this.destroyed=true;},plays:0,pause(){this.playing=false;},seek(t){this.time=t;},play(){this.plays++;this.playing=true;}})
     };
   };
   const sandbox={
@@ -690,7 +751,7 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
       destroy(){this.destroyed=true;}
     },
     View3D:class{
-      constructor(){this.camera={position:{set(){}},lookAt(){}};this.root={addChild(){},children:[]};this.passes=[];}
+      constructor(){this.camera={position:{set(x,y,z){Object.assign(this,{x,y,z});}},lookAt(){}};this.root={addChild(){},children:[]};this.passes=[];}
       setSize(){}
     },
     Mesh3D:class{constructor(){this.position={set(){}};this.rotation={x:0};this.visible=true;}},
@@ -700,7 +761,7 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
       destroy(){}
     },
     DirectionalLight:class{constructor(){this.position={set(){}};}},AmbientLight:class{},
-    OrbitCamera:class{constructor(){this.autoRotate=false;this.target={x:0,y:0,z:0};this.minDistance=0;this.maxDistance=0;}update(){}},
+    OrbitCamera:class{constructor({view}){view.orbit=this;this.autoRotate=false;this.target={x:0,y:0,z:0};this.minDistance=0;this.maxDistance=0;}update(){}},
     BloomEffect:class{},
     __dynamicImport:async specifier=>{
       dynamicImports.push(specifier);
@@ -733,6 +794,32 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
     emitMessage:event=>{for(const fn of listeners.get('message')??[]) fn(event);},
     emit:(type,event)=>{for(const fn of listeners.get(type)??[]) fn(event);}};
 }
+
+test('Demo resets around the whole effect and keeps the view and playhead across renderer switches',async()=>{
+  const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
+  const page=await runDemoPage(html,{bounds:{center:[300,-150,75],radius:80}});
+  const demo=page.sandbox.tsubunova;
+  const target=()=>Object.values(demo.view.orbit.target);
+  const position=()=>['x','y','z'].map(axis=>demo.view.camera.position[axis]);
+  assert.deepEqual(target(),[3,.75,-1.5]);
+  const start=position();
+  demo.controls.seekFraction(.5);
+  demo.view.camera.position.set(5,2,4);
+  demo.view.orbit.target.x=4;
+  await demo.controls.setMode('offscreen');
+  await demo.controls.setGpu('webgl');
+  assert.deepEqual(position(),[5,2,4]);
+  assert.deepEqual(target(),[4,.75,-1.5]);
+  assert.equal(demo.instances[0].time,1);
+  assert.equal(demo.instances[0].playing,false);
+  demo.controls.fitCamera();
+  assert.deepEqual(position(),start);
+  assert.deepEqual(target(),[3,.75,-1.5]);
+  demo.controls.play();
+  await demo.controls.setMode('native');
+  assert.equal(demo.instances[0].playing,true);
+  assert.equal(demo.instances[0].time,1);
+});
 
 test('Embed preview communicates via postMessage with strict origin, source, and value checks',async()=>{
   const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();

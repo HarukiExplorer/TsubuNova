@@ -697,7 +697,7 @@ export default {
   "ui.autoOrbit": "カメラを自動回転",
   "ui.grid": "グリッド (G)",
   "ui.reset": "カメラをリセット (F)",
-  "ui.expand": "ビューを拡大 (Tab)",
+  "ui.expand": "ビューを拡大 (Shift+F)",
   "ui.restart": "先頭へ (Home)",
   "ui.play": "再生・一時停止 (Space)",
   "sound.preview": "効果音を試聴",

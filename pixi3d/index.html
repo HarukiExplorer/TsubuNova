@@ -233,60 +233,57 @@
         pushState();
       }
 
-      // Fit the camera so the effect fills most of the frame instead of sitting tiny in the distance.
-      function frameProjectCamera(project, unitScale, state) {
-        if (!state || !state.view) return;
+      function frameProjectCamera(inst, state) {
         const view = state.view, orbit = state.orbit;
-        const layers = (project?.layers ?? []).filter(l => l.enabled !== false);
-        let reachCm = 110, ySum = 0;
-        for (const l of layers) {
-          const r = Number(l.radius) || 60;
-          const sz = Number(l.size) || 0;
-          const h = Number(l.height) || 0, off = Number(l.offset) || 0;
-          reachCm = Math.max(reachCm, r + Math.min(sz, 60) * 0.5 + 16, Math.hypot(r, h * 0.5) + 14);
-          ySum += off + h * 0.5;
-        }
-        const targetY = (layers.length ? ySum / layers.length : 90) * unitScale;
-        const radiusM = Math.max(0.35, reachCm * unitScale);
+        // TsubuNova is Z-up in centimeters. PixiJS is Y-up in meters.
+        const scale = inst.unitScale ?? 0.01;
+        const [x, y, z] = inst.bounds?.center ?? [0, 0, inst.project?.focus ?? 90];
+        const target = { x: x * scale, y: z * scale, z: y * scale };
+        const radiusM = Math.max(0.35, (inst.bounds?.radius ?? 110) * scale);
         const halfTan = Math.tan((view.camera.fov ?? 50) * Math.PI / 360);
         const size = view.getSize?.() ?? { width: window.innerWidth, height: window.innerHeight };
         const aspect = size.width > 0 && size.height > 0 ? size.width / size.height : 1.6;
         const fitHalfTan = halfTan * Math.min(1, aspect);
-        const distance = Math.max(1.1, radiusM * 1.15 / fitHalfTan);
+        // Tangent to the bounding sphere in the narrower dimension, plus a margin.
+        const distance = Math.max(1.1, radiusM * 1.06 * Math.hypot(1, 1 / fitHalfTan));
         const elev = 0.23, nx = 0.14, ny = Math.sin(elev), nz = Math.cos(elev);
         const len = Math.hypot(nx, ny, nz);
-        view.camera.position.set(nx / len * distance, targetY + ny / len * distance, nz / len * distance);
-        view.camera.lookAt({ x: 0, y: targetY, z: 0 });
-        if (orbit) {
-          orbit.target.x = 0; orbit.target.y = targetY; orbit.target.z = 0;
-          orbit.minDistance = Math.max(0.4, distance * 0.3);
-          orbit.maxDistance = Math.max(20, distance * 4);
-          orbit.update?.(0);
-        }
+        view.camera.position.set(target.x + nx / len * distance, target.y + ny / len * distance, target.z + nz / len * distance);
+        view.camera.lookAt(target);
+        Object.assign(orbit.target, target);
+        orbit.minDistance = Math.max(0.4, distance * 0.3);
+        orbit.maxDistance = Math.max(20, distance * 4);
+        if (view.camera.far < orbit.maxDistance + radiusM) view.camera.far = orbit.maxDistance + radiusM;
+        orbit.update(0);
       }
 
       async function spawnOne(t, saved = {}) {
         const state = current;
         if (!state) return;
+        const mode = params.mode;
         const rt = await state.loadCurrent();
-        if (current !== state) return;
+        if (current !== state || params.mode !== mode) return;
         for (const inst of handle.instances.splice(0)) inst.destroy();
         const inst = rt.spawn(params.effect || handle.items[0]?.id, {
           position: { x: 0, y: 0, z: 0 },
           loop: params.loop,
           speed: params.speed,
-          autoPlay: true
+          autoPlay: true,
+          autoFrame: true
         });
-        if (t !== undefined) { inst.pause(); inst.seek(t); }
         handle.instances.push(inst);
         if (state.gridMat) state.gridMat.data.uSpan = Math.max(1.5, (inst.project?.span ?? 500) * (inst.unitScale ?? 0.01));
         if (saved.camPos) {
           state.view.camera.position.set(saved.camPos.x, saved.camPos.y, saved.camPos.z);
-          state.orbit.target.x = 0; state.orbit.target.y = saved.targetY ?? 0.9; state.orbit.target.z = 0;
-          state.orbit.update?.(0);
+          Object.assign(state.orbit.target, saved.target);
+          state.orbit.minDistance = saved.minDistance;
+          state.orbit.maxDistance = saved.maxDistance;
+          state.view.camera.far = saved.far;
+          state.orbit.update(0);
         } else if (saved.reframe !== false) {
-          frameProjectCamera(inst.project, inst.unitScale ?? 0.01, state);
+          frameProjectCamera(inst, state);
         }
+        if (t !== undefined) { inst.pause(); inst.seek(t); if (saved.play) inst.play(); }
         updateStatus();
       }
 
@@ -420,7 +417,6 @@
         params.gpu = activeGpu;
         gpuCtrl?.updateDisplay();
         await spawnOne(saved.time ?? 0.89, saved);
-        if (saved.play) for (const inst of handle.instances) inst.play();
         updateStatus();
         return state;
       }
@@ -445,6 +441,7 @@
         if (gpuCtrl) { gpuCtrl.domElement.style.pointerEvents = 'none'; gpuCtrl.domElement.style.opacity = '0.5'; }
         const previous = current;
         const cam = previous?.view?.camera?.position;
+        const target = previous?.orbit.target;
         // With no scene left after a failed switch, start again like a freshly opened page.
         const saved = previous ? {
           effectId: params.effect,
@@ -452,7 +449,10 @@
           play: handle.instances[0]?.playing ?? false,
           reframe: false,
           camPos: cam ? { x: cam.x, y: cam.y, z: cam.z } : null,
-          targetY: previous.orbit?.target?.y
+          target: { x: target.x, y: target.y, z: target.z },
+          minDistance: previous.orbit.minDistance,
+          maxDistance: previous.orbit.maxDistance,
+          far: previous.view.camera.far
         } : { effectId: params.effect, time: 0, play: true };
         try {
           if (previous) destroyScene(previous);
@@ -526,9 +526,14 @@
       // Shared programmatic control surface used by both dat.GUI and the editor's modal preview.
       const controlsApi = {
         setGpu: v => switchBackend(v),
-        setMode: v => { params.mode = v; if (current) current.view.passes = v === 'native' ? [current.bloom] : []; return spawnOne(); },
+        setMode: v => {
+          params.mode = v;
+          if (current) current.view.passes = v === 'native' ? [current.bloom] : [];
+          const inst = handle.instances[0];
+          return inst ? spawnOne(inst.time, { play: inst.playing, reframe: false }) : spawnOne();
+        },
         setEffect: v => { params.effect = v; effectCtrl?.updateDisplay(); return spawnOne(); },
-        fitCamera: () => { const inst = handle.instances[0]; if (inst) frameProjectCamera(inst.project, inst.unitScale ?? 0.01, current); },
+        fitCamera: () => { const inst = handle.instances[0]; if (inst) frameProjectCamera(inst, current); },
         setLoop: v => { params.loop = v; for (const inst of handle.instances) inst.loop = v; },
         setSpeed: v => { params.speed = v; for (const inst of handle.instances) inst.speed = v; },
         setOrbit: v => { params.rotate = v; if (current) current.orbit.autoRotate = v; },
@@ -599,8 +604,7 @@
         const gui = new GUI({ width: 350 });
         gpuCtrl = gui.add(params, 'gpu', { WebGPU: 'webgpu', 'WebGL 2': 'webgl' }).name('GPU backend').onChange(value => { switchBackend(value); });
         gui.add(params, 'mode', { 'Native 3D meshes + volume': 'native', 'Offscreen quad': 'offscreen' }).name('Render mode').onChange(value => {
-          if (current) current.view.passes = value === 'native' ? [current.bloom] : [];
-          spawnOne().catch(fail);
+          controlsApi.setMode(value).catch(fail);
         });
         // dat.GUI writes option labels with innerHTML, so it only receives fixed
         // placeholder labels. Effect names come from library data and are set
@@ -621,7 +625,7 @@
         });
         // Action buttons sit at the bottom of the dat.GUI panel, below all parameter controls.
         const actions = {
-          fit: () => { const inst = handle.instances[0]; if (inst) frameProjectCamera(inst.project, inst.unitScale ?? 0.01, current); },
+          fit: controlsApi.fitCamera,
           spawn: () => spawnOne().catch(fail),
           clear: () => { for (const inst of handle.instances.splice(0)) inst.destroy(); updateStatus(); },
           restart: () => { for (const inst of handle.instances) inst.play(true); }

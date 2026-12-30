@@ -697,7 +697,7 @@ export default {
   "ui.autoOrbit": "Orbit camera automatically",
   "ui.grid": "Grid (G)",
   "ui.reset": "Reset camera (F)",
-  "ui.expand": "Expand viewport (Tab)",
+  "ui.expand": "Expand viewport (Shift+F)",
   "ui.restart": "Restart (Home)",
   "ui.play": "Play or pause (Space)",
   "sound.preview": "Preview sound effects",

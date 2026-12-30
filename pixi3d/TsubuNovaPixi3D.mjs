@@ -9,7 +9,8 @@ import { createKernel } from './runtime/web/renderer.mjs';
 import { validate } from './runtime/web/project.mjs';
 import { createOffscreenRenderer } from './runtime/web/offscreen.mjs';
 import { TsubuNovaPixi3DMaterial } from './TsubuNovaPixi3DMaterial.mjs';
-import { loadPixi3DLibrary, resolvePixi3DLoaderUrls } from './library.mjs';
+import { findPixi3DEffect, loadPixi3DLibrary, resolvePixi3DLoaderUrls } from './library.mjs';
+import { previewBounds } from './framing.mjs';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -109,6 +110,7 @@ class TsubuNovaEffectInstance {
     this.id = entry.id;
     this.name = entry.name;
     this.project = entry.project;
+    this.bounds = options.autoFrame ? previewBounds(this.project) : null;
     this.effectId = entry.effectId;
     this.duration = this.project.duration;
     this.time = options.time ?? 0;
@@ -291,9 +293,7 @@ export class TsubuNovaPixi3DRuntime {
   }
 
   find(ref) {
-    if (typeof ref === 'number') return this.effects[ref];
-    if (ref && typeof ref === 'object' && ref.project) return ref;
-    return this.effects.find(e => e.id === ref || e.effectId === ref || e.name === ref);
+    return findPixi3DEffect(this.effects, ref);
   }
 
   spawn(ref, options = {}) {
@@ -327,8 +327,9 @@ export class TsubuNovaPixi3DRuntime {
     const U_cam = unit(cross(R_cam, F_fwd));
 
     const ab = makeAnchorBasis(inst.anchor, inst.unitScale);
-    // World position of TsubuNova focus point (0, 0, project.focus cm).
-    const focusWorld = add(ab.origin, ab.toWorldOffset([0, 0, inst.project.focus], inst.unitScale));
+    // The texture projection and its quad must share the camera's center.
+    const focusPoint = inst.bounds?.center ?? [0, 0, inst.project.focus];
+    const focusWorld = add(ab.origin, ab.toWorldOffset(focusPoint, inst.unitScale));
 
     const dTn = ab.toTnCm(sub(C_world, focusWorld));
     const D = Math.max(1e-4, len(dTn));
@@ -346,7 +347,8 @@ export class TsubuNovaPixi3DRuntime {
     const pipeline = this._pipelineFor(inst.project);
     const { canvas, aspect } = pipeline.offscreen.render(
       inst.project, inst.time,
-      { right, up, eye, span, perspective: persp, focus: inst.project.focus, distance: D * inst.unitScale },
+      { right, up, eye, span, perspective: persp, focus: focusPoint[2], distance: D * inst.unitScale,
+        placement: inst.bounds ? { center: [focusPoint[0], focusPoint[1], 0] } : undefined },
       inst.texWidth, inst.texHeight
     );
 
