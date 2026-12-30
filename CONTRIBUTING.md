@@ -101,6 +101,8 @@ Include generated files when their source changes. If you change the surface tes
 
 ### Verification for rendering changes
 
+Use a C++17 compiler such as Clang for the native comparison. `npm run verify` passes `-ffp-contract=off` only when compiling `test/compare.cpp`. Wasm rounds the multiply and the add separately. A small check at startup catches fused arithmetic before the vertex comparison starts, including on Apple Silicon. Keep the absolute difference below 0.005. The flag leaves game builds and the shipped Wasm unchanged.
+
 ```sh
 npm run verify
 npm run verify:shaders
