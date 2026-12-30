@@ -457,7 +457,7 @@ function buildServer() {
     'No inspection of the host. Reports clip order, largest per-clip particle and quad budgets, shader slots, OBJ files, cached meshes '+
     'and smoke bakes, and raw voxel bytes before compression. For PixiJS 3D, shaderSlots is the peak per effect and '+
     'shaderPrograms counts distinct surface programs across the library. Check compatibility.skills for clips with '+
-    'skill definitions and playableSkills for built-in controls. Compressed size remains unknown. Writes no files.',
+    'skill definitions and compatibility.playableSkills for built-in controls. Compressed size remains unknown. Writes no files.',
     object({...exportInput,engine:{type:'string',enum:['unreal','unity','godot','pixi3d']},
       pipeline:{type:'string',enum:['builtin','urp','hdrp']}},['ids','engine']),
     true,({ids,engine,...options})=>store.inspectExport(ids,engine,options));

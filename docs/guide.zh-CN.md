@@ -231,7 +231,7 @@
 
 打开 **熔岩断层（Magma Fault）**，选择**导出 → 检查游戏兼容性 → PixiJS 3D**。可以直接播放特效，输入和技能分支由游戏处理。ZIP 中不含烘焙的烟雾帧、OBJ 文件和游戏 WAV。增量包和分画质设置会为其他导出目标保留。
 
-要批量导出，请在仓库根目录运行以下命令。去掉 `--plan` 即可写入 ZIP。`shaderSlots` 表示单个作品所需的最大槽位数，`shaderPrograms` 表示整个 ZIP 中不同表面着色器的数量，包括不同配色。一次最多可指定 64 个作品。超过 256 种时会按输入顺序提示各批次的范围。单个作品的着色器限制和 64 KiB 大小限制保持不变。
+要批量导出，请在仓库根目录运行以下命令。去掉 `--plan` 即可写入 ZIP。`shaderSlots` 表示单个作品所需的最大槽位数，`shaderPrograms` 表示整个 ZIP 中不同表面着色器的数量，包括不同配色。一次最多可指定 64 个作品。超过 256 种时会按输入顺序提示各批次的范围。单个作品的着色器限制和 64 KiB 大小限制保持不变。分批导出时，请在运行下一批 CLI 命令前移动 `output/TsubuNova-Pixi3D.zip` 或将其重命名，以免被覆盖。
 
 ```sh
 node scripts/export.mjs --engine pixi3d --plan examples/AuroraWeave.tsubunova.json examples/AzureHelix.tsubunova.json
