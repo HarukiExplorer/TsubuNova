@@ -32,7 +32,8 @@
     "docs:gallery": "node scripts/gallery.mjs",
     "package": "node scripts/package.mjs",
     "package:release": "node scripts/distribute.mjs",
-    "check:release": "node scripts/check-release.mjs"
+    "check:release": "node scripts/check-release.mjs",
+    "check:pixi3d-vendor": "node scripts/check-pixi3d-vendor.mjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.6.0",

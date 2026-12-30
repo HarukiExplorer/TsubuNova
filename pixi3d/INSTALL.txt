@@ -9,12 +9,19 @@ Each effect ZIP is self-contained and unpacks into a clean layout:
   README.txt                This guide and the exported effect index
   LICENSE.txt               MIT license
 
-No other folders are created. pixi.js, @pixi/3d and dat.gui (UI panel) are loaded via the
-page's import map (defaults to jsDelivr; edit the <script type="importmap"> block to use
-local files offline). The import map pins each module to an exact version and a SHA-384
-digest, including the renderer chunks @pixi/3d loads on demand, so browsers that support
-import map integrity refuse a different file. When you change a URL or a version, update
-its entries under "integrity" or remove them.
+No other folders are created. pixi.js, @pixi/3d (including its WebGL2/WebGPU and meshopt chunks)
+and dat.GUI ship bundled inside runtime/vendor/ and are mapped by the page's import map to
+those local files. The import map also lists a SHA-384 digest for each of those files (and the
+on-demand chunks), so browsers that support import map integrity refuse a modified file.
+No CDN or internet connection is needed to run the demo or the preview offline.
+Bundled versions: pixi.js@8.24.0, @pixi/3d@0.2.1, dat.gui@0.7.9.
+Third-party licenses: pixi.js is MIT (PIXIJS-LICENSE.txt, 2013-2023 Mathew Groves and Chad Engler),
+@pixi/3d is MIT (PIXI3D-LICENSE.txt, 2026 PixiJS), and dat.GUI is Apache-2.0
+(DATGUI-LICENSE.txt, Data Arts Team / Google Creative Lab).
+All bundled files and license texts are pinned to fixed SHA-384 digests and tarball paths in
+pixi3d/vendor-manifest.json in the TsubuNova repository. Run
+`node scripts/check-pixi3d-vendor.mjs` (or `npm run check:pixi3d-vendor`) to re-download the
+npm release tarballs from registry.npmjs.org and verify every vendored byte against them.
 
 Quick start (VS Code Live Server, python http.server, or any static host)
 ------------------------------------------------------------------------
@@ -28,14 +35,40 @@ Optional URL parameters (data and view settings only, never executable code):
                           available, falling back to WebGL 2 automatically; ?gpu=webgpu also accepted)
   ?mode=offscreen         Start in transparent premultiplied quad comparison mode
   ?library=<url>          Load a different TsubuNovaLibrary.json from the same site (see below)
+  ?embed=1                Opt in to the postMessage bridge when framed by a trusted parent (see below)
 
-The demo UI is built with dat.GUI and includes a live "GPU backend" selector (WebGPU /
+The demo starts playing automatically on open (Loop on by default). Its dat.GUI panel includes a live "GPU backend" selector (WebGPU /
 WebGL 2) to switch renderers in place without reloading the page (it keeps the selected
 effect and position), render-mode and effect selectors, loop/speed/timeline controls,
-and a live FPS readout. In the editor, Export -> PixiJS 3D also has a "Preview" button
-in front of the Export button that opens this preview page in a new browser tab
-without downloading a ZIP. The preview runs on its own local address, separate from the
-editor, and needs network access to load the import map modules from jsDelivr.
+and a Ground grid toggle (editor-style 25 cm / 100 cm anti-aliased grid with radial fade on a
+black background, on in both native and offscreen quad modes). Effect names are set as plain
+text after giving dat.GUI fixed option labels. Action buttons sit at the bottom of the panel,
+and the bottom-left status area shows the live FPS readout alongside the instance count and
+active backend. The camera auto-fits each effect.
+
+In the editor, clicking the PixiJS 3D card in the Export list opens a live preview dialog (like
+Export Video) with editor-styled parameters, timeline, Reset view, an "Open in new tab" button
+for the full dat.GUI page above, and an "Export ZIP" button that downloads this package.
+Export ZIP is enabled immediately on open and never depends on the live preview succeeding.
+The dialog's iframe loads from a separate isolated loopback address (with ?embed=1), never the
+editor's address, and carries sandbox="allow-scripts allow-same-origin". "Open in new tab"
+opens the plain preview URL (without ?embed=1) with window.open(..., '_blank', 'noopener'), so
+the new tab shows the full dat.GUI demo and has no window.opener handle on the editor.
+The editor's CSP adds a frame-src for exactly that preview origin (its script-src is
+unchanged), the preview's CSP frame-ancestors allows only that editor's origin instead of
+'none', and inline scripts run by SHA-256 hash without 'unsafe-inline'. The dialog and the
+preview page communicate only through postMessage: messages are sent to the exact origin,
+event.origin and event.source are checked on receipt, and only whitelisted commands with
+checked values are accepted. The dialog retries hello until ready arrives (showing a timeout
+message if the preview never responds) and shows load errors forwarded by the page as
+length-capped plain text.
+
+The postMessage bridge is opt-in only (?embed=1 inside a frame) and bound to a trusted parent:
+  - Parent origins listed in window.tsubunovaPixi3D.embedOrigins (for example
+    window.tsubunovaPixi3D = { embedOrigins: ['https://editor.example'] }), or
+  - An http://127.0.0.1:<port> origin when the demo page itself is served from http://127.0.0.1.
+Any page framed by another origin (or framed without ?embed=1) shows the normal dat.GUI demo
+and ignores all messages.
 
 URL parameters cannot select external JavaScript modules or enable .mjs library imports.
 If a host page must load a runtime from a trusted external location, it can set

@@ -270,10 +270,6 @@ dialog .hint,.privacy{color:#a7abb6;line-height:1.75;font-size:12px}
 .privacy{border-top:1px solid #383942;padding-top:12px}
 #forget{color:#f7ab97}
 .targets{display:grid;gap:12px;margin:15px 0}
-.pixi3d-entry{display:grid;gap:8px}
-#pixi3d-preview{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border:1px solid #3c3e47;border-radius:8px;background:#1b2028;color:#c6e4ff;font:inherit;cursor:pointer}
-#pixi3d-preview:hover:not(:disabled){border-color:#6ea8dc;background:#222b38}
-#pixi3d-preview:disabled{opacity:.55;cursor:default}
 .effect-key{display:flex;gap:12px;align-items:center;font-size:13px}
 .effect-key input{min-width:0;flex:1;font:13px var(--mono)}
 .export-detail{display:flex;align-items:center;gap:7px;font-size:13px;margin-bottom:10px;cursor:pointer}

@@ -30,7 +30,9 @@ try {
   page.on('response',res=>{if(!res.ok()) errors.push(res.status()+' '+new URL(res.url()).pathname);});
   await page.context().route('**/*',route=>{
     const req=route.request(),url=new URL(req.url());
-    if(url.origin===origin) return route.continue();
+    // Local loopback HTTP only: the editor origin and the isolated preview origin
+    // (a different local port). Any external host such as a CDN is rejected.
+    if(url.protocol==='http:'&&url.hostname==='127.0.0.1') return route.continue();
     errors.push('Off-site request');
     return route.abort();
   });
@@ -121,10 +123,49 @@ try {
   await page.waitForSelector('#compat-go:enabled');
   await page.click('#close');
 
-  // PixiJS 3D exports a complete ZIP from the card even with sound/update options in the panel.
+  // PixiJS 3D opens an in-editor live preview panel (like Export Video) framed from an isolated loopback origin.
+  // Resume the mocked clock so the iframe's rAF-driven rendering and FPS readout run in real time.
+  await page.clock.resume();
   await page.click('#export');
-  const pixiDownload=page.waitForEvent('download');
   await page.click('.target[value=pixi3d]');
+  await page.waitForSelector('#pixi3d-panel');
+  assert.equal(await page.getAttribute('#pixi3d-frame','sandbox'),'allow-scripts allow-same-origin','preview iframe is sandboxed');
+  assert.equal(await page.isDisabled('#px3-export'),false,'Export ZIP is enabled immediately without waiting for preview');
+  try {
+    await page.waitForFunction(()=>{
+      const b=document.getElementById('px3-export');
+      const text=document.getElementById('pixi3d-summary')?.textContent||'';
+      return !!(b&&!b.disabled&&/\d+\.\d+ \/ /.test(text)&&/WebGPU|WebGL 2/.test(text));
+    },null,{timeout:60000});
+  } catch { assert.fail('PixiJS 3D modal preview becomes ready'); }
+  const previewSrc=await page.getAttribute('#pixi3d-frame','src')||'';
+  assert.ok(previewSrc.startsWith('http://127.0.0.1:'),'PixiJS 3D preview iframe loads from local preview origin');
+  assert.equal(new URL(previewSrc).searchParams.get('embed'),'1','dialog opts into the embed bridge with ?embed=1');
+  const previewOrigin=new URL(previewSrc).origin;
+  assert.notEqual(previewOrigin,origin,'preview iframe runs on an isolated local origin');
+  // "Open in new tab" must use noopener and show the normal dat.GUI page (not embed mode).
+  const popupPromise=page.context().waitForEvent('page');
+  await page.click('#px3-tab');
+  const popup=await popupPromise;
+  await popup.waitForFunction(()=>window.tsubunova&&window.tsubunova.gui,{timeout:60000});
+  assert.equal(await popup.evaluate(()=>window.opener),null,'opened preview tab has no window.opener handle');
+  assert.equal(new URL(popup.url()).searchParams.get('embed'),null,'new tab URL does not enable embed mode');
+  await popup.close();
+  await page.bringToFront();
+  const initialGpu=await page.inputValue('#px3-gpu');
+  assert.ok(initialGpu==='webgpu'||initialGpu==='webgl','preview reports an initial backend');
+  // Switch GPU backend through the dialog (postMessage to the exact preview origin).
+  // Headless CI may not expose a hardware WebGPU adapter on every VM, so test the
+  // deterministic WebGL 2 switch plus round-trip to the backend that was running.
+  await page.selectOption('#px3-gpu','webgl');
+  await page.waitForFunction(()=>(document.getElementById('pixi3d-summary')?.textContent||'').includes('WebGL 2'),null,{timeout:30000});
+  assert.ok((await page.textContent('#pixi3d-summary')).includes('WebGL 2'),'dialog postMessage switches cross-origin preview to WebGL 2');
+  await page.selectOption('#px3-gpu',initialGpu);
+  const backLabel=initialGpu==='webgpu'?'WebGPU':'WebGL 2';
+  await page.waitForFunction(label=>(document.getElementById('pixi3d-summary')?.textContent||'').includes(label),backLabel,{timeout:30000});
+  assert.equal(await page.inputValue('#px3-gpu'),initialGpu,'dialog dropdown reflects backend after round-trip switch');
+  const pixiDownload=page.waitForEvent('download');
+  await page.click('#px3-export');
   const dl=await pixiDownload;
   assert.match(dl.suggestedFilename(),/Pixi3D\.zip$/);
   await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
