@@ -1,7 +1,7 @@
 import {mkdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {parseArgs} from 'node:util';
-import {exportPackage,planExport,zip} from '../lib/export.mjs';
+import {exportPackage,planExport,zipForEngine} from '../lib/export.mjs';
 import {maxManifest} from '../lib/export-manifest.mjs';
 import {parseProject} from '../web/project.mjs';
 import {presets} from '../web/presets.mjs';
@@ -55,7 +55,7 @@ if(values.plan) {
   ].filter(Boolean);
   const file=join('output',['TsubuNova',...suffix].join('-')+'.zip');
   mkdirSync('output',{recursive:true});
-  writeFileSync(file,zip(files,{compress:engine==='pixi3d'}));
+  writeFileSync(file,zipForEngine(files,engine));
   console.log(file,manifest.effects.map(x=>x.effectId));
   if(update.previous||gameAudio) console.log(summary);
 }
