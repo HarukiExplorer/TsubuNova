@@ -6,6 +6,7 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- The desktop editor holds the stage at its current frame during PixiJS 3D preview and resumes from there when you close the dialog. PixiJS 3D ZIPs use the same compression in the editor, CLI and MCP.
 - Clear **Use current project** in external chat to import a whole project with its ID, markers, skill routes, layer transforms and sound settings. The editor still protects existing layers when editing the current project.
 - Tab and Shift+Tab move between controls. Space activates a focused button and still plays or pauses the stage. Use Shift+F to expand the viewport and Esc to return.
 - PixiJS 3D resolves effect IDs before display names. The demo and editor preview frame transformed layers and curved paths, and preserve the view and playback position when switching render modes. Re-export existing packages to get the updated runtime.
