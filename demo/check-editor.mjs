@@ -217,6 +217,34 @@ try {
   await popup.waitForFunction(()=>window.tsubunova&&window.tsubunova.gui,{timeout:60000});
   assert.equal(await popup.evaluate(()=>window.opener),null,'opened preview tab has no window.opener handle');
   assert.equal(new URL(popup.url()).searchParams.get('embed'),null,'new tab URL does not enable embed mode');
+  // Exercise the shipped dat.GUI, including the optional preset menu used by host pages.
+  const label='Ice <em>Mirror</em> &amp; 雪';
+  const labels=await popup.evaluate(name=>{
+    const GUI=window.tsubunova.gui.constructor;
+    const gui=new GUI({autoPlace:false});
+    const state={mode:'ice'};
+    gui.remember(state);
+    const control=gui.add(state,'mode',{[name]:'ice',Fire:'fire'});
+    const select=gui.domElement.querySelector('.save-row select');
+    gui.saveAs(name);
+    const option=select.options[select.selectedIndex];
+    const added=option.textContent;
+    control.setValue('fire');
+    const changed=option.textContent;
+    gui.save();
+    const saved=option.textContent;
+    gui.domElement.querySelector('.gears').click();
+    const copy=JSON.parse(document.getElementById('dg-new-constructor').value);
+    select.selectedIndex=0;
+    select.dispatchEvent(new Event('change'));
+    const result={choice:control.domElement.querySelector('option').textContent,added,changed,saved,
+      switched:option.textContent,value:option.value,children:option.childElementCount,
+      copied:copy.preset,restored:state.mode};
+    gui.destroy();
+    return result;
+  },label);
+  assert.deepEqual(labels,{choice:label,added:label,changed:label+'*',saved:label,
+    switched:label,value:label,children:0,copied:label,restored:'ice'});
   await popup.close();
   await page.bringToFront();
   const initialGpu=await page.inputValue('#px3-gpu');

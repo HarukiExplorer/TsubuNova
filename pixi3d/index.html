@@ -20,7 +20,7 @@
         "./runtime/vendor/pixijs-3d-webgl.min.mjs": "sha384-eveBvhJJG5DyCdJyJoH0OFB2Bb5ufU8sgI+tZlabeptbRo4g+QAEGC4pfJE/DXOS",
         "./runtime/vendor/pixijs-3d-webgpu.min.mjs": "sha384-5AGuQg3TPhnkTARFx2NmgGLfKnoE803B4FHmEL0VkKqDPmDfDe9cNBJvZW400yGM",
         "./runtime/vendor/pixijs-3d-meshopt.min.mjs": "sha384-+z+JKCvQ0W9KvA4zd3A4i2Qgz4QTBLln0EQzbvW2JYOdrgKPSjz6HUlJTLE0fFY3",
-        "./runtime/vendor/dat.gui.module.mjs": "sha384-9rDrmgDjyoKnOhDjhcNGXuWIKL5cBKJgIot0G/0LAqRgmrtTl6oljcxaBWVJkcZC"
+        "./runtime/vendor/dat.gui.module.mjs": "sha384-Zq2ku7F28dYLY28CKV+WkeaFZkn25DVno9Mb6/ENu0Wfq3hzdm4CEuatFnP3x1ds"
       }
     }
   </script>
@@ -631,9 +631,7 @@
         gui.add(params, 'mode', { 'Native 3D meshes + volume': 'native', 'Offscreen quad': 'offscreen' }).name('Render mode').onChange(value => {
           controlsApi.setMode(value).catch(fail);
         });
-        // dat.GUI writes option labels with innerHTML, so it only receives fixed
-        // placeholder labels. Effect names come from library data and are set
-        // afterwards as plain text.
+        // Fixed keys keep duplicate effect names distinct. Set display text separately.
         const effectChoices = {};
         handle.items.forEach((it, i) => { effectChoices[`Effect ${i + 1}`] = it.id; });
         effectCtrl = gui.add(params, 'effect', effectChoices).name('Effect').onChange(v => controlsApi.setEffect(v).catch(fail));

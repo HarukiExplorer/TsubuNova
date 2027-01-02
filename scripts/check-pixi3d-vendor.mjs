@@ -1,6 +1,5 @@
-// Re-download the pinned npm release tarballs and verify that every file in
-// pixi3d/vendor/ (modules and license texts) matches both the registry tarball
-// bytes and the fixed SHA-384 digests recorded in pixi3d/vendor-manifest.json.
+// Verify upstream bytes before reproducing the local dat.GUI change. Check
+// every shipped module and license against its expected bytes and SHA-384.
 // Requires network access to https://registry.npmjs.org; CI runs it only on
 // explicit invocation (`node scripts/check-pixi3d-vendor.mjs` or npm run check:pixi3d-vendor).
 import assert from 'node:assert/strict';
@@ -45,6 +44,14 @@ function untar(buffer) {
 const sri=bytes=>'sha384-'+createHash('sha384').update(bytes).digest('base64');
 const packages=new Map(manifest.packages.map(entry=>[entry.name+'@'+entry.version,entry]));
 
+function patchDatGui(source) {
+  const notice='// Modified for TsubuNova to display option labels and preset data as plain text.\n';
+  return Buffer.from(notice+source.toString('utf8')
+    .replaceAll('opt.innerHTML = ','opt.textContent = ')
+    .replace('gui.__preset_select[index].innerHTML = ','gui.__preset_select[index].textContent = ')
+    .replace('newConstructorTextArea.innerHTML = ','newConstructorTextArea.value = '));
+}
+
 const tarballs=new Map();
 for(const pkg of packages.values()) {
   const url=new URL(pkg.tarball);
@@ -59,9 +66,11 @@ for(const file of manifest.files) {
   const key=file.package+'@'+file.version;
   const tar=tarballs.get(key);
   assert.ok(tar,`Missing package entry in manifest for ${key}`);
-  const expected=tar.get(file.tarballPath);
-  assert.ok(expected,`${file.tarballPath} not found inside ${key} tarball`);
-  assert.equal(sri(expected),file.sha384,`Manifest SHA-384 mismatch against ${key} tarball for ${file.tarballPath}`);
+  const upstream=tar.get(file.tarballPath);
+  assert.ok(upstream,`${file.tarballPath} not found inside ${key} tarball`);
+  const patch=file.path==='pixi3d/vendor/dat.gui.module.mjs';
+  assert.equal(sri(upstream),patch?file.upstreamSha384:file.sha384,`Manifest SHA-384 mismatch against ${key} tarball for ${file.tarballPath}`);
+  const expected=patch?patchDatGui(upstream):upstream;
   const local=readFileSync(new URL(file.path,root));
   assert.ok(local.equals(expected),`Vendored file ${file.path} differs from ${key} ${file.tarballPath}`);
   assert.equal(sri(local),file.sha384,`Local SHA-384 mismatch for ${file.path}`);

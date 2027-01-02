@@ -1,3 +1,4 @@
+// Modified for TsubuNova to display option labels and preset data as plain text.
 /**
  * dat-gui JavaScript Controller Library
  * https://github.com/dataarts/dat.gui
@@ -971,7 +972,7 @@ var OptionController = function (_Controller) {
     }
     Common.each(options, function (value, key) {
       var opt = document.createElement('option');
-      opt.innerHTML = key;
+      opt.textContent = key;
       opt.setAttribute('value', value);
       _this.__select.appendChild(opt);
     });
@@ -2162,9 +2163,9 @@ function removeListeners(gui) {
 function markPresetModified(gui, modified) {
   var opt = gui.__preset_select[gui.__preset_select.selectedIndex];
   if (modified) {
-    opt.innerHTML = opt.value + '*';
+    opt.textContent = opt.value + '*';
   } else {
-    opt.innerHTML = opt.value;
+    opt.textContent = opt.value;
   }
 }
 function augmentController(gui, li, controller) {
@@ -2331,7 +2332,7 @@ function getLocalStorageHash(gui, key) {
 }
 function addPresetOption(gui, name, setSelected) {
   var opt = document.createElement('option');
-  opt.innerHTML = name;
+  opt.textContent = name;
   opt.value = name;
   gui.__preset_select.appendChild(opt);
   if (setSelected) {
@@ -2371,7 +2372,7 @@ function addSaveMenu(gui) {
   }
   dom.bind(select, 'change', function () {
     for (var index = 0; index < gui.__preset_select.length; index++) {
-      gui.__preset_select[index].innerHTML = gui.__preset_select[index].value;
+      gui.__preset_select[index].textContent = gui.__preset_select[index].value;
     }
     gui.preset = this.value;
   });
@@ -2401,7 +2402,7 @@ function addSaveMenu(gui) {
     }
   });
   dom.bind(gears, 'click', function () {
-    newConstructorTextArea.innerHTML = JSON.stringify(gui.getSaveObject(), undefined, 2);
+    newConstructorTextArea.value = JSON.stringify(gui.getSaveObject(), undefined, 2);
     SAVE_DIALOGUE.show();
     newConstructorTextArea.focus();
     newConstructorTextArea.select();

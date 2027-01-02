@@ -78,7 +78,7 @@ Connect Codex or Claude to the [bundled MCP server](mcp/README.md) to create, pr
 | PixiJS 3D | Self-contained offline ZIP (`index.html` + JSON + one `runtime/` folder with bundled local JS, no CDN; `?library=` loads validated project JSON from the same site, never JS modules; in-editor preview panel uses an isolated local origin; after restarting the server, reload the editor page to show it again) | [PixiJS 3D export](docs/guide.md#pixi3d) |
 | Flipbook | Fixed-view RGBA PNG atlas with JSON frame timing | [Authoring guide](docs/guide.md#export) |
 
-**PixiJS 3D on `main`** · Available ahead of the next release. The v5.1.0 downloads predate this target. Choose **Export → Check game compatibility → PixiJS 3D** to see what your game must handle. The CLI and MCP can pack all ten skills and ten impact studies together. A ZIP supports up to 64 projects and 256 distinct surface programs.
+**PixiJS 3D on `main`** · The v5.1.0 downloads predate this target. Choose **Export → Check game compatibility → PixiJS 3D** to see what your game must handle. The CLI and MCP can pack all ten skills and ten impact studies together. A ZIP supports up to 64 projects and 256 distinct surface programs. Re-export existing ZIPs to show dropdown labels and preset names as plain text.
 
 ## Examples you can edit
 
