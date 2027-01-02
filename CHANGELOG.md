@@ -6,6 +6,7 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
+- Re-export PixiJS 3D ZIPs to update the bundled dat.GUI panel. Dropdown labels and preset names keep literal characters such as `<` and `&` when you edit, save, switch or copy a preset.
 - Export all ten skills and ten impact studies together for PixiJS 3D. Each effect has its own surface slots. A library supports up to 64 projects and 256 distinct surface programs. Larger program sets get suggested input ranges to export separately.
 - Choose PixiJS 3D in **Export → Check game compatibility**. The editor, CLI and MCP distinguish skill definitions from game controls and report no pre-baked smoke or OBJ files for this target.
 - Run `npm run verify` on Apple Silicon with the same vertex tolerance as other platforms. The native comparison now rounds multiplication and addition separately. Game builds are unchanged. Audio tests also accept macOS paths containing `private`.

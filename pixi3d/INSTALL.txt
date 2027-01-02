@@ -18,10 +18,11 @@ Bundled versions: pixi.js@8.24.0, @pixi/3d@0.2.1, dat.gui@0.7.9.
 Third-party licenses: pixi.js is MIT (PIXIJS-LICENSE.txt, 2013-2023 Mathew Groves and Chad Engler),
 @pixi/3d is MIT (PIXI3D-LICENSE.txt, 2026 PixiJS), and dat.GUI is Apache-2.0
 (DATGUI-LICENSE.txt, Data Arts Team / Google Creative Lab).
-All bundled files and license texts are pinned to fixed SHA-384 digests and tarball paths in
-pixi3d/vendor-manifest.json in the TsubuNova repository. Run
-`node scripts/check-pixi3d-vendor.mjs` (or `npm run check:pixi3d-vendor`) to re-download the
-npm release tarballs from registry.npmjs.org and verify every vendored byte against them.
+TsubuNova modifies dat.GUI to keep dropdown labels and preset data as plain text.
+Re-export older ZIPs so the module and the integrity digest in index.html update together.
+The repository pins the npm originals and the shipped files in pixi3d/vendor-manifest.json.
+Run `npm run check:pixi3d-vendor` in the repository to verify the originals from registry.npmjs.org,
+reproduce the dat.GUI changes and compare every shipped module and license byte for byte.
 
 Quick start (VS Code Live Server, python http.server, or any static host)
 ------------------------------------------------------------------------
