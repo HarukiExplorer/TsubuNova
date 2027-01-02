@@ -10,6 +10,7 @@ import {crc32,inflateRawSync} from 'node:zlib';
 import {checkGuides,checkRelease} from '../scripts/check-release.mjs';
 import {bundle,editorFiles,checkRuntime} from '../scripts/distribute.mjs';
 import {partFiles} from '../scripts/catalog.mjs';
+import {catalogs} from '../web/i18n.mjs';
 import {composeParts,parts,partAtlas} from '../web/parts.mjs';
 import {skillSample,skillIds} from '../web/skill-samples.mjs';
 import {studyIds,factoryProject,studyReplay} from '../web/impact-studies.mjs';
@@ -104,6 +105,9 @@ test('A missing or different Windows runtime cannot be packaged',()=>{
 
 test('The compressed editor boots and exports outside a checkout with no package install',async t=>{
   const data=editorFiles(release);
+  const start=data.get('START.txt').toString();
+  for(const [language,labels] of Object.entries(catalogs))
+    assert.ok(start.includes(labels['export.pixi3dDownload']),language+' PixiJS 3D download instructions');
   assert.ok(data.has('mcp/THIRD-PARTY.txt')&&data.has('mcp/sdk.mjs')&&data.has('LICENSE'));
   for(const name of release.files.keys())
     if(name.startsWith('pixi3d/')) assert.ok(data.has(name),`Release archive missing ${name}`);
