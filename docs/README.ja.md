@@ -2,7 +2,7 @@
 
 [English](../README.md) · **日本語** · [简体中文](README.zh-CN.md) · [한국어](README.ko.md)
 
-**ブラウザでゲーム用の3Dエフェクトを作れます。** 火花や煙、アニメーションするシェーダーを組み合わせ、視点を回して仕上がりを確認。Unreal Engine・Unity・Godot や透過PNGシートに書き出せます。
+**ブラウザでゲーム用の3Dエフェクトを作れます。** 火花や煙、アニメーションするシェーダーを組み合わせ、視点を回して仕上がりを確認。Unreal Engine・Unity・Godot・PixiJS 3D や透過PNGシートに書き出せます。
 
 **[雷槍を試し撃ち](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** · **[Windows x64 版をダウンロード](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS・Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [配布ファイル一覧](https://github.com/HarukiExplorer/tsubunova/releases/latest)
 
@@ -21,17 +21,17 @@
 
 WebGL 2対応ブラウザを使い、編集中はターミナルを開いたままにします。終了はCtrl+Cです。
 
-**素材だけ使いたいときは？** [88作例の一覧](media/combinations.png)から探せます。v5.1.0の配布物には、`index.ja.html` から選べる[パーツ256種・組み合わせ88作例・技10種・リプレイ付き着弾作例10点](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)と[各64コマの透過PNGシート88件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)があります。
+**素材だけ使いたいときは？** [88作例の一覧](media/combinations.png)から探せます。v5.2.0の配布物には、`index.ja.html` から選べる[パーツ256種・組み合わせ88作例・技10種・リプレイ付き着弾作例10点](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)と[各64コマの透過PNGシート88件](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)があります。
 
 [ダウンロードの検証](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
 ## 何ができる？
 
-**[v5.1.0の新機能](../CHANGELOG.md)** · 着弾作例10点を再生し、技の各段階に合わせてローカルで効果音を作り、ゲーム内で試せます。追加設定でCodexやClaudeからもMCP経由で動画やSEを作成できます。
+**[v5.2.0の新機能](../CHANGELOG.md)** · Windows版とNode.js版で、PixiJS 3Dのプレビューと書き出しに対応しました。プレイヤーとライブラリをZIPに同梱しているので、CDNに接続せずにデモを再生できます。
 
-**`main` での変更** · [外部チャット](guide.ja.md#share)で「現在の作品をベースにする」をオフにし、作品全体の JSON を貼って「プレビューに反映」を選ぶと、配置、効果音設定、マーカー、技の分岐も保存できます。既存の作品を保護しながら編集する場合はオンにします。**Tab** で項目を移動し、**Space** で選択中のボタンを押せます。ステージでは **Space** で再生・一時停止、**Shift+F** で拡大表示を切り替えます。
+**[PixiJS 3Dの使い方](guide.ja.md#pixi3d)** · 「書き出し → PixiJS 3D」で開き、「−1」「+1」で1/60秒ずつ確認して「ZIP を書き出す」を押します。ZIPをすべて展開し、フォルダーをローカルのHTTPサーバーで配信して `index.html` を開きます。
 
-**[PixiJS 3D プレビュー](guide.ja.md#pixi3d)（`main`）** · 「書き出し → PixiJS 3D」では背面の再生位置を保ちます。「視点をリセット」で配置や経路に合わせて表示し、「−1」「+1」で一時停止して 1/60 秒ずつ移動できます。描画モードを切り替えて同じ瞬間を比較してください。ZIP は CLI・MCP と同じ圧縮方式で、削減量は作品によります。再度書き出すと表示名より ID を優先し、ループをまたぐ `onCue` も通過順に届きます。各マーカーの通知は 1 回の更新につき最大 1 回です。
+[外部チャット](guide.ja.md#share)で「現在の作品をベースにする」をオフにし、作品全体のJSONを貼って「プレビューに反映」を選ぶと、配置・効果音設定・マーカー・技の分岐も引き継げます。**Tab** で項目を移動し、**Space** でボタンの操作や再生・一時停止、**Shift+F** で拡大表示ができます。
 
 **かんたん → 組み合わせを探す → 月の庭** を開き、花びらの色を変えてみましょう。SEをオンにして、視点を回せます。
 
@@ -43,14 +43,14 @@ WebGL 2対応ブラウザを使い、編集中はターミナルを開いたま�
 
 **一発リプレイ** · 試し撃ちしたら **一発リプレイ** を開き、スロー再生や視点変更を試して、SE付きの動画を書き出せます。操作記録のJSONと作品は別に保存します。記録を開くと、着弾の編集対象も記録した分岐に切り替わります。記録と動画は各30秒までです。
 
-`main` では技の作品を開き、操作記録の JSON をドロップするか「開く」で選びます。「[試し撃ちで開く](guide.ja.md#playtest)」を押すと、このタブの直近の記録だけが置き換わります。作品は 64 KiB、記録は 256 KiB までです。
+技の作品を開き、操作記録の JSON をドロップするか「開く」で選びます。「[試し撃ちで開く](guide.ja.md#playtest)」を押すと、このタブの直近の記録だけが置き換わります。作品は 64 KiB、記録は 256 KiB までです。
 
 **着弾作例** · [氷鏡](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) を開き、**作例を再生**で水面が氷の矢を跳ね返す様子を確認できます。編集できる作例は10点、各24層まで。前のリプレイは先に保存してください。
 
 **ゲームで技を試す** · **書き出し → ゲーム向けの互換性を確認** で書き出し設定と導入手順を確認。UnrealのBlueprintで **Play Example**、Unityで **Skill Pool Prefab** の作成、Godot .NETで `SkillArena.tscn` を実行できます。1プール最大8発。実機の自動診断は行いません。
 
 <details>
-<summary>Stable Audio 3で効果音をローカル生成する設定手順 · Small SFX / Medium（v5.1.0）</summary>
+<summary>Stable Audio 3で効果音をローカル生成する設定手順 · Small SFX / Medium</summary>
 
 1. ダウンロード版で **ミックス → 効果音を生成… → Stable Audio 3** を開きます。**Small SFX** または **Medium** を選び、**セットアップ手順** でOSに合ったコマンドをコピーします。
 2. Hugging Faceで使いたいモデルの利用条件を確認してアクセス権を取得します。Gitとuvでエディターの外にPython環境を作り、ターミナルでログインしてモデルを取得します。Pythonとモデルは別途必要です。
@@ -75,10 +75,10 @@ Codex や Claude を[同梱の MCP サーバー](../mcp/README.md)に接続す�
 | Unreal Engine 5.8 | C++ プラグインとマテリアルの導入コード | [Unreal 向けガイド](../unreal/INSTALL.txt) |
 | Unity 6 | Built-in、URP、HDRP 向け C# コンポーネントとシェーダー | [Unity 向けガイド](../unity/INSTALL.txt) |
 | Godot 4.8 .NET | 再利用できる 3D シーン、空間シェーダー、回転プレビュー（.NET 10 SDK） | [Godot 向けガイド](../godot/INSTALL.txt) |
-| PixiJS 3D | オフラインで完結する ZIP（`index.html`・JSON・ローカル JS を内蔵した単一 `runtime/`、CDN 不要。`?library=` は同じサイトの検証済みプロジェクト JSON のみ読み込み、JS は読み込まない。プレビューは独立したローカルアドレスでエディター内に表示。サーバーを再起動したあとは、エディターのページを再読み込みすると再び表示できる） | [書き出しガイド](guide.ja.md#pixi3d) |
+| PixiJS 3D | 英語のデモ、JSONライブラリ、WebGPU・WebGL 2対応の `runtime/` | [書き出しガイド](guide.ja.md#pixi3d) |
 | フリップブック | 視点を固定した透過 PNG シートと再生情報の JSON | [制作ガイド](guide.ja.md#export) |
 
-**`main` の PixiJS 3D** · 配布版 v5.1.0 には含まれていません。**書き出し → ゲーム向けの互換性を確認 → PixiJS 3D** で、ゲーム側に必要な処理を確認できます。CLI・MCP では技10件と着弾作例10件をまとめて出力できます。1つの ZIP につき最大64作品、表面シェーダーは合計256種類までです。既存の ZIP は再度書き出すと、選択肢やプリセットの名前が文字列のまま表示されます。
+**PixiJS 3D** · 「書き出し → ゲーム向けの互換性を確認 → PixiJS 3D」で、ゲーム側で扱う入力・技の分岐・音声を確認できます。CLI・MCPでは1つのZIPに最大64作品、表面シェーダーは合計256種類まで収録できます。以前のZIPは再度書き出すとプレイヤーが更新され、プリセット名が文字列のまま表示されます。
 
 ## 自分で編集できるサンプル
 

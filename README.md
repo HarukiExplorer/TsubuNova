@@ -2,7 +2,7 @@
 
 **English** · [日本語](docs/README.ja.md) · [简体中文](docs/README.zh-CN.md) · [한국어](docs/README.ko.md)
 
-**Create 3D game effects in your browser.** Combine sparks, smoke and animated shaders, orbit your effect, then export it to Unreal Engine, Unity, Godot or a transparent PNG sprite sheet.
+**Create 3D game effects in your browser.** Combine sparks, smoke and animated shaders, orbit your effect, then export to Unreal Engine, Unity, Godot, PixiJS 3D or a transparent PNG sprite sheet.
 
 **[Play Thunder Lance](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** · **[Download for Windows x64](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS and Linux (Node.js)](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [All downloads](https://github.com/HarukiExplorer/tsubunova/releases/latest)
 
@@ -21,17 +21,17 @@ Combine 256 parts or start from 88 combinations. Edit offline without an API key
 
 Use WebGL 2. Keep the terminal open and press Ctrl+C to stop.
 
-**Just want the assets?** [Preview all 88 combinations](docs/media/combinations.png). The v5.1.0 archives contain [256 parts, 88 combinations, 10 skills and 10 impact examples with replays](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) with an offline `index.html` and [88 transparent PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
+**Just want the assets?** [Preview all 88 combinations](docs/media/combinations.png). The v5.2.0 archives contain [256 parts, 88 combinations, 10 skills and 10 impact examples with replays](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip) with an offline `index.html` and [88 transparent PNG sheets](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip) with 64 frames each.
 
 [Verify the downloads](CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
 ## What you can do
 
-**[New in v5.1.0](CHANGELOG.md)** · Replay ten new impacts, generate local sound effects for each stage and try a skill in your game. With optional local tools, Codex and Claude can also render clips and generate sounds through MCP.
+**[New in v5.2.0](CHANGELOG.md)** · Preview an effect in PixiJS 3D and export a playable web demo from the Windows or Node.js download. The ZIP includes the player and its libraries, so it works without a CDN.
 
-**On `main`** · In [external chat](docs/guide.md#share), clear **Use current project**, paste the full project JSON and click **Load preview**. Transforms, sound settings, markers and skill routes survive saving. Keep the box checked for a protected edit. **Tab** moves focus, **Space** activates the focused button or pauses the stage, and **Shift+F** expands the view.
+**[PixiJS 3D](docs/guide.md#pixi3d)** · Choose **Export → PixiJS 3D**. Use **−1** or **+1** to step by 1/60 s, then **Export ZIP**. Extract the whole ZIP, serve the folder over local HTTP and open `index.html` in a browser.
 
-**[PixiJS 3D preview](docs/guide.md#pixi3d) on `main`** · Choose **Export → PixiJS 3D**. The editor holds its place. **Reset view** frames moved layers and paths. Pause and use **−1** or **+1** to step by 1/60 s, then switch modes to compare the same view. **Export ZIP** uses the same compression as the CLI and MCP. Savings vary by project. Re-export to prefer IDs over names and receive `onCue` in playback order across loops. Each marker fires at most once per update.
+In [external chat](docs/guide.md#share), clear **Use current project**, paste the full project JSON and choose **Load preview** to keep transforms, sound settings, markers and skill routes. **Tab** moves focus, **Space** activates a button or pauses the stage, and **Shift+F** expands the view.
 
 Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn on **SE** and orbit the result.
 
@@ -43,14 +43,14 @@ Try **Simple → Browse combinations → Moon Garden**. Change the petals, turn 
 
 **Replay a shot** · After firing, open **Shot replay**. Slow it down, orbit and export a clip with optional sound. Save the input JSON separately from the project. Opening it selects the recorded contact for editing. Both replay and video are limited to 30 seconds.
 
-On `main`, open a skill, then drop a replay JSON onto the editor or choose **Open → [Open in Playtest](docs/guide.md#playtest)**. Confirm to replace the last replay in this tab and keep your project. The limits are 64 KiB per project and 256 KiB per replay.
+Open a skill, then drop a replay JSON onto the editor or choose **Open → [Open in Playtest](docs/guide.md#playtest)**. Confirm to replace the last replay in this tab and keep your project. The limits are 64 KiB per project and 256 KiB per replay.
 
 **Impacts** · Open [Frost Mirror](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror) and choose **Play replay** to see an ice bolt reflect off water. Try ten editable examples. Save the previous replay first. Each project holds up to 24 layers.
 
 **Try a skill in your game** · Open **Export → Check game compatibility** for setup steps. Run **Play Example** in an Unreal Blueprint, create a **Skill Pool Prefab** in Unity or play `SkillArena.tscn` in Godot .NET. Up to eight shots per pool. This checks the package settings only.
 
 <details>
-<summary>Generate sound effects locally with Stable Audio 3 · Small SFX or Medium (v5.1.0)</summary>
+<summary>Generate sound effects locally with Stable Audio 3 · Small SFX or Medium</summary>
 
 1. Open **Mix → Generate SFX… → Stable Audio 3** in the downloaded editor. Select **Small SFX** or **Medium** and open **Setup guide**. Choose your platform for copyable commands.
 2. Get access to your chosen model on Hugging Face. Use Git and uv to prepare a Python environment outside the editor, sign in from the terminal and download that model. The ZIP includes neither Python nor weights.
@@ -75,10 +75,10 @@ Connect Codex or Claude to the [bundled MCP server](mcp/README.md) to create, pr
 | Unreal Engine 5.8 | C++ plugin and material installer | [Unreal guide](unreal/INSTALL.txt) |
 | Unity 6 | C# component and shader for Built-in, URP or HDRP | [Unity guide](unity/INSTALL.txt) |
 | Godot 4.8 .NET | Reusable 3D scene, spatial shader and orbit preview (.NET 10 SDK) | [Godot guide](godot/INSTALL.txt) |
-| PixiJS 3D | Self-contained offline ZIP (`index.html` + JSON + one `runtime/` folder with bundled local JS, no CDN; `?library=` loads validated project JSON from the same site, never JS modules; in-editor preview panel uses an isolated local origin; after restarting the server, reload the editor page to show it again) | [PixiJS 3D export](docs/guide.md#pixi3d) |
+| PixiJS 3D | English demo, JSON library and `runtime/` with WebGPU and WebGL 2 support | [PixiJS 3D export](docs/guide.md#pixi3d) |
 | Flipbook | Fixed-view RGBA PNG atlas with JSON frame timing | [Authoring guide](docs/guide.md#export) |
 
-**PixiJS 3D on `main`** · The v5.1.0 downloads predate this target. Choose **Export → Check game compatibility → PixiJS 3D** to see what your game must handle. The CLI and MCP can pack all ten skills and ten impact studies together. A ZIP supports up to 64 projects and 256 distinct surface programs. Re-export existing ZIPs to show dropdown labels and preset names as plain text.
+**PixiJS 3D** · Choose **Export → Check game compatibility → PixiJS 3D** to see which controls, skill branches and sounds your game must handle. The CLI and MCP can pack up to 64 projects and 256 distinct surface programs per ZIP. Re-export older ZIPs to update the player and display preset names as plain text.
 
 ## Examples you can edit
 

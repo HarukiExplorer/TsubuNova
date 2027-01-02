@@ -53,6 +53,8 @@ Open Playtest 10 skills, choose Thunder Lance, then hold on the stage, aim and r
 For a camera replay, choose Impacts > Frost Mirror > Play replay. Save your last replay first.
 Select Edit this skill to bring its layers and event routes into the editor.
 Choose Parts > New effect > Combinations. Select an effect, then Apply.
+Choose Export > PixiJS 3D to preview the effect, then Export ZIP.
+Extract the whole effect ZIP and serve its folder over local HTTP. Open index.html in the browser.
 Select SE to preview sound effects. Audio starts muted. Use Mix to save a WAV.
 Mix > Generate SFX > Stable Audio 3 > Setup guide shows how to install Small SFX or Medium.
 Put the printed Python setting in ${win?'app/.env':'.env'} and restart. Models and Python are separate downloads.
@@ -67,6 +69,8 @@ ZIP をすべて展開して ${launch} を実行します。ブラウザ上部�
 「着弾作例」→「氷鏡」→「作例を再生」でカメラ付きの試射を見られます。前のリプレイは先に保存してください。
 「この技を編集」でレイヤーやイベントの割り当てを変更できます。
 「パーツ」→「新規作成」→「組み合わせ作例」で作品を選び、「適用」を押します。
+「書き出し」→「PixiJS 3D」でプレビューし、「ZIP を書き出す」を押します。
+書き出した ZIP をすべて展開し、そのフォルダーをローカル HTTP サーバーで配信して index.html を開きます。
 初期状態は消音です。SE で試聴し、ミックスでWAVを保存できます。
 ミックス → 効果音を生成 → Stable Audio 3 → セットアップ手順で、Small SFX または Medium を選んで準備できます。
 表示されたPythonの設定行を ${win?'app/.env':'.env'} に貼り付けて再起動します。モデルとPythonは別途取得してください。
@@ -79,6 +83,8 @@ V で視点の一覧を開き、空の状態で「作例の視点を読み込む
 点击“试玩十种技能”，选择雷霆之枪。长按画面瞄准，松开发射。选择“编辑此技能”即可修改图层和事件绑定。
 选择“命中示例”→“冰镜”→“播放示范”观看带镜头运动的回放。请先保存上次回放。
 在“部件”中选择“新建特效”，从“组合示例”中选择作品并点击“应用”。
+选择“导出”→“PixiJS 3D”预览特效，然后点击“导出 ZIP”。
+完整解压导出的 ZIP，用本地 HTTP 服务器提供该目录的内容，在浏览器中打开 index.html。
 默认静音。点击 SE 试听，用“混音”保存 WAV。
 混音 → 生成音效 → Stable Audio 3 → 设置指南中可查看 Small SFX 或 Medium 的配置步骤。
 将输出的 Python 配置行粘贴到 ${win?'app/.env':'.env'} 并重启。需单独下载模型和 Python。
@@ -92,6 +98,8 @@ ZIP 파일을 모두 풀고 ${launch} 명령을 실행하세요. 브라우저 �
 충돌 예제 → 얼음 거울 → 예제 재생으로 카메라 움직임을 확인하세요. 이전 리플레이는 먼저 저장하세요.
 스킬 편집을 선택하면 레이어와 이벤트 연결을 수정할 수 있습니다.
 파츠에서 새 효과를 선택한 뒤 조합 예제에서 작품을 고르고 적용을 누르세요.
+내보내기 → PixiJS 3D에서 효과를 미리 보고 ZIP 내보내기를 선택하세요.
+내보낸 ZIP 파일을 모두 풀고 해당 폴더에서 로컬 HTTP 서버를 실행한 뒤 브라우저에서 index.html을 여세요.
 처음에는 음소거 상태입니다. SE로 들어 보고 믹스에서 WAV를 저장하세요.
 믹스 → 효과음 생성 → Stable Audio 3 → 설정 가이드에서 Small SFX 또는 Medium을 준비하세요.
 출력된 Python 설정 줄을 ${win?'app/.env':'.env'}에 붙여 넣고 서버를 다시 시작하세요. 모델과 Python은 별도로 다운로드해야 합니다.

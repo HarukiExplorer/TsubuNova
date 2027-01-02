@@ -2,7 +2,7 @@
 
 [English](../README.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · **한국어**
 
-**브라우저에서 게임용 3D 효과를 만들어 보세요.** 불꽃과 연기, 움직이는 셰이더를 조합해 여러 각도에서 확인한 뒤 Unreal Engine, Unity, Godot 또는 투명 PNG 시트로 내보낼 수 있습니다.
+**브라우저에서 게임용 3D 효과를 만들어 보세요.** 불꽃과 연기, 움직이는 셰이더를 조합해 여러 각도에서 확인한 뒤 Unreal Engine, Unity, Godot, PixiJS 3D 또는 투명 PNG 시트로 내보낼 수 있습니다.
 
 **[뇌창 발사하기](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** · **[Windows x64 다운로드](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 및 Linux 버전(Node.js)](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [전체 다운로드](https://github.com/HarukiExplorer/tsubunova/releases/latest)
 
@@ -21,17 +21,17 @@
 
 WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종료할 때 Ctrl+C를 누르세요.
 
-**소재만 필요하신가요?** [조합 예제 88개를 한눈에 보세요](media/combinations.png). v5.1.0에서는 `index.ko.html`에서 고를 수 있는 [파츠 256개, 조합 예제 88개, 스킬 10종 및 리플레이가 있는 충돌 예제 10종](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)과 각각 64프레임으로 구성된 [투명 PNG 시트 88개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
+**소재만 필요하신가요?** [조합 예제 88개를 한눈에 보세요](media/combinations.png). v5.2.0에서는 `index.ko.html`에서 고를 수 있는 [파츠 256개, 조합 예제 88개, 스킬 10종 및 리플레이가 있는 충돌 예제 10종](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)과 각각 64프레임으로 구성된 [투명 PNG 시트 88개](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)를 받을 수 있습니다.
 
 [다운로드 검증](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
 ## 무엇을 할 수 있나요?
 
-**[v5.1.0 새 기능](../CHANGELOG.md)** · 새 충돌 예제 10종을 재생하고 스킬에 맞춰 로컬에서 효과음을 만들어 게임에서 확인하세요. 추가 도구를 설정하면 Codex나 Claude에서 MCP로 동영상을 내보내고 효과음을 생성할 수도 있습니다.
+**[v5.2.0 새 기능](../CHANGELOG.md)** · Windows 또는 Node.js 배포판에서 PixiJS 3D 효과를 미리 보고 웹 데모로 내보낼 수 있습니다. ZIP에 플레이어와 라이브러리가 들어 있어 CDN에 연결하지 않고도 재생할 수 있습니다.
 
-**`main` 변경 사항** · [외부 채팅](guide.ko.md#share)에서 **현재 프로젝트를 기반으로 만들기**를 끄고 전체 프로젝트 JSON을 붙여 넣은 뒤 **미리보기에 적용**을 선택하세요. 배치, 효과음 설정, 마커, 스킬 분기도 함께 저장됩니다. 기존 작업을 보호하며 편집하려면 체크를 유지하세요. **Tab**으로 포커스를 옮기고 **스페이스바**로 선택한 버튼을 누를 수 있습니다. 무대에서는 **스페이스바**로 재생과 일시 정지를, **Shift+F**로 확대 보기를 전환합니다.
+**[PixiJS 3D 사용법](guide.ko.md#pixi3d)** · **내보내기 → PixiJS 3D**에서 **−1** 또는 **+1**로 1/60초씩 이동한 다음 **ZIP 내보내기**를 선택하세요. ZIP을 모두 풀고 해당 폴더에서 로컬 HTTP 서버를 실행한 뒤 브라우저에서 `index.html`을 여세요.
 
-**[PixiJS 3D 미리보기](guide.ko.md#pixi3d) (`main`)** · **내보내기 → PixiJS 3D**를 열면 편집 화면의 재생 위치가 유지됩니다. **카메라 초기화**로 레이어 위치와 경로에 맞춰 보세요. **−1**과 **+1**을 누르면 재생이 멈추고 1/60초씩 이동합니다. 렌더링 모드를 바꿔 같은 순간을 비교하세요. ZIP은 CLI 및 MCP와 같은 방식으로 압축하며 용량은 프로젝트에 따라 달라집니다. 다시 내보내면 표시 이름보다 ID를 먼저 찾습니다. 루프 경계에서도 `onCue`는 재생 순서대로 호출되며 업데이트 한 번에 마커당 최대 한 번 호출됩니다.
+[외부 채팅](guide.ko.md#share)에서 **현재 프로젝트를 기반으로 만들기**를 끄고 전체 프로젝트 JSON을 붙여 넣은 뒤 **미리보기에 적용**을 선택하면 배치, 효과음 설정, 마커, 스킬 분기가 유지됩니다. **Tab**으로 포커스를 옮기고 **스페이스바**로 버튼을 누르거나 재생을 멈추세요. **Shift+F**로 화면을 확대할 수 있습니다.
 
 **간편 → 조합 둘러보기 → 달의 정원**을 열어 꽃잎 색을 바꿔 보세요. 효과음을 켜고 여러 각도에서 확인할 수 있습니다.
 
@@ -43,14 +43,14 @@ WebGL 2 지원 브라우저를 사용하세요. 터미널을 열어 두고 종�
 
 **발사 리플레이** · 발사 후 **발사 리플레이**를 열어 느리게 재생하고 시점을 돌려 효과음이 포함된 동영상을 내보내세요. 기록 JSON과 프로젝트는 따로 저장하세요. 기록을 열면 충돌 편집 대상도 기록된 분기로 바뀝니다. 기록과 동영상은 각각 30초까지입니다.
 
-`main`에서는 스킬 프로젝트를 연 뒤 기록 JSON을 편집기에 끌어다 놓거나 **열기**로 선택하세요. **[플레이 테스트에서 열기](guide.ko.md#playtest)**를 누르면 이 탭의 마지막 기록만 교체됩니다. 프로젝트는 최대 64 KiB, 기록은 최대 256 KiB입니다.
+스킬 프로젝트를 연 뒤 기록 JSON을 편집기에 끌어다 놓거나 **열기**로 선택하세요. **[플레이 테스트에서 열기](guide.ko.md#playtest)**를 누르면 이 탭의 마지막 기록만 교체됩니다. 프로젝트는 최대 64 KiB, 기록은 최대 256 KiB입니다.
 
 **충돌 예제** · [얼음 거울](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror)에서 **예제 재생**을 눌러 물의 방패가 얼음 화살을 튕겨 내는 모습을 확인하세요. 편집 가능한 예제 10종은 각각 최대 24개 레이어를 지원합니다. 이전 리플레이는 먼저 저장하세요.
 
 **게임에서 스킬 테스트** · **내보내기 → 게임 호환성 확인**에서 설정 단계를 보세요. Unreal 블루프린트에서 **Play Example**을 호출하거나 Unity에서 **Skill Pool Prefab**을 만들거나 Godot .NET에서 `SkillArena.tscn`을 실행하세요. 풀마다 최대 8발입니다. 내보내기 설정만 확인합니다.
 
 <details>
-<summary>Stable Audio 3로 로컬에서 효과음 만들기 · Small SFX / Medium 설정 방법 (v5.1.0)</summary>
+<summary>Stable Audio 3로 로컬에서 효과음 만들기 · Small SFX / Medium 설정 방법</summary>
 
 1. 다운로드 버전에서 **믹스 → 효과음 생성… → Stable Audio 3**을 엽니다. **Small SFX** 또는 **Medium**을 선택하고 **설정 가이드**에서 운영체제에 맞는 명령어를 복사합니다.
 2. Hugging Face에서 선택한 모델의 약관을 확인하고 접근 권한을 받습니다. Git과 uv로 편집기 폴더 밖에 Python 환경을 만든 뒤 터미널에서 로그인하고 모델을 다운로드합니다. Python과 모델 가중치는 ZIP에 포함되지 않습니다.
@@ -75,10 +75,10 @@ Codex나 Claude를 [내장 MCP 서버](../mcp/README.md)에 연결하면 로컬�
 | Unreal Engine 5.8 | C++ 플러그인 및 머티리얼 설치 코드 | [Unreal 안내](../unreal/INSTALL.txt) |
 | Unity 6 | Built-in, URP 또는 HDRP용 C# 컴포넌트 및 셰이더 | [Unity 안내](../unity/INSTALL.txt) |
 | Godot 4.8 .NET | 재사용 가능한 3D 씬, 공간 셰이더 및 회전 미리 보기(.NET 10 SDK) | [Godot 안내](../godot/INSTALL.txt) |
-| PixiJS 3D | 오프라인 자체 포함 ZIP(`index.html` + JSON + 로컬 JS를 내장한 단일 `runtime/`, CDN 불필요. `?library=`는 같은 사이트의 검증된 프로젝트 JSON만 로드하며 JS는 로드하지 않음. 미리보기는 분리된 로컬 주소에서 에디터 안에 표시. 서버를 다시 시작한 뒤에는 에디터 페이지를 새로 고쳐야 다시 표시됨) | [PixiJS 3D](guide.ko.md#pixi3d) |
+| PixiJS 3D | 영어 데모, JSON 라이브러리, WebGPU와 WebGL 2를 지원하는 `runtime/` | [내보내기 가이드](guide.ko.md#pixi3d) |
 | 플립북 | 고정 시점의 투명 PNG 시트와 프레임 시간 정보가 담긴 JSON | [제작 가이드](guide.ko.md#export) |
 
-**`main`의 PixiJS 3D** · v5.1.0 배포판에는 아직 포함되지 않았습니다. **내보내기 → 게임 호환성 확인 → PixiJS 3D**에서 게임이 처리할 기능을 확인하세요. CLI와 MCP로 스킬 10개와 충돌 예제 10개를 한 번에 내보낼 수 있습니다. ZIP 하나에 작품은 최대 64개, 표면 셰이더는 최대 256종까지 담을 수 있습니다. 기존 ZIP을 다시 내보내면 드롭다운 항목과 프리셋 이름이 일반 텍스트로 표시됩니다.
+**PixiJS 3D** · **내보내기 → 게임 호환성 확인 → PixiJS 3D**에서 게임이 처리할 입력, 스킬 분기, 사운드를 확인하세요. CLI와 MCP로 ZIP 하나에 작품을 최대 64개, 표면 셰이더를 최대 256종까지 담을 수 있습니다. 기존 ZIP을 다시 내보내면 플레이어가 업데이트되고 프리셋 이름이 일반 텍스트로 표시됩니다.
 
 ## 직접 편집할 수 있는 예제
 
