@@ -2,7 +2,7 @@
 
 [English](../README.md) · [日本語](README.ja.md) · **简体中文** · [한국어](README.ko.md)
 
-**在浏览器中制作游戏用的 3D 特效。** 组合火花、烟雾与动态着色器，旋转视角检查效果，然后导出到 Unreal Engine、Unity、Godot，或生成透明 PNG 序列图集。
+**在浏览器中制作游戏用的 3D 特效。** 组合火花、烟雾与动态着色器，旋转视角检查效果，然后导出到 Unreal Engine、Unity、Godot、PixiJS 3D，或生成透明 PNG 序列图集。
 
 **[试射雷霆之枪](https://tsubunova-demo.h72067341.workers.dev/#play-thunder-lance)** · **[下载 Windows x64 版](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Windows-x64.zip)** · [macOS 和 Linux 版（Node.js）](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Node.zip) · [全部下载](https://github.com/HarukiExplorer/tsubunova/releases/latest)
 
@@ -21,17 +21,17 @@
 
 请使用支持 WebGL 2 的浏览器。编辑时保持终端开启，按 Ctrl+C 退出。
 
-**只需要素材？** [预览全部 88 个组合示例](media/combinations.png)。v5.1.0 提供 [256 个部件、88 个组合示例、10 个技能和 10 个带回放的命中示例](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [88 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
+**只需要素材？** [预览全部 88 个组合示例](media/combinations.png)。v5.2.0 提供 [256 个部件、88 个组合示例、10 个技能和 10 个带回放的命中示例](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Parts.zip)，可在 `index.zh-CN.html` 中浏览。还可以下载 [88 张透明 PNG 序列图集](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/TsubuNova-Flipbooks.zip)，每张包含 64 帧。
 
 [验证下载文件](../CONTRIBUTING.md#verify-a-download) · [SHA256SUMS.txt](https://github.com/HarukiExplorer/tsubunova/releases/latest/download/SHA256SUMS.txt)
 
 ## 可以做什么？
 
-**[v5.1.0 新功能](../CHANGELOG.md)** · 回放十个新命中示例，在本地为技能生成音效并在游戏中试用。配置可选的本地工具后，还可通过 MCP 让 Codex 或 Claude 导出视频或生成音效。
+**[v5.2.0 新功能](../CHANGELOG.md)** · 在 Windows 或 Node.js 下载版中预览 PixiJS 3D 特效，导出可播放的网页演示。ZIP 已包含播放器和依赖库，无需连接 CDN。
 
-**`main` 分支更新** · 在[外部聊天](guide.zh-CN.md#share)中取消勾选**基于当前项目创作**，粘贴完整的项目 JSON，点击**载入预览**。保存时会保留变换、音效设置、标记和技能分支。要保护现有项目中的手动设置，请保持勾选。用 **Tab** 移动焦点，用 **空格键** 激活当前按钮。在舞台上按 **空格键** 播放或暂停，按 **Shift+F** 切换放大视图。
+**[使用 PixiJS 3D](guide.zh-CN.md#pixi3d)** · 选择**导出 → PixiJS 3D**，用 **−1** 或 **+1** 每次前后移动 1/60 秒，然后点击**导出 ZIP**。完整解压文件，用本地 HTTP 服务器提供该目录的内容，在浏览器中打开 `index.html`。
 
-**[PixiJS 3D 预览](guide.zh-CN.md#pixi3d)（`main`）** · 选择**导出 → PixiJS 3D**，编辑器会保留播放位置。用**重置镜头**按图层位置和路径取景。**−1** 和 **+1** 会暂停播放，每次移动 1/60 秒，方便切换渲染模式比较同一帧。ZIP 与 CLI 和 MCP 使用相同的压缩方式，压缩效果因项目而异。重新导出后，查找时 ID 优先于显示名称。跨过循环边界时 `onCue` 按播放顺序触发，每次更新中每个标记最多触发一次。
+在[外部聊天](guide.zh-CN.md#share)中取消勾选**基于当前项目创作**，粘贴完整的项目 JSON 并点击**载入预览**，即可保留变换、音效设置、标记和技能分支。用 **Tab** 移动焦点，按**空格键**激活按钮或暂停播放，按 **Shift+F** 放大视图。
 
 选择**简洁 → 浏览组合 → 月之庭**，改变花瓣的颜色、打开音效并旋转视角。
 
@@ -43,14 +43,14 @@
 
 **单次回放** · 发射后打开**单次回放**，慢放、旋转视角并导出可选音效的视频。操作记录 JSON 和项目分开保存。打开记录时，命中编辑器会选中录制时的分支。回放和视频各限 30 秒。
 
-在 `main` 上，先打开技能项目，再将回放 JSON 拖入编辑器或使用**打开**。确认**[在实战预览中打开](guide.zh-CN.md#playtest)**后，只会替换此标签页最近的记录。项目最大为 64 KiB，回放最大为 256 KiB。
+先打开技能项目，再将回放 JSON 拖入编辑器或使用**打开**。确认**[在实战预览中打开](guide.zh-CN.md#playtest)**后，只会替换此标签页最近的记录。项目最大为 64 KiB，回放最大为 256 KiB。
 
 **命中示例** · 打开[冰镜](https://tsubunova-demo.h72067341.workers.dev/#play-frost-mirror)，选择**播放示范**观看冰箭被水盾反射。提供 10 个可编辑示例，每个最多 24 层。请先保存上次回放。
 
 **在游戏中试用技能** · 打开 **导出 → 检查游戏兼容性** 查看安装步骤。在 Unreal 蓝图中运行 **Play Example**，在 Unity 创建 **Skill Pool Prefab**，或在 Godot .NET 运行 `SkillArena.tscn`。每池最多 8 发。仅检查导出设置。
 
 <details>
-<summary>使用 Stable Audio 3 在本地生成音效的设置步骤 · Small SFX / Medium（v5.1.0）</summary>
+<summary>使用 Stable Audio 3 在本地生成音效的设置步骤 · Small SFX / Medium</summary>
 
 1. 在下载版中打开 **混音 → 生成音效… → Stable Audio 3**。选择 **Small SFX** 或 **Medium**，在**设置指南**中选择系统并复制对应的命令。
 2. 在 Hugging Face 上阅读条款并获取所选模型的访问权限。使用 Git 和 uv 在编辑器目录外创建 Python 环境，在终端登录并下载模型。压缩包不含 Python 和模型权重。
@@ -75,10 +75,10 @@
 | Unreal Engine 5.8 | C++ 插件及材质安装程序 | [Unreal 指南](../unreal/INSTALL.txt) |
 | Unity 6 | 适用于 Built-in、URP 或 HDRP 的 C# 组件和着色器 | [Unity 指南](../unity/INSTALL.txt) |
 | Godot 4.8 .NET | 可复用的 3D 场景、空间着色器和环绕预览（.NET 10 SDK） | [Godot 指南](../godot/INSTALL.txt) |
-| PixiJS 3D | 完全离线自包含 ZIP（`index.html` + JSON + 内置本地 JS 库的单个 `runtime/` 目录，不走 CDN；`?library=` 仅加载同一站点经校验的项目 JSON，绝不加载 JS；编辑器内预览面板运行在独立本地地址；重启服务器后需刷新编辑器页面才能再次显示） | [导出指南](guide.zh-CN.md#pixi3d) |
+| PixiJS 3D | 英文演示页、JSON 特效库和支持 WebGPU 与 WebGL 2 的 `runtime/` | [导出指南](guide.zh-CN.md#pixi3d) |
 | 序列图集 | 固定视角的透明 PNG 图集和 JSON 帧时间信息 | [制作指南](guide.zh-CN.md#export) |
 
-**`main` 上的 PixiJS 3D** · v5.1.0 下载版尚未包含此目标。选择**导出 → 检查游戏兼容性 → PixiJS 3D**，查看需要在游戏中处理的功能。CLI 和 MCP 可将 10 个技能和 10 个命中示例打包到一起。每个 ZIP 最多包含 64 个作品和 256 种表面着色器。重新导出已有的 ZIP，即可让下拉选项和预设名称按纯文本显示。
+**PixiJS 3D** · 选择**导出 → 检查游戏兼容性 → PixiJS 3D**，查看游戏需要处理的输入、技能分支和音效。使用 CLI 或 MCP 打包时，每个 ZIP 最多包含 64 个作品和 256 种表面着色器。重新导出旧 ZIP 即可更新播放器，让预设名称按纯文本显示。
 
 ## 可以直接编辑的示例
 

@@ -6,20 +6,28 @@ Changes under **Unreleased** are on `main`. The downloads still contain the late
 
 ## Unreleased
 
-- Re-export PixiJS 3D ZIPs to update the bundled dat.GUI panel. Dropdown labels and preset names keep literal characters such as `<` and `&` when you edit, save, switch or copy a preset.
-- Export all ten skills and ten impact studies together for PixiJS 3D. Each effect has its own surface slots. A library supports up to 64 projects and 256 distinct surface programs. Larger program sets get suggested input ranges to export separately.
-- Choose PixiJS 3D in **Export → Check game compatibility**. The editor, CLI and MCP distinguish skill definitions from game controls and report no pre-baked smoke or OBJ files for this target.
-- Run `npm run verify` on Apple Silicon with the same vertex tolerance as other platforms. The native comparison now rounds multiplication and addition separately. Game builds are unchanged. Audio tests also accept macOS paths containing `private`.
-- Open or drop a shot replay JSON while editing a compatible skill. Confirm to open it paused in Playtest and replace the last recording in this tab. The current project stays intact. Projects are limited to 64 KiB and replays to 256 KiB.
-- Pause the PixiJS 3D preview and step forward or back by 1/60 second. The dialog keeps your play state when you scrub the timeline, and applies playback commands after a renderer switch finishes.
-- PixiJS 3D delivers cues in playback order across loops and skips stale completion callbacks if a cue restarts the effect. Re-export existing ZIPs to update the player.
-- The desktop editor holds the stage at its current frame during PixiJS 3D preview and resumes from there when you close the dialog. PixiJS 3D ZIPs use the same compression in the editor, CLI and MCP.
-- Clear **Use current project** in external chat to import a whole project with its ID, markers, skill routes, layer transforms and sound settings. The editor still protects existing layers when editing the current project.
-- Tab and Shift+Tab move between controls. Space activates a focused button and still plays or pauses the stage. Use Shift+F to expand the viewport and Esc to return.
-- PixiJS 3D resolves effect IDs before display names. The demo and editor preview frame transformed layers and curved paths, and preserve the view and playback position when switching render modes. Re-export existing packages to get the updated runtime.
-- Export effects to a self-contained PixiJS 3D (`@pixi/3d`) ZIP containing an English demo `index.html`, the JSON library (project data plus precompiled GLSL/WGSL shaders) and a single `runtime/` folder with runtime scripts, WASM kernels and locally bundled `pixi.js`, `@pixi/3d` and dat.GUI modules (pinned by SHA-384 digests, no CDN or network access needed), from the editor's Export → PixiJS 3D card, `node scripts/export.mjs --engine pixi3d`, `/api/export` or MCP (`tsubunova_export_pixi3d`). Desktop release archives include `pixi3d/`. The demo renders on a black background with an auto-framed camera and an editor-style ground grid (native and offscreen quad modes), uses a dat.GUI panel with a WebGPU / WebGL 2 switcher (defaulting to WebGPU when available) and a bottom-left FPS readout, shows effect names as plain text with fixed dat.GUI option labels, and loads URL parameters from JSON only. In the editor, clicking Export → PixiJS 3D opens an in-editor live preview dialog with editor-styled controls; its iframe is served from an isolated loopback origin (`frame-src` limited to that exact origin in the editor CSP, `frame-ancestors` limited to the editor origin, hashed inline scripts without `'unsafe-inline'`) and communicates with the dialog through checked `postMessage` commands only. `?library=` loads a library from the same site only (unless listed in `window.tsubunovaPixi3D.libraryOrigins`) and passes `untrustedLibrary: true` to loaders, keeping only projects that pass the editor's validation and rebuilding shaders from the project. Pass `untrustedLibrary: true` to the loaders directly for the same checks. Runtime loaders resolve relative `libraryUrl`/`wasmBaseUrl` values against an absolute base. Native quad buffers grow on demand and are reused, and playback callbacks can safely restart or destroy instances.
-- PixiJS 3D preview dialog: the effect keeps playing after you release the timeline, and turning Loop back on restarts a finished effect. Parameters and the timeline stay disabled until the preview can take them, so no setting is lost while it loads. A load error from the preview is no longer replaced by a timeout message, and it clears on your next adjustment. If the local server was restarted while the editor page stayed open, the dialog asks for a page reload instead of timing out. Export ZIP and Open in new tab keep working in that state. The editor also opens when the preview listener cannot start.
-- PixiJS 3D demo page: when a GPU backend switch fails, the broken scene is removed, the page returns to WebGL 2 and the status line keeps the error if no renderer could be restored. The next selection tries again. A page framed with `?embed=1` by an untrusted parent builds its full control panel once the library has loaded.
+## [v5.2.0](https://github.com/HarukiExplorer/tsubunova/releases/tag/v5.2.0) · 2027-01-02
+
+### PixiJS 3D export
+
+- Both desktop downloads now include **Export → PixiJS 3D**. Preview the effect, choose **Export ZIP**, extract it and serve the folder over HTTP. The English demo runs with its own JSON library, GLSL/WGSL shaders, WASM kernels and local copies of PixiJS, `@pixi/3d` and dat.GUI. It needs no CDN. See the [setup guide](pixi3d/INSTALL.txt).
+- Choose WebGPU or WebGL 2 and compare native and offscreen rendering. Reset view frames transformed layers and curves. Pause and step by 1/60 s in either direction. Scrubbing and switching renderers preserve playback state. Closing the dialog returns to the same editor frame.
+- The preview uses an isolated local origin and checks messages from the editor. Reload the editor after restarting the local server. You can still download a ZIP if the live preview cannot start. The demo tries WebGL 2 if a renderer switch fails.
+- Export the same compressed format with `node scripts/export.mjs --engine pixi3d`, `POST /api/export` or MCP `tsubunova_export_pixi3d`. A ZIP supports up to 64 projects and 256 distinct surface programs. Each effect has its own surface slots. Oversized shader sets get suggested ranges for separate ZIPs.
+- Use **Check game compatibility** to plan integration. The player draws meshes and smoke at runtime. Your game handles input, skill branches and sound. The ZIP omits OBJ files, baked volumes and game WAVs.
+- Re-export earlier PixiJS 3D packages to update the player. It looks up IDs before names, reuses quad buffers and delivers cues in playback order across loops, at most once per marker per update. A callback can restart or destroy an instance without firing a stale completion.
+- Preset names and dropdown labels display as plain text. The demo pins bundled library files with SHA-384. The `?library=` option accepts JSON from the same site by default, validates projects and rebuilds shaders. Use `untrustedLibrary: true` for the same checks in your own loader.
+
+### Editing and playback
+
+- Open or drop a replay JSON with a compatible skill selected. Confirm to open it paused in Playtest. This replaces the last recording in the tab and keeps the current project. Projects are limited to 64 KiB and replays to 256 KiB.
+- Clear **Use current project** in external chat to load a full project with its ID, markers, skill routes, layer transforms and sound settings. Leave it checked to protect existing layers during an edit.
+- Use Tab and Shift+Tab to move between controls. Space activates a focused button or plays and pauses the stage. Shift+F expands the viewport and Esc restores it.
+
+### Contributor tools
+
+- Native verification rounds multiplication and addition separately to match Wasm on Apple Silicon with the same tolerance as other platforms. Audio tests accept macOS paths containing `private`. Game builds are unchanged.
+- Updated development tools to oxlint 1.99.0 and Wrangler 4.177.0.
 
 ## [v5.1.0](https://github.com/HarukiExplorer/tsubunova/releases/tag/v5.1.0) · 2026-12-26
 
