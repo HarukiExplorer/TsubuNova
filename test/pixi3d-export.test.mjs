@@ -742,7 +742,7 @@ async function runDemoPage(html,{search='',hostConfig,webgpuAvailable=true,failW
     return elements.get(id);
   };
   const guis=[];
-  // dat.GUI 0.7.9 writes property names, name() labels and option keys with innerHTML.
+  // Keep labels safe even for hosts using an unmodified dat.GUI 0.7.9.
   const htmlSinks=[];
   class MockController{
     constructor(object,property,args){
@@ -1354,7 +1354,7 @@ test('Demo sets effect names as plain text and gives dat.GUI fixed labels only',
 });
 
 // Local vendored modules and licenses are pinned by fixed SHA-384 digests in pixi3d/vendor-manifest.json.
-// (Verified offline against npm release tarballs by scripts/check-pixi3d-vendor.mjs.)
+// scripts/check-pixi3d-vendor.mjs also checks the upstream bytes and reproduces the dat.GUI change.
 test('Demo import map and vendor files match fixed release manifest digests',()=>{
   const html=exportPackage([presets[0]],'pixi3d').files.get('index.html').toString();
   const zip=exportPackage([presets[0]],'pixi3d').files;
@@ -1366,6 +1366,10 @@ test('Demo import map and vendor files match fixed release manifest digests',()=
   for(const url of urls) assert.match(url,/^\.\/runtime\/vendor\/[A-Za-z0-9.-]+\.mjs$/,'import map uses local bundled module: '+url);
 
   for(const entry of manifest.files) {
+    if(entry.path==='pixi3d/vendor/dat.gui.module.mjs') {
+      assert.equal(entry.upstreamSha384,'sha384-9rDrmgDjyoKnOhDjhcNGXuWIKL5cBKJgIot0G/0LAqRgmrtTl6oljcxaBWVJkcZC');
+      assert.notEqual(entry.sha384,entry.upstreamSha384);
+    }
     assert.ok(entry.package&&entry.version&&entry.tarballPath&&entry.path,'manifest entry has package, version, tarballPath, path');
     assert.ok(entry.tarballPath.startsWith('package/')&&!entry.tarballPath.includes('..'),'tarball path is inside package root');
     const local=readFileSync(new URL('../'+entry.path,import.meta.url));

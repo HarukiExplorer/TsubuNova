@@ -23,7 +23,8 @@
       "tarballPath": "package/build/dat.gui.module.js",
       "path": "pixi3d/vendor/dat.gui.module.mjs",
       "runtimePath": "./runtime/vendor/dat.gui.module.mjs",
-      "sha384": "sha384-9rDrmgDjyoKnOhDjhcNGXuWIKL5cBKJgIot0G/0LAqRgmrtTl6oljcxaBWVJkcZC"
+      "upstreamSha384": "sha384-9rDrmgDjyoKnOhDjhcNGXuWIKL5cBKJgIot0G/0LAqRgmrtTl6oljcxaBWVJkcZC",
+      "sha384": "sha384-Zq2ku7F28dYLY28CKV+WkeaFZkn25DVno9Mb6/ENu0Wfq3hzdm4CEuatFnP3x1ds"
     },
     {
       "package": "pixi.js",
